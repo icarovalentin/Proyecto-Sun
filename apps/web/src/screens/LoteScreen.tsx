@@ -36,13 +36,10 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
   const { t, today, institutions, batches } = state;
 
   const [shareToast, setShareToast] = useState(false);
-<<<<<<< HEAD
   const [paySheet, setPaySheet] = useState<{ date: string; amount: string; error: boolean } | null>(
     null,
   );
   const [confirmUnmark, setConfirmUnmark] = useState(false);
-=======
->>>>>>> ab390c42587c9846797a8218b702f1629d47decf
   const { status: pdfStatus, generate: generatePdf } = useInforme();
 
   const batch = useMemo(

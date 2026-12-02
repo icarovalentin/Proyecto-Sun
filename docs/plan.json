@@ -320,13 +320,9 @@
    "id": "F1-13",
    "phase": "F1",
    "title": "Telas extra 16–51 no app",
-   "what": "Desenhadas em docs/visual-reference (16–51): conta (entrar, recuperar, confirmar), onboarding 4–5, ver/editar/bloqueada/toque no dia, aviso âmbar, desfazer, confirmações (cobrado, desmarcar, excluir guardia e instituição, sair), estados vazios, sem internet, falha de sync, carregando, conflito e lixeira, editar perfil, nova instituição, dados do informe, copia de seguridad, borrar cuenta, iPhone, ícone/splash, desktop. Falta implementar no app (só o PDF foi feito).",
+   "what": "Desenhadas em docs/visual-reference (16–51). No app: 25 (aviso âmbar), 27 (marcar cobrado), 28 (desmarcar), 29 (excluir guardia + desfazer), 30 (excluir instituição). Faltam: 16–24b, 26 (conferir toast), 31–43, 45–51.",
    "doneWhen": "cada tela do app idêntica à sua referência 16–51.",
-<<<<<<< HEAD
    "status": "andamento"
-=======
-   "status": "preparacao"
->>>>>>> ab390c42587c9846797a8218b702f1629d47decf
   },
   {
    "id": "F2-1",
@@ -972,13 +968,14 @@
   {
    "date": "2026-12-02",
    "text": "Telas extra 16–51 desenhadas (PR #13) e F1-9 concluída: PDF mensal por instituição gerado no app e conferido no build de produção (2 páginas, menos de 1 s). F1-13 criada para implementar as telas 16–51 no app; handoff e docs/prompt-continuacao.md atualizados para a próxima IA."
-<<<<<<< HEAD
   },
   {
    "date": "2026-12-02",
    "text": "F1-13 iniciada: confirmações no app (27 marcar cobrado com data e valor recebido, 28 desmarcar, 29 excluir guardia com desfazer, 30 excluir instituição com contagem) e aviso âmbar do mesmo dia (25). Peças de sol.py portadas em components/Overlays.tsx."
-=======
->>>>>>> ab390c42587c9846797a8218b702f1629d47decf
+  },
+  {
+   "date": "2026-12-02",
+   "text": "STOP do Icaro: F1-13 parcial. No app: 25, 27, 28, 29 e 30 (PR desta etapa). Faltam as demais telas 16–51; docs e prompt de continuação atualizados."
   }
  ]
 }
