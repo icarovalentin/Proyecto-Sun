@@ -917,6 +917,10 @@
   {
    "date": "2026-12-02",
    "text": "Ajuste visual Solsticio em F1-2/F1-1: ordem exata do Calendario + card Próxima Guardia (Main.dc.html e AEscritorio.dc.html), resumo com valor em negrito, gaveta do dia sob demanda, cadeado em Equipos e transições suaves."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "Referência visual completada com capturas PNG e HTML estático de cada tela Solsticio, mais README com cores, fontes, medidas e regras do calendário."
   }
  ]
 }

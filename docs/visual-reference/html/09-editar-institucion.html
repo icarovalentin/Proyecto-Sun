@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sun · Editar institución</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Manrope:wght@400..800&display=swap" rel="stylesheet">
+<style>body{margin:0;min-height:100vh;display:flex;justify-content:center;align-items:flex-start;padding:24px 0;box-sizing:border-box;background:#E4DDCD}.frame{border-radius:36px;overflow:hidden;box-shadow:0 18px 50px rgba(29,27,44,.18)}</style>
+</head>
+<body>
+<!-- Referencia visual estática (Solsticio). Exportada del lienzo de diseño; sin lógica. Ver ../README.md -->
+<div class="frame"><div style="width: 390px; height: 844px; position: relative; overflow: hidden; box-sizing: border-box; background: rgb(246, 241, 231); color: rgb(29, 27, 44); font-family: Manrope, system-ui, sans-serif;">
+
+  <header style="display: flex; align-items: center; gap: 12px; padding: 16px 16px 0px;">
+    <a href="08-perfil.html" aria-label="Volver" style="width: 44px; height: 44px; border-radius: 50%; background: rgb(236, 228, 212); color: rgb(29, 27, 44); display: flex; align-items: center; justify-content: center; text-decoration: none;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+    </a>
+    <h1 style="margin: 0px; font-family: &quot;Bricolage Grotesque&quot;, sans-serif; font-size: 22px; font-weight: 800; letter-spacing: -0.4px; flex: 1 1 0%;">Editar institución</h1>
+  </header>
+
+  <section style="padding: 14px 16px 0px; display: flex; flex-direction: column; gap: 6px;">
+    <label for="inst-nombre" style="font-size: 11px; font-weight: 800; letter-spacing: 1.2px; color: rgb(102, 95, 115);">NOMBRE</label>
+    <input id="inst-nombre" value="IPS Ingavi" style="height: 48px; border-radius: 16px; border: 1.5px solid rgb(221, 212, 194); background: rgb(255, 255, 255); padding: 0px 14px; font: 700 15px Manrope, sans-serif; color: rgb(29, 27, 44); box-sizing: border-box;">
+  </section>
+
+  <section style="padding: 14px 16px 0px; display: flex; flex-direction: column; gap: 8px;">
+    <span style="font-size: 11px; font-weight: 800; letter-spacing: 1.2px; color: rgb(102, 95, 115);">COLOR EN EL CALENDARIO</span>
+    <div role="radiogroup" aria-label="Color" style="display: flex; justify-content: space-between;">
+      
+        <button role="radio" aria-checked="true" aria-label="Verde agua" style="width: 38px; height: 38px; border-radius: 50%; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: rgb(15, 157, 138); box-shadow: rgb(246, 241, 231) 0px 0px 0px 3px, rgb(15, 157, 138) 0px 0px 0px 5.5px;"></button>
+      
+        <button role="radio" aria-checked="false" aria-label="Fucsia" style="width: 38px; height: 38px; border-radius: 50%; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: rgb(214, 51, 108); box-shadow: none;"></button>
+      
+        <button role="radio" aria-checked="false" aria-label="Azul" style="width: 38px; height: 38px; border-radius: 50%; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: rgb(47, 111, 237); box-shadow: none;"></button>
+      
+        <button role="radio" aria-checked="false" aria-label="Violeta" style="width: 38px; height: 38px; border-radius: 50%; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: rgb(138, 92, 245); box-shadow: none;"></button>
+      
+        <button role="radio" aria-checked="false" aria-label="Mostaza" style="width: 38px; height: 38px; border-radius: 50%; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: rgb(201, 138, 0); box-shadow: none;"></button>
+      
+        <button role="radio" aria-checked="false" aria-label="Verde" style="width: 38px; height: 38px; border-radius: 50%; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: rgb(78, 143, 42); box-shadow: none;"></button>
+      
+        <button role="radio" aria-checked="false" aria-label="Coral" style="width: 38px; height: 38px; border-radius: 50%; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: rgb(224, 83, 47); box-shadow: none;"></button>
+      
+        <button role="radio" aria-checked="false" aria-label="Grafito" style="width: 38px; height: 38px; border-radius: 50%; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: rgb(62, 58, 77); box-shadow: none;"></button>
+      
+    </div>
+  </section>
+
+  <section style="padding: 16px 16px 0px; display: flex; flex-direction: column; gap: 8px;">
+    <span style="font-size: 11px; font-weight: 800; letter-spacing: 1.2px; color: rgb(102, 95, 115);">TARIFA POR HORA</span>
+    <div style="padding: 12px; border-radius: 22px; background: rgb(255, 255, 255); display: flex; flex-direction: column; gap: 8px;">
+      <div style="display: grid; grid-template-columns: 86px repeat(2, minmax(0px, 1fr)); gap: 8px; align-items: center;">
+      <span></span>
+      <span style="display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 800; color: rgb(181, 74, 0);">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>Diurna
+      </span>
+      <span style="display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 800; color: rgb(29, 27, 44);">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path></svg>Nocturna
+      </span>
+      </div>
+      
+        <div style="display: grid; grid-template-columns: 86px repeat(2, minmax(0px, 1fr)); gap: 8px; align-items: center;">
+        <span style="font-size: 12.5px; font-weight: 700; color: rgb(62, 58, 77);"><span class="sc-interp">Día hábil</span></span>
+        <label style="height: 42px; border-radius: 12px; background: rgb(246, 241, 231); display: flex; align-items: center; gap: 4px; padding: 0px 10px; font-size: 14px; font-weight: 800; box-sizing: border-box;">
+          <span style="color: rgb(102, 95, 115); font-weight: 700;">₲</span>
+          <input aria-label="Día hábil, diurna, guaraníes por hora" value="75.000" style="width: 100%; min-width: 0px; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: transparent; font: 800 14px Manrope, sans-serif; color: rgb(29, 27, 44); padding: 0px;">
+        </label>
+        <label style="height: 42px; border-radius: 12px; background: rgb(246, 241, 231); border-width: medium; border-style: none; border-color: currentcolor; border-image: none; display: flex; align-items: center; gap: 4px; padding: 0px 10px; font-size: 14px; font-weight: 800; box-sizing: border-box;">
+          <span style="color: rgb(102, 95, 115); font-weight: 700;">₲</span>
+          <input aria-label="Día hábil, nocturna, guaraníes por hora" placeholder="" value="90.000" style="width: 100%; min-width: 0px; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: transparent; font: 800 14px Manrope, sans-serif; color: rgb(29, 27, 44); padding: 0px;">
+        </label>
+        </div>
+      
+        <div style="display: grid; grid-template-columns: 86px repeat(2, minmax(0px, 1fr)); gap: 8px; align-items: center;">
+        <span style="font-size: 12.5px; font-weight: 700; color: rgb(62, 58, 77);"><span class="sc-interp">Fin de semana</span></span>
+        <label style="height: 42px; border-radius: 12px; background: rgb(246, 241, 231); display: flex; align-items: center; gap: 4px; padding: 0px 10px; font-size: 14px; font-weight: 800; box-sizing: border-box;">
+          <span style="color: rgb(102, 95, 115); font-weight: 700;">₲</span>
+          <input aria-label="Fin de semana, diurna, guaraníes por hora" value="110.000" style="width: 100%; min-width: 0px; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: transparent; font: 800 14px Manrope, sans-serif; color: rgb(29, 27, 44); padding: 0px;">
+        </label>
+        <label style="height: 42px; border-radius: 12px; background: rgb(246, 241, 231); border-width: medium; border-style: none; border-color: currentcolor; border-image: none; display: flex; align-items: center; gap: 4px; padding: 0px 10px; font-size: 14px; font-weight: 800; box-sizing: border-box;">
+          <span style="color: rgb(102, 95, 115); font-weight: 700;">₲</span>
+          <input aria-label="Fin de semana, nocturna, guaraníes por hora" placeholder="" value="120.000" style="width: 100%; min-width: 0px; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: transparent; font: 800 14px Manrope, sans-serif; color: rgb(29, 27, 44); padding: 0px;">
+        </label>
+        </div>
+      
+        <div style="display: grid; grid-template-columns: 86px repeat(2, minmax(0px, 1fr)); gap: 8px; align-items: center;">
+        <span style="font-size: 12.5px; font-weight: 700; color: rgb(62, 58, 77);"><span class="sc-interp">Feriado</span></span>
+        <label style="height: 42px; border-radius: 12px; background: rgb(246, 241, 231); display: flex; align-items: center; gap: 4px; padding: 0px 10px; font-size: 14px; font-weight: 800; box-sizing: border-box;">
+          <span style="color: rgb(102, 95, 115); font-weight: 700;">₲</span>
+          <input aria-label="Feriado, diurna, guaraníes por hora" value="110.000" style="width: 100%; min-width: 0px; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: transparent; font: 800 14px Manrope, sans-serif; color: rgb(29, 27, 44); padding: 0px;">
+        </label>
+        <label style="height: 42px; border-radius: 12px; background: transparent; border: 1.5px dashed rgb(201, 191, 171); display: flex; align-items: center; gap: 4px; padding: 0px 10px; font-size: 14px; font-weight: 800; box-sizing: border-box;">
+          <span style="color: rgb(102, 95, 115); font-weight: 700;">₲</span>
+          <input aria-label="Feriado, nocturna, guaraníes por hora" placeholder="= 90.000" value="" style="width: 100%; min-width: 0px; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: transparent; font: 800 14px Manrope, sans-serif; color: rgb(29, 27, 44); padding: 0px;">
+        </label>
+        </div>
+      
+      <span style="font-size: 11.5px; font-weight: 600; line-height: 1.4; color: rgb(102, 95, 115);">Dejá vacío para usar la misma jornada del día hábil. Ej.: 12 h diurna hábil = <b style="color: rgb(29, 27, 44);">₲ 900.000</b></span>
+    </div>
+  </section>
+
+  <section style="padding: 14px 16px 0px; display: grid; grid-template-columns: repeat(2, minmax(0px, 1fr)); gap: 10px;">
+    <div style="display: flex; flex-direction: column; gap: 6px;">
+      <span style="font-size: 11px; font-weight: 800; letter-spacing: 1.2px; color: rgb(102, 95, 115);">HORARIO DIURNA</span>
+      <button style="height: 44px; border-radius: 14px; border: 1.5px solid rgb(221, 212, 194); background: rgb(255, 255, 255); font: 800 14px Manrope, sans-serif; color: rgb(29, 27, 44);">07:00 → 19:00</button>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 6px;">
+      <span style="font-size: 11px; font-weight: 800; letter-spacing: 1.2px; color: rgb(102, 95, 115);">HORARIO NOCTURNA</span>
+      <button style="height: 44px; border-radius: 14px; border: 1.5px solid rgb(221, 212, 194); background: rgb(255, 255, 255); font: 800 14px Manrope, sans-serif; color: rgb(29, 27, 44);">19:00 → 07:00</button>
+    </div>
+  </section>
+
+  <section style="margin: 14px 16px 0px; padding: 8px 8px 8px 14px; border-radius: 18px; background: rgb(255, 255, 255); display: flex; align-items: center; gap: 10px;">
+    <span style="flex: 1 1 0%; display: flex; flex-direction: column;">
+      <b style="font-size: 14px;">Día de pago</b>
+      <span style="font-size: 12px; font-weight: 600; color: rgb(102, 95, 115);">del mes siguiente a la guardia</span>
+    </span>
+    <button aria-label="Un día antes" style="width: 40px; height: 40px; border-radius: 50%; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: rgb(236, 228, 212); font: 800 18px Manrope, sans-serif; color: rgb(29, 27, 44);">−</button>
+    <span style="min-width: 34px; text-align: center; font-family: &quot;Bricolage Grotesque&quot;, sans-serif; font-size: 22px; font-weight: 800;"><span class="sc-interp">10</span></span>
+    <button aria-label="Un día después" style="width: 40px; height: 40px; border-radius: 50%; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: rgb(236, 228, 212); font: 800 18px Manrope, sans-serif; color: rgb(29, 27, 44);">+</button>
+  </section>
+
+  <div style="position: absolute; left: 16px; right: 16px; bottom: 22px;">
+    <a href="08-perfil.html" style="height: 56px; border-radius: 22px; background: rgb(29, 27, 44); color: rgb(246, 241, 231); display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; font-weight: 800; font-size: 15px;">
+      <span style="width: 12px; height: 12px; border-radius: 50%; background: rgb(15, 157, 138);"></span>
+      Guardar institución
+    </a>
+  </div></div></div>
+</body>
+</html>
