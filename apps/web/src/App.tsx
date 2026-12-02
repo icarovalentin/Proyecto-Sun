@@ -7,13 +7,14 @@ import {
   preview,
   type Rates,
 } from '@sun/core';
-import { createTranslator, type Translator } from '@sun/i18n';
+import type { Translator } from '@sun/i18n';
 import { AppShell } from './components/AppShell';
 import { IconClose, IconLock, SunMark } from './components/Icons';
 import { ClockDial, SectionLabel, SplitDayCell } from './components/SolsticioUI';
+import { SunProvider, useSun } from './data/SunContext';
+import type { SunStore } from './data/store';
 import { parseHashRoute, routeHref, type AppRoute } from './routes';
 
-const defaultTranslator = createTranslator(DEFAULT_COUNTRY);
 const ctx = { holidays: holidayLookup(DEFAULT_COUNTRY) };
 
 // IPS Ingavi reference examples verified by @sun/core
@@ -135,17 +136,27 @@ function TabStub({ title, badge, subtitle }: { title: string; badge?: string; su
   );
 }
 
-/**
- * F1-1 Solsticio navigation shell & core visual components.
- * Each screen route is replaced in tasks F1-2 through F1-10.
- */
-export function SunApp({
+function initialsFrom(name: string | null | undefined): string {
+  if (!name?.trim()) return '☀';
+  const parts = name.trim().split(/\s+/);
+  return (
+    parts
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase() ?? '')
+      .join('') || '☀'
+  );
+}
+
+function SunShellRouter({
   initialRoute,
-  t = defaultTranslator,
+  t: overrideT,
 }: {
   initialRoute?: AppRoute;
   t?: Translator;
 }) {
+  const { state } = useSun();
+  const t = overrideT ?? state.t;
+
   const [route, setRoute] = useState<AppRoute>(() => {
     if (initialRoute) return initialRoute;
     if (typeof window !== 'undefined') return parseHashRoute(window.location.hash);
@@ -165,8 +176,20 @@ export function SunApp({
     }
   };
 
+  const syncStatus =
+    state.pendingChanges > 0
+      ? t.t('sync.pending', { count: state.pendingChanges })
+      : t.t('sync.localOnly');
+
   return (
-    <AppShell route={route} onNavigate={navigate} t={t}>
+    <AppShell
+      route={route}
+      onNavigate={navigate}
+      t={t}
+      userName={state.profile?.displayName ?? undefined}
+      userInitials={initialsFrom(state.profile?.displayName)}
+      syncStatus={syncStatus}
+    >
       {route === 'calendario' && <CalendarioPlaceholder t={t} />}
       {route === 'resumen' && <TabStub title={t.t('nav.resumen')} subtitle={t.t('f1.wip.tab')} />}
       {(route === 'finanzas' || route === 'guardias' || route === 'lote') && (
@@ -206,6 +229,22 @@ export function SunApp({
         </div>
       )}
     </AppShell>
+  );
+}
+
+export function SunApp({
+  initialRoute,
+  t,
+  store,
+}: {
+  initialRoute?: AppRoute;
+  t?: Translator;
+  store?: SunStore;
+}) {
+  return (
+    <SunProvider store={store}>
+      <SunShellRouter initialRoute={initialRoute} t={t} />
+    </SunProvider>
   );
 }
 

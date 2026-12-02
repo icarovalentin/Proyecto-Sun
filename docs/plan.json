@@ -304,9 +304,9 @@
    "id": "F1-11",
    "phase": "F1",
    "title": "Dados no aparelho",
-   "what": "packages/data: IndexedDB (Dexie) atrás de um repositório único, com fila de mudanças gravada junto com cada alteração e o bloqueio do lote cobrado. Falta ligar nas telas.",
+   "what": "packages/data: IndexedDB (Dexie) atrás de um repositório único (SunStore + SunProvider), com fila de mudanças gravada junto com cada alteração e bloqueio do lote cobrado ligado ao app web.",
    "doneWhen": "recarregar ou abrir sem internet mantém tudo.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "F1-12",
@@ -897,6 +897,10 @@
   {
    "date": "2026-12-02",
    "text": "F1-1 concluída: navegação Solsticio (barra inferior de 5 posições, menu lateral desktop, '+' exclusivo no Calendario) e componentes base testados."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "F1-11 concluída: SunStore e SunProvider conectados ao @sun/data (IndexedDB/Dexie + outbox + bloqueio R12), com testes de persistência offline."
   }
  ]
 }

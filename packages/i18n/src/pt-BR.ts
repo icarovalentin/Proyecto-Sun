@@ -25,6 +25,7 @@ export const ptBR: Catalog = {
   'nav.close': 'Fechar',
 
   'sync.localOnly': 'Salvo neste aparelho',
+  'sync.pending': '{count} alterações salvas offline',
 
   'f1.wip.calendario': 'Calendário mensal Solsticio na próxima etapa (F1-2).',
   'f1.wip.tab': 'Tela em preparação sobre o visual Solsticio.',
