@@ -175,8 +175,16 @@ export const esPY = {
   'rate.inherits': 'Hereda de {source}',
 
   'equipos.badge': 'Plan de equipos · v2',
+  'equipos.pill': 'Próximamente · plan pago',
+  'equipos.heading': 'Equipos',
   'equipos.title': 'Equipos para instituciones',
-  'equipos.notify': 'Avisarme cuando esté disponible',
+  'equipos.desc':
+    'Armá la escala de guardias de tu servicio y que cada colega la vea en su propio Sun.',
+  'equipos.featCalendar': 'Calendario compartido del servicio',
+  'equipos.featSwap': 'Cambiá guardias con un toque',
+  'equipos.featSync': 'Las guardias llegan solas a tu calendario',
+  'equipos.notify': 'Avisame cuando esté',
+  'equipos.notified': 'Te vamos a avisar',
 
   'fin.title': 'Guardias & Finanzas',
   'fin.tabFinanzas': 'Finanzas',

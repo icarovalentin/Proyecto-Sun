@@ -175,8 +175,16 @@ export const ptBR: Catalog = {
   'rate.inherits': 'Herda de {source}',
 
   'equipos.badge': 'Plano de equipes · v2',
+  'equipos.pill': 'Em breve · plano pago',
+  'equipos.heading': 'Equipes',
   'equipos.title': 'Equipes para instituições',
-  'equipos.notify': 'Avisar quando estiver disponível',
+  'equipos.desc':
+    'Monte a escala de plantões do seu serviço e faça cada colega acompanhar no próprio Sun.',
+  'equipos.featCalendar': 'Calendário compartilhado do serviço',
+  'equipos.featSwap': 'Troque plantões com um toque',
+  'equipos.featSync': 'Os plantões chegam sozinhos ao seu calendário',
+  'equipos.notify': 'Avise-me quando chegar',
+  'equipos.notified': 'Vamos te avisar',
 
   'fin.title': 'Plantões & Finanças',
   'fin.tabFinanzas': 'Finanças',

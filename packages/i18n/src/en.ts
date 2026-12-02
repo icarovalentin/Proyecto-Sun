@@ -174,8 +174,16 @@ export const en: Catalog = {
   'rate.inherits': 'Inherits from {source}',
 
   'equipos.badge': 'Teams plan · v2',
+  'equipos.pill': 'Coming soon · paid plan',
+  'equipos.heading': 'Teams',
   'equipos.title': 'Teams for institutions',
-  'equipos.notify': 'Notify me when available',
+  'equipos.desc':
+    'Build the shift schedule for your unit so every colleague sees it in their own Sun.',
+  'equipos.featCalendar': 'Shared unit calendar',
+  'equipos.featSwap': 'Swap shifts with one tap',
+  'equipos.featSync': 'Shifts land straight in your calendar',
+  'equipos.notify': 'Notify me when live',
+  'equipos.notified': "We'll let you know",
 
   'fin.title': 'Shifts & Finances',
   'fin.tabFinanzas': 'Finances',

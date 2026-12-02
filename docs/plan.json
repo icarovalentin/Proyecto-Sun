@@ -296,9 +296,9 @@
    "id": "F1-10",
    "phase": "F1",
    "title": "Aba Equipos (paga, em breve)",
-   "what": "Aba no menu desde a v1.0, marcada como função paga: cadeado, \"Equipos para instituciones\", badge \"Plan de equipos · v2\", lista do que virá e botão \"avisarme cuando esté disponible\". A função em si não é construída agora.",
+   "what": "Tela Solsticio AEquipos com anel de equipe, badge 'Próximamente · plan pago', lista de recursos e botão 'Avisame cuando esté' persistindo interesse offline no aparelho.",
    "doneWhen": "a aba aparece no menu e registra o interesse do usuário.",
-   "status": "backlog"
+   "status": "concluido"
   },
   {
    "id": "F1-11",
@@ -929,6 +929,10 @@
   {
    "date": "2026-12-02",
    "text": "F1-5 concluída: tela Resumen (AResumen) com totais anuais/mensais, figura radial 'Sol del año' de 12 meses, KPIs (guardias, horas, % de día) e repartição por instituição reconciliada com os totais."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "F1-10 concluída: aba Equipos (AEquipos) bloqueada com anel de equipe, benefícios da v2 e botão 'Avisame cuando esté' persistido offline."
   }
  ]
 }
