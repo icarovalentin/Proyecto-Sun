@@ -177,7 +177,7 @@ footer{padding-block:40px 60px;color:var(--ink3);font-size:13px}
 <header class="top wrap">
   <div class="eyebrow">Sun Shift · plano do MVP · Paraguai</div>
   <h1>Como vamos construir o Sun Shift</h1>
-  <p class="lede">O app de guardias e honorários para web e Android, refeito numa base sólida a partir da especificação do produto. Aproveita as regras e as telas do protótipo e já nasce preparado para outros países.</p>
+  <p class="lede">O app de guardias e honorários para web e Android, refeito numa base sólida. Ele aproveita as regras e as telas do protótipo feito no Qwen e já nasce preparado para outros países.</p>
   <div class="meta" id="metaPills"><span class="pill">Carregando o andamento…</span></div>
 </header>
 
@@ -254,7 +254,7 @@ footer{padding-block:40px 60px;color:var(--ink3);font-size:13px}
 
 <section id="arquitetura">
   <h2>Arquitetura</h2>
-  <p class="sub">Quatro camadas. As de baixo não sabem nada das de cima, então dá para trocar a tela ou o banco sem mexer nas regras. A referência do produto é a <a href="https://github.com/icarovalentin/Proyecto-Sun/blob/claude/project-thread-4n60l0/docs/especificacao.md" target="_blank" rel="noopener">especificação</a>. Contas e sincronização abaixo descrevem o combinado hoje e estão em decisão por divergirem da especificação (ver <a href="#decisoes">Decisões abertas</a>).</p>
+  <p class="sub">Quatro camadas. As de baixo não sabem nada das de cima, então dá para trocar a tela ou o banco sem mexer nas regras.</p>
   <div class="grid2">
     <div class="box"><h3>Camadas</h3><div class="layers">
       <div class="layer"><b>Regras</b><span>Tarifas, feriados, jornada, conflitos e lotes. Sem tela, sem internet, 100% testado.<code>src/core</code></span></div>
@@ -264,18 +264,16 @@ footer{padding-block:40px 60px;color:var(--ink3);font-size:13px}
     </div></div>
     <div class="box"><h3>Estrutura do repositório</h3>
 <pre>Proyecto-Sun/
-├─ packages/
-│  └─ core/        <span class="c">types · time · money · holidays · rates</span>
-│                  <span class="c">conflicts · batches · schema (+ testes)</span>
-├─ apps/web/src/
+├─ src/
+│  ├─ core/        <span class="c">regras puras + testes</span>
 │  ├─ data/        <span class="c">repositórios Dexie / SQLite</span>
-│  ├─ sync/        <span class="c">sincronização e backup</span>
+│  ├─ sync/        <span class="c">fila e motor de sync</span>
 │  ├─ i18n/        <span class="c">países, idiomas, moedas</span>
-│  ├─ export/      <span class="c">PDF</span>
+│  ├─ export/      <span class="c">PDF e CSV</span>
 │  ├─ ui/          <span class="c">componentes e tema</span>
 │  └─ features/    <span class="c">uma pasta por tela</span>
 ├─ android/        <span class="c">gerado pelo Capacitor</span>
-└─ docs/           <span class="c">especificação e este plano</span></pre>
+└─ docs/           <span class="c">este plano</span></pre>
     </div>
   </div>
 
@@ -396,7 +394,7 @@ formatMoney(45000, 'BR')    <span class="c">// "R$ 450,00"  (centavos)</span></p
 </section>
 
 </main>
-<footer class="wrap">Plano criado em 2 de dezembro de 2026, a partir do protótipo e do painel de planejamento feitos no Qwen. O andamento vem de <code>docs/plan.json</code> no repositório. Fora da v1.0: v1.1 (lembretes, modo escuro, metas, estatísticas, widget), v1.2, Equipos (v2 paga), iOS nativo e outros países ativos.</footer>
+<footer class="wrap">Plano criado em 2 de dezembro de 2026, a partir do protótipo e do painel de planejamento feitos no Qwen. O andamento vem de <code>docs/plan.json</code> no repositório. Fora do MVP: widget e notificações avançadas (fase F5), Equipes, iOS e outros países.</footer>
 
 <script>
 (function(){
