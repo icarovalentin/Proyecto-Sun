@@ -936,6 +936,10 @@
   },
   {
    "date": "2026-12-02",
+   "text": "Auditoria: F1-4, F1-5 e F1-10 conferidas no app real (lotes, Marcar cobrado/Desmarcar com bloqueio R12, Resumen anual, aviso de Equipos persistido). Checks verdes, core intacto. Pendente: plural de 'guardias' e AGENTS.md desatualizado."
+  },
+  {
+   "date": "2026-12-02",
    "text": "Auditoria das telas da F1: Calendário (celular, escuro, desktop), Registro, Guardias & Finanzas, Lote, Resumen, Perfil, Institución, Ajustes e Equipos refeitos como cópia 1:1 das referências Solsticio e conferidos por screenshot. Plurais corrigidos no i18n (1 guardia, 1 diurna, 1 cambio)."
   }
  ]
