@@ -208,9 +208,9 @@
    "id": "F0-8",
    "phase": "F0",
    "title": "Publicar a web na Vercel",
-   "what": "Importar o repositório na Vercel (plano grátis) com Root Directory apps/web; o vercel.json já está pronto. Cada PR ganha uma prévia.",
+   "what": "Projeto \"proyecto-sun\" criado na Vercel (plano grátis). O vercel.json da raiz instala com pnpm e publica apps/web. A prévia desta fase já abre; a produção (proyecto-sun-icarovalentin.vercel.app) publica quando as PRs entrarem na main.",
    "doneWhen": "o app abre num endereço *.vercel.app.",
-   "status": "preparacao"
+   "status": "andamento"
   },
   {
    "id": "F1-0",
@@ -869,6 +869,10 @@
   {
    "date": "2026-12-02",
    "text": "F0 começou: monorepo, núcleo de regras com 72 testes (inclui os exemplos do IPS Ingavi), i18n por país, banco Supabase com RLS testado e camada offline com sincronização. Falta criar os projetos na Vercel e no Supabase."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "Vercel: primeiro build falhou porque a main ainda está vazia. Configuração movida para a raiz do repositório; a prévia da F0 já publica."
   }
  ]
 }
