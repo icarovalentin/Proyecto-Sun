@@ -41,6 +41,71 @@ Giménez, dezembro de 2026 (hoje = 2 de dezembro, feriados em 8 e 25), com as in
 O tema escuro só foi desenhado para o calendário (02). Pelo plano, o modo escuro entra na v1.1. As outras telas no escuro
 usam os mesmos tokens da tabela abaixo.
 
+## Telas extra (16–51)
+
+Desenhadas em 02/12/2026 com os mesmos tokens, fontes e peças das telas 00–15. São geradas por
+`tools/gen_extra.py` (blocos em `tools/sol.py`, telas em `tools/screens_*.py`) e capturadas por `tools/render.cjs`:
+
+```bash
+python3 docs/visual-reference/tools/gen_extra.py && node docs/visual-reference/tools/render.cjs
+```
+
+Para mudar uma tela extra, edite o Python e gere de novo (não edite o HTML à mão). Folhas e diálogos mostram a tela de
+trás atenuada por um `iframe` da própria referência.
+
+| #   | Arquivo | Tela |
+| --- | ------- | ---- |
+| 16 | `16-cuenta-entrar` | Cuenta: entrar (Ya tengo cuenta) |
+| 17 | `17-cuenta-recuperar` | Cuenta: recuperar contraseña |
+| 18 | `18-cuenta-confirmar-correo` | Cuenta: confirmá tu correo |
+| 19 | `19-onboarding-4-primera-guardia` | Onboarding 4: primera guardia con cálculo en vivo |
+| 20 | `20-onboarding-5-listo` | Onboarding 5: listo |
+| 21 | `21-guardia-detalle` | Guardia existente: ver (editar, duplicar, eliminar, nota) |
+| 22 | `22-guardia-editar` | Guardia: editar con valor manual y nota |
+| 23 | `23-guardia-bloqueada` | Guardia bloqueada por lote cobrado |
+| 24 | `24-calendario-dia` | Toque en un día con guardias (hoja) |
+| 24b | `24b-calendario-dia-libre` | Toque en un día libre: cargar diurna, nocturna o 24 h |
+| 25 | `25-registro-aviso-mismo-dia` | Aviso suave ámbar: mismo día sin superposición |
+| 26 | `26-calendario-deshacer-mover` | Deshacer al mover una guardia |
+| 27 | `27-confirmar-marcar-cobrado` | Confirmar marcar cobrado (fecha y monto) |
+| 28 | `28-confirmar-desmarcar-cobro` | Confirmar desmarcar cobro |
+| 29 | `29-confirmar-eliminar-guardia` | Confirmar eliminar guardia |
+| 30 | `30-confirmar-eliminar-institucion` | Confirmar eliminar institución |
+| 31 | `31-confirmar-cerrar-sesion` | Confirmar cerrar sesión |
+| 32 | `32-vacio-calendario` | Vacío: calendario |
+| 33 | `33-vacio-finanzas` | Vacío: Finanzas |
+| 34 | `34-vacio-resumen` | Vacío: Resumen |
+| 35 | `35-vacio-perfil` | Vacío: Perfil sin instituciones |
+| 36 | `36-sin-conexion` | Sin internet |
+| 37 | `37-error-sincronizacion` | Falla de sincronización |
+| 38 | `38-cargando` | Cargando (esqueleto) |
+| 39 | `39-conflicto-papelera` | Conflicto entre dispositivos y papelera |
+| 40 | `40-editar-perfil` | Editar perfil (datos del informe) |
+| 41 | `41-nueva-institucion` | Nueva institución en blanco |
+| 41b | `41b-institucion-datos-informe` | Institución: datos para el informe |
+| 42 | `42-copia-de-seguridad` | Copia de seguridad: exportar e importar JSON |
+| 43 | `43-borrar-cuenta` | Borrar cuenta (exigido por Google Play) |
+| 45 | `45-instalar-iphone` | Instalar en iPhone (Safari) |
+| 46 | `46-android-splash` | Android: splash |
+| 46b | `46b-android-icono` | Android: ícono adaptativo |
+| 47 | `47-escritorio-finanzas` | Escritorio: Guardias & Finanzas |
+| 48 | `48-escritorio-resumen` | Escritorio: Resumen |
+| 49 | `49-escritorio-perfil` | Escritorio: Perfil y ajustes |
+| 50 | `50-escritorio-registro` | Escritorio: Nueva guardia (diálogo) |
+| 51 | `51-escritorio-lote` | Escritorio: Lote |
+| 44 | `44-pdf-informe-institucion` | Informe PDF mensual por institución (A4, 2 páginas) |
+
+Notas:
+
+- **Onboarding com 5 passos:** com as telas 19 e 20, os pontinhos do topo passam a ser 5 (as telas 12–14 mostram 3).
+- **Cores novas:** aviso suave âmbar `#FFF1D2` fundo, `#6B4400` texto, ícone `#C98A00` (Mostaza). O alerta forte continua o rosa de 03b.
+- **Dados do informe:** perfil ganha profissão, cidade, registro profissional, CI e telefone (40); a instituição ganha razão social,
+  setor, responsável de pagos, contato, endereço e RUC opcional (41b). Tudo opcional; o PDF omite o que estiver vazio.
+- **PDF (44):** A4 em 2 páginas, feito só com flexbox e SVG simples para portar 1:1 ao `@react-pdf/renderer`. Página 1: cabeçalho com
+  total, dados da pessoa e da instituição, KPIs, ganhos por semana (diurna/noturna), diurnas × noturnas, calendário do mês em quadros
+  divididos, últimos 6 meses (cobrado × pendente). Página 2: detalhe das guardias, total por tarifa, resumo financeiro, dados para o
+  pagamento, observações e assinaturas.
+
 ## Cores
 
 | Token              | Claro     | Escuro                | Uso                                          |
