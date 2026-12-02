@@ -29,41 +29,61 @@
   {
    "id": "F0",
    "name": "Fundações",
-   "goal": "As regras do protótipo viram código testado",
+   "goal": "As regras viram código testado",
    "inMvp": true
   },
   {
    "id": "F1",
-   "name": "App web",
-   "goal": "As telas do protótipo, funcionando offline",
+   "name": "App web v1.0",
+   "goal": "As telas da especificação, funcionando offline",
    "inMvp": true
   },
   {
    "id": "F2",
    "name": "Android",
-   "goal": "O mesmo app no celular, com notificações",
+   "goal": "O mesmo app no celular e o teste fechado correndo",
    "inMvp": true
   },
   {
    "id": "F3",
    "name": "Conta e sincronização",
-   "goal": "Login Google e os mesmos dados em todo lugar",
+   "goal": "Login, sync e backup",
    "inMvp": true
   },
   {
    "id": "F4",
-   "name": "Lançamento",
-   "goal": "Testes com colegas, Play Store e domínio",
+   "name": "Lançamento v1.0",
+   "goal": "Teste fechado concluído e Play Store",
    "inMvp": true
   },
   {
-   "id": "F5",
-   "name": "Pós-lançamento",
-   "goal": "Widget na tela inicial e notificações avançadas",
+   "id": "V11",
+   "name": "v1.1",
+   "goal": "Lembretes, modo escuro, metas, estatísticas, widget",
+   "inMvp": false
+  },
+  {
+   "id": "V12",
+   "name": "v1.2",
+   "goal": "Comprovante, recorrências, descanso, CSV/Excel",
+   "inMvp": false
+  },
+  {
+   "id": "V2",
+   "name": "v2 · Equipos",
+   "goal": "A função paga para instituições",
    "inMvp": false
   }
  ],
  "tasks": [
+  {
+   "id": "P-0",
+   "phase": "P",
+   "title": "Planejamento de referência",
+   "what": "Planejamento de um app anterior, guardado em docs/referencia-spec-anterior.md. O detalhe de produto foi trazido para este plano; o visual não.",
+   "doneWhen": "referência salva e comparada.",
+   "status": "concluido"
+  },
   {
    "id": "P-1",
    "phase": "P",
@@ -100,8 +120,8 @@
    "id": "P-5",
    "phase": "P",
    "title": "Fechar as decisões do MVP",
-   "what": "Visual, o que fica fora do MVP e as diferenças levantadas na comparação com o planejamento anterior.",
-   "doneWhen": "as decisões D2 e D12 estão decididas.",
+   "what": "Restam a direção visual (F1-0) e a herança da tarifa vazia (D16).",
+   "doneWhen": "D2 e D16 decididas.",
    "status": "preparacao"
   },
   {
@@ -132,23 +152,23 @@
    "id": "F0-1",
    "phase": "F0",
    "title": "Criar o projeto",
-   "what": "Vite + React + TypeScript estrito, ESLint, Prettier e Vitest.",
+   "what": "Monorepo com pnpm: apps/web (Vite + React + TypeScript estrito) e packages/core. ESLint, Prettier, Vitest.",
    "doneWhen": "o projeto instala e compila do zero com um comando.",
    "status": "backlog"
   },
   {
    "id": "F0-2",
    "phase": "F0",
-   "title": "Portar as regras de negócio",
-   "what": "Tarifas, jornada, horas, feriados, conflitos e lotes vão para src/core, sem tela.",
-   "doneWhen": "todas as regras R1–R14 existem como funções.",
+   "title": "Portar as regras para packages/core",
+   "what": "Módulos types, time, money, holidays, rates (jornadaOf, rateFor, preview, split24), conflicts, batches (buildBatches, isLocked, dueDate, totalDebt) e schema, como na especificação §10.2.",
+   "doneWhen": "todas as regras R1–R14 existem como funções puras.",
    "status": "backlog"
   },
   {
    "id": "F0-3",
    "phase": "F0",
    "title": "Testes das regras",
-   "what": "Caacupé, Semana Santa, virada da meia-noite, 24 h, lote bloqueado, valor manual.",
+   "what": "Os 4 exemplos de IPS Ingavi da especificação (₲ 600.000, 960.000, 1.080.000 e 24 h = 2.040.000), sexta noturna que entra no sábado, Semana Santa 2026, lote bloqueado, valor manual.",
    "doneWhen": "um erro em qualquer regra faz um teste falhar.",
    "status": "backlog"
   },
@@ -156,16 +176,16 @@
    "id": "F0-4",
    "phase": "F0",
    "title": "Modelo de dados",
-   "what": "Entidades validadas com zod, ids UUID, datas de alteração e exclusão.",
-   "doneWhen": "todo registro tem id, updatedAt e deletedAt.",
+   "what": "Usuario, Institución, Guardia, Cobro, País, Feriado. UUID no dispositivo, createdAt, updatedAt, deletedAt.",
+   "doneWhen": "todo registro tem id, createdAt, updatedAt e deletedAt.",
    "status": "backlog"
   },
   {
    "id": "F0-5",
    "phase": "F0",
-   "title": "Base de i18n por país",
-   "what": "Catálogo es-PY e configuração do Paraguai (moeda, decimais, feriados, semana).",
-   "doneWhen": "nenhum texto ou símbolo de moeda escrito direto nas telas.",
+   "title": "i18n por país",
+   "what": "es-PY com voseo, ₲ sem decimais, ponto de milhar, fuso America/Asuncion. Brasil e Argentina como entradas desabilitadas \"próximamente\".",
+   "doneWhen": "nenhum texto ou símbolo escrito direto nas telas.",
    "status": "backlog"
   },
   {
@@ -187,40 +207,40 @@
   {
    "id": "F1-1",
    "phase": "F1",
-   "title": "Componentes e tema",
-   "what": "Componentes reutilizáveis construídos sobre a direção visual aprovada na F1-0.",
-   "doneWhen": "as telas usam só componentes e tokens.",
+   "title": "Navegação e componentes",
+   "what": "Barra inferior de 5 posições (Resumen, Guardias & Finanzas, Calendario central, Equipos 🔒, Perfil); menu lateral no desktop; \"+\" só no Calendario. Componentes sobre a direção visual aprovada na F1-0.",
+   "doneWhen": "a navegação segue a especificação §8.",
    "status": "backlog"
   },
   {
    "id": "F1-2",
    "phase": "F1",
    "title": "Calendário",
-   "what": "Mês com guardias, feriados, arrastar para outro dia, próximas guardias e totais.",
-   "doneWhen": "mover uma guardia recalcula tipo de dia e valor.",
+   "what": "Tela inicial. Cores por instituição, filtro, chips com ☀/☾, valor e cadeado, feriados, \"+1 dia\" na noturna, arrastar com desfazer.",
+   "doneWhen": "mover uma guardia recalcula tipo de dia e valor, e dá para desfazer.",
    "status": "backlog"
   },
   {
    "id": "F1-3",
    "phase": "F1",
-   "title": "Registrar guardia",
-   "what": "Instituição, data, horários, modelos diurno/noturno, prévia, valor manual, conflitos.",
-   "doneWhen": "o valor sugerido bate com as regras e o aviso de sobreposição aparece.",
+   "title": "Registrar guardia (tela completa)",
+   "what": "Instituição → data → bloco de 12 h → horários e valor automáticos → revisão. Preview grande, badges, conflitos (vermelho com \"Guardar igual\", âmbar, positivo), nota, reset do valor.",
+   "doneWhen": "os valores batem com os exemplos da especificação.",
    "status": "backlog"
   },
   {
    "id": "F1-4",
    "phase": "F1",
-   "title": "Guardias e Finanças",
-   "what": "Lista por instituição e mês, busca, filtros, seleção em massa e lotes.",
+   "title": "Guardias & Finanzas",
+   "what": "Chips de período, 3 KPIs fixos, lente Guardias (busca, filtro, ordenação, seleção múltipla com desfazer, grupos com Cobrar/Desmarcar) e lente Finanzas (te deben, filtros com contagem, lotes que expandem) com navegação cruzada.",
    "doneWhen": "cobrar e desmarcar um lote funciona e bloqueia a edição.",
    "status": "backlog"
   },
   {
    "id": "F1-5",
    "phase": "F1",
-   "title": "Resumo",
-   "what": "Gerado, cobrado e pendente por mês e instituição, horas e meta mensal.",
+   "title": "Resumen",
+   "what": "KPIs do mês, gráfico de 6 meses (gerado vs cobrado), receita por instituição e por tipo de dia, exportação.",
    "doneWhen": "os totais conferem com a lista de guardias.",
    "status": "backlog"
   },
@@ -228,31 +248,55 @@
    "id": "F1-6",
    "phase": "F1",
    "title": "Perfil e instituições",
-   "what": "Dados do profissional, instituições com 6 tarifas, horários, dia de pagamento e cor.",
-   "doneWhen": "criar instituição e primeira guardia leva menos de 2 minutos.",
+   "what": "Cartão do usuário, instituições com as 6 tarifas (só a base obrigatória), horários, diaPago 1–28, cor. Backup e importação.",
+   "doneWhen": "criar uma instituição só com a base funciona.",
    "status": "backlog"
   },
   {
    "id": "F1-7",
    "phase": "F1",
-   "title": "Dados no aparelho",
-   "what": "Gravação local com Dexie (IndexedDB) atrás de um repositório único.",
-   "doneWhen": "recarregar ou abrir sem internet mantém tudo.",
+   "title": "Onboarding",
+   "what": "Boas-vindas → conta → primeiro local com tarifa base → primeira guardia com cálculo ao vivo → sucesso.",
+   "doneWhen": "um usuário novo chega à primeira guardia sem ajuda.",
    "status": "backlog"
   },
   {
    "id": "F1-8",
    "phase": "F1",
-   "title": "Exportar",
-   "what": "PDF mensal por instituição com assinatura, CSV e backup JSON.",
-   "doneWhen": "o PDF sai pronto para entregar à instituição.",
+   "title": "Funções da v1.0",
+   "what": "Notas por guardia, duplicar guardia, vista de lista, antigüidade de cobranças.",
+   "doneWhen": "as quatro funções existem.",
    "status": "backlog"
   },
   {
    "id": "F1-9",
    "phase": "F1",
+   "title": "PDF por instituição",
+   "what": "Resumo mensal para conferência com a tesouraria, com totais e assinatura.",
+   "doneWhen": "o PDF sai pronto para entregar.",
+   "status": "backlog"
+  },
+  {
+   "id": "F1-10",
+   "phase": "F1",
+   "title": "Tela Equipos (expectativa)",
+   "what": "Cadeado, \"Equipos para instituciones\", badge \"Plan de equipos · v2\", lista do que virá e botão \"avisarme\". Nada de Equipos construído.",
+   "doneWhen": "a tela existe e não faz nada além de registrar o interesse.",
+   "status": "backlog"
+  },
+  {
+   "id": "F1-11",
+   "phase": "F1",
+   "title": "Dados no aparelho",
+   "what": "IndexedDB (Dexie) atrás de uma interface única de repositório.",
+   "doneWhen": "recarregar ou abrir sem internet mantém tudo.",
+   "status": "backlog"
+  },
+  {
+   "id": "F1-12",
+   "phase": "F1",
    "title": "PWA e iPhone",
-   "what": "Manifesto, ícones e service worker. Testar a instalação pelo Safari no iPhone e mostrar a dica \"Adicionar à Tela de Início\". Documentar os limites do iOS: notificações só com o app instalado, risco de o iOS apagar dados locais.",
+   "what": "Manifesto, service worker, instalação pelo Safari no iPhone com dica \"Adicionar à Tela de Início\".",
    "doneWhen": "o site instala no Android e no iPhone e abre sem conexão.",
    "status": "backlog"
   },
@@ -268,7 +312,7 @@
    "id": "F2-1b",
    "phase": "F2",
    "title": "Alfa no teste fechado (começa os 14 dias)",
-   "what": "Assim que o projeto Android abrir: AAB mínimo assinado no teste fechado do Play Console e 12 ou mais testadores inscritos.",
+   "what": "Assim que o projeto Android abrir: AAB mínimo assinado no teste fechado e 12+ testadores inscritos.",
    "doneWhen": "12 testadores inscritos e o prazo de 14 dias correndo.",
    "status": "backlog"
   },
@@ -276,23 +320,15 @@
    "id": "F2-2",
    "phase": "F2",
    "title": "SQLite nativo",
-   "what": "Trocar IndexedDB por SQLite no app, mesma interface de repositório.",
+   "what": "Trocar IndexedDB por SQLite no app, mesma interface.",
    "doneWhen": "os dados sobrevivem a fechar o app e limpar o cache.",
-   "status": "backlog"
-  },
-  {
-   "id": "F2-3",
-   "phase": "F2",
-   "title": "Lembretes de guardia",
-   "what": "Notificação local antes de cada guardia, reprogramada ao editar.",
-   "doneWhen": "mover uma guardia muda o horário do aviso.",
    "status": "backlog"
   },
   {
    "id": "F2-4",
    "phase": "F2",
    "title": "Ícone, splash e permissões",
-   "what": "Ícone adaptativo, tela de abertura, temas, permissões mínimas.",
+   "what": "Ícone adaptativo com o sol, tela de abertura, permissões mínimas.",
    "doneWhen": "ícone correto no Android 13 ou superior.",
    "status": "backlog"
   },
@@ -307,65 +343,73 @@
   {
    "id": "F3-1",
    "phase": "F3",
-   "title": "Projeto Google Cloud, OAuth e Supabase Auth",
-   "what": "Credenciais do login Google e da Drive API (só a pasta do app), e projeto Supabase usado apenas para contas.",
-   "doneWhen": "o login Google pede só a permissão da pasta do app.",
+   "title": "Supabase: banco, RLS e Auth",
+   "what": "Tabelas do modelo de dados, Row Level Security por usuário, índices, Auth com Google e e-mail/senha; credenciais OAuth do Google.",
+   "doneWhen": "um usuário nunca lê dados de outro.",
    "status": "backlog"
   },
   {
    "id": "F3-2",
    "phase": "F3",
    "title": "Criar conta e entrar",
-   "what": "Cadastro com e-mail e senha (com confirmação e recuperação de senha) ou entrada com Google, na web e no Android. O app funciona sem conta; a conta é para sincronizar.",
-   "doneWhen": "as duas formas de entrar funcionam na web e no Android.",
-   "status": "backlog"
-  },
-  {
-   "id": "F3-2b",
-   "phase": "F3",
-   "title": "Conectar o Drive para quem usa e-mail",
-   "what": "Quem criou conta com e-mail e senha conecta uma conta Google no Perfil, só para a sincronização no Drive.",
-   "doneWhen": "uma conta de e-mail consegue sincronizar no Drive.",
+   "what": "Cadastro com e-mail e senha (confirmação e recuperação) ou Google, na web, no Android e no iPhone. O onboarding tem o passo de conta.",
+   "doneWhen": "as duas formas de entrar funcionam nas três plataformas.",
    "status": "backlog"
   },
   {
    "id": "F3-3",
    "phase": "F3",
-   "title": "Sincronização pelo Google Drive",
-   "what": "Automática: ao abrir o app, ao voltar o sinal e alguns segundos depois de cada mudança. Mescla os dados locais com o arquivo do appDataFolder por updatedAt, com controle de versão no envio.",
-   "doneWhen": "abrir o app com internet sincroniza sozinho, e registrar sem sinal e sincronizar depois não perde nada.",
+   "title": "Sincronização automática com o Supabase",
+   "what": "Fila offline; sobe ao abrir o app, ao voltar o sinal e após mudanças; busca por updatedAt.",
+   "doneWhen": "registrar sem sinal e sincronizar depois não perde nada; mesma conta vê os mesmos dados em todo lugar.",
    "status": "backlog"
   },
   {
    "id": "F3-4",
    "phase": "F3",
-   "title": "Conflitos",
-   "what": "Vence a alteração mais recente, com aviso ao usuário; exclusões guardadas 30 dias.",
+   "title": "Conflitos e lixeira",
+   "what": "Última escrita ganha por updatedAt, aviso ao usuário e lixeira para recuperados.",
    "doneWhen": "editar em dois aparelhos avisa o que mudou.",
    "status": "backlog"
   },
   {
    "id": "F3-5",
    "phase": "F3",
-   "title": "Feriados atualizáveis",
-   "what": "Lista de feriados por país baixada de um arquivo público do projeto, sem precisar de versão nova do app.",
-   "doneWhen": "mudar um feriado reflete nos cálculos novos.",
+   "title": "Backup e exportação",
+   "what": "O Supabase é o backup principal. No Perfil: exportar e importar backup JSON.",
+   "doneWhen": "restaurar um backup deixa o app idêntico.",
    "status": "backlog"
   },
   {
    "id": "F3-6",
    "phase": "F3",
-   "title": "Apagar dados",
-   "what": "Opção no Perfil para apagar os dados do aparelho e o arquivo no Drive.",
-   "doneWhen": "a exclusão remove o arquivo do Drive e os dados locais.",
+   "title": "Feriados remotos e revisão anual",
+   "what": "Tabela editável por país, mais uma rotina anual: cada dezembro conferir decretos do ano seguinte e atualizar.",
+   "doneWhen": "feriados do próximo ano revisados antes de janeiro.",
    "status": "backlog"
   },
   {
    "id": "F3-7",
    "phase": "F3",
+   "title": "Apagar conta e dados",
+   "what": "Exigência do Google Play.",
+   "doneWhen": "a exclusão remove os dados.",
+   "status": "backlog"
+  },
+  {
+   "id": "F3-8",
+   "phase": "F3",
    "title": "Importar o protótipo",
-   "what": "Trazer o backup JSON do app do Qwen.",
+   "what": "Ler o backup JSON do app do Qwen.",
    "doneWhen": "um backup do protótipo entra sem perdas.",
+   "status": "backlog"
+  },
+  {
+   "id": "F3-9",
+   "phase": "F3",
+   "title": "Monitoramento de erros",
+   "what": "Sentry no plano grátis, na web e no Android.",
+   "doneWhen": "um erro em produção aparece no Sentry.",
    "status": "backlog"
   },
   {
@@ -379,65 +423,129 @@
   {
    "id": "F4-2",
    "phase": "F4",
-   "title": "Teste fechado",
-   "what": "Correções a partir do teste fechado que já está rodando desde a F2.",
-   "doneWhen": "14 dias com 12+ testadores cumpridos e questionário de produção enviado.",
+   "title": "Concluir o teste fechado",
+   "what": "Correções a partir do teste que roda desde a F2.",
+   "doneWhen": "14 dias com 12+ testadores cumpridos e questionário enviado.",
    "status": "backlog"
   },
   {
    "id": "F4-3",
    "phase": "F4",
    "title": "Textos finais",
-   "what": "Espanhol paraguaio (voseo), onboarding e estados vazios.",
-   "doneWhen": "nenhum texto em português ou espanhol estranho.",
+   "what": "Espanhol paraguaio com voseo, onboarding, estados vazios.",
+   "doneWhen": "nenhum texto estranho.",
    "status": "backlog"
   },
   {
    "id": "F4-4",
    "phase": "F4",
    "title": "Publicar web e Play Store",
-   "what": "Deploy HTTPS e ficha da loja com capturas e política de privacidade.",
+   "what": "Cloudflare Pages com HTTPS e ficha da loja.",
    "doneWhen": "app aprovado e site no ar.",
    "status": "backlog"
   },
   {
-   "id": "F5-1",
-   "phase": "F5",
+   "id": "V11-1",
+   "phase": "V11",
+   "title": "Lembretes push 2 h antes",
+   "what": "Notificação antes de cada guardia, reprogramada ao editar ou mover.",
+   "doneWhen": "mover uma guardia muda o aviso.",
+   "status": "backlog"
+  },
+  {
+   "id": "V11-2",
+   "phase": "V11",
+   "title": "Modo escuro",
+   "what": "Tema noturno completo.",
+   "doneWhen": "todas as telas legíveis no escuro.",
+   "status": "backlog"
+  },
+  {
+   "id": "V11-3",
+   "phase": "V11",
+   "title": "Metas de receita",
+   "what": "Meta mensal editável com barra de progresso no Resumen.",
+   "doneWhen": "a barra acompanha o gerado no mês.",
+   "status": "backlog"
+  },
+  {
+   "id": "V11-4",
+   "phase": "V11",
+   "title": "Estatísticas",
+   "what": "% noturnas, instituição top, guardias em feriado.",
+   "doneWhen": "os números conferem com as guardias.",
+   "status": "backlog"
+  },
+  {
+   "id": "V11-5",
+   "phase": "V11",
+   "title": "Widget Android",
+   "what": "Módulo nativo Kotlin dentro do app Capacitor: próxima guardia, pendente do mês, atalho.",
+   "doneWhen": "o widget atualiza com o app fechado.",
+   "status": "backlog"
+  },
+  {
+   "id": "V11-6",
+   "phase": "V11",
    "title": "Notificações de cobrança",
-   "what": "Avisos de lote vencendo ou atrasado e resumo do mês, além dos lembretes de guardia da F2. Push pelo servidor (Firebase Cloud Messaging) quando houver conta.",
-   "doneWhen": "um lote que passa do vencimento gera aviso no celular.",
+   "what": "Aviso de lote vencendo ou atrasado.",
+   "doneWhen": "um lote atrasado gera aviso.",
    "status": "backlog"
   },
   {
-   "id": "F5-2",
-   "phase": "F5",
-   "title": "Widget Android na tela inicial",
-   "what": "Widget nativo em Kotlin (Jetpack Glance) dentro do app Capacitor: próxima guardia, quanto falta cobrar no mês e atalho para registrar guardia.",
-   "doneWhen": "o widget mostra a próxima guardia e atualiza ao registrar ou mover uma.",
+   "id": "V12-1",
+   "phase": "V12",
+   "title": "Foto do comprovante",
+   "what": "Anexar foto do comprovante ao cobro.",
+   "doneWhen": "a foto fica no cobro e no backup.",
    "status": "backlog"
   },
   {
-   "id": "F5-3",
-   "phase": "F5",
-   "title": "Dados compartilhados com o widget",
-   "what": "O app grava um resumo (próximas guardias, totais) num lugar que o widget nativo consegue ler, e pede atualização ao widget a cada mudança.",
-   "doneWhen": "o widget funciona com o app fechado.",
+   "id": "V12-2",
+   "phase": "V12",
+   "title": "Recorrências complexas",
+   "what": "Guardias que se repetem (ex.: toda terça noturna).",
+   "doneWhen": "criar uma série gera as guardias certas.",
    "status": "backlog"
   },
   {
-   "id": "F5-5",
-   "phase": "F5",
-   "title": "Nuvem Sun Shift (Supabase)",
-   "what": "Segundo provedor de sincronização: tabelas com acesso só do dono, login Google, sincronização quase em tempo real. Base para Equipes no futuro.",
-   "doneWhen": "trocar de Drive para Nuvem no Perfil migra os dados sem perda.",
+   "id": "V12-3",
+   "phase": "V12",
+   "title": "Alertas de descanso",
+   "what": "Avisar jornadas seguidas sem descanso.",
+   "doneWhen": "três guardias seguidas geram alerta.",
    "status": "backlog"
   },
   {
-   "id": "F5-4",
-   "phase": "F5",
-   "title": "Monetização (ideia a decidir)",
-   "what": "Assinatura pela Google Play Billing para a Nuvem Sun Shift. O Drive do usuário continua grátis. Preço, modelo e o que é grátis ainda serão decididos.",
-   "doneWhen": "modelo decidido e, se aprovado, compra funcionando no teste fechado.",
+   "id": "V12-4",
+   "phase": "V12",
+   "title": "Export CSV/Excel",
+   "what": "Exportar guardias e cobros.",
+   "doneWhen": "o arquivo abre no Excel com acentos corretos.",
+   "status": "backlog"
+  },
+  {
+   "id": "V2-1",
+   "phase": "V2",
+   "title": "Equipos para instituições",
+   "what": "Admin cria e convida por link, calendário institucional, troca de guardias, fechamento do mês. Função paga.",
+   "doneWhen": "definido quando a v2 começar.",
+   "status": "backlog"
+  },
+  {
+   "id": "V2-2",
+   "phase": "V2",
+   "title": "Sincronização opcional no Google Drive",
+   "what": "Extra para quem quiser uma cópia dos dados no próprio Drive (pasta do app).",
+   "doneWhen": "ligar a opção no Perfil grava e restaura do Drive.",
+   "status": "backlog"
+  },
+  {
+   "id": "V2-3",
+   "phase": "V2",
+   "title": "Pagamentos parciais",
+   "what": "Registrar parciais de um lote de verdade (no MVP, só nota).",
+   "doneWhen": "um lote aceita mais de um pagamento.",
    "status": "backlog"
   }
  ],
@@ -461,33 +569,33 @@
   {
    "id": "R3",
    "title": "Plantão de 24 h",
-   "desc": "Registrado como duas guardias: uma diurna e uma noturna, cada uma com sua tarifa.",
-   "example": null,
-   "ask": "Vale para todas as instituições ou alguma paga 24 h com valor fechado?",
+   "desc": "Registrado como duas guardias de 12 h consecutivas (diurna + noturna), cada uma com sua tarifa. Não é categoria nem tarifa própria.",
+   "example": "24 h em Caacupé no IPS: 960.000 + 1.080.000 = ₲ 2.040.000",
+   "ask": null,
    "status": "especificada"
   },
   {
    "id": "R4",
    "title": "Tipo de dia",
-   "desc": "Pela data de início: feriado se estiver na tabela; senão fim de semana (sáb/dom); senão dia de semana. Feriado vence fim de semana.",
+   "desc": "Pela data de início: feriado > fim de semana > dia de semana. Sábado feriado paga feriado. Sexta 19:00 → sábado 07:00 paga dia de semana.",
    "example": null,
-   "ask": "Uma noturna que começa na véspera e entra no feriado paga como feriado?",
+   "ask": null,
    "status": "especificada"
   },
   {
    "id": "R5",
    "title": "Tarifa",
-   "desc": "6 tarifas por hora por instituição. Sem a combinação exata, usa dia de semana da mesma jornada; se faltar, a diurna de dia de semana.",
-   "example": "IPS, noturna em feriado: ₲ 90.000/h",
-   "ask": null,
+   "desc": "Cada instituição tem até 6 tarifas por hora; só a diurna de dia de semana (base) é obrigatória. Campo vazio herda a base.",
+   "example": "IPS Ingavi: diurna 50/58/80 mil, noturna 60/68/90 mil",
+   "ask": "O protótipo, quando falta a noturna de fim de semana, usava primeiro a noturna de semana e só depois a base. A especificação manda herdar direto a base. Fico com a especificação?",
    "status": "especificada"
   },
   {
    "id": "R6",
    "title": "Valor",
-   "desc": "Sugerido = tarifa × horas, arredondado a guarani inteiro. O usuário pode digitar outro valor final e voltar ao sugerido.",
-   "example": "12 h × ₲ 45.000 = ₲ 540.000",
-   "ask": "Alguma instituição paga valor fixo por guardia em vez de por hora?",
+   "desc": "Sugerido = tarifa/h × horas, em guarani inteiro. Não existe valor por plantão. O usuário ajusta o valor final quando a instituição paga redondo; esse número é o que conta e alimenta todos os totais.",
+   "example": "50.000 × 12 = ₲ 600.000",
+   "ask": null,
    "status": "especificada"
   },
   {
@@ -501,7 +609,7 @@
   {
    "id": "R8",
    "title": "Lote",
-   "desc": "Instituição + mês da guardia. Total = soma dos valores finais.",
+   "desc": "Instituição + mês (YYYY-MM). O lote pendente não é guardado, é calculado das guardias; uma guardia esquecida entra sozinha no lote certo. O Cobro só é criado ao marcar recebido.",
    "example": null,
    "ask": null,
    "status": "especificada"
@@ -509,9 +617,9 @@
   {
    "id": "R9",
    "title": "Vencimento",
-   "desc": "No dia de pagamento da instituição (padrão 5) do mês seguinte ao do lote.",
-   "example": "Lote de novembro, dia 10 → vence 10/dez",
-   "ask": "Alguma instituição paga por quinzena ou com outro prazo?",
+   "desc": "No diaPago da instituição (1 a 28) do mês seguinte ao trabalhado.",
+   "example": "Novembro + dia 5 → vence 5/dez",
+   "ask": null,
    "status": "especificada"
   },
   {
@@ -525,9 +633,9 @@
   {
    "id": "R11",
    "title": "Cobro",
-   "desc": "Registra data e valor recebido. Se for diferente do total, a diferença aparece.",
+   "desc": "Registra data, valor recebido (se diferente do total) e nota. Pagamento parcial fica fora do MVP: registra-se na nota.",
    "example": null,
-   "ask": "Acontece pagamento parcial de um lote?",
+   "ask": null,
    "status": "especificada"
   },
   {
@@ -541,15 +649,15 @@
   {
    "id": "R13",
    "title": "Feriados do Paraguai",
-   "desc": "Fixos: 1/1, 1/3, 1/5, 14 e 15/5, 12/6, 15/8, 29/9, 8/12, 25/12. Móveis: Quinta e Sexta-feira Santa pela Páscoa. Traslados por decreto via tabela.",
-   "example": null,
+   "desc": "Fixos: 1/1, 1/3, 1/5, 14 e 15/5, 12/6, 15/8, 29/9, 8/12, 25/12. Móveis: Quinta e Sexta-feira Santa (Meeus/Jones/Butcher). Tabela remota editável e revisão todo ano.",
+   "example": "2026: Páscoa 5/4, Quinta 2/4, Sexta 3/4",
    "ask": null,
    "status": "especificada"
   },
   {
    "id": "R14",
    "title": "Meta e relatórios",
-   "desc": "Meta mensal opcional. CSV, backup JSON e PDF por instituição e mês com assinatura.",
+   "desc": "v1.0: PDF por instituição. v1.1: meta mensal e estatísticas. v1.2: CSV/Excel.",
    "example": null,
    "ask": null,
    "status": "especificada"
@@ -561,28 +669,28 @@
    "title": "Stack do app",
    "suggestion": "React + TypeScript + Vite com Capacitor. Kotlin nativo só para o widget.",
    "status": "decidida",
-   "answer": "React + TypeScript + Vite com Capacitor para Android. Confirmado em 02/12/2026."
+   "answer": "PWA + Capacitor com React + TypeScript + Vite (especificação §10.3)."
   },
   {
    "id": "D10",
    "title": "Backend, login e sincronização",
-   "suggestion": "Supabase (banco, sincronização) com login Google.",
+   "suggestion": "Divergência. Combinado hoje: sincronização grátis pelo Drive do usuário, Supabase só para login. Especificação §10.3: Supabase como banco com sync por usuário e Drive só como backup.",
    "status": "decidida",
-   "answer": "Sem servidor de dados no MVP: app offline e sincronização grátis no Google Drive de cada usuário. Contas pelo Supabase Auth (só login). Depois do MVP, Nuvem Sun Shift paga (opcional)."
+   "answer": "Supabase como banco principal, sincronização e backup (Postgres + RLS por usuário), com o app offline primeiro. Google Drive como extra opcional, mais à frente."
   },
   {
    "id": "D14",
    "title": "Como criar conta",
-   "suggestion": "E-mail e senha ou Google.",
+   "suggestion": "Divergência. Combinado hoje e onboarding §8.3: Google ou e-mail. Especificação §10: só login Google.",
    "status": "decidida",
-   "answer": "Cadastro dentro do app com e-mail e senha ou com a conta Google, pelo Supabase Auth."
+   "answer": "Login com Google e com e-mail e senha, pelo Supabase Auth."
   },
   {
    "id": "D15",
    "title": "iPhone",
    "suggestion": "Web instalada pelo Safari.",
    "status": "decidida",
-   "answer": "Sem app nativo para iOS por enquanto; no iPhone, usar a web instalada pelo Safari (PWA)."
+   "answer": "Sem app nativo para iOS; no iPhone, a web instalada pelo Safari, com os mesmos dados via Supabase."
   },
   {
    "id": "D11",
@@ -595,8 +703,8 @@
    "id": "D12",
    "title": "Fora do MVP",
    "suggestion": "iOS nativo já está fora: no iPhone, o app é usado pelo navegador (PWA via Safari). Falta confirmar que Equipes e outros países ficam para depois.",
-   "status": "aguardando",
-   "answer": null
+   "status": "decidida",
+   "answer": "Fora: Equipos (v2 paga), iOS nativo, outros países ativos, parciais reais, tabela de tarifas compartilhada."
   },
   {
    "id": "D2",
@@ -610,35 +718,35 @@
    "title": "Tarifas reais",
    "suggestion": "Exemplos de 2 ou 3 instituições para usar nos testes da F0.",
    "status": "decidida",
-   "answer": "As regras do primeiro HTML são a referência (R1–R14). Não precisa de exemplos extras."
+   "answer": "Regras da especificação §4–6 (as mesmas do primeiro HTML), com os exemplos do IPS Ingavi."
   },
   {
    "id": "D4",
    "title": "Regras a confirmar",
    "suggestion": "Os 5 pontos marcados nas regras R3, R4, R6, R9 e R11.",
-   "status": "aberta",
-   "answer": null
+   "status": "decidida",
+   "answer": "Respondidas pelo planejamento de referência: 24 h = duas de 12 h; tipo de dia pelo dia de início; só tarifa por hora com ajuste manual; diaPago 1–28; parcial fora do MVP."
   },
   {
    "id": "D5",
    "title": "Login obrigatório?",
-   "suggestion": "Usar sem conta e criar conta (e-mail ou Google) só para sincronizar.",
-   "status": "aberta",
-   "answer": null
+   "suggestion": "Divergência leve. O onboarding da especificação tem o passo \"conta\". Combinado hoje: dá para usar sem conta, a conta serve para sincronizar. O passo pode ter \"pular\"?",
+   "status": "decidida",
+   "answer": "O onboarding pede a conta (Google ou e-mail), e o app continua funcionando offline depois do login."
   },
   {
    "id": "D6",
    "title": "Lembrete de guardia",
    "suggestion": "2 horas antes por padrão, ajustável no Perfil.",
-   "status": "aberta",
-   "answer": null
+   "status": "decidida",
+   "answer": "Lembrete push 2 h antes, na v1.1."
   },
   {
    "id": "D7",
    "title": "Moeda na tela",
    "suggestion": "₲ 450.000 (como no protótipo) ou Gs. 450.000.",
-   "status": "aberta",
-   "answer": null
+   "status": "decidida",
+   "answer": "₲ 1.200.000, sem decimais, ponto de milhar."
   },
   {
    "id": "D8",
@@ -652,13 +760,20 @@
    "title": "Widget e notificações",
    "suggestion": "Entram depois do MVP (fase F5) ou durante o desenvolvimento, se sobrar tempo. Os lembretes simples de guardia continuam na F2.",
    "status": "decidida",
-   "answer": "Querido no app, mas não precisa estar no MVP: pode vir durante o desenvolvimento ou depois do lançamento (fase F5)."
+   "answer": "Widget e notificações na v1.1, como na especificação."
   },
   {
    "id": "D13",
    "title": "Monetização",
-   "suggestion": "Ideia: Drive do usuário grátis; Nuvem Sun Shift (Supabase) por assinatura, com tempo real e futuramente Equipes. Decidir depois do MVP com o retorno dos testadores.",
-   "status": "aberta",
+   "suggestion": "Divergência. Especificação: MVP 100% grátis e só Equipos é pago (v2). Ideia de hoje: sincronização automática ou Nuvem paga.",
+   "status": "decidida",
+   "answer": "Tudo grátis. Só Equipos (v2) será pago. Outras formas de monetização ficam para depois, se fizer sentido."
+  },
+  {
+   "id": "D16",
+   "title": "Herança da tarifa vazia",
+   "suggestion": "Seguir a especificação: campo vazio herda direto a base (diurna de semana). O protótipo herdava antes a mesma jornada de semana.",
+   "status": "aguardando",
    "answer": null
   }
  ],
@@ -709,7 +824,7 @@
   },
   {
    "date": "2026-12-02",
-   "text": "Planejamento de um app anterior guardado como referência (docs/referencia-spec-anterior.md). Direção visual reaberta: etapa de mockups antes das telas."
+   "text": "Decidido: tudo grátis e só Equipos (v2) pago; Supabase como banco, sincronização e backup; login com Google e e-mail; iPhone pela web. Detalhe de produto do planejamento de referência trazido para o plano (v1.0, v1.1, v1.2, v2). Visual segue em aberto."
   }
  ]
 }
