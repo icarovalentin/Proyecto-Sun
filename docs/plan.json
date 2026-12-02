@@ -300,8 +300,8 @@
    "id": "F3-3",
    "phase": "F3",
    "title": "Sincronização pelo Google Drive",
-   "what": "Mesclar dados locais com o arquivo do appDataFolder, por updatedAt, com controle de versão no envio.",
-   "doneWhen": "registrar sem sinal e sincronizar depois não perde nada.",
+   "what": "Automática: ao abrir o app, ao voltar o sinal e alguns segundos depois de cada mudança. Mescla os dados locais com o arquivo do appDataFolder por updatedAt, com controle de versão no envio.",
+   "doneWhen": "abrir o app com internet sincroniza sozinho, e registrar sem sinal e sincronizar depois não perde nada.",
    "status": "backlog"
   },
   {
@@ -390,6 +390,14 @@
    "title": "Dados compartilhados com o widget",
    "what": "O app grava um resumo (próximas guardias, totais) num lugar que o widget nativo consegue ler, e pede atualização ao widget a cada mudança.",
    "doneWhen": "o widget funciona com o app fechado.",
+   "status": "backlog"
+  },
+  {
+   "id": "F5-4",
+   "phase": "F5",
+   "title": "Monetização (ideia a decidir)",
+   "what": "Sincronização automática como recurso pago (assinatura via Google Play Billing). Quem não pagar continua com backup e restauração manual no Drive e exportação. Só uma ideia por enquanto: preço, modelo e o que é grátis ainda serão decididos.",
+   "doneWhen": "modelo decidido e, se aprovado, compra funcionando no teste fechado.",
    "status": "backlog"
   }
  ],
@@ -591,6 +599,13 @@
    "suggestion": "Entram depois do MVP (fase F5) ou durante o desenvolvimento, se sobrar tempo. Os lembretes simples de guardia continuam na F2.",
    "status": "decidida",
    "answer": "Querido no app, mas não precisa estar no MVP: pode vir durante o desenvolvimento ou depois do lançamento (fase F5)."
+  },
+  {
+   "id": "D13",
+   "title": "Monetização",
+   "suggestion": "Ideia: sincronização automática paga, backup e restauração manual grátis. Decidir depois do MVP, com base no retorno dos testadores. Para os testes, sincronização liberada para todos.",
+   "status": "aberta",
+   "answer": null
   }
  ],
  "log": [
@@ -617,6 +632,10 @@
   {
    "date": "2026-12-02",
    "text": "Decidido: sem servidor próprio, sincronização no Google Drive de cada usuário. Objetivo do MVP: protótipo para testes, com alfa no teste fechado da Play Store logo cedo para os 14 dias correrem."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "Sincronização automática ao abrir o app entrou no MVP. Ideia de monetização (sincronização automática paga) registrada para decidir depois."
   }
  ]
 }
