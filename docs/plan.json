@@ -933,6 +933,10 @@
   {
    "date": "2026-12-02",
    "text": "F1-10 concluída: aba Equipos (AEquipos) bloqueada com anel de equipe, benefícios da v2 e botão 'Avisame cuando esté' persistido offline."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "Auditoria das telas da F1: Calendário (celular, escuro, desktop), Registro, Guardias & Finanzas, Lote, Resumen, Perfil, Institución, Ajustes e Equipos refeitos como cópia 1:1 das referências Solsticio e conferidos por screenshot. Plurais corrigidos no i18n (1 guardia, 1 diurna, 1 cambio)."
   }
  ]
 }

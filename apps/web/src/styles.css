@@ -4140,3 +4140,21 @@ button {
     transition: none !important;
   }
 }
+
+/* Institution name tone (see ui/instInk.ts); raw colour reads better on dark cards. */
+[data-theme='dark'] .sol-inst-ink {
+  color: var(--inst-c) !important;
+}
+
+/* Invisible native time inputs over the "07:00 → 19:00" text (09-editar-institucion.html). */
+.sol-time-hit {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  opacity: 0;
+  border: none;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+}

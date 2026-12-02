@@ -1,14 +1,16 @@
 import { useMemo, useState } from 'react';
 import { capitalize } from '../calendar/calendarModel';
-import { IconChevronDown, IconMoon, IconSun } from '../components/Icons';
+import type { CSSProperties } from 'react';
 import { useSun } from '../data/SunContext';
 import { availablePeriods } from '../finanzas/finanzasModel';
 import { availableYears, computeResumen, type ResumenScope } from '../resumen/resumenModel';
+import { instInkStyle } from '../ui/instInk';
+import { shortName } from '../ui/names';
+import { DISPLAY, PATH, Svg, eyebrow } from '../ui/sol';
 
 /**
- * Solsticio Resumen (AResumen.dc.html / 07-resumen.png).
- * Displays annual/period totals, 12-ray "Sol del año" radial chart,
- * 3 KPI cards (count, hours, day/night ratio), and institution revenue breakdown.
+ * Solsticio Resumen, ported 1:1 from docs/visual-reference/html/07-resumen.html:
+ * hero totals, 12-ray "Sol del año", 3 KPI cards and the institution split.
  */
 export function ResumenScreen() {
   const { state } = useSun();
@@ -69,26 +71,109 @@ export function ResumenScreen() {
   })();
 
   const barDayWidth = snap.hoursWorked > 0 ? Math.min(92, Math.max(8, snap.dayPct)) : 50;
+  const nf = new Intl.NumberFormat(t.locale);
+  const STRIPE =
+    'repeating-linear-gradient(45deg, rgb(255, 122, 26) 0px, rgb(255, 122, 26) 2px, transparent 2px, transparent 5px)';
+
+  const kpiCard: CSSProperties = {
+    padding: 12,
+    borderRadius: 20,
+    background: 'var(--cell)',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 2,
+  };
+  const kpiVal: CSSProperties = { fontFamily: DISPLAY, fontSize: 22, fontWeight: 800 };
+  const kpiLabel: CSSProperties = { fontSize: 11.5, fontWeight: 700, color: 'var(--muted)' };
+  const legendItem: CSSProperties = { display: 'flex', alignItems: 'center', gap: 5 };
+  const swatch: CSSProperties = { width: 10, height: 10, borderRadius: 3 };
+  const menuOpt = (on: boolean): CSSProperties => ({
+    height: 40,
+    padding: '0px 12px',
+    borderRadius: 14,
+    border: 'none',
+    textAlign: 'left',
+    background: on ? 'var(--ink)' : 'transparent',
+    color: on ? 'var(--bg)' : 'var(--ink)',
+    font: `${on ? 800 : 700} 13px Manrope, sans-serif`,
+    whiteSpace: 'nowrap',
+  });
+
+  const insts = snap.byInstitution;
 
   return (
-    <div className="sol-page sol-res-page">
-      {/* Header (AResumen.dc.html lines 21-26) */}
-      <header className="sol-res-header">
-        <h1 className="sol-h1">{titleNode}</h1>
-        <div className="sol-gf-period-wrap">
+    <div
+      style={{
+        position: 'relative',
+        boxSizing: 'border-box',
+        background: 'var(--bg)',
+        color: 'var(--ink)',
+        fontFamily: 'Manrope, system-ui, sans-serif',
+      }}
+    >
+      <header
+        style={{
+          padding: '20px 20px 0px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+        }}
+      >
+        <h1
+          style={{
+            margin: 0,
+            fontFamily: DISPLAY,
+            fontSize: 28,
+            fontWeight: 800,
+            letterSpacing: -0.8,
+          }}
+        >
+          {titleNode}
+        </h1>
+        <div style={{ position: 'relative' }}>
           <button
             type="button"
-            className="sol-gf-period-btn"
             aria-haspopup="listbox"
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((o) => !o)}
+            style={{
+              height: 40,
+              padding: '0px 12px 0px 14px',
+              borderRadius: 20,
+              border: '1.5px solid var(--line)',
+              background: 'transparent',
+              color: 'var(--ink)',
+              font: '800 13px Manrope, sans-serif',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+            }}
           >
-            <span>{scopeButtonLabel}</span>
-            <IconChevronDown size={16} />
+            {scopeButtonLabel}
+            <Svg size={16} sw={2.2}>
+              {PATH.chevronDown}
+            </Svg>
           </button>
-
           {menuOpen && (
-            <div role="listbox" className="sol-gf-period-menu">
+            <div
+              role="listbox"
+              style={{
+                position: 'absolute',
+                right: 0,
+                top: 46,
+                zIndex: 20,
+                minWidth: 170,
+                maxHeight: 320,
+                overflowY: 'auto',
+                padding: 6,
+                borderRadius: 20,
+                background: 'var(--cell)',
+                boxShadow: '0 12px 32px rgba(29,27,44,0.16)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 2,
+              }}
+            >
               {years.map((y) => {
                 const selected = scope.kind === 'year' && scope.year === y;
                 return (
@@ -97,7 +182,7 @@ export function ResumenScreen() {
                     type="button"
                     role="option"
                     aria-selected={selected}
-                    className={`sol-gf-period-opt ${selected ? 'is-active' : ''}`}
+                    style={menuOpt(selected)}
                     onClick={() => {
                       setScope({ kind: 'year', year: y });
                       setMenuOpen(false);
@@ -111,7 +196,7 @@ export function ResumenScreen() {
                 type="button"
                 role="option"
                 aria-selected={scope.kind === 'all'}
-                className={`sol-gf-period-opt ${scope.kind === 'all' ? 'is-active' : ''}`}
+                style={menuOpt(scope.kind === 'all')}
                 onClick={() => {
                   setScope({ kind: 'all' });
                   setMenuOpen(false);
@@ -121,20 +206,19 @@ export function ResumenScreen() {
               </button>
               {periods.map((p) => {
                 const selected = scope.kind === 'month' && scope.period === p;
-                const label = capitalize(t.date(`${p}-01`, { month: 'long', year: 'numeric' }));
                 return (
                   <button
                     key={p}
                     type="button"
                     role="option"
                     aria-selected={selected}
-                    className={`sol-gf-period-opt ${selected ? 'is-active' : ''}`}
+                    style={menuOpt(selected)}
                     onClick={() => {
                       setScope({ kind: 'month', period: p });
                       setMenuOpen(false);
                     }}
                   >
-                    {label}
+                    {capitalize(t.date(`${p}-01`, { month: 'long', year: 'numeric' }))}
                   </button>
                 );
               })}
@@ -143,51 +227,87 @@ export function ResumenScreen() {
         </div>
       </header>
 
-      {/* Big Year/Period Hero Totals (AResumen.dc.html lines 28-32) */}
-      <section className="sol-res-hero">
-        <span className="sol-res-eyebrow">{subtitleLabel}</span>
-        <strong className="sol-res-total">{t.money(snap.generated)}</strong>
-        <span className="sol-res-breakdown">
+      <section
+        style={{ padding: '8px 20px 0px', display: 'flex', flexDirection: 'column', gap: 2 }}
+      >
+        <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--muted)' }}>
+          {subtitleLabel}
+        </span>
+        <span
+          style={{
+            fontFamily: DISPLAY,
+            fontSize: 36,
+            fontWeight: 800,
+            letterSpacing: -1.2,
+            lineHeight: '1.05',
+          }}
+        >
+          {t.money(snap.generated)}
+        </span>
+        <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--muted)' }}>
           {t.t('res.collectedCount', { amount: t.money(snap.collected) })} ·{' '}
-          <span className="sol-res-pending">
+          <span style={{ color: 'var(--sol-ink-badge)' }}>
             {t.t('res.pendingCount', { amount: t.money(snap.pending) })}
           </span>
         </span>
       </section>
 
-      {/* Radial 12-Month "Sol del año" Figure (AResumen.dc.html lines 34-47) */}
-      <figure role="img" aria-label={t.t('res.sunAriaLabel')} className="sol-res-sun">
+      <figure
+        role="img"
+        aria-label={t.t('res.sunAriaLabel')}
+        style={{ margin: '4px auto 0px', position: 'relative', width: 300, height: 300 }}
+      >
         {snap.rays.map((r) => {
-          const rayClasses = [
-            'sol-res-ray-bar',
-            r.isEmpty ? 'is-empty' : '',
-            r.isProjected ? 'is-projected' : '',
-            !r.isEmpty && !r.isProjected && r.pendingHeight > 0 ? 'has-pending' : '',
-          ]
-            .filter(Boolean)
-            .join(' ');
-          const isMutedLabel = r.isProjected || r.isEmpty;
-
+          const hasPending = !r.isEmpty && !r.isProjected && r.pendingHeight > 0;
+          const border = r.isProjected
+            ? '1.5px dashed var(--muted)'
+            : r.isEmpty
+              ? '1.5px dashed var(--line)'
+              : hasPending
+                ? '1.5px solid rgb(255, 122, 26)'
+                : 'none';
+          const muted = r.isProjected || r.isEmpty;
           return (
             <div
               key={r.period}
-              className="sol-res-ray"
-              style={{ transform: `rotate(${r.deg}deg)` }}
+              style={{ position: 'absolute', inset: 0, transform: `rotate(${r.deg}deg)` }}
             >
-              <div className={rayClasses} style={{ height: r.height }}>
-                <div className="sol-res-ray-pend" style={{ height: r.pendingHeight }} />
+              <div
+                style={{
+                  position: 'absolute',
+                  left: '50%',
+                  marginLeft: -8,
+                  width: 16,
+                  bottom: 196,
+                  height: r.height,
+                  borderRadius: 8,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  overflow: 'hidden',
+                  border,
+                  boxSizing: 'border-box',
+                }}
+              >
+                <div style={{ height: r.pendingHeight, background: STRIPE }} />
                 <div
-                  className="sol-res-ray-fill"
                   style={{
-                    background: r.isProjected || r.isEmpty ? 'transparent' : '#FF7A1A',
+                    flex: '1 1 0%',
+                    background: muted ? 'transparent' : 'rgb(255, 122, 26)',
                   }}
                 />
               </div>
               <span
-                className={`sol-res-ray-label ${isMutedLabel ? 'is-muted' : ''}`}
                 style={{
+                  position: 'absolute',
+                  left: '50%',
                   bottom: r.labelBottom,
+                  width: 24,
+                  marginLeft: -12,
+                  textAlign: 'center',
                   transform: `rotate(${r.neg}deg)`,
+                  fontSize: 10,
+                  fontWeight: 800,
+                  color: muted ? 'var(--muted)' : 'var(--ink)',
                 }}
               >
                 {r.letter}
@@ -195,56 +315,132 @@ export function ResumenScreen() {
             </div>
           );
         })}
-
-        <div className="sol-res-sun-core" aria-hidden="true">
-          <svg width="54" height="54" viewBox="0 0 30 30">
+        <div
+          style={{
+            position: 'absolute',
+            left: '50%',
+            top: '50%',
+            width: 84,
+            height: 84,
+            margin: '-42px 0px 0px -42px',
+            borderRadius: '50%',
+            background: 'var(--hero-bg)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <svg width="54" height="54" viewBox="0 0 30 30" aria-hidden="true">
             <path d="M7.5 13.5 Q15 25 22.5 13.5 Q15 20 7.5 13.5 Z" fill="#FF7A1A" />
           </svg>
         </div>
       </figure>
 
-      {/* Sun Legend (AResumen.dc.html lines 49-53) */}
-      <div className="sol-res-legend">
-        <span className="sol-res-legend-item">
-          <span className="sol-res-swatch sol-res-swatch--solid" />
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'center',
+          gap: 14,
+          fontSize: 11,
+          fontWeight: 700,
+          color: 'var(--muted)',
+          marginTop: -6,
+        }}
+      >
+        <span style={legendItem}>
+          <span style={{ ...swatch, background: 'rgb(255, 122, 26)' }} />
           {t.t('res.legendCollected')}
         </span>
-        <span className="sol-res-legend-item">
-          <span className="sol-res-swatch sol-res-swatch--striped" />
+        <span style={legendItem}>
+          <span
+            style={{
+              ...swatch,
+              border: '1.5px solid rgb(255, 122, 26)',
+              boxSizing: 'border-box',
+              background:
+                'repeating-linear-gradient(45deg, rgb(255, 122, 26) 0px, rgb(255, 122, 26) 2px, transparent 2px, transparent 4px)',
+            }}
+          />
           {t.t('res.legendPending')}
         </span>
-        <span className="sol-res-legend-item">
-          <span className="sol-res-swatch sol-res-swatch--dashed" />
+        <span style={legendItem}>
+          <span
+            style={{ ...swatch, border: '1.5px dashed var(--muted)', boxSizing: 'border-box' }}
+          />
           {t.t('res.legendProjected')}
         </span>
       </div>
 
-      {/* 3 KPI Cards (AResumen.dc.html lines 55-75) */}
-      <section className="sol-res-kpis">
-        <div className="sol-res-kpi-card">
-          <strong className="sol-res-kpi-val">
-            {new Intl.NumberFormat(t.locale).format(snap.guardiasCount)}
-          </strong>
-          <span className="sol-res-kpi-label">{t.t('res.kpiGuardias')}</span>
+      <section
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(3, minmax(0px, 1fr))',
+          gap: 8,
+          padding: '14px 16px 0px',
+        }}
+      >
+        <div style={kpiCard}>
+          <span style={kpiVal}>{nf.format(snap.guardiasCount)}</span>
+          <span style={kpiLabel}>{t.t('res.kpiGuardias')}</span>
         </div>
-
-        <div className="sol-res-kpi-card">
-          <strong className="sol-res-kpi-val">
-            {new Intl.NumberFormat(t.locale).format(snap.hoursWorked)} h
-          </strong>
-          <span className="sol-res-kpi-label">{t.t('res.kpiWorked')}</span>
+        <div style={kpiCard}>
+          <span style={kpiVal}>{nf.format(snap.hoursWorked)} h</span>
+          <span style={kpiLabel}>{t.t('res.kpiWorked')}</span>
         </div>
-
-        <div className="sol-res-kpi-card sol-res-kpi-card--ratio">
-          <span className="sol-res-ratio-bar" aria-hidden="true">
-            <span className="sol-res-ratio-day" style={{ width: `${barDayWidth}%` }}>
-              <IconSun size={13} strokeWidth={2.4} />
+        <div style={{ ...kpiCard, gap: 6 }}>
+          <span
+            aria-hidden="true"
+            style={{ display: 'flex', height: 22, borderRadius: 11, overflow: 'hidden' }}
+          >
+            <span
+              style={{
+                width: `${barDayWidth}%`,
+                background: 'rgb(255, 178, 122)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#1D1B2C"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M2 12h2M20 12h2" />
+              </svg>
             </span>
-            <span className="sol-res-ratio-night">
-              <IconMoon size={12} strokeWidth={2.4} />
+            <span
+              style={{
+                flex: '1 1 0%',
+                background: 'var(--ink)',
+                color: 'var(--bg)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />
+              </svg>
             </span>
           </span>
-          <span className="sol-res-kpi-label">
+          <span style={kpiLabel}>
             {snap.hoursWorked > 0
               ? t.t('res.kpiDayPct', { pct: snap.dayPct })
               : t.t('res.kpiNoData')}
@@ -252,42 +448,64 @@ export function ResumenScreen() {
         </div>
       </section>
 
-      {/* By Institution Breakdown Card (AResumen.dc.html lines 77-87) */}
-      <section className="sol-res-inst-card">
-        <span className="sol-eyebrow">{t.t('res.byInstitution')}</span>
-        {snap.byInstitution.length === 0 ? (
-          <p className="sol-muted" style={{ marginTop: 0 }}>
+      <section
+        style={{
+          margin: '8px 16px 0px',
+          padding: 14,
+          borderRadius: 22,
+          background: 'var(--cell)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 10,
+        }}
+      >
+        <span style={eyebrow}>{t.t('res.byInstitution')}</span>
+        {insts.length === 0 ? (
+          <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--muted)' }}>
             {t.t('res.emptyInsts')}
-          </p>
+          </span>
         ) : (
           <>
-            <span className="sol-res-inst-bar" aria-hidden="true">
-              {snap.byInstitution.map((item) => (
+            <span
+              aria-hidden="true"
+              style={{ display: 'flex', height: 12, borderRadius: 6, overflow: 'hidden', gap: 3 }}
+            >
+              {insts.map((item, idx) => (
                 <span
                   key={item.institutionId}
-                  style={{
-                    flexGrow: Math.max(1, item.amount),
-                    background: item.color,
-                  }}
+                  style={
+                    idx === insts.length - 1
+                      ? { flex: '1 1 0%', background: item.color }
+                      : { width: `${item.pct}%`, background: item.color }
+                  }
                 />
               ))}
             </span>
-            <div className="sol-res-inst-legend">
-              {snap.byInstitution.map((item, idx) => {
-                const isLast =
-                  idx === snap.byInstitution.length - 1 && snap.byInstitution.length > 1;
-                return (
-                  <span
-                    key={item.institutionId}
-                    className={`sol-res-inst-item ${isLast ? 'is-last' : ''}`}
-                  >
-                    <span className="sol-res-inst-name" style={{ color: item.color }}>
-                      {item.name}
-                    </span>
-                    <b>{item.pct}%</b>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                fontSize: 12,
+                fontWeight: 700,
+              }}
+            >
+              {insts.map((item, idx) => (
+                <span
+                  key={item.institutionId}
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    ...(idx === insts.length - 1 && insts.length > 1
+                      ? { textAlign: 'right' as const }
+                      : null),
+                  }}
+                >
+                  <span className="sol-inst-ink" style={instInkStyle(item.color)}>
+                    {shortName(item.name)}
                   </span>
-                );
-              })}
+                  <b>{item.pct}%</b>
+                </span>
+              ))}
             </div>
           </>
         )}

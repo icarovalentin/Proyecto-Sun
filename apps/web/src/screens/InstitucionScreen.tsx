@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import {
   COUNTRIES,
   DEFAULT_TIMES,
@@ -10,11 +10,11 @@ import {
   type Rates,
   type TipoDia,
 } from '@sun/core';
-import { IconAlert, IconBack, IconMoon, IconSun } from '../components/Icons';
 import { useSun } from '../data/SunContext';
 import { ValidationException } from '../data/store';
 import type { AppRoute } from '../routes';
 import { INSTITUTION_COLORS } from '../theme';
+import { DISPLAY, PATH, Svg, circleBtn, eyebrow } from '../ui/sol';
 
 export interface InstitucionScreenProps {
   institutionId?: string | null;
@@ -55,9 +55,9 @@ function toRateText(
 }
 
 /**
- * Solsticio Institution Editor (AInstitucion.dc.html):
- * Name, 8-color picker, 6 hourly rates with prototype inheritance placeholders (R5/D16),
- * default day/night times, pay day 1-28 stepper.
+ * Solsticio institution editor, ported 1:1 from docs/visual-reference/html/09-editar-institucion.html:
+ * name, 8 colours, 6 hourly rates with inheritance placeholders (R5/D16), default times
+ * and pay day 1–28. "Eliminar" (existing institutions only) sits below the fold.
  */
 export function InstitucionScreen({ institutionId, onNavigate }: InstitucionScreenProps) {
   const { store, state } = useSun();
@@ -182,61 +182,207 @@ export function InstitucionScreen({ institutionId, onNavigate }: InstitucionScre
     return `= ${formatNumber(rateFor(liveRates, j, td), currency)}`;
   };
 
+  const hint = t.t('inst.ratesHint', { example: '\u0000' }).split('\u0000');
+  const example = t.money(parsedBase > 0 ? parsedBase * 12 : 900_000);
+
+  const sec = (gap: number, top = 14): CSSProperties => ({
+    padding: `${top}px 16px 0px`,
+    display: 'flex',
+    flexDirection: 'column',
+    gap,
+  });
+  const matrixRow: CSSProperties = {
+    display: 'grid',
+    gridTemplateColumns: '86px repeat(2, minmax(0px, 1fr))',
+    gap: 8,
+    alignItems: 'center',
+  };
+  const cell = (empty: boolean): CSSProperties => ({
+    height: 42,
+    borderRadius: 12,
+    background: empty ? 'transparent' : 'var(--bg)',
+    border: empty ? '1.5px dashed var(--dashed)' : 'none',
+    display: 'flex',
+    alignItems: 'center',
+    gap: 4,
+    padding: '0px 10px',
+    fontSize: 14,
+    fontWeight: 800,
+    boxSizing: 'border-box',
+  });
+  const cellInput: CSSProperties = {
+    width: '100%',
+    minWidth: 0,
+    border: 'none',
+    background: 'transparent',
+    font: '800 14px Manrope, sans-serif',
+    color: 'var(--ink)',
+    padding: 0,
+    outline: 'none',
+  };
+  const timeBox: CSSProperties = {
+    height: 44,
+    borderRadius: 14,
+    border: '1.5px solid var(--line)',
+    background: 'var(--cell)',
+    font: '800 14px Manrope, sans-serif',
+    color: 'var(--ink)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    boxSizing: 'border-box',
+  };
+  const stepBtn: CSSProperties = {
+    width: 40,
+    height: 40,
+    borderRadius: '50%',
+    border: 'none',
+    background: 'var(--soft)',
+    font: '800 18px Manrope, sans-serif',
+    color: 'var(--ink)',
+    flexShrink: 0,
+  };
+
+  const openPicker = (e: React.MouseEvent<HTMLInputElement>) => {
+    try {
+      e.currentTarget.showPicker?.();
+    } catch {
+      /* focus fallback: the native field still takes keyboard input */
+    }
+  };
+
+  const timePair = (
+    label: string,
+    start: string,
+    end: string,
+    setStart: (v: string) => void,
+    setEnd: (v: string) => void,
+  ) => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <span style={eyebrow}>{label}</span>
+      <div style={{ ...timeBox, position: 'relative' }}>
+        {start} → {end}
+        <input
+          type="time"
+          className="sol-time-hit"
+          aria-label={`${label} ${t.t('reg.startTime')}`}
+          value={start}
+          onClick={openPicker}
+          onChange={(e) => e.target.value && setStart(e.target.value)}
+          style={{ left: 0 }}
+        />
+        <input
+          type="time"
+          className="sol-time-hit"
+          aria-label={`${label} ${t.t('reg.endTime')}`}
+          value={end}
+          onClick={openPicker}
+          onChange={(e) => e.target.value && setEnd(e.target.value)}
+          style={{ right: 0 }}
+        />
+      </div>
+    </div>
+  );
+
   return (
-    <form className="sol-reg-page" onSubmit={(e) => void handleSave(e)}>
-      {/* Header (AInstitucion.dc.html lines 21-26) */}
-      <header className="sol-inst-header">
+    <form
+      onSubmit={(e) => void handleSave(e)}
+      style={{
+        minHeight: '100dvh',
+        boxSizing: 'border-box',
+        background: 'var(--bg)',
+        color: 'var(--ink)',
+        fontFamily: 'Manrope, system-ui, sans-serif',
+        display: 'flex',
+        flexDirection: 'column',
+      }}
+    >
+      <header style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px 0px' }}>
         <button
           type="button"
-          className="sol-circle-btn"
           aria-label={t.t('nav.back')}
           onClick={() => onNavigate('perfil')}
+          style={circleBtn}
         >
-          <IconBack size={20} />
+          <Svg size={20} sw={2.2}>
+            {PATH.back}
+          </Svg>
         </button>
-        <h1 className="sol-inst-title">
+        <h1
+          style={{
+            margin: 0,
+            fontFamily: DISPLAY,
+            fontSize: 22,
+            fontWeight: 800,
+            letterSpacing: -0.4,
+            flex: '1 1 0%',
+          }}
+        >
           {existing ? t.t('inst.titleEdit') : t.t('inst.titleNew')}
         </h1>
-        {existing && (
-          <button type="button" className="sol-reg-del-btn" onClick={() => void handleDelete()}>
-            {t.t('inst.delete')}
-          </button>
-        )}
       </header>
 
       {errors.length > 0 && (
-        <section role="alert" className="sol-reg-alert sol-reg-alert--overlap">
-          <span className="sol-reg-alert-icon" aria-hidden="true">
-            <IconAlert size={18} />
-          </span>
-          <div className="sol-reg-alert-body">
+        <section
+          role="alert"
+          style={{
+            margin: '14px 16px 0px',
+            padding: '12px 14px',
+            borderRadius: 18,
+            background: 'var(--bad-bg)',
+            color: 'var(--bad-dark)',
+            display: 'flex',
+            gap: 10,
+            alignItems: 'flex-start',
+            fontSize: 12.5,
+            fontWeight: 700,
+            lineHeight: 1.4,
+          }}
+        >
+          <Svg size={18} sw={2.2} style={{ flexShrink: 0 }}>
+            {PATH.alert}
+          </Svg>
+          <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {errors.map((err) => (
               <span key={err}>{t.t(err)}</span>
             ))}
-          </div>
+          </span>
         </section>
       )}
 
-      {/* Name (AInstitucion.dc.html lines 28-31) */}
-      <section className="sol-reg-sec">
-        <label htmlFor="inst-nombre" className="sol-eyebrow">
+      <section style={sec(6)}>
+        <label htmlFor="inst-nombre" style={eyebrow}>
           {t.t('inst.nameLabel')}
         </label>
         <input
           id="inst-nombre"
-          className="sol-inst-input"
           value={name}
           placeholder={t.t('inst.namePlaceholder')}
           onChange={(e) => setName(e.target.value)}
+          style={{
+            height: 48,
+            borderRadius: 16,
+            border: '1.5px solid var(--line)',
+            background: 'var(--cell)',
+            padding: '0px 14px',
+            font: '700 15px Manrope, sans-serif',
+            color: 'var(--ink)',
+            boxSizing: 'border-box',
+          }}
         />
       </section>
 
-      {/* 8 Color Picker (AInstitucion.dc.html lines 33-40) */}
-      <section className="sol-reg-sec">
-        <span className="sol-eyebrow">{t.t('inst.colorLabel')}</span>
-        <div role="radiogroup" aria-label={t.t('inst.colorLabel')} className="sol-inst-colors">
+      <section style={sec(8)}>
+        <span style={eyebrow}>{t.t('inst.colorLabel')}</span>
+        <div
+          role="radiogroup"
+          aria-label={t.t('inst.colorLabel')}
+          style={{ display: 'flex', justifyContent: 'space-between' }}
+        >
           {INSTITUTION_COLORS.map((c) => {
             const active = c.hex.toLowerCase() === color.toLowerCase();
+            const bg = c.hex === '#3E3A4D' ? 'var(--ink-2)' : c.hex;
             return (
               <button
                 key={c.hex}
@@ -244,30 +390,65 @@ export function InstitucionScreen({ institutionId, onNavigate }: InstitucionScre
                 role="radio"
                 aria-checked={active}
                 aria-label={c.label}
-                className="sol-inst-color-btn"
-                style={{
-                  background: c.hex,
-                  boxShadow: active ? `0 0 0 3px var(--bg), 0 0 0 5.5px ${c.hex}` : 'none',
-                }}
                 onClick={() => setColor(c.hex)}
+                style={{
+                  width: 38,
+                  height: 38,
+                  borderRadius: '50%',
+                  border: 'none',
+                  padding: 0,
+                  background: bg,
+                  boxShadow: active ? `var(--bg) 0px 0px 0px 3px, ${bg} 0px 0px 0px 5.5px` : 'none',
+                }}
               />
             );
           })}
         </div>
       </section>
 
-      {/* 6 Hourly Rates Matrix (AInstitucion.dc.html lines 42-69) */}
-      <section className="sol-reg-sec">
-        <span className="sol-eyebrow">{t.t('inst.ratesLabel')}</span>
-        <div className="sol-inst-matrix">
-          <div className="sol-inst-matrix-row sol-inst-matrix-head">
+      <section style={sec(8, 16)}>
+        <span style={eyebrow}>{t.t('inst.ratesLabel')}</span>
+        <div
+          style={{
+            padding: 12,
+            borderRadius: 22,
+            background: 'var(--cell)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 8,
+          }}
+        >
+          <div style={matrixRow}>
             <span />
-            <span className="sol-inst-col-dia">
-              <IconSun size={15} strokeWidth={2.2} />
+            <span
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 5,
+                fontSize: 12,
+                fontWeight: 800,
+                color: 'var(--sol-ink)',
+              }}
+            >
+              <Svg size={15} sw={2.2} join={false}>
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+              </Svg>
               {t.t('jornada.diurna')}
             </span>
-            <span className="sol-inst-col-noche">
-              <IconMoon size={14} strokeWidth={2.2} />
+            <span
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 5,
+                fontSize: 12,
+                fontWeight: 800,
+                color: 'var(--ink)',
+              }}
+            >
+              <Svg size={14} sw={2.2}>
+                <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />
+              </Svg>
               {t.t('jornada.nocturna')}
             </span>
           </div>
@@ -277,12 +458,13 @@ export function InstitucionScreen({ institutionId, onNavigate }: InstitucionScre
             const nVal = rateText.nocturna[r.key];
             const dEmpty = r.key !== 'semana' && !dVal.trim();
             const nEmpty = !nVal.trim();
-
             return (
-              <div key={r.key} className="sol-inst-matrix-row">
-                <span className="sol-inst-row-lbl">{r.label}</span>
-                <label className={`sol-inst-rate-cell ${dEmpty ? 'is-empty' : ''}`}>
-                  <span>{currency.symbol}</span>
+              <div key={r.key} style={matrixRow}>
+                <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--ink-2)' }}>
+                  {r.label}
+                </span>
+                <label style={cell(dEmpty)}>
+                  <span style={{ color: 'var(--muted)', fontWeight: 700 }}>{currency.symbol}</span>
                   <input
                     type="text"
                     inputMode="numeric"
@@ -290,10 +472,11 @@ export function InstitucionScreen({ institutionId, onNavigate }: InstitucionScre
                     value={dVal}
                     placeholder={inheritedPlaceholder('diurna', r.key)}
                     onChange={(e) => updateRate('diurna', r.key, e.target.value)}
+                    style={cellInput}
                   />
                 </label>
-                <label className={`sol-inst-rate-cell ${nEmpty ? 'is-empty' : ''}`}>
-                  <span>{currency.symbol}</span>
+                <label style={cell(nEmpty)}>
+                  <span style={{ color: 'var(--muted)', fontWeight: 700 }}>{currency.symbol}</span>
                   <input
                     type="text"
                     inputMode="numeric"
@@ -301,90 +484,133 @@ export function InstitucionScreen({ institutionId, onNavigate }: InstitucionScre
                     value={nVal}
                     placeholder={inheritedPlaceholder('nocturna', r.key)}
                     onChange={(e) => updateRate('nocturna', r.key, e.target.value)}
+                    style={cellInput}
                   />
                 </label>
               </div>
             );
           })}
 
-          <span className="sol-inst-matrix-hint">
-            {t.t('inst.ratesHint', {
-              example: t.money(parsedBase > 0 ? parsedBase * 12 : 900_000),
-            })}
+          <span
+            style={{ fontSize: 11.5, fontWeight: 600, lineHeight: '1.4', color: 'var(--muted)' }}
+          >
+            {hint[0]}
+            <b style={{ color: 'var(--ink)' }}>{example}</b>
+            {hint[1]}
           </span>
         </div>
       </section>
 
-      {/* Default Block Times (AInstitucion.dc.html lines 71-80) */}
-      <section className="sol-inst-times-grid">
-        <div className="sol-reg-sec">
-          <span className="sol-eyebrow">{t.t('inst.timesDiurna')}</span>
-          <div className="sol-inst-time-pair">
-            <input
-              type="time"
-              aria-label={`${t.t('inst.timesDiurna')} ${t.t('reg.startTime')}`}
-              value={diurnaStart}
-              onChange={(e) => setDiurnaStart(e.target.value)}
-            />
-            <span>→</span>
-            <input
-              type="time"
-              aria-label={`${t.t('inst.timesDiurna')} ${t.t('reg.endTime')}`}
-              value={diurnaEnd}
-              onChange={(e) => setDiurnaEnd(e.target.value)}
-            />
-          </div>
-        </div>
-        <div className="sol-reg-sec">
-          <span className="sol-eyebrow">{t.t('inst.timesNocturna')}</span>
-          <div className="sol-inst-time-pair">
-            <input
-              type="time"
-              aria-label={`${t.t('inst.timesNocturna')} ${t.t('reg.startTime')}`}
-              value={nocturnaStart}
-              onChange={(e) => setNocturnaStart(e.target.value)}
-            />
-            <span>→</span>
-            <input
-              type="time"
-              aria-label={`${t.t('inst.timesNocturna')} ${t.t('reg.endTime')}`}
-              value={nocturnaEnd}
-              onChange={(e) => setNocturnaEnd(e.target.value)}
-            />
-          </div>
-        </div>
+      <section
+        style={{
+          padding: '14px 16px 0px',
+          display: 'grid',
+          gridTemplateColumns: 'repeat(2, minmax(0px, 1fr))',
+          gap: 10,
+        }}
+      >
+        {timePair(t.t('inst.timesDiurna'), diurnaStart, diurnaEnd, setDiurnaStart, setDiurnaEnd)}
+        {timePair(
+          t.t('inst.timesNocturna'),
+          nocturnaStart,
+          nocturnaEnd,
+          setNocturnaStart,
+          setNocturnaEnd,
+        )}
       </section>
 
-      {/* Pay Day 1-28 Stepper (AInstitucion.dc.html lines 82-90) */}
-      <section className="sol-inst-payday">
-        <span className="sol-inst-payday-meta">
-          <strong>{t.t('inst.payDay')}</strong>
-          <span>{t.t('inst.payDaySub')}</span>
+      <section
+        style={{
+          margin: '14px 16px 0px',
+          padding: '8px 8px 8px 14px',
+          borderRadius: 18,
+          background: 'var(--cell)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 10,
+        }}
+      >
+        <span style={{ flex: '1 1 0%', display: 'flex', flexDirection: 'column' }}>
+          <b style={{ fontSize: 14 }}>{t.t('inst.payDay')}</b>
+          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)' }}>
+            {t.t('inst.payDaySub')}
+          </span>
         </span>
         <button
           type="button"
-          className="sol-inst-step-btn"
           aria-label={t.t('inst.payDayPrev')}
           onClick={() => setDiaPago((d) => (d > 1 ? d - 1 : 1))}
+          style={stepBtn}
         >
           −
         </button>
-        <span className="sol-inst-payday-val">{diaPago}</span>
+        <span
+          style={{
+            minWidth: 34,
+            textAlign: 'center',
+            fontFamily: DISPLAY,
+            fontSize: 22,
+            fontWeight: 800,
+          }}
+        >
+          {diaPago}
+        </span>
         <button
           type="button"
-          className="sol-inst-step-btn"
           aria-label={t.t('inst.payDayNext')}
           onClick={() => setDiaPago((d) => (d < 28 ? d + 1 : 28))}
+          style={stepBtn}
         >
           +
         </button>
       </section>
 
-      {/* Primary Save CTA (AInstitucion.dc.html lines 92-97) */}
-      <div className="sol-reg-footer">
-        <button type="submit" className="sol-inst-save-btn">
-          <span className="sol-inst-dot" style={{ background: color, width: 12, height: 12 }} />
-          <span>{t.t('inst.save')}</span>
+      {existing && (
+        <button
+          type="button"
+          onClick={() => void handleDelete()}
+          style={{
+            margin: '10px 16px 0px',
+            alignSelf: 'center',
+            padding: '0px 16px',
+            height: 44,
+            border: 'none',
+            background: 'transparent',
+            color: 'var(--bad-ink)',
+            font: '800 13px Manrope, sans-serif',
+          }}
+        >
+          {t.t('inst.delete')}
+        </button>
+      )}
+      <div
+        style={{
+          position: 'sticky',
+          bottom: 22,
+          margin: 'auto 16px 22px',
+          paddingTop: 24,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 10,
+        }}
+      >
+        <button
+          type="submit"
+          style={{
+            height: 56,
+            borderRadius: 22,
+            border: 'none',
+            background: 'var(--ink)',
+            color: 'var(--bg)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 10,
+            font: '800 15px Manrope, sans-serif',
+          }}
+        >
+          <span style={{ width: 12, height: 12, borderRadius: '50%', background: color }} />
+          {t.t('inst.save')}
         </button>
       </div>
     </form>
