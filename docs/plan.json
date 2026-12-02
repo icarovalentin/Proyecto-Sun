@@ -100,9 +100,17 @@
    "id": "P-5",
    "phase": "P",
    "title": "Fechar as decisões do MVP",
-   "what": "Backend e login, objetivo do MVP, o que fica fora, visual e tarifas reais.",
-   "doneWhen": "as decisões D2, D3, D10, D11 e D12 estão decididas.",
+   "what": "Visual e tarifas reais. (Backend, objetivo e lançamento já decididos.)",
+   "doneWhen": "as decisões D2, D3 e D12 estão decididas.",
    "status": "preparacao"
+  },
+  {
+   "id": "P-6",
+   "phase": "P",
+   "title": "Criar a conta no Play Console",
+   "what": "Conta pessoal de desenvolvedor (25 USD) e verificação de identidade. Feito cedo para o teste fechado começar logo.",
+   "doneWhen": "conta verificada e app criado no Play Console.",
+   "status": "backlog"
   },
   {
    "id": "F0-1",
@@ -233,6 +241,14 @@
    "status": "backlog"
   },
   {
+   "id": "F2-1b",
+   "phase": "F2",
+   "title": "Alfa no teste fechado (começa os 14 dias)",
+   "what": "Assim que o projeto Android abrir: AAB mínimo assinado no teste fechado do Play Console e 12 ou mais testadores inscritos.",
+   "doneWhen": "12 testadores inscritos e o prazo de 14 dias correndo.",
+   "status": "backlog"
+  },
+  {
    "id": "F2-2",
    "phase": "F2",
    "title": "SQLite nativo",
@@ -267,24 +283,24 @@
   {
    "id": "F3-1",
    "phase": "F3",
-   "title": "Banco no Supabase",
-   "what": "Tabelas, índices e Row Level Security por usuário.",
-   "doneWhen": "um usuário nunca lê dados de outro.",
+   "title": "Projeto Google Cloud e OAuth",
+   "what": "Projeto, tela de consentimento e credenciais para web e Android, com acesso só à pasta do app no Drive.",
+   "doneWhen": "o login pede só a permissão da pasta do app.",
    "status": "backlog"
   },
   {
    "id": "F3-2",
    "phase": "F3",
    "title": "Login com Google",
-   "what": "Web e Android com o mesmo usuário, país padrão Paraguai.",
-   "doneWhen": "o mesmo e-mail vê os mesmos dados nos dois.",
+   "what": "Login Google na web e no Android com a mesma conta. Opcional: o app funciona sem login, só não sincroniza.",
+   "doneWhen": "a mesma conta Google vê os mesmos dados nos dois.",
    "status": "backlog"
   },
   {
    "id": "F3-3",
    "phase": "F3",
-   "title": "Sincronização offline",
-   "what": "Fila de mudanças, envio ao voltar o sinal, busca do que mudou.",
+   "title": "Sincronização pelo Google Drive",
+   "what": "Mesclar dados locais com o arquivo do appDataFolder, por updatedAt, com controle de versão no envio.",
    "doneWhen": "registrar sem sinal e sincronizar depois não perde nada.",
    "status": "backlog"
   },
@@ -292,24 +308,24 @@
    "id": "F3-4",
    "phase": "F3",
    "title": "Conflitos",
-   "what": "Vence a alteração mais recente, aviso e lixeira de 30 dias.",
+   "what": "Vence a alteração mais recente, com aviso ao usuário; exclusões guardadas 30 dias.",
    "doneWhen": "editar em dois aparelhos avisa o que mudou.",
    "status": "backlog"
   },
   {
    "id": "F3-5",
    "phase": "F3",
-   "title": "Feriados no servidor",
-   "what": "Tabela de feriados por país editável sem nova versão.",
+   "title": "Feriados atualizáveis",
+   "what": "Lista de feriados por país baixada de um arquivo público do projeto, sem precisar de versão nova do app.",
    "doneWhen": "mudar um feriado reflete nos cálculos novos.",
    "status": "backlog"
   },
   {
    "id": "F3-6",
    "phase": "F3",
-   "title": "Excluir conta",
-   "what": "Opção no Perfil para apagar conta e dados (exigência do Google Play).",
-   "doneWhen": "a exclusão remove os dados do servidor.",
+   "title": "Apagar dados",
+   "what": "Opção no Perfil para apagar os dados do aparelho e o arquivo no Drive.",
+   "doneWhen": "a exclusão remove o arquivo do Drive e os dados locais.",
    "status": "backlog"
   },
   {
@@ -332,8 +348,8 @@
    "id": "F4-2",
    "phase": "F4",
    "title": "Teste fechado",
-   "what": "Play Console com profissionais reais e rodada de correções.",
-   "doneWhen": "mínimo de testadores e dias do Google cumprido.",
+   "what": "Correções a partir do teste fechado que já está rodando desde a F2.",
+   "doneWhen": "14 dias com 12+ testadores cumpridos e questionário de produção enviado.",
    "status": "backlog"
   },
   {
@@ -501,22 +517,22 @@
   },
   {
    "id": "D10",
-   "title": "Backend e login",
+   "title": "Backend, login e sincronização",
    "suggestion": "Supabase (banco, sincronização) com login Google.",
-   "status": "aguardando",
-   "answer": null
+   "status": "decidida",
+   "answer": "Sem servidor próprio: app offline, login Google e sincronização no Google Drive de cada usuário (appDataFolder). Supabase só se um dia precisar de tempo real."
   },
   {
    "id": "D11",
    "title": "Objetivo do MVP",
    "suggestion": "App individual gratuito para profissionais de saúde no Paraguai: registrar guardias, calcular honorários e controlar cobros.",
-   "status": "aguardando",
-   "answer": null
+   "status": "decidida",
+   "answer": "Primeiro um protótipo para testar com você e colegas, já publicado no teste fechado da Play Store para o prazo de 14 dias correr durante o desenvolvimento."
   },
   {
    "id": "D12",
    "title": "Fora do MVP",
-   "suggestion": "Equipes, backup no Google Drive, iOS e outros países ficam para depois.",
+   "suggestion": "Equipes, iOS e outros países ficam para depois. (Backup no Drive agora faz parte do MVP, como sincronização.)",
    "status": "aguardando",
    "answer": null
   },
@@ -544,7 +560,7 @@
   {
    "id": "D5",
    "title": "Login obrigatório?",
-   "suggestion": "Usar sem conta e oferecer login para sincronizar.",
+   "suggestion": "Usar sem conta; login Google só para sincronizar no Drive.",
    "status": "aberta",
    "answer": null
   },
@@ -597,6 +613,10 @@
   {
    "date": "2026-12-02",
    "text": "Stack do app confirmada: React + TypeScript + Vite com Capacitor. Backend/login, objetivo do MVP, o que fica fora, visual e tarifas ainda em aberto."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "Decidido: sem servidor próprio, sincronização no Google Drive de cada usuário. Objetivo do MVP: protótipo para testes, com alfa no teste fechado da Play Store logo cedo para os 14 dias correrem."
   }
  ]
 }

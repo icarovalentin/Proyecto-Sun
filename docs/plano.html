@@ -212,7 +212,7 @@ footer{padding-block:40px 60px;color:var(--ink3);font-size:13px}
       <li>A mesma base gera o site (instalável como PWA) e o app da Play Store.</li>
       <li>React organiza as telas em componentes, o que fica mais fácil de manter do que o JavaScript solto do protótipo.</li>
       <li>As regras de cálculo ficam em TypeScript puro e testado, sem depender de tela. Se um dia valer a pena trocar o Android para React Native, as regras vão junto.</li>
-      <li>Supabase cuida do login com Google, do banco de dados e da sincronização entre aparelhos.</li>
+      <li>Os dados ficam no aparelho e o app funciona sem internet. Ao conectar, sincroniza com o Google Drive do próprio usuário, numa pasta oculta do app. Não há servidor nosso guardando dados.</li>
       <li>Kotlin nativo puro foi avaliado e descartado para o app inteiro. O widget da tela inicial e as notificações entram como módulos nativos em Kotlin dentro do próprio app Capacitor.</li>
     </ul>
   </div>
@@ -230,14 +230,14 @@ footer{padding-block:40px 60px;color:var(--ink3);font-size:13px}
     <div class="box"><h3>Peças da stack</h3>
       <div class="cost-row"><div>Vite + React + TypeScript<span>Base do app e do build</span></div></div>
       <div class="cost-row"><div>Capacitor<span>Gera o projeto Android e dá acesso a notificações e SQLite</span></div></div>
-      <div class="cost-row"><div>Supabase<span>Login Google, banco Postgres e regras de acesso por usuário</span></div></div>
+      <div class="cost-row"><div>Google Sign-In + Drive API<span>Login com Google e sincronização no Drive de cada usuário (pasta oculta do app)</span></div></div>
       <div class="cost-row"><div>i18next + Intl<span>Textos traduzíveis e moeda, data e número no formato de cada país</span></div></div>
       <div class="cost-row"><div>Dexie (web) e SQLite (Android)<span>Dados salvos no aparelho, para funcionar sem sinal</span></div></div>
       <div class="cost-row"><div>Vitest + GitHub Actions<span>Testes automáticos a cada mudança</span></div></div>
     </div>
     <div class="box"><h3>Riscos e como tratamos</h3>
       <div class="cost-row"><div>WebView antigo em celulares simples<span>Testar desde a fase 2 num Android 8 de verdade. Se travar, a rota B vira migração planejada e as regras vão junto.</span></div></div>
-      <div class="cost-row"><div>Sincronização perder dados<span>Cada registro guarda data de alteração e exclusão "suave". Testes de conflito antes de ligar a nuvem.</span></div></div>
+      <div class="cost-row"><div>Sincronização perder dados<span>Cada registro guarda data de alteração e exclusão "suave"; a mesclagem vence pela alteração mais recente e o envio confere a versão do arquivo no Drive. Testes de conflito antes de ligar a sincronização.</span></div></div>
       <div class="cost-row"><div>Feriados mudam por decreto no Paraguai<span>Feriados numa tabela editável no servidor, mais o valor final sempre editável na guardia.</span></div></div>
       <div class="cost-row"><div>Escopo crescer<span>Equipes, iOS e outros países ficam fora do MVP.</span></div></div>
     </div>
@@ -257,7 +257,7 @@ footer{padding-block:40px 60px;color:var(--ink3);font-size:13px}
     <div class="box"><h3>Camadas</h3><div class="layers">
       <div class="layer"><b>Regras</b><span>Tarifas, feriados, jornada, conflitos e lotes. Sem tela, sem internet, 100% testado.<code>src/core</code></span></div>
       <div class="layer"><b>Dados</b><span>Uma interface só, com dois motores: IndexedDB na web e SQLite no Android.<code>src/data</code></span></div>
-      <div class="layer"><b>Sincronização</b><span>Fila offline, envio e busca por data de alteração, exclusão suave.<code>src/sync</code></span></div>
+      <div class="layer"><b>Sincronização</b><span>Mescla os dados locais com o arquivo do app no Google Drive do usuário, por data de alteração, com exclusão suave.<code>src/sync</code></span></div>
       <div class="layer"><b>Telas</b><span>Calendário, Guardias e Finanças, Resumo, Perfil.<code>src/features</code></span></div>
     </div></div>
     <div class="box"><h3>Estrutura do repositório</h3>
@@ -271,8 +271,6 @@ footer{padding-block:40px 60px;color:var(--ink3);font-size:13px}
 │  ├─ ui/          <span class="c">componentes e tema</span>
 │  └─ features/    <span class="c">uma pasta por tela</span>
 ├─ android/        <span class="c">gerado pelo Capacitor</span>
-├─ supabase/
-│  └─ migrations/  <span class="c">tabelas + RLS</span>
 └─ docs/           <span class="c">este plano</span></pre>
     </div>
   </div>
@@ -290,6 +288,19 @@ footer{padding-block:40px 60px;color:var(--ink3);font-size:13px}
       <tr><td><b>Feriado</b></td><td>país, data, nome, tipo (fixo, móvel, decreto)</td><td>Tabela no servidor, cache no aparelho</td></tr>
     </tbody>
   </table></div>
+
+  <h3 style="margin-top:26px">Sincronização pelo Google Drive</h3>
+  <p class="sub" style="margin-bottom:12px">O app é offline primeiro: tudo é gravado no aparelho e funciona sem sinal. Com internet e login Google, ele sincroniza com um arquivo na pasta oculta do app no Drive do usuário (<code>appDataFolder</code>), que o usuário não vê nem apaga por engano e que não ocupa servidor nosso.</p>
+<pre><span class="c">// a cada sincronização (ao abrir, ao voltar o sinal, a cada mudança com atraso)</span>
+1. baixa sunshift-data.json do appDataFolder e guarda a versão (etag)
+2. mescla registro a registro com os dados locais:
+     mesmo id → vence o updatedAt mais recente
+     deletedAt preenchido → exclusão vence, o registro some das telas
+3. grava o resultado no aparelho
+4. envia o arquivo mesclado só se a versão no Drive ainda for a mesma;
+   se outro aparelho enviou antes, volta ao passo 1
+<span class="c">// exclusões ficam guardadas 30 dias para os outros aparelhos saberem delas</span></pre>
+  <p class="small" style="margin-top:8px">Limite conhecido: dois aparelhos editando o mesmo registro offline ficam com a alteração mais recente, e o app avisa. Se um dia precisarmos de tempo real ou Equipes, o Supabase entra como servidor.</p>
 
   <h3 style="margin-top:26px">Configuração por país</h3>
   <p class="sub" style="margin-bottom:12px">Adicionar um país é adicionar uma entrada aqui, um arquivo de textos e os feriados. Nenhuma tela muda.</p>
@@ -321,10 +332,11 @@ formatMoney(45000, 'BR')    <span class="c">// "R$ 450,00"  (centavos)</span></p
     </div>
     <div class="box">
       <div class="cost-row"><div>Google Play Console<span>Pagamento único</span></div><div class="v">25 USD</div></div>
-      <div class="cost-row"><div>Supabase Free<span>Banco, login e 500 MB. Projetos sem uso por 1 semana são pausados</span></div><div class="v">0</div></div>
+      <div class="cost-row"><div>Google Drive do usuário<span>Cada um sincroniza no próprio Drive. Sem custo de servidor para nós</span></div><div class="v">0</div></div>
+      <div class="cost-row"><div>Google Cloud (login e Drive API)<span>Projeto e tela de consentimento OAuth, uso gratuito</span></div><div class="v">0</div></div>
       <div class="cost-row"><div>Hospedagem web<span>Cloudflare Pages ou Vercel, plano gratuito</span></div><div class="v">0</div></div>
       <div class="cost-row"><div>Domínio próprio<span>Opcional, dá para começar com o endereço gratuito</span></div><div class="v">≈ 10–15 USD/ano</div></div>
-      <div class="cost-row"><div>Supabase Pro<span>Só quando o app crescer ou para nunca pausar</span></div><div class="v">25 USD/mês</div></div>
+      <div class="cost-row"><div>Supabase (alternativa futura)<span>Só se um dia for preciso sincronização em tempo real ou Equipes</span></div><div class="v">0–25 USD/mês</div></div>
       <div class="cost-row"><div>Apple Developer<span>Só se um dia for para iOS</span></div><div class="v">99 USD/ano</div></div>
     </div>
   </div>
@@ -338,10 +350,10 @@ formatMoney(45000, 'BR')    <span class="c">// "R$ 450,00"  (centavos)</span></p
     <li><div><b>Guardar a chave de assinatura <span class="who me">eu gero, você guarda</span></b><span>Sem ela não dá para atualizar o app nunca mais. Duas cópias em lugares diferentes.</span></div></li>
     <li><div><b>Política de privacidade publicada <span class="who me">eu escrevo, você aprova</span></b><span>Obrigatória. Fica numa página do próprio site.</span></div></li>
     <li><div><b>Formulário de segurança de dados <span class="who you">você, com meu rascunho</span></b><span>Declara que o app guarda dados financeiros e de trabalho, criptografados em trânsito e apagáveis pelo usuário.</span></div></li>
-    <li><div><b>Teste fechado com testadores reais <span class="who you">você convida</span></b><span>Contas pessoais novas precisam de um teste fechado antes da produção. Pela regra que conheço são cerca de 12 testadores por 14 dias; confirmar no Play Console ao criar a conta.</span></div></li>
+    <li><div><b>Subir um alfa cedo para o teste fechado <span class="who me">eu gero</span> <span class="who you">você sobe e convida</span></b><span>Contas pessoais criadas depois de 13/11/2023 precisam de um teste fechado com pelo menos 12 testadores inscritos por 14 dias seguidos antes de pedir produção (<a href="https://support.google.com/googleplay/android-developer/answer/14151465" target="_blank" rel="noopener">regra do Google</a>). Por isso o plano sobe um alfa mínimo assim que o projeto Android existir, e os 14 dias correm durante o desenvolvimento. Os testadores precisam continuar inscritos até o fim do prazo.</span></div></li>
     <li><div><b>Ficha da loja <span class="who me">eu preparo</span></b><span>Nome, descrição em espanhol, ícone, capturas de celular e tablet, classificação de conteúdo.</span></div></li>
     <li><div><b>Publicar a web <span class="who me">eu</span></b><span>Deploy com HTTPS. A web também pode ser instalada pelo navegador.</span></div></li>
-    <li><div><b>Enviar para produção <span class="who you">você aprova</span></b><span>Depois do teste fechado e das correções.</span></div></li>
+    <li><div><b>Enviar para produção <span class="who you">você aprova</span></b><span>Depois dos 14 dias de teste fechado e das correções. O Google pede um questionário sobre o teste e revisa antes de liberar.</span></div></li>
   </ol></div>
 </section>
 
