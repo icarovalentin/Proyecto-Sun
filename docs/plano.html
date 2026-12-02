@@ -213,6 +213,7 @@ footer{padding-block:40px 60px;color:var(--ink3);font-size:13px}
       <li>React organiza as telas em componentes, o que fica mais fácil de manter do que o JavaScript solto do protótipo.</li>
       <li>As regras de cálculo ficam em TypeScript puro e testado, sem depender de tela. Se um dia valer a pena trocar o Android para React Native, as regras vão junto.</li>
       <li>Supabase cuida do login com Google, do banco de dados e da sincronização entre aparelhos.</li>
+      <li>Kotlin nativo puro foi avaliado e descartado para o app inteiro. O widget da tela inicial e as notificações entram como módulos nativos em Kotlin dentro do próprio app Capacitor.</li>
     </ul>
   </div>
   <div class="tbl"><table>
@@ -351,7 +352,7 @@ formatMoney(45000, 'BR')    <span class="c">// "R$ 450,00"  (centavos)</span></p
 </section>
 
 </main>
-<footer class="wrap">Plano criado em 2 de dezembro de 2026, a partir do protótipo e do painel de planejamento feitos no Qwen. O andamento vem de <code>docs/plan.json</code> no repositório. Fora do MVP: Equipes, iOS e outros países.</footer>
+<footer class="wrap">Plano criado em 2 de dezembro de 2026, a partir do protótipo e do painel de planejamento feitos no Qwen. O andamento vem de <code>docs/plan.json</code> no repositório. Fora do MVP: widget e notificações avançadas (fase F5), Equipes, iOS e outros países.</footer>
 
 <script>
 (function(){
@@ -363,7 +364,7 @@ const ST={},RS={especificada:'Especificada',implementada:'Implementada',testada:
 const pct=(a,b)=>b?Math.round(a/b*100):0;
 function stats(ts){const c={backlog:0,preparacao:0,andamento:0,concluido:0};ts.forEach(t=>c[t.status]=(c[t.status]||0)+1);return c;}
 function render(){
-  const mvp=D.tasks.filter(t=>t.phase!=='P'),c=stats(mvp),p=pct(c.concluido,mvp.length);
+  const inMvp=new Set(D.phases.filter(p=>p.inMvp!==false).map(p=>p.id)),mvp=D.tasks.filter(t=>inMvp.has(t.phase)),c=stats(mvp),p=pct(c.concluido,mvp.length);
   const openDec=D.decisions.filter(d=>d.status!=='decidida').length;
   const plan=D.tasks.filter(t=>t.phase==='P'),pc=stats(plan);
   $('metaPills').innerHTML='<span class="pill ok">MVP '+p+'% concluído</span><span class="pill night">'+c.andamento+' em andamento</span><span class="pill sun">Planejamento '+pct(pc.concluido,plan.length)+'%</span><span class="pill warn">'+openDec+' decisões abertas</span>';

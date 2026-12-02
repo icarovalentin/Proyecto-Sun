@@ -23,32 +23,44 @@
   {
    "id": "P",
    "name": "Planejamento",
-   "goal": "Decidir o que construir e como"
+   "goal": "Decidir o que construir e como",
+   "inMvp": false
   },
   {
    "id": "F0",
    "name": "Fundações",
-   "goal": "As regras do protótipo viram código testado"
+   "goal": "As regras do protótipo viram código testado",
+   "inMvp": true
   },
   {
    "id": "F1",
    "name": "App web",
-   "goal": "As telas do protótipo, funcionando offline"
+   "goal": "As telas do protótipo, funcionando offline",
+   "inMvp": true
   },
   {
    "id": "F2",
    "name": "Android",
-   "goal": "O mesmo app no celular, com notificações"
+   "goal": "O mesmo app no celular, com notificações",
+   "inMvp": true
   },
   {
    "id": "F3",
    "name": "Conta e sincronização",
-   "goal": "Login Google e os mesmos dados em todo lugar"
+   "goal": "Login Google e os mesmos dados em todo lugar",
+   "inMvp": true
   },
   {
    "id": "F4",
    "name": "Lançamento",
-   "goal": "Testes com colegas, Play Store e domínio"
+   "goal": "Testes com colegas, Play Store e domínio",
+   "inMvp": true
+  },
+  {
+   "id": "F5",
+   "name": "Pós-lançamento",
+   "goal": "Widget na tela inicial e notificações avançadas",
+   "inMvp": false
   }
  ],
  "tasks": [
@@ -331,6 +343,30 @@
    "what": "Deploy HTTPS e ficha da loja com capturas e política de privacidade.",
    "doneWhen": "app aprovado e site no ar.",
    "status": "backlog"
+  },
+  {
+   "id": "F5-1",
+   "phase": "F5",
+   "title": "Notificações de cobrança",
+   "what": "Avisos de lote vencendo ou atrasado e resumo do mês, além dos lembretes de guardia da F2. Push pelo servidor (Firebase Cloud Messaging) quando houver conta.",
+   "doneWhen": "um lote que passa do vencimento gera aviso no celular.",
+   "status": "backlog"
+  },
+  {
+   "id": "F5-2",
+   "phase": "F5",
+   "title": "Widget Android na tela inicial",
+   "what": "Widget nativo em Kotlin (Jetpack Glance) dentro do app Capacitor: próxima guardia, quanto falta cobrar no mês e atalho para registrar guardia.",
+   "doneWhen": "o widget mostra a próxima guardia e atualiza ao registrar ou mover uma.",
+   "status": "backlog"
+  },
+  {
+   "id": "F5-3",
+   "phase": "F5",
+   "title": "Dados compartilhados com o widget",
+   "what": "O app grava um resumo (próximas guardias, totais) num lugar que o widget nativo consegue ler, e pede atualização ao widget a cada mudança.",
+   "doneWhen": "o widget funciona com o app fechado.",
+   "status": "backlog"
   }
  ],
  "rules": [
@@ -451,7 +487,7 @@
   {
    "id": "D1",
    "title": "Stack",
-   "suggestion": "React + TypeScript + Vite, Capacitor e Supabase com login Google.",
+   "suggestion": "React + TypeScript + Vite, Capacitor e Supabase com login Google. Kotlin nativo puro foi avaliado e descartado: o widget e as notificações cabem como módulos nativos dentro do Capacitor. Revemos só se o widget virar essencial e o Capacitor limitar.",
    "status": "aguardando",
    "answer": null
   },
@@ -503,6 +539,13 @@
    "suggestion": "Manter Sun Shift, id py.sunshift.app, começar sem domínio.",
    "status": "aberta",
    "answer": null
+  },
+  {
+   "id": "D9",
+   "title": "Widget e notificações",
+   "suggestion": "Entram depois do MVP (fase F5) ou durante o desenvolvimento, se sobrar tempo. Os lembretes simples de guardia continuam na F2.",
+   "status": "decidida",
+   "answer": "Querido no app, mas não precisa estar no MVP: pode vir durante o desenvolvimento ou depois do lançamento (fase F5)."
   }
  ],
  "log": [
@@ -517,6 +560,10 @@
   {
    "date": "2026-12-02",
    "text": "Plano e painel de progresso publicados."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "Widget Android e notificações de cobrança adicionados na fase F5 (pós-lançamento). Capacitor mantido; Kotlin só para o widget."
   }
  ]
 }

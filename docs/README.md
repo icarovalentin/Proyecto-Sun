@@ -18,8 +18,8 @@ Toda vez que uma tarefa, regra ou decisão mudar:
 
 ## Como se calcula o percentual
 
-- **MVP:** tarefas `concluido` dividido pelo total de tarefas das fases F0 a F4.
+- **MVP:** tarefas `concluido` dividido pelo total de tarefas das fases com `inMvp: true` (hoje F0 a F4).
 - **Por fase:** a mesma conta, só com as tarefas daquela fase.
-- A fase P (Planejamento) aparece separada e não entra no percentual do MVP.
+- As fases P (Planejamento) e F5 (Pós-lançamento) têm `inMvp: false`: aparecem com o próprio percentual, mas não entram no do MVP.
 
 As seções Rota, Arquitetura, Custos e Lançamento estão escritas direto em `plano.html`. Edite a página quando alguma delas mudar.
