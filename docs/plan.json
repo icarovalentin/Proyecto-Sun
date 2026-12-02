@@ -107,9 +107,9 @@
   {
    "id": "P-6",
    "phase": "P",
-   "title": "Criar a conta no Play Console",
-   "what": "Conta pessoal de desenvolvedor (25 USD) e verificação de identidade. Feito cedo para o teste fechado começar logo.",
-   "doneWhen": "conta verificada e app criado no Play Console.",
+   "title": "Verificar a conta do Play Console",
+   "what": "Você já tem conta de desenvolvedor Google. Conferir se é do Play Console, se é pessoal ou de organização e quando foi criada: a regra de 12 testadores por 14 dias vale para contas pessoais criadas depois de 13/11/2023.",
+   "doneWhen": "tipo e data da conta confirmados e app criado no Play Console.",
    "status": "backlog"
   },
   {
@@ -393,10 +393,18 @@
    "status": "backlog"
   },
   {
+   "id": "F5-5",
+   "phase": "F5",
+   "title": "Nuvem Sun Shift (Supabase)",
+   "what": "Segundo provedor de sincronização: tabelas com acesso só do dono, login Google, sincronização quase em tempo real. Base para Equipes no futuro.",
+   "doneWhen": "trocar de Drive para Nuvem no Perfil migra os dados sem perda.",
+   "status": "backlog"
+  },
+  {
    "id": "F5-4",
    "phase": "F5",
    "title": "Monetização (ideia a decidir)",
-   "what": "Sincronização automática como recurso pago (assinatura via Google Play Billing). Quem não pagar continua com backup e restauração manual no Drive e exportação. Só uma ideia por enquanto: preço, modelo e o que é grátis ainda serão decididos.",
+   "what": "Assinatura pela Google Play Billing para a Nuvem Sun Shift. O Drive do usuário continua grátis. Preço, modelo e o que é grátis ainda serão decididos.",
    "doneWhen": "modelo decidido e, se aprovado, compra funcionando no teste fechado.",
    "status": "backlog"
   }
@@ -528,7 +536,7 @@
    "title": "Backend, login e sincronização",
    "suggestion": "Supabase (banco, sincronização) com login Google.",
    "status": "decidida",
-   "answer": "Sem servidor próprio: app offline, login Google e sincronização no Google Drive de cada usuário (appDataFolder). Supabase só se um dia precisar de tempo real."
+   "answer": "Sem servidor no MVP: app offline, login Google e sincronização grátis no Google Drive de cada usuário. Depois do MVP, Supabase como Nuvem Sun Shift paga (opcional)."
   },
   {
    "id": "D11",
@@ -603,7 +611,7 @@
   {
    "id": "D13",
    "title": "Monetização",
-   "suggestion": "Ideia: sincronização automática paga, backup e restauração manual grátis. Decidir depois do MVP, com base no retorno dos testadores. Para os testes, sincronização liberada para todos.",
+   "suggestion": "Ideia: Drive do usuário grátis; Nuvem Sun Shift (Supabase) por assinatura, com tempo real e futuramente Equipes. Decidir depois do MVP com o retorno dos testadores.",
    "status": "aberta",
    "answer": null
   }
@@ -636,6 +644,10 @@
   {
    "date": "2026-12-02",
    "text": "Sincronização automática ao abrir o app entrou no MVP. Ideia de monetização (sincronização automática paga) registrada para decidir depois."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "Modelo híbrido: Drive grátis no MVP, Nuvem Sun Shift (Supabase) paga depois. Tarefa para verificar o tipo da conta do Play Console."
   }
  ]
 }

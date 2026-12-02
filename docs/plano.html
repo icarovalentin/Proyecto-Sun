@@ -212,7 +212,7 @@ footer{padding-block:40px 60px;color:var(--ink3);font-size:13px}
       <li>A mesma base gera o site (instalável como PWA) e o app da Play Store.</li>
       <li>React organiza as telas em componentes, o que fica mais fácil de manter do que o JavaScript solto do protótipo.</li>
       <li>As regras de cálculo ficam em TypeScript puro e testado, sem depender de tela. Se um dia valer a pena trocar o Android para React Native, as regras vão junto.</li>
-      <li>Os dados ficam no aparelho e o app funciona sem internet. Ao conectar, sincroniza com o Google Drive do próprio usuário, numa pasta oculta do app. Não há servidor nosso guardando dados.</li>
+      <li>Os dados ficam no aparelho e o app funciona sem internet. No MVP, ao conectar, sincroniza grátis com o Google Drive do próprio usuário. Depois do MVP, uma "Nuvem Sun Shift" paga, no Supabase, pode ser oferecida como segunda opção.</li>
       <li>Kotlin nativo puro foi avaliado e descartado para o app inteiro. O widget da tela inicial e as notificações entram como módulos nativos em Kotlin dentro do próprio app Capacitor.</li>
     </ul>
   </div>
@@ -300,7 +300,27 @@ footer{padding-block:40px 60px;color:var(--ink3);font-size:13px}
 4. envia o arquivo mesclado só se a versão no Drive ainda for a mesma;
    se outro aparelho enviou antes, volta ao passo 1
 <span class="c">// exclusões ficam guardadas 30 dias para os outros aparelhos saberem delas</span></pre>
-  <p class="small" style="margin-top:8px">Limite conhecido: dois aparelhos editando o mesmo registro offline ficam com a alteração mais recente, e o app avisa. Se um dia precisarmos de tempo real ou Equipes, o Supabase entra como servidor.</p>
+  <p class="small" style="margin-top:8px">Limite conhecido: dois aparelhos editando o mesmo registro offline ficam com a alteração mais recente, e o app avisa.</p>
+
+  <h3 style="margin-top:26px">Dois provedores de sincronização</h3>
+  <p class="sub" style="margin-bottom:12px">Os dados sempre moram primeiro no aparelho. A sincronização é uma peça trocável (<code>SyncProvider</code>), então o app pode sincronizar com o Drive do usuário ou com a nuvem do Sun Shift sem mudar telas nem regras.</p>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>Google Drive do usuário</th><th>Nuvem Sun Shift (Supabase)</th></tr></thead>
+    <tbody>
+      <tr><td><b>Quando entra</b></td><td>MVP</td><td>Depois do MVP (fase F5)</td></tr>
+      <tr><td><b>Preço</b></td><td>Grátis</td><td>Assinatura pela Google Play (ideia a decidir)</td></tr>
+      <tr><td><b>Onde ficam os dados</b></td><td>Pasta oculta do app no Drive de cada um</td><td>Servidor do Sun Shift, cada usuário só vê o seu</td></tr>
+      <tr><td><b>Como sincroniza</b></td><td>Automático ao abrir, ao voltar o sinal e após mudanças</td><td>Quase em tempo real entre aparelhos</td></tr>
+      <tr><td><b>Abre caminho para</b></td><td>Backup e troca de celular</td><td>Equipes, acesso web de qualquer lugar, recuperação de conta</td></tr>
+      <tr><td><b>Custo para nós</b></td><td>Zero</td><td>Hospedagem, por isso faz sentido cobrar</td></tr>
+    </tbody>
+  </table></div>
+<pre style="margin-top:12px"><span class="c">// src/sync/provider.ts</span>
+interface SyncProvider {
+  pull(since: string): Promise&lt;Record[]&gt;;   <span class="c">// o que mudou fora</span>
+  push(changes: Record[]): Promise&lt;void&gt;;  <span class="c">// o que mudou aqui</span>
+}
+<span class="c">// DriveProvider (MVP, grátis) · SupabaseProvider (depois, pago)</span></pre>
 
   <h3 style="margin-top:26px">Configuração por país</h3>
   <p class="sub" style="margin-bottom:12px">Adicionar um país é adicionar uma entrada aqui, um arquivo de textos e os feriados. Nenhuma tela muda.</p>
@@ -336,7 +356,8 @@ formatMoney(45000, 'BR')    <span class="c">// "R$ 450,00"  (centavos)</span></p
       <div class="cost-row"><div>Google Cloud (login e Drive API)<span>Projeto e tela de consentimento OAuth, uso gratuito</span></div><div class="v">0</div></div>
       <div class="cost-row"><div>Hospedagem web<span>Cloudflare Pages ou Vercel, plano gratuito</span></div><div class="v">0</div></div>
       <div class="cost-row"><div>Domínio próprio<span>Opcional, dá para começar com o endereço gratuito</span></div><div class="v">≈ 10–15 USD/ano</div></div>
-      <div class="cost-row"><div>Supabase (alternativa futura)<span>Só se um dia for preciso sincronização em tempo real ou Equipes</span></div><div class="v">0–25 USD/mês</div></div>
+      <div class="cost-row"><div>Supabase (Nuvem Sun Shift, pós-MVP)<span>Começa no plano grátis; o Pro (25 USD/mês) entra quando houver assinantes, pago pelas assinaturas</span></div><div class="v">0–25 USD/mês</div></div>
+      <div class="cost-row"><div>Taxa da Google Play nas assinaturas<span>A loja fica com 15% do valor de cada assinatura</span></div><div class="v">15%</div></div>
       <div class="cost-row"><div>Apple Developer<span>Só se um dia for para iOS</span></div><div class="v">99 USD/ano</div></div>
     </div>
   </div>
