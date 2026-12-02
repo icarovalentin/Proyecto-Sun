@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest';
+import {
+  createRecord,
+  isUuid,
+  mergeById,
+  randomIds,
+  resolveLww,
+  touch,
+  validateCobro,
+  validateGuardia,
+  validateInstitution,
+} from '../src';
+import { IPS, fixedClock } from './fixtures';
+
+describe('sync metadata', () => {
+  it('records get a device UUID and timestamps', () => {
+    const r = createRecord({ name: 'x' }, fixedClock());
+    expect(isUuid(r.id)).toBe(true);
+    expect(r).toMatchObject({
+      createdAt: '2026-12-02T12:00:00.000Z',
+      updatedAt: '2026-12-02T12:00:00.000Z',
+      deletedAt: null,
+    });
+    expect(randomIds.newId()).not.toBe(randomIds.newId());
+  });
+});
+
+describe('last write wins', () => {
+  const clock = fixedClock();
+  const base = createRecord({ name: 'A' }, clock);
+  clock.advance(1000);
+  const local = touch(base, { name: 'local' }, clock);
+  clock.advance(1000);
+  const remote = touch(base, { name: 'remote' }, clock);
+
+  it('newer updatedAt wins and the loser is kept for the trash', () => {
+    const r = resolveLww(local, remote);
+    expect(r.winner).toBe('remote');
+    expect(r.value.name).toBe('remote');
+    expect(r.discarded?.name).toBe('local');
+  });
+  it('tie → remote wins', () => {
+    expect(resolveLww({ ...local, name: 'x' }, { ...local, name: 'y' }).value.name).toBe('y');
+  });
+  it('mergeById adds new remote rows and reports lost local edits', () => {
+    const other = createRecord({ name: 'new' }, clock);
+    const { merged, lostLocal } = mergeById([local], [remote, other]);
+    expect(merged.map((m) => m.name).sort()).toEqual(['new', 'remote']);
+    expect(lostLocal.map((m) => m.name)).toEqual(['local']);
+  });
+});
+
+describe('validation returns message keys', () => {
+  it('institution', () => {
+    expect(validateInstitution(IPS)).toEqual([]);
+    const bad = {
+      ...IPS,
+      name: ' ',
+      diaPago: 31,
+      rates: { ...IPS.rates, diurna: { semana: 0, finde: null, feriado: null } },
+    };
+    expect(validateInstitution(bad)).toEqual([
+      'error.institution.nameRequired',
+      'error.institution.baseRateRequired',
+      'error.institution.diaPagoRange',
+    ]);
+  });
+  it('guardia and cobro', () => {
+    expect(
+      validateGuardia({
+        institutionId: 'x',
+        date: '2026-02-30',
+        start: '7:00',
+        end: '19:00',
+        amount: 1.5,
+      }),
+    ).toEqual([
+      'error.guardia.dateInvalid',
+      'error.guardia.timesInvalid',
+      'error.guardia.amountInvalid',
+    ]);
+    expect(
+      validateCobro({
+        institutionId: 'x',
+        period: '2026-13',
+        paidOn: '2026-12-01',
+        amountReceived: null,
+      }),
+    ).toEqual(['error.cobro.periodInvalid']);
+  });
+});

@@ -1,0 +1,133 @@
+import { addDays, crossesMidnight, dayOfWeek, durationMinutes, toMinutes } from './time';
+import type {
+  Amount,
+  BlockTimes,
+  HHMM,
+  HolidayLookup,
+  InstitutionTimes,
+  IsoDate,
+  Jornada,
+  Rates,
+  TipoDia,
+} from './types';
+import { roundAmount } from './money';
+
+const DAY_START = 7 * 60; // 07:00
+const NIGHT_START = 19 * 60; // 19:00
+
+/** R1: start between 07:00 and 18:59 → diurna; any other start → nocturna. */
+export function jornadaOf(start: HHMM): Jornada {
+  const m = toMinutes(start);
+  return m >= DAY_START && m < NIGHT_START ? 'diurna' : 'nocturna';
+}
+
+export interface DayClassification {
+  tipoDia: TipoDia;
+  holidayName: string | null;
+}
+
+/** R4: by the start date only, with precedence feriado > finde > semana. */
+export function dayTypeOf(
+  date: IsoDate,
+  holidays: HolidayLookup,
+  weekendDays: readonly number[] = [0, 6],
+): DayClassification {
+  const holidayName = holidays(date);
+  if (holidayName) return { tipoDia: 'feriado', holidayName };
+  return { tipoDia: weekendDays.includes(dayOfWeek(date)) ? 'finde' : 'semana', holidayName: null };
+}
+
+/** A rate field counts as filled only when it is a positive amount. */
+export function isRateSet(value: Amount | null | undefined): value is Amount {
+  return typeof value === 'number' && value > 0;
+}
+
+/**
+ * R5 (prototype rule, decision D16): the exact rate; if empty, the weekday rate of the same
+ * jornada; if that is empty too, the base (diurna/semana).
+ */
+export function rateFor(rates: Rates, jornada: Jornada, tipoDia: TipoDia): Amount {
+  const row = rates[jornada];
+  const exact = row[tipoDia];
+  if (isRateSet(exact)) return exact;
+  if (isRateSet(row.semana)) return row.semana;
+  return rates.diurna.semana;
+}
+
+/** Where a rate came from, so the UI can say "hereda de …". */
+export function rateSource(
+  rates: Rates,
+  jornada: Jornada,
+  tipoDia: TipoDia,
+): { jornada: Jornada; tipoDia: TipoDia } {
+  if (isRateSet(rates[jornada][tipoDia])) return { jornada, tipoDia };
+  if (isRateSet(rates[jornada].semana)) return { jornada, tipoDia: 'semana' };
+  return { jornada: 'diurna', tipoDia: 'semana' };
+}
+
+export interface ShiftTimes {
+  date: IsoDate;
+  start: HHMM;
+  end: HHMM;
+}
+
+export interface Preview extends DayClassification {
+  jornada: Jornada;
+  rate: Amount;
+  minutes: number;
+  hours: number;
+  /** R6: rate × hours, whole minor units. */
+  suggestedAmount: Amount;
+  /** Ends on the next day: show "+1 día". */
+  nextDay: boolean;
+}
+
+export interface RatingContext {
+  holidays: HolidayLookup;
+  weekendDays?: readonly number[];
+}
+
+/** Classifies a shift and computes its suggested amount. */
+export function preview(rates: Rates, shift: ShiftTimes, ctx: RatingContext): Preview {
+  const jornada = jornadaOf(shift.start);
+  const day = dayTypeOf(shift.date, ctx.holidays, ctx.weekendDays);
+  const rate = rateFor(rates, jornada, day.tipoDia);
+  const minutes = durationMinutes(shift.start, shift.end);
+  const hours = minutes / 60;
+  return {
+    jornada,
+    ...day,
+    rate,
+    minutes,
+    hours,
+    suggestedAmount: roundAmount((rate * minutes) / 60),
+    nextDay: crossesMidnight(shift.start, shift.end),
+  };
+}
+
+/** The institution's 12 h block for a jornada. */
+export function blockFor(times: InstitutionTimes, jornada: Jornada): BlockTimes {
+  return times[jornada];
+}
+
+/** A shift in one of the institution's blocks on a date. */
+export function blockShift(date: IsoDate, times: InstitutionTimes, jornada: Jornada): ShiftTimes {
+  const { start, end } = blockFor(times, jornada);
+  return { date, start, end };
+}
+
+/**
+ * R3: a 24 h shift is two consecutive 12 h guardias, each with its own rate.
+ * Starting with the day block (7→7): diurna on `date`, nocturna on `date`.
+ * Starting with the night block (19→19): nocturna on `date`, diurna on the next day.
+ */
+export function split24(
+  date: IsoDate,
+  times: InstitutionTimes,
+  startWith: Jornada = 'diurna',
+): [ShiftTimes, ShiftTimes] {
+  if (startWith === 'diurna') {
+    return [blockShift(date, times, 'diurna'), blockShift(date, times, 'nocturna')];
+  }
+  return [blockShift(date, times, 'nocturna'), blockShift(addDays(date, 1), times, 'diurna')];
+}

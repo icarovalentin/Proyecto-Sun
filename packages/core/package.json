@@ -1,0 +1,20 @@
+{
+  "name": "@sun/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sun domain core: pure TypeScript rules for shifts, rates, holidays, batches and sync metadata. No DOM, no network.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "vitest": "^3.2.7"
+  }
+}

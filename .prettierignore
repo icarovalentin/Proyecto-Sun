@@ -1,0 +1,6 @@
+pnpm-lock.yaml
+dist
+coverage
+docs/plano.html
+docs/plan.json
+docs/referencia-spec-anterior.md
