@@ -98,4 +98,17 @@ begin
 end $$;
 
 reset role;
+
+-- Anonymous visitors read holidays and nothing else
+set role anon;
+do $$
+begin
+  assert (select count(*) from public.holidays) = 24, 'anon reads holidays';
+  begin
+    perform 1 from public.institutions;
+    raise exception 'anon must not read institutions';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
 \echo 'RLS tests passed'

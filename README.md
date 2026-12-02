@@ -30,7 +30,7 @@ Testes do banco (precisa de um Postgres local): `PGHOST=... PGUSER=postgres supa
 ## Supabase
 
 1. Criar o projeto no Supabase (plano grátis, região São Paulo).
-2. Aplicar `supabase/migrations/*.sql` e depois `supabase/seed/holidays_py.sql` (SQL Editor ou `supabase db push`).
+2. Aplicar `supabase/migrations/*.sql` em ordem e depois `supabase/seed/holidays_py.sql` (SQL Editor ou `supabase db push`).
 3. Ativar os provedores Google e e-mail/senha em Authentication.
 4. Copiar `.env.example` para `apps/web/.env.local` com a URL e a chave anon.
 
