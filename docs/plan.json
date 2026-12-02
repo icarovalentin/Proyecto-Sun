@@ -91,10 +91,18 @@
   {
    "id": "P-4",
    "phase": "P",
-   "title": "Confirmar a stack",
-   "what": "React + TypeScript + Vite, Capacitor e Supabase com login Google.",
+   "title": "Confirmar a stack do app",
+   "what": "React + TypeScript + Vite com Capacitor.",
    "doneWhen": "você confirma a rota escolhida.",
    "status": "concluido"
+  },
+  {
+   "id": "P-5",
+   "phase": "P",
+   "title": "Fechar as decisões do MVP",
+   "what": "Backend e login, objetivo do MVP, o que fica fora, visual e tarifas reais.",
+   "doneWhen": "as decisões D2, D3, D10, D11 e D12 estão decididas.",
+   "status": "preparacao"
   },
   {
    "id": "F0-1",
@@ -486,10 +494,31 @@
  "decisions": [
   {
    "id": "D1",
-   "title": "Stack",
-   "suggestion": "React + TypeScript + Vite, Capacitor e Supabase com login Google. Kotlin nativo puro foi avaliado e descartado: o widget e as notificações cabem como módulos nativos dentro do Capacitor. Revemos só se o widget virar essencial e o Capacitor limitar.",
+   "title": "Stack do app",
+   "suggestion": "React + TypeScript + Vite com Capacitor. Kotlin nativo só para o widget.",
    "status": "decidida",
-   "answer": "React + TypeScript + Vite, Capacitor e Supabase com login Google. Confirmado em 02/12/2026."
+   "answer": "React + TypeScript + Vite com Capacitor para Android. Confirmado em 02/12/2026."
+  },
+  {
+   "id": "D10",
+   "title": "Backend e login",
+   "suggestion": "Supabase (banco, sincronização) com login Google.",
+   "status": "aguardando",
+   "answer": null
+  },
+  {
+   "id": "D11",
+   "title": "Objetivo do MVP",
+   "suggestion": "App individual gratuito para profissionais de saúde no Paraguai: registrar guardias, calcular honorários e controlar cobros.",
+   "status": "aguardando",
+   "answer": null
+  },
+  {
+   "id": "D12",
+   "title": "Fora do MVP",
+   "suggestion": "Equipes, backup no Google Drive, iOS e outros países ficam para depois.",
+   "status": "aguardando",
+   "answer": null
   },
   {
    "id": "D2",
@@ -567,7 +596,7 @@
   },
   {
    "date": "2026-12-02",
-   "text": "Stack confirmada: React + TypeScript + Vite, Capacitor e Supabase. Planejamento concluído; F0 pode começar."
+   "text": "Stack do app confirmada: React + TypeScript + Vite com Capacitor. Backend/login, objetivo do MVP, o que fica fora, visual e tarifas ainda em aberto."
   }
  ]
 }
