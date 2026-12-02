@@ -120,7 +120,7 @@
    "id": "P-5",
    "phase": "P",
    "title": "Fechar as decisões do MVP",
-   "what": "Restam a direção visual (F1-0) e a herança da tarifa vazia (D16).",
+   "what": "Resta a direção visual (F1-0): as propostas A e B estão entregues e esperam sua escolha.",
    "doneWhen": "D2 e D16 decididas.",
    "status": "preparacao"
   },
@@ -208,9 +208,9 @@
    "id": "F1-0",
    "phase": "F1",
    "title": "Direção visual",
-   "what": "Explorar 2 ou 3 direções visuais completas (cores, tipografia, ícones, calendário e registro de guardia) como mockups navegáveis. Você escolhe uma, ou mistura, antes de qualquer tela ser construída.",
+   "what": "Explorar 2 ou 3 direções visuais completas (cores, tipografia, ícones, calendário e registro de guardia) como mockups navegáveis. Entregues em 02/12/2026 duas propostas novas, A \"Solsticio\" e B \"Pulso\", no quadro \"Sun · Propostas visuais\" (https://claude.ai/artifact/XFHM8Rs1msKK1YvtrraPJB), para comparar com a do protótipo. Você escolhe uma, ou mistura, antes de qualquer tela ser construída.",
    "doneWhen": "uma direção visual aprovada por você.",
-   "status": "backlog"
+   "status": "andamento"
   },
   {
    "id": "F1-1",
@@ -717,8 +717,8 @@
   {
    "id": "D2",
    "title": "Direção visual",
-   "suggestion": "Ainda em aberto e muito importante: o visual deve ser extraordinário, podendo partir do zero. Antes das telas, explorar 2 ou 3 direções visuais como mockups para você escolher.",
-   "status": "aberta",
+   "suggestion": "Três opções para comparar: a do protótipo, A \"Solsticio\" (claro e quente, o dia como um relógio de 24 h) e B \"Pulso\" (escuro, inspirado no monitor de sinais vitais). Quadro: https://claude.ai/artifact/XFHM8Rs1msKK1YvtrraPJB. Dá para escolher uma ou misturar elementos.",
+   "status": "aguardando",
    "answer": null
   },
   {
@@ -845,6 +845,10 @@
   {
    "date": "2026-12-02",
    "text": "Nome, pacote (com.kodaapps.sun) e hospedagem (Vercel grátis, sem domínio por enquanto) decididos."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "Direção visual: duas propostas novas entregues (A Solsticio e B Pulso), com calendário, registro, finanças, resumo e guia de estilo. Aguardando sua escolha."
   }
  ]
 }
