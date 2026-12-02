@@ -38,6 +38,7 @@ import {
 } from '@sun/core';
 import { createTranslator, type Translator } from '@sun/i18n';
 import { LocalRepository, LockedError, SunDatabase } from '@sun/data';
+import type { ThemeMode } from '../theme';
 
 export class ValidationException extends Error {
   constructor(public readonly errors: string[]) {
@@ -46,9 +47,44 @@ export class ValidationException extends Error {
   }
 }
 
+export interface DevicePrefs {
+  theme: ThemeMode;
+  profession: string;
+  city: string;
+  reminderBefore2h: boolean;
+  reminderOverdue: boolean;
+  equiposNotify: boolean;
+  monthlyGoal: Amount | null;
+  onboardingDone: boolean;
+}
+
+const DEFAULT_PREFS: DevicePrefs = {
+  theme: 'claro',
+  profession: '',
+  city: '',
+  reminderBefore2h: true,
+  reminderOverdue: true,
+  equiposNotify: false,
+  monthlyGoal: null,
+  onboardingDone: false,
+};
+
+const PREFS_KEY = 'device:prefs';
+
+export interface SunBackup {
+  version: 1;
+  exportedAt: string;
+  profile: Profile | null;
+  institutions: Institution[];
+  guardias: Guardia[];
+  cobros: Cobro[];
+  prefs?: Partial<DevicePrefs>;
+}
+
 export interface SunState {
   ready: boolean;
   profile: Profile | null;
+  prefs: DevicePrefs;
   country: CountryCode;
   locale: Locale;
   t: Translator;
@@ -76,6 +112,7 @@ function buildInitialState(nowDate: () => Date): SunState {
   return {
     ready: false,
     profile: null,
+    prefs: { ...DEFAULT_PREFS },
     country,
     locale: cfg.locale,
     t: createTranslator(country, cfg.locale),
@@ -136,14 +173,26 @@ export class SunStore {
   }
 
   async refresh(): Promise<SunState> {
-    const [profiles, institutions, guardias, cobros, holidays, pendingChanges] = await Promise.all([
-      this.repo.list('profiles'),
-      this.repo.list('institutions'),
-      this.repo.list('guardias'),
-      this.repo.list('cobros'),
-      this.repo.list('holidays'),
-      this.repo.pendingChanges(),
-    ]);
+    const [profiles, institutions, guardias, cobros, holidays, pendingChanges, prefsItem] =
+      await Promise.all([
+        this.repo.list('profiles'),
+        this.repo.list('institutions'),
+        this.repo.list('guardias'),
+        this.repo.list('cobros'),
+        this.repo.list('holidays'),
+        this.repo.pendingChanges(),
+        this.db.meta.get(PREFS_KEY),
+      ]);
+
+    let parsedPrefs: Partial<DevicePrefs> = {};
+    if (prefsItem?.value) {
+      try {
+        parsedPrefs = JSON.parse(prefsItem.value) as Partial<DevicePrefs>;
+      } catch {
+        parsedPrefs = {};
+      }
+    }
+    const prefs: DevicePrefs = { ...DEFAULT_PREFS, ...parsedPrefs };
 
     const profile = profiles[0] ?? null;
     const country = profile?.countryCode ?? DEFAULT_COUNTRY;
@@ -169,6 +218,7 @@ export class SunStore {
     this.state = {
       ready: true,
       profile,
+      prefs,
       country,
       locale,
       t: createTranslator(country, locale),
@@ -378,5 +428,85 @@ export class SunStore {
   async unmarkBatchPaid(cobro: Cobro): Promise<void> {
     await this.repo.unmarkPaid(cobro);
     await this.refresh();
+  }
+
+  async savePrefs(changes: Partial<DevicePrefs>): Promise<DevicePrefs> {
+    const next = { ...this.state.prefs, ...changes };
+    await this.db.meta.put({ key: PREFS_KEY, value: JSON.stringify(next) });
+    await this.refresh();
+    return next;
+  }
+
+  async exportBackupJson(): Promise<string> {
+    const [profiles, institutions, guardias, cobros] = await Promise.all([
+      this.repo.list('profiles'),
+      this.repo.list('institutions', { includeDeleted: true }),
+      this.repo.list('guardias', { includeDeleted: true }),
+      this.repo.list('cobros', { includeDeleted: true }),
+    ]);
+    const payload: SunBackup = {
+      version: 1,
+      exportedAt: this.clock.now(),
+      profile: profiles[0] ?? null,
+      institutions,
+      guardias,
+      cobros,
+      prefs: this.state.prefs,
+    };
+    return JSON.stringify(payload, null, 2);
+  }
+
+  async importBackupJson(
+    rawText: string,
+  ): Promise<{ institutions: number; guardias: number; cobros: number }> {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(rawText);
+    } catch {
+      throw new ValidationException(['ajustes.importError']);
+    }
+    if (
+      typeof parsed !== 'object' ||
+      parsed === null ||
+      (parsed as SunBackup).version !== 1 ||
+      !Array.isArray((parsed as SunBackup).institutions) ||
+      !Array.isArray((parsed as SunBackup).guardias) ||
+      !Array.isArray((parsed as SunBackup).cobros)
+    ) {
+      throw new ValidationException(['ajustes.importError']);
+    }
+    const backup = parsed as SunBackup;
+    for (const inst of backup.institutions) {
+      if (validateInstitution(inst).length) throw new ValidationException(['ajustes.importError']);
+    }
+    for (const g of backup.guardias) {
+      if (validateGuardia(g).length) throw new ValidationException(['ajustes.importError']);
+    }
+    for (const c of backup.cobros) {
+      if (validateCobro(c).length) throw new ValidationException(['ajustes.importError']);
+    }
+
+    if (backup.profile) {
+      await this.repo.save('profiles', backup.profile);
+    }
+    for (const inst of backup.institutions) {
+      await this.repo.save('institutions', inst);
+    }
+    for (const g of backup.guardias) {
+      await this.repo.save('guardias', g);
+    }
+    for (const c of backup.cobros) {
+      await this.repo.save('cobros', c);
+    }
+    if (backup.prefs) {
+      const merged = { ...this.state.prefs, ...backup.prefs };
+      await this.db.meta.put({ key: PREFS_KEY, value: JSON.stringify(merged) });
+    }
+    await this.refresh();
+    return {
+      institutions: backup.institutions.filter((i) => !i.deletedAt).length,
+      guardias: backup.guardias.filter((g) => !g.deletedAt).length,
+      cobros: backup.cobros.filter((c) => !c.deletedAt).length,
+    };
   }
 }

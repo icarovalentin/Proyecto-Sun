@@ -6,7 +6,10 @@ import { IconLock } from './components/Icons';
 import { SunProvider, useSun } from './data/SunContext';
 import type { SunStore } from './data/store';
 import { parseHashRoute, routeHref, type AppRoute } from './routes';
+import { AjustesScreen } from './screens/AjustesScreen';
 import { CalendarioScreen } from './screens/CalendarioScreen';
+import { InstitucionScreen } from './screens/InstitucionScreen';
+import { PerfilScreen } from './screens/PerfilScreen';
 import { RegistroScreen } from './screens/RegistroScreen';
 
 function TabStub({ title, badge, subtitle }: { title: string; badge?: string; subtitle: string }) {
@@ -41,10 +44,11 @@ function initialsFrom(name: string | null | undefined): string {
   );
 }
 
-interface RegistroTarget {
+interface NavOpts {
   date?: IsoDate;
   editId?: string | null;
   duplicateId?: string | null;
+  institutionId?: string | null;
 }
 
 function SunShellRouter({
@@ -62,7 +66,7 @@ function SunShellRouter({
     if (typeof window !== 'undefined') return parseHashRoute(window.location.hash);
     return 'calendario';
   });
-  const [registroTarget, setRegistroTarget] = useState<RegistroTarget>({});
+  const [navOpts, setNavOpts] = useState<NavOpts>({});
 
   useEffect(() => {
     const onHash = () => setRoute(parseHashRoute(window.location.hash));
@@ -70,8 +74,22 @@ function SunShellRouter({
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  const navigate = (next: AppRoute, opts: RegistroTarget = {}) => {
-    setRegistroTarget(next === 'registro' ? opts : {});
+  useEffect(() => {
+    const root = document.documentElement;
+    const mode = state.prefs.theme;
+    if (mode === 'oscuro') {
+      root.dataset.theme = 'dark';
+    } else if (mode === 'claro') {
+      root.dataset.theme = 'light';
+    } else if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+      root.dataset.theme = window.matchMedia('(prefers-color-scheme: dark)').matches
+        ? 'dark'
+        : 'light';
+    }
+  }, [state.prefs.theme]);
+
+  const navigate = (next: AppRoute, opts: NavOpts = {}) => {
+    setNavOpts(opts);
     setRoute(next);
     if (typeof window !== 'undefined' && window.location.hash !== routeHref(next)) {
       window.location.hash = routeHref(next);
@@ -104,14 +122,19 @@ function SunShellRouter({
           subtitle={t.t('f1.wip.tab')}
         />
       )}
-      {(route === 'perfil' || route === 'institucion' || route === 'ajustes') && (
-        <TabStub title={t.t('nav.perfil')} subtitle={t.t('f1.wip.tab')} />
+      {route === 'perfil' && <PerfilScreen onNavigate={navigate} />}
+      {route === 'institucion' && (
+        <InstitucionScreen
+          institutionId={navOpts.institutionId}
+          onNavigate={(next) => navigate(next)}
+        />
       )}
+      {route === 'ajustes' && <AjustesScreen onNavigate={(next) => navigate(next)} />}
       {route === 'registro' && (
         <RegistroScreen
-          initialDate={registroTarget.date}
-          editGuardiaId={registroTarget.editId}
-          duplicateFromId={registroTarget.duplicateId}
+          initialDate={navOpts.date}
+          editGuardiaId={navOpts.editId}
+          duplicateFromId={navOpts.duplicateId}
           onNavigate={(next) => navigate(next)}
         />
       )}
