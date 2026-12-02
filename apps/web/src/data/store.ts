@@ -47,10 +47,38 @@ export class ValidationException extends Error {
   }
 }
 
+/** Optional institution data printed on the monthly PDF report (device-local until sync). */
+export interface InstitutionReportInfo {
+  legalName: string;
+  sector: string;
+  contactName: string;
+  contactRole: string;
+  contact: string;
+  address: string;
+  ruc: string;
+}
+
+export const EMPTY_REPORT_INFO: InstitutionReportInfo = {
+  legalName: '',
+  sector: '',
+  contactName: '',
+  contactRole: '',
+  contact: '',
+  address: '',
+  ruc: '',
+};
+
 export interface DevicePrefs {
   theme: ThemeMode;
   profession: string;
   city: string;
+  /** Registro profesional, cédula, teléfono y correo: salen en el informe PDF. */
+  regProf: string;
+  ci: string;
+  phone: string;
+  email: string;
+  institutionInfo: Record<string, InstitutionReportInfo>;
+  installTipDismissed: boolean;
   reminderBefore2h: boolean;
   reminderOverdue: boolean;
   equiposNotify: boolean;
@@ -62,6 +90,12 @@ const DEFAULT_PREFS: DevicePrefs = {
   theme: 'claro',
   profession: '',
   city: '',
+  regProf: '',
+  ci: '',
+  phone: '',
+  email: '',
+  institutionInfo: {},
+  installTipDismissed: false,
   reminderBefore2h: true,
   reminderOverdue: true,
   equiposNotify: false,

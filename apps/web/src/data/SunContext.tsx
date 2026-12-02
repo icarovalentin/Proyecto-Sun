@@ -31,6 +31,11 @@ export function SunProvider({
 
   useEffect(() => {
     void store.refresh();
+    if (import.meta.env.DEV && typeof window !== 'undefined') {
+      const w = window as unknown as Record<string, unknown>;
+      w.__sunStore = store;
+      w.__sunSeed = async () => (await import('../dev/seed')).seedReference(store);
+    }
   }, [store]);
 
   const value = useMemo(() => ({ store, state }), [store, state]);

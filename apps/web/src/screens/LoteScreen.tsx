@@ -2,6 +2,7 @@ import { useMemo, useState, type CSSProperties } from 'react';
 import { capitalize } from '../calendar/calendarModel';
 import { useSun } from '../data/SunContext';
 import { batchBreakdown, shortDayLower } from '../finanzas/finanzasModel';
+import { useInforme } from '../pdf/useInforme';
 import type { AppRoute } from '../routes';
 import { MiniSplit } from '../ui/parts';
 import { circleBtn, DISPLAY, eyebrow, PATH, Svg } from '../ui/sol';
@@ -25,6 +26,7 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
   const { t, today, institutions, batches } = state;
 
   const [shareToast, setShareToast] = useState(false);
+  const { status: pdfStatus, generate: generatePdf } = useInforme();
 
   const batch = useMemo(
     () => batches.find((b) => b.key === batchKey) ?? batches[0] ?? null,
@@ -158,9 +160,7 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
   };
 
   const handlePdf = () => {
-    if (typeof window !== 'undefined' && typeof window.print === 'function') {
-      window.print();
-    }
+    void generatePdf(batch.institutionId, batch.period);
   };
 
   return (
@@ -392,6 +392,7 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
         <button
           type="button"
           onClick={handlePdf}
+          disabled={pdfStatus.kind === 'busy'}
           style={{
             height: 56,
             padding: '0px 16px',
@@ -434,6 +435,18 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
           {isPaid ? t.t('fin.unmarkPaid') : t.t('fin.markPaid')}
         </button>
       </div>
+
+      {pdfStatus.kind !== 'idle' && (
+        <div role="status" aria-live="polite" className="sol-undo-toast">
+          <span>
+            {pdfStatus.kind === 'busy'
+              ? t.t('pdf.generating')
+              : pdfStatus.kind === 'done'
+                ? t.t('pdf.ready', { name: pdfStatus.name })
+                : t.t('pdf.error')}
+          </span>
+        </div>
+      )}
 
       {shareToast && (
         <div role="status" aria-live="polite" className="sol-undo-toast">
