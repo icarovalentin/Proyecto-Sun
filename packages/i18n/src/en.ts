@@ -386,6 +386,7 @@ export const en: Catalog = {
   'pdf.generating': 'Building the PDF…',
   'pdf.ready': 'Report ready: {name}',
   'pdf.error': 'Could not build the PDF.',
+<<<<<<< HEAD
   'common.cancel': 'Cancel',
   'reg.sameDayTitle': 'You already have a shift that day',
   'reg.sameDayText':
@@ -416,4 +417,6 @@ export const en: Catalog = {
     '{count, plural, =0 {Delete institution} one {Delete with its shift} other {Delete with its # shifts}}',
   'inst.deleteBackup': 'First, save a backup',
   'inst.deleteLocked': 'It has shifts in paid batches. Unmark those payments before deleting it.',
+=======
+>>>>>>> ab390c42587c9846797a8218b702f1629d47decf
 };

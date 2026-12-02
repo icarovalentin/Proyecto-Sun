@@ -394,6 +394,7 @@ export const esPY = {
   'pdf.generating': 'Armando el PDF…',
   'pdf.ready': 'Informe listo: {name}',
   'pdf.error': 'No se pudo armar el PDF. Probá de nuevo.',
+<<<<<<< HEAD
   'common.cancel': 'Cancelar',
   'reg.sameDayTitle': 'Ya tenés una guardia ese día',
   'reg.sameDayText':
@@ -425,6 +426,8 @@ export const esPY = {
   'inst.deleteBackup': 'Antes, guardá una copia de seguridad',
   'inst.deleteLocked':
     'Tiene guardias en lotes cobrados. Desmarcá esos cobros antes de eliminarla.',
+=======
+>>>>>>> ab390c42587c9846797a8218b702f1629d47decf
 } as const;
 
 export type MessageKey = keyof typeof esPY;
