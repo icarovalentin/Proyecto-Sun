@@ -50,16 +50,36 @@ export function SplitDayCell({
         .join(' ')}
     >
       <span className="sol-split-half" style={{ background: topColor ?? 'transparent' }}>
-        {hasTop && topLabel && <span className="sol-split-chip">{topLabel}</span>}
-        {hasTop && showIcons && !topLabel && <IconSun size={size === 'calendar' ? 12 : 10} />}
+        {hasTop && topLabel && (
+          <span className="sol-split-chip">
+            <IconSun size={11} style={{ color: '#B54A00' }} />
+            <span>{topLabel}</span>
+          </span>
+        )}
+        {hasTop && showIcons && (
+          <span className={topLabel ? 'sol-split-icon sol-split-icon--mobile' : 'sol-split-icon'}>
+            <IconSun size={size === 'calendar' ? 12 : 10} />
+          </span>
+        )}
       </span>
       <span
         className="sol-split-mid"
         style={{ background: hasAny ? 'var(--cell)' : 'var(--line)' }}
       />
       <span className="sol-split-half" style={{ background: bottomColor ?? 'transparent' }}>
-        {hasBottom && bottomLabel && <span className="sol-split-chip">{bottomLabel}</span>}
-        {hasBottom && showIcons && !bottomLabel && <IconMoon size={size === 'calendar' ? 11 : 9} />}
+        {hasBottom && bottomLabel && (
+          <span className="sol-split-chip">
+            <IconMoon size={10} style={{ color: '#1D1B2C' }} />
+            <span>{bottomLabel}</span>
+          </span>
+        )}
+        {hasBottom && showIcons && (
+          <span
+            className={bottomLabel ? 'sol-split-icon sol-split-icon--mobile' : 'sol-split-icon'}
+          >
+            <IconMoon size={size === 'calendar' ? 11 : 9} />
+          </span>
+        )}
       </span>
       {dayNumber !== undefined && <span className="sol-split-num">{dayNumber}</span>}
       {locked && (
@@ -80,6 +100,7 @@ export function ClockDial({
   mode,
   accentColor = '#FF7A1A',
   trackColor = 'var(--track)',
+  customGradient,
   size = 62,
   inset = 8,
   innerBg = 'var(--hero-bg)',
@@ -88,17 +109,19 @@ export function ClockDial({
   mode: 'diurna' | 'nocturna' | 'full24';
   accentColor?: string;
   trackColor?: string;
+  customGradient?: string;
   size?: number;
   inset?: number;
   innerBg?: string;
   children?: ReactNode;
 }) {
   const gradient =
-    mode === 'full24'
+    customGradient ??
+    (mode === 'full24'
       ? `conic-gradient(${accentColor} 0deg 360deg)`
       : mode === 'diurna'
         ? `conic-gradient(${trackColor} 0deg 105deg, ${accentColor} 105deg 285deg, ${trackColor} 285deg 360deg)`
-        : `conic-gradient(${accentColor} 0deg 105deg, ${trackColor} 105deg 285deg, ${accentColor} 285deg 360deg)`;
+        : `conic-gradient(${accentColor} 0deg 105deg, ${trackColor} 105deg 285deg, ${accentColor} 285deg 360deg)`);
 
   return (
     <span className="sol-dial" style={{ width: size, height: size }}>
