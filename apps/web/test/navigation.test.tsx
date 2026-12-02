@@ -1,0 +1,102 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { SunApp } from '../src/App';
+import { ClockDial, SplitDayCell } from '../src/components/SolsticioUI';
+import {
+  activeTabFor,
+  BOTTOM_TABS,
+  isFullscreenRoute,
+  parseHashRoute,
+  showsFloatingAdd,
+  type AppRoute,
+} from '../src/routes';
+
+describe('Solsticio navigation rules (§8)', () => {
+  it('bottom bar has exact 5 tabs in order', () => {
+    expect(BOTTOM_TABS).toEqual(['resumen', 'finanzas', 'calendario', 'equipos', 'perfil']);
+  });
+
+  it('floating "+" button appears exclusively on calendario', () => {
+    const routes: AppRoute[] = [
+      'resumen',
+      'finanzas',
+      'calendario',
+      'equipos',
+      'perfil',
+      'registro',
+      'guardias',
+      'lote',
+      'institucion',
+      'ajustes',
+    ];
+    for (const r of routes) {
+      expect(showsFloatingAdd(r)).toBe(r === 'calendario');
+    }
+  });
+
+  it('maps detail screens to parent tab and fullscreen layout', () => {
+    expect(activeTabFor('guardias')).toBe('finanzas');
+    expect(activeTabFor('lote')).toBe('finanzas');
+    expect(activeTabFor('institucion')).toBe('perfil');
+    expect(activeTabFor('ajustes')).toBe('perfil');
+    expect(activeTabFor('registro')).toBe('calendario');
+
+    expect(isFullscreenRoute('registro')).toBe(true);
+    expect(isFullscreenRoute('lote')).toBe(true);
+    expect(isFullscreenRoute('calendario')).toBe(false);
+  });
+
+  it('parses hash routes safely with calendario fallback', () => {
+    expect(parseHashRoute('')).toBe('calendario');
+    expect(parseHashRoute('#/finanzas')).toBe('finanzas');
+    expect(parseHashRoute('#/desconocida')).toBe('calendario');
+  });
+
+  it('renders "+" FAB on calendario and omits it on every other tab', () => {
+    const calHtml = renderToStaticMarkup(<SunApp initialRoute="calendario" />);
+    expect(calHtml).toContain('aria-label="Registrar guardia"');
+    expect(calHtml).toContain('href="#/calendario" aria-current="page"');
+    expect(calHtml).toContain('aria-label="Equipos · próximamente"');
+
+    for (const tab of ['resumen', 'finanzas', 'equipos', 'perfil'] as const) {
+      const html = renderToStaticMarkup(<SunApp initialRoute={tab} />);
+      expect(html).not.toContain('aria-label="Registrar guardia"');
+      expect(html).toContain(`href="#/${tab}" aria-current="page"`);
+    }
+  });
+
+  it('renders fullscreen registro without bottom bar', () => {
+    const html = renderToStaticMarkup(<SunApp initialRoute="registro" />);
+    expect(html).not.toContain('class="sol-bottom-nav"');
+    expect(html).toContain('aria-label="Cerrar"');
+  });
+});
+
+describe('Solsticio core UI components', () => {
+  it('renders SplitDayCell for diurna, nocturna, 24h and locked states', () => {
+    const html = renderToStaticMarkup(
+      <SplitDayCell
+        size="calendar"
+        topColor="#0F9D8A"
+        bottomColor="#D6336C"
+        dayNumber={8}
+        isToday
+        isHoliday
+        locked
+        showIcons
+      />,
+    );
+    expect(html).toContain('is-today');
+    expect(html).toContain('is-holiday');
+    expect(html).toContain('#0F9D8A');
+    expect(html).toContain('#D6336C');
+    expect(html).toContain('sol-split-lock');
+  });
+
+  it('renders ClockDial conic gradient for diurna and nocturna', () => {
+    const dayHtml = renderToStaticMarkup(<ClockDial mode="diurna" accentColor="#0F9D8A" />);
+    const nightHtml = renderToStaticMarkup(<ClockDial mode="nocturna" accentColor="#D6336C" />);
+    expect(dayHtml).toContain('105deg, #0F9D8A 105deg 285deg');
+    expect(nightHtml).toContain('#D6336C 0deg 105deg');
+  });
+});

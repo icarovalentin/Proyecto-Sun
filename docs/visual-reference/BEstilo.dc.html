@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Pulso · Guía de estilo</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&amp;family=JetBrains+Mono:wght@400..800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 880px; height: 844px; box-sizing: border-box; padding: 44px; background-color: #0A0F0D; background-image: linear-gradient(#111A16 1px, transparent 1px), linear-gradient(90deg, #111A16 1px, transparent 1px); background-size: 24px 24px; color: #E8F1EC; font-family: Archivo, system-ui, sans-serif; display: grid; grid-template-columns: 300px 1fr; gap: 44px">
+
+  <div style="display: flex; flex-direction: column; gap: 28px">
+    <div style="display: flex; align-items: center; gap: 16px">
+      <svg width="96" height="96" viewBox="0 0 30 30" role="img" aria-label="Ícono de Sun Pulso">
+        <rect x="1" y="1" width="28" height="28" rx="9" fill="#B6FF5C"></rect>
+        <path d="M5 17h5l2.5-7 4 12 2.5-5H25" fill="none" stroke="#0A0F0D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path>
+      </svg>
+      <div style="display: flex; flex-direction: column">
+        <span style="font-size: 50px; font-weight: 900; font-stretch: 125%; letter-spacing: -1px; line-height: 0.95">SUN</span>
+        <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; color: #8FA39A; letter-spacing: 1px">GESTOR DE GUARDIAS</span>
+      </div>
+    </div>
+    <p style="margin: 0; font-size: 14px; line-height: 1.55; font-weight: 500; color: #C9D6CF">Pulso nace del monitor que el equipo de salud mira toda la noche. Fondo oscuro que no encandila en la guardia, cifras en lectura de monitor y una línea de pulso que marca cuándo empieza cada turno.</p>
+
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: 1.4px; color: #8FA39A">CARRILES DEL DÍA</span>
+      <div style="display: grid; grid-template-columns: 26px repeat(4, minmax(0, 1fr)); gap: 6px; align-items: center">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFC24A" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2"></path></svg>
+        <span style="height: 18px; border-radius: 5px; background: #2EE6C5"></span>
+        <span style="height: 18px; border-radius: 5px; background: #111916; box-shadow: inset 0 0 0 1px #22302A"></span>
+        <span style="height: 18px; border-radius: 5px; background: #B79BFF"></span>
+        <span style="height: 18px; border-radius: 5px; background: #2EE6C5"></span>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#8DA9FF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path></svg>
+        <span style="height: 18px; border-radius: 5px; background: #111916; box-shadow: inset 0 0 0 1px #22302A"></span>
+        <span style="height: 18px; border-radius: 5px; background: #FF6FAE"></span>
+        <span style="height: 18px; border-radius: 5px; background: #B79BFF"></span>
+        <span style="height: 18px; border-radius: 5px; background: #111916; box-shadow: inset 0 0 0 1px #22302A"></span>
+      </div>
+      <span style="font-size: 12.5px; color: #C9D6CF; line-height: 1.5">Arriba el carril de día, abajo el de noche. El color es la institución. Dos carriles llenos: 24 h.</span>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: 1.4px; color: #8FA39A">ESTADO DEL LOTE</span>
+      <div style="display: flex; gap: 14px; flex-wrap: wrap; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; font-weight: 800">
+        <span style="display: flex; align-items: center; gap: 6px; color: #FFC24A"><span style="width: 8px; height: 8px; border-radius: 50%; background: #FFC24A"></span>PENDIENTE</span>
+        <span style="display: flex; align-items: center; gap: 6px; color: #FF8A8A"><span style="width: 8px; height: 8px; border-radius: 50%; background: #FF5D5D; box-shadow: 0 0 0 3px rgba(255,93,93,0.25)"></span>VENCIDO</span>
+        <span style="display: flex; align-items: center; gap: 6px; color: #B6FF5C"><span style="width: 8px; height: 8px; border-radius: 50%; background: #B6FF5C"></span>COBRADO</span>
+      </div>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 30px">
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: 1.4px; color: #8FA39A">PALETA BASE</span>
+      <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; font-family: 'JetBrains Mono', monospace">
+        <div style="display: flex; flex-direction: column; gap: 6px"><span style="height: 84px; border-radius: 16px; background: #0A0F0D; border: 1px solid #22302A"></span><b style="font-size: 12px; font-family: Archivo, sans-serif">Monitor</b><span style="font-size: 11px; color: #8FA39A">#0A0F0D</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><span style="height: 84px; border-radius: 16px; background: #111916; border: 1px solid #22302A"></span><b style="font-size: 12px; font-family: Archivo, sans-serif">Panel</b><span style="font-size: 11px; color: #8FA39A">#111916</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><span style="height: 84px; border-radius: 16px; background: #B6FF5C"></span><b style="font-size: 12px; font-family: Archivo, sans-serif">Señal</b><span style="font-size: 11px; color: #8FA39A">#B6FF5C</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><span style="height: 84px; border-radius: 16px; background: #FFC24A"></span><b style="font-size: 12px; font-family: Archivo, sans-serif">Día</b><span style="font-size: 11px; color: #8FA39A">#FFC24A</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><span style="height: 84px; border-radius: 16px; background: #8DA9FF"></span><b style="font-size: 12px; font-family: Archivo, sans-serif">Noche</b><span style="font-size: 11px; color: #8FA39A">#8DA9FF</span></div>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: 1.4px; color: #8FA39A">COLORES DE INSTITUCIÓN · EL USUARIO ELIGE</span>
+      <div style="display: flex; gap: 10px">
+        <span style="width: 46px; height: 46px; border-radius: 12px; background: #2EE6C5"></span>
+        <span style="width: 46px; height: 46px; border-radius: 12px; background: #FF6FAE"></span>
+        <span style="width: 46px; height: 46px; border-radius: 12px; background: #B79BFF"></span>
+        <span style="width: 46px; height: 46px; border-radius: 12px; background: #5CC8FF"></span>
+        <span style="width: 46px; height: 46px; border-radius: 12px; background: #FF9B5C"></span>
+        <span style="width: 46px; height: 46px; border-radius: 12px; background: #E8F1EC"></span>
+        <span style="width: 46px; height: 46px; border-radius: 12px; background: #7FD88F"></span>
+        <span style="width: 46px; height: 46px; border-radius: 12px; background: #F2E35C"></span>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: 1.4px; color: #8FA39A">TIPOGRAFÍA</span>
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 54px; font-weight: 800; letter-spacing: -2.5px; line-height: 1; color: #B6FF5C">₲ 1.080.000</span>
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; color: #8FA39A">JetBrains Mono · montos, horas y fechas · 800</span>
+      <span style="font-size: 40px; font-weight: 900; font-stretch: 125%; letter-spacing: -0.8px; line-height: 1; margin-top: 12px">DICIEMBRE</span>
+      <span style="font-size: 18px; font-weight: 500; line-height: 1.45">Tenés 2 lotes pendientes. IPS Ingavi vence el 10 de diciembre.</span>
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; color: #8FA39A">Archivo · ancho expandido en títulos, normal en texto</span>
+    </div>
+
+    <div style="display: flex; gap: 10px; align-items: center">
+      <span style="height: 52px; padding: 0 22px; border-radius: 16px; background: #B6FF5C; color: #0A0F0D; font-weight: 900; font-stretch: 118%; font-size: 14px; display: flex; align-items: center">GUARDAR</span>
+      <span style="height: 52px; padding: 0 20px; border-radius: 16px; border: 1px solid #22302A; background: #111916; font-weight: 700; font-size: 14px; display: flex; align-items: center">Marcar cobrado</span>
+      <span style="height: 52px; padding: 0 18px; border-radius: 16px; background: #FF5D5D; color: #0A0F0D; font-weight: 800; font-size: 14px; display: flex; align-items: center">Reclamar</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":880,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

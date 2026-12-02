@@ -1,103 +1,2896 @@
-/* Solsticio tokens (visual direction D2). Full design system arrives in F1-1. */
+/* Solsticio design system tokens & components (docs/visual-reference/AEstilo.dc.html, Main.dc.html, AEscritorio.dc.html) */
 :root {
-  --paper: #f6f1e7;
+  --bg: #f6f1e7;
+  --soft: #ece4d4;
+  --card: #ffffff;
+  --card-muted: #efe9dd;
   --ink: #1d1b2c;
-  --sun: #ff7a1a;
-  --muted: #6b6677;
-  --line: #e4dccb;
-  --card: #fffaf1;
+  --ink-2: #3e3a4d;
+  --muted: #665f73;
+  --line: #ddd4c2;
+  --line-soft: #efe8da;
+  --track: #e6ddcb;
+  --dashed: #c9bfab;
+
+  --sol: #ff7a1a;
+  --sol-ink: #b54a00;
+  --sol-ink-badge: #8a3a00;
+  --sol-bg: #ffe6d2;
+  --sol-soft: #ffb27a;
+
+  --hero-bg: #1d1b2c;
+  --nav-bg: #1d1b2c;
+  --nav-active: #ffb27a;
+  --nav-muted: #a9a3b5;
+  --nav-locked: #6f6a80;
+
+  --ok: #12805c;
+  --ok-ink: #0b6b4a;
+  --ok-dark: #0b4f37;
+  --ok-bg: #ddf3e9;
+
+  --bad: #d6336c;
+  --bad-ink: #a3123f;
+  --bad-dark: #7a1236;
+  --bad-bg: #fce3ea;
+
+  --cell: #ffffff;
+  --today-bg: #1d1b2c;
+  --today-ink: #f6f1e7;
+
   --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
   --font-body: 'Manrope', system-ui, sans-serif;
   color-scheme: light;
 }
+
+[data-theme='dark'] {
+  --bg: #12111b;
+  --soft: #23222f;
+  --card: #1c1b28;
+  --card-muted: #262438;
+  --ink: #f4efe6;
+  --ink-2: #d9d3e6;
+  --muted: #a39db0;
+  --line: #34324a;
+  --line-soft: #2a2840;
+  --track: #34324a;
+  --dashed: #4a4766;
+
+  --sol: #ffa057;
+  --sol-ink: #ffa057;
+  --sol-ink-badge: #ffb27a;
+  --sol-bg: #352417;
+
+  --hero-bg: #262438;
+  --nav-bg: #23222f;
+
+  --cell: #1c1b28;
+  --today-bg: #f4efe6;
+  --today-ink: #12111b;
+  color-scheme: dark;
+}
+
 * {
   box-sizing: border-box;
 }
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
 body {
   margin: 0;
-  background: var(--paper);
+  background: var(--bg);
   color: var(--ink);
   font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
 }
-.shell {
-  max-width: 560px;
-  margin: 0 auto;
-  padding: 24px 16px 48px;
-  display: grid;
+
+:focus-visible {
+  outline: 2.5px solid var(--sol);
+  outline-offset: 2px;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* ---------------------------------------------------------------- Layout Shell */
+
+.sol-shell {
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+}
+
+.sol-main {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+}
+
+.sol-main--fullscreen {
+  padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  max-width: 540px;
+  margin-inline: auto;
+}
+
+/* Mobile floating dark pill nav (Main.dc.html) */
+.sol-bottom-nav {
+  position: fixed;
+  left: max(14px, env(safe-area-inset-left, 0px));
+  right: max(14px, env(safe-area-inset-right, 0px));
+  bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  max-width: 480px;
+  margin-inline: auto;
+  height: 70px;
+  border-radius: 26px;
+  background: var(--nav-bg);
+  display: flex;
+  align-items: center;
+  padding: 0 6px;
+  box-shadow: 0 12px 32px rgba(29, 27, 44, 0.22);
+  z-index: 30;
+}
+
+.sol-nav-item {
+  flex: 1;
+  height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-decoration: none;
+  color: var(--nav-muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  position: relative;
+  transition:
+    color 180ms ease,
+    transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sol-nav-icon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sol-nav-item:active {
+  transform: scale(0.95);
+}
+
+.sol-nav-item.is-locked {
+  color: var(--nav-locked);
+}
+
+.sol-nav-item.is-active {
+  color: var(--nav-active);
+  font-weight: 800;
+}
+
+.sol-nav-center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-decoration: none;
+  color: var(--nav-muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  margin-top: -34px;
+  transition: color 180ms ease;
+}
+
+.sol-nav-center.is-active {
+  color: var(--nav-active);
+  font-weight: 800;
+}
+
+.sol-nav-center-orb {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #ff7a1a;
+  color: #1d1b2c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 6px var(--bg);
+  transition:
+    transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 180ms ease,
+    filter 180ms ease;
+}
+
+.sol-nav-center:active .sol-nav-center-orb {
+  transform: scale(0.93);
+}
+
+.sol-nav-lock-badge {
+  position: absolute;
+  top: -4px;
+  right: -8px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ff7a1a;
+  color: #1d1b2c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Floating "+" FAB — rendered exclusively on Calendario (Main.dc.html) */
+.sol-fab {
+  position: fixed;
+  right: max(14px, calc(50vw - 226px), env(safe-area-inset-right, 0px));
+  bottom: calc(98px + env(safe-area-inset-bottom, 0px));
+  width: 58px;
+  height: 58px;
+  border-radius: 22px;
+  background: #ff7a1a;
+  color: #1d1b2c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 24px rgba(255, 122, 26, 0.38);
+  text-decoration: none;
+  z-index: 31;
+  transition:
+    transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 180ms ease;
+}
+
+.sol-fab:active {
+  transform: scale(0.94);
+  box-shadow: 0 6px 16px rgba(255, 122, 26, 0.32);
+}
+
+/* Desktop sidebar — hidden on mobile, visible at >= 960px (AEscritorio.dc.html) */
+.sol-sidebar {
+  display: none;
+}
+
+@media (min-width: 960px) {
+  .sol-shell:not(.sol-shell--fullscreen) {
+    flex-direction: row;
+  }
+
+  .sol-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    width: 232px;
+    flex-shrink: 0;
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    background: #1d1b2c;
+    color: #f6f1e7;
+    padding: 24px 16px;
+  }
+
+  .sol-sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 8px;
+  }
+
+  .sol-sidebar-wordmark {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 24px;
+    letter-spacing: -0.5px;
+  }
+
+  .sol-sidebar-cta {
+    height: 48px;
+    border-radius: 16px;
+    background: #ff7a1a;
+    color: #1d1b2c;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-decoration: none;
+    font-weight: 800;
+    font-size: 14.5px;
+    transition:
+      transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      filter 180ms ease;
+  }
+
+  .sol-sidebar-cta:active {
+    transform: scale(0.97);
+  }
+
+  .sol-sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .sol-sidebar-link {
+    height: 46px;
+    border-radius: 14px;
+    color: #cfc9db;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 12px;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 700;
+    transition:
+      background-color 180ms ease,
+      color 180ms ease;
+  }
+
+  .sol-sidebar-link.is-locked {
+    color: #a9a3b5;
+  }
+
+  .sol-sidebar-link.is-active {
+    background: #2f2d45;
+    color: #ffb27a;
+    font-weight: 800;
+  }
+
+  .sol-sidebar-link-text {
+    flex: 1;
+  }
+
+  .sol-sidebar-lock {
+    color: #ffb27a;
+    display: flex;
+    align-items: center;
+  }
+
+  .sol-sidebar-user {
+    margin-top: auto;
+    padding: 12px;
+    border-radius: 16px;
+    background: #2a2840;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .sol-sidebar-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: #ff7a1a;
+    color: #1d1b2c;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  .sol-sidebar-user-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .sol-sidebar-user-meta strong {
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sol-sidebar-user-meta span {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #b9b2c8;
+  }
+
+  .sol-main {
+    padding: 28px 32px 36px;
+  }
+
+  .sol-bottom-nav,
+  .sol-fab {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------- Typography & Cards */
+
+.sol-page {
+  max-width: 960px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
   gap: 16px;
 }
-.brand {
+
+.sol-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px 0;
+}
+
+@media (min-width: 960px) {
+  .sol-header {
+    padding: 0;
+  }
+}
+
+.sol-brand-inline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sol-brand-wordmark {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: -0.5px;
+}
+
+.sol-h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 28px;
+  line-height: 1.05;
+  letter-spacing: -0.8px;
+}
+
+.sol-h1-lg {
+  font-size: 38px;
+  letter-spacing: -1.2px;
+  line-height: 1;
+}
+
+.sol-eyebrow {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.sol-card {
+  margin: 0 16px;
+  padding: 18px;
+  border-radius: 26px;
+  background: var(--card);
+  box-shadow: 0 1px 0 var(--track);
+}
+
+@media (min-width: 960px) {
+  .sol-card {
+    margin: 0;
+  }
+}
+
+.sol-muted {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 13.5px;
+  margin: 6px 0 0;
+}
+
+.sol-circle-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: none;
+  background: var(--soft);
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---------------------------------------------------------------- Split Day Cell */
+
+.sol-split {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--cell);
+  border: 1.5px solid var(--line);
+}
+
+.sol-split--sm {
+  width: 30px;
+  height: 36px;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.sol-split--md {
+  width: 34px;
+  height: 42px;
+  border-radius: 9px;
+  flex-shrink: 0;
+}
+
+.sol-split--calendar {
+  width: 100%;
+  height: 68px;
+  border-radius: 12px;
+}
+
+.sol-split.is-today {
+  border: 2px solid var(--ink);
+}
+
+.sol-split.is-out {
+  opacity: 0.35;
+}
+
+.sol-split-half {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 5px;
+  color: #ffffff;
+}
+
+.sol-split-mid {
+  height: 1.5px;
+}
+
+.sol-split-num {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 4px;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--cell);
+}
+
+.sol-split.is-holiday .sol-split-num {
+  font-weight: 800;
+  color: var(--sol-ink);
+}
+
+.sol-split.is-today .sol-split-num {
+  font-weight: 800;
+  color: var(--today-ink);
+  background: var(--today-bg);
+}
+
+.sol-split-chip {
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1d1b2c;
+  font-size: 11px;
+  font-weight: 800;
+  display: none;
+  align-items: center;
+  gap: 4px;
+}
+
+.sol-split-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (min-width: 960px) {
+  .sol-split--calendar {
+    height: 104px;
+    border-radius: 16px;
+  }
+
+  .sol-split--calendar .sol-split-half {
+    padding: 0 8px;
+  }
+
+  .sol-split--calendar .sol-split-half--top {
+    align-items: flex-end;
+    justify-content: flex-end;
+    padding: 0 8px 6px 0;
+  }
+
+  .sol-split--calendar .sol-split-half--bottom {
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 8px 0 0;
+  }
+
+  .sol-split--calendar .sol-split-mid {
+    height: 2px;
+  }
+
+  .sol-split--calendar .sol-split-num {
+    top: 7px;
+    left: 7px;
+    min-width: 26px;
+    height: 26px;
+    padding: 0 6px;
+    border-radius: 13px;
+    font-size: 14px;
+  }
+
+  .sol-split-chip {
+    display: inline-flex;
+  }
+
+  .sol-split-icon--mobile {
+    display: none;
+  }
+}
+
+.sol-split-lock {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: rgba(29, 27, 44, 0.72);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---------------------------------------------------------------- Clock Dial & Pills */
+
+.sol-dial {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.sol-dial-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+.sol-dial-core {
+  position: absolute;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.sol-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 13px;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.sol-pill--pendiente {
+  background: var(--sol-bg);
+  color: var(--sol-ink-badge);
+}
+
+.sol-pill--atrasado {
+  background: var(--bad-bg);
+  color: var(--bad-ink);
+}
+
+.sol-pill--cobrado {
+  background: var(--ok-bg);
+  color: var(--ok-ink);
+}
+
+/* ---------------------------------------------------------------- Engine table (F0 verification inside F1-1 shell) */
+
+.sol-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 12px;
+}
+
+.sol-table th,
+.sol-table td {
+  text-align: left;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.sol-table th {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.sol-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-display);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.sol-table .total td {
+  font-weight: 800;
+  border-bottom: 0;
+}
+
+.sol-tag {
+  margin-left: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.sol-countries {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0;
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.sol-countries .off {
+  color: var(--muted);
+}
+
+/* ---------------------------------------------------------------- Calendario (Main.dc.html + AEscritorio.dc.html) */
+
+@keyframes sol-view-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sol-cal-enter {
+  from {
+    opacity: 0.45;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sol-sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.sol-cal-layout {
+  max-width: 480px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  animation: sol-view-enter 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sol-cal-mobile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px 0;
+}
+
+.sol-hoy-btn {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  border: 1.5px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font: 700 13px var(--font-body);
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sol-hoy-btn:active,
+.sol-arrow-btn:active,
+.sol-cal-day-add:active,
+.sol-cal-day-close:active,
+.sol-mini-btn:active {
+  transform: scale(0.95);
+}
+
+.sol-hoy-btn--desktop {
+  display: none;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 20px;
+}
+
+.sol-cal-title-wrap {
+  padding: 14px 20px 0;
+}
+
+.sol-cal-title-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sol-cal-year {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.sol-cal-nav-btns {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.sol-arrow-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  background: var(--soft);
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background-color 180ms ease,
+    transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sol-cal-summary {
+  margin: 8px 0 0;
+  font-size: 13.5px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.sol-cal-summary-amount {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+/* Hero Next Guardia & Desktop Rail (directly under month summary on mobile) */
+.sol-cal-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 12px 10px 0;
+}
+
+.sol-hero-card {
+  width: 100%;
+  padding: 12px 16px 12px 12px;
+  border-radius: 24px;
+  border: none;
+  background: var(--hero-bg);
+  color: #f6f1e7;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 180ms ease;
+}
+
+.sol-hero-card:active {
+  transform: scale(0.985);
+}
+
+.sol-hero-dial {
+  width: 62px;
+  height: 62px;
+}
+
+.sol-hero-dial .sol-dial-core {
+  inset: 8px;
+}
+
+.sol-hero-hours {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.sol-hero-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.sol-hero-eyebrow {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 1.3px;
+  color: #ffb27a;
+}
+
+.sol-hero-title {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sol-hero-title-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sol-hero-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sol-hero-inst {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #d9d3e6;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sol-hero-amount {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 800;
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.sol-hero-empty-sub {
+  font-size: 13px;
+  font-weight: 600;
+  color: #d9d3e6;
+}
+
+/* Primary calendar body (below Hero on mobile; col 1 row 2 on desktop) */
+.sol-cal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+}
+
+.sol-cal-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 20px 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.sol-cal-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sol-legend-inst-btn {
+  display: none;
+}
+
+.sol-legend-mini {
+  width: 14px;
+  height: 16px;
+  border-radius: 4px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5px;
+  border: 1.5px solid var(--muted);
+}
+
+.sol-legend-mini > span {
+  flex: 1;
+}
+
+.sol-legend-mini-fill {
+  background: var(--muted);
+}
+
+.sol-legend-holiday-num {
+  color: var(--sol-ink);
+  font-weight: 800;
+}
+
+/* Full-width 7-column calendar grid */
+.sol-cal-grid-wrap {
+  padding: 10px 4px 0;
+}
+
+.sol-cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  column-gap: 3px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--muted);
+  text-align: center;
+  letter-spacing: 0.6px;
+  padding: 0;
+}
+
+.sol-wd-long {
+  display: none;
+}
+
+.sol-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  padding: 6px 0 0;
+  animation: sol-cal-enter 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sol-cal-cell-btn {
+  padding: 0;
+  border: none;
+  background: transparent;
+  border-radius: 12px;
+  text-align: left;
+  display: block;
+  width: 100%;
+  transition: transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sol-cal-cell-btn .sol-split {
+  transition:
+    box-shadow 180ms ease,
+    border-color 180ms ease,
+    opacity 180ms ease;
+}
+
+.sol-cal-cell-btn:active {
+  transform: scale(0.96);
+}
+
+.sol-cal-cell-btn.is-selected .sol-split {
+  box-shadow: 0 0 0 2.5px var(--sol);
+}
+
+.sol-cal-cell-btn.is-drop-target .sol-split {
+  box-shadow: 0 0 0 3px var(--ok);
+}
+
+/* Mobile compact institution pills (Main.dc.html lines 104-108) */
+.sol-cal-filters {
+  display: flex;
+  gap: 8px;
+  padding: 8px 6px 0;
+  flex-wrap: wrap;
+}
+
+.sol-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 14px;
+  border: none;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 700;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    opacity 180ms ease,
+    transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sol-filter-chip:active {
+  transform: scale(0.95);
+}
+
+.sol-filter-chip.is-active {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.sol-filter-chip.is-dimmed {
+  opacity: 0.55;
+}
+
+.sol-inst-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+/* Selected Day Drawer */
+.sol-cal-day-card {
+  margin: 14px 10px 0;
+  padding: 16px;
+  border-radius: 24px;
+  background: var(--card);
+  box-shadow: 0 1px 0 var(--track);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: sol-sheet-up 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sol-cal-day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sol-cal-day-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sol-cal-day-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.sol-cal-holiday-pill {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 10px;
+  border-radius: 12px;
+  background: var(--sol-bg);
+  color: var(--sol-ink-badge);
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.sol-cal-day-add {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 17px;
+  border: none;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition:
+    background-color 180ms ease,
+    transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sol-cal-day-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 17px;
+  border: none;
+  background: var(--soft);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background-color 180ms ease,
+    transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sol-cal-day-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sol-guardia-chip {
+  padding: 10px 12px;
+  border-radius: 18px;
+  background: var(--bg);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  cursor: grab;
+  transition: background-color 180ms ease;
+}
+
+.sol-guardia-chip.is-locked {
+  background: var(--card-muted);
+  cursor: default;
+}
+
+.sol-guardia-chip-body {
+  flex: 1;
+  min-width: 140px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sol-guardia-chip-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.sol-guardia-chip-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.sol-guardia-chip-note {
+  font-size: 12px;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.sol-guardia-chip-end {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.sol-guardia-chip-amount {
+  font-family: var(--font-display);
+  font-size: 15.5px;
+  font-weight: 800;
+}
+
+.sol-mini-btn {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 800;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sol-mini-btn--primary {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+
+.sol-move-form {
+  width: 100%;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-soft);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sol-move-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.sol-move-label input {
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font: 700 13px var(--font-body);
+}
+
+.sol-move-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.sol-cal-alert {
+  margin: 12px 10px 0;
+  padding: 12px 14px;
+  border-radius: 20px;
+  background: var(--bad-bg);
+  color: var(--bad-dark);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  animation: sol-sheet-up 180ms ease-out;
+}
+
+.sol-cal-alert-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--bad);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sol-undo-toast {
+  position: fixed;
+  left: max(14px, env(safe-area-inset-left, 0px));
+  right: max(14px, env(safe-area-inset-right, 0px));
+  bottom: calc(102px + env(safe-area-inset-bottom, 0px));
+  max-width: 460px;
+  margin-inline: auto;
+  padding: 12px 14px;
+  border-radius: 20px;
+  background: var(--ink);
+  color: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 10px 28px rgba(29, 27, 44, 0.25);
+  z-index: 35;
+  animation: sol-sheet-up 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sol-undo-btn {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 16px;
+  border: none;
+  background: #ff7a1a;
+  color: #1d1b2c;
+  font-size: 12.5px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.sol-desktop-only {
+  display: none;
+}
+
+/* Subtle desktop hover affordances */
+@media (hover: hover) {
+  .sol-arrow-btn:hover,
+  .sol-cal-day-add:hover,
+  .sol-cal-day-close:hover {
+    background: var(--line);
+  }
+
+  .sol-hoy-btn:hover {
+    background: var(--soft);
+  }
+
+  .sol-cal-cell-btn:hover .sol-split:not(.is-today) {
+    border-color: var(--muted);
+  }
+
+  .sol-hero-card:hover {
+    box-shadow: 0 8px 24px rgba(29, 27, 44, 0.16);
+    transform: translateY(-1px);
+  }
+
+  .sol-rail-batch-row:hover {
+    background: var(--soft);
+  }
+}
+
+/* Desktop Calendario layout (AEscritorio.dc.html) */
+@media (min-width: 960px) {
+  .sol-cal-layout {
+    max-width: 1220px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 316px;
+    grid-template-rows: auto 1fr;
+    column-gap: 28px;
+    row-gap: 14px;
+    align-items: start;
+  }
+
+  .sol-cal-mobile-top {
+    display: none;
+  }
+
+  .sol-cal-title-wrap {
+    grid-column: 1;
+    grid-row: 1;
+    padding: 0;
+  }
+
+  .sol-cal-body {
+    grid-column: 1;
+    grid-row: 2;
+    gap: 14px;
+  }
+
+  .sol-cal-legend {
+    padding: 0;
+    gap: 16px;
+    font-size: 12px;
+  }
+
+  .sol-legend-inst-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font: 700 12px var(--font-body);
+    transition:
+      color 180ms ease,
+      opacity 180ms ease;
+  }
+
+  .sol-legend-inst-btn.is-active {
+    color: var(--ink);
+    font-weight: 800;
+  }
+
+  .sol-legend-inst-btn.is-dimmed {
+    opacity: 0.45;
+  }
+
+  .sol-cal-filters {
+    display: none;
+  }
+
+  .sol-cal-grid-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 0;
+  }
+
+  .sol-cal-day-card,
+  .sol-cal-alert {
+    margin: 0;
+  }
+
+  .sol-h1-lg {
+    font-size: 46px;
+    letter-spacing: -1.6px;
+  }
+
+  .sol-cal-nav-btns {
+    gap: 8px;
+  }
+
+  .sol-hoy-btn--desktop {
+    display: inline-flex;
+    align-items: center;
+    height: 40px;
+    padding: 0 16px;
+    border-radius: 20px;
+  }
+
+  .sol-cal-summary {
+    margin: 6px 0 0;
+    font-size: 14px;
+  }
+
+  .sol-cal-weekdays {
+    gap: 6px;
+    text-align: left;
+    padding: 0 4px;
+    font-size: 11.5px;
+    letter-spacing: 0.8px;
+  }
+
+  .sol-wd-short {
+    display: none;
+  }
+
+  .sol-wd-long {
+    display: inline;
+  }
+
+  .sol-cal-grid {
+    gap: 6px;
+    padding: 0;
+  }
+
+  .sol-cal-cell-btn {
+    border-radius: 16px;
+  }
+
+  .sol-cal-rail {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin: 0;
+    padding: 0;
+    gap: 16px;
+  }
+
+  .sol-hero-card {
+    padding: 18px;
+    border-radius: 26px;
+    gap: 16px;
+  }
+
+  .sol-hero-dial {
+    width: 88px;
+    height: 88px;
+  }
+
+  .sol-hero-dial .sol-dial-core {
+    inset: 10px;
+  }
+
+  .sol-hero-hours {
+    font-size: 19px;
+  }
+
+  .sol-hero-body {
+    gap: 4px;
+  }
+
+  .sol-hero-eyebrow {
+    font-size: 11px;
+  }
+
+  .sol-hero-title {
+    font-size: 21px;
+  }
+
+  .sol-hero-title-icon {
+    display: none;
+  }
+
+  .sol-hero-bottom {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .sol-hero-inst {
+    font-size: 13px;
+    max-width: 100%;
+  }
+
+  .sol-hero-amount {
+    font-size: 19px;
+  }
+
+  .sol-desktop-only {
+    display: flex;
+  }
+
+  .sol-rail-card {
+    padding: 18px;
+    border-radius: 26px;
+    background: var(--card);
+    align-items: center;
+    gap: 16px;
+  }
+
+  .sol-rail-pct {
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 800;
+  }
+
+  .sol-rail-donut-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .sol-rail-total {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 800;
+  }
+
+  .sol-rail-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+
+  .sol-rail-row > span:first-child {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .sol-rail-batches {
+    flex-direction: column;
+    padding: 16px;
+    border-radius: 26px;
+    background: var(--card);
+    gap: 6px;
+  }
+
+  .sol-rail-batches-title {
+    margin: 0 0 4px 4px;
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 800;
+  }
+
+  .sol-rail-batch-row {
+    min-height: 56px;
+    padding: 8px 10px;
+    border-radius: 16px;
+    border: none;
+    background: var(--bg);
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+    transition: background-color 180ms ease;
+  }
+
+  .sol-rail-batch-text {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    font-size: 13.5px;
+  }
+
+  .sol-rail-batch-text > span {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  .sol-rail-batch-text > span.is-overdue {
+    color: var(--bad-ink);
+  }
+
+  .sol-rail-batch-amount {
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 800;
+  }
+
+  .sol-undo-toast {
+    left: auto;
+    right: 28px;
+    bottom: 24px;
+    max-width: 420px;
+  }
+}
+
+.sol-chip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  justify-content: flex-end;
+}
+
+/* ---------------------------------------------------------------- Registro (ARegistro.dc.html) */
+
+.sol-reg-page {
+  max-width: 460px;
+  margin-inline: auto;
+  padding: 16px 16px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sol-reg-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sol-reg-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+}
+
+.sol-reg-spacer {
+  width: 44px;
+}
+
+.sol-reg-del-btn {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 18px;
+  border: none;
+  background: var(--bad-bg);
+  color: var(--bad-ink);
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.sol-reg-dial-wrap {
+  display: flex;
+  justify-content: center;
+  padding-top: 4px;
+}
+
+.sol-reg-dial {
+  position: relative;
+  width: 236px;
+  height: 236px;
+}
+
+.sol-reg-dial-conflict-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+.sol-reg-dial-conflict-gap {
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: var(--bg);
+}
+
+.sol-reg-dial-arc {
+  position: absolute;
+  inset: 10px;
+  border-radius: 50%;
+}
+
+.sol-reg-dial-center {
+  position: absolute;
+  inset: 28px;
+  border-radius: 50%;
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 0 10px;
+  text-align: center;
+  box-shadow: 0 6px 18px rgba(29, 27, 44, 0.08);
+}
+
+.sol-reg-dial-fee {
+  font-family: var(--font-display);
+  font-size: 29px;
+  font-weight: 800;
+  letter-spacing: -1px;
+  line-height: 1.05;
+}
+
+.sol-reg-dial-calc {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.sol-dial-lbl {
+  position: absolute;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.sol-dial-lbl.is-on {
+  color: #ffffff;
+}
+
+.sol-dial-lbl--t {
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.sol-dial-lbl--b {
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.sol-dial-lbl--l {
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.sol-dial-lbl--r {
+  right: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.sol-reg-alert {
+  padding: 12px 14px;
+  border-radius: 20px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.sol-reg-alert--overlap {
+  background: var(--bad-bg);
+  color: var(--bad-dark);
+}
+
+.sol-reg-alert--sameday {
+  background: var(--sol-bg);
+  color: var(--sol-ink-badge);
+  font-weight: 700;
+}
+
+.sol-reg-alert-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--bad);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sol-reg-alert-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sol-reg-alert-body strong {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.sol-reg-switch-btn {
+  align-self: flex-start;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 16px;
+  border: none;
+  background: var(--bad-dark);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.sol-reg-free-pill {
+  align-self: center;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 14px;
+  background: var(--ok-bg);
+  color: var(--ok-ink);
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sol-reg-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sol-reg-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sol-reg-date-input {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font: 700 12px var(--font-body);
+}
+
+.sol-reg-inst-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sol-reg-inst-pill {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 19px;
+  border: 1.5px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.sol-reg-inst-pill.is-active {
+  color: #ffffff;
+  font-weight: 800;
+}
+
+.sol-reg-week-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.sol-reg-day-btn {
+  height: 52px;
+  border-radius: 16px;
+  border: none;
+  background: var(--soft);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+}
+
+.sol-reg-day-btn.is-active {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.sol-reg-day-w {
+  font-size: 10px;
+  font-weight: 800;
+  opacity: 0.75;
+}
+
+.sol-reg-day-n {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.sol-reg-blocks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.sol-block-btn {
+  height: 62px;
+  border-radius: 20px;
+  border: 2px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  text-align: left;
+}
+
+.sol-block-btn.is-dia {
+  border-color: var(--sol);
+  background: var(--sol-bg);
+}
+
+.sol-block-btn.is-noche {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.sol-block-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.sol-block-text strong {
+  font-size: 14px;
+}
+
+.sol-block-text span {
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.78;
+}
+
+.sol-reg-24h-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sol-reg-24h-btn {
+  flex: 1;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 16px;
+  border: 1.5px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sol-reg-24h-btn.is-active {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+
+.sol-reg-24h-badge {
+  font-size: 11.5px;
+  color: var(--sol-soft);
+}
+
+.sol-reg-rate-meta {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.sol-reg-extra-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.sol-reg-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sol-reg-field--full {
+  grid-column: span 2;
+}
+
+.sol-reg-field input {
+  height: 46px;
+  border-radius: 16px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  padding: 0 14px;
+  font: 700 15px var(--font-body);
+}
+
+.sol-reg-amount-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sol-reg-reset-btn {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--sol-ink);
+  text-decoration: underline;
+}
+
+.sol-reg-money-input {
+  height: 48px;
+  border-radius: 16px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.sol-reg-money-input input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font: 800 16px var(--font-display);
+  color: var(--ink);
+}
+
+.sol-reg-manual-hint {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sol-ink);
+}
+
+.sol-reg-footer {
+  padding-top: 4px;
+}
+
+.sol-reg-save-btn {
+  width: 100%;
+  height: 58px;
+  border-radius: 22px;
+  border: none;
+  background: var(--ink);
+  color: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 22px;
+  font-weight: 800;
+  font-size: 15px;
+}
+
+.sol-reg-save-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.sol-reg-save-fee {
+  font-family: var(--font-display);
+  color: var(--sol-soft);
+}
+
+/* ---------------------------------------------------------------- Perfil (APerfil.dc.html) */
+
+.sol-perf-page {
+  max-width: 560px;
+  gap: 0;
+}
+
+.sol-perf-header {
+  padding: 18px 16px 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sol-perf-hero {
+  margin: 14px 16px 0;
+  padding: 18px;
+  border-radius: 28px;
+  background: var(--hero-bg);
+  color: #f6f1e7;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sol-perf-hero-top {
   display: flex;
   align-items: center;
   gap: 14px;
 }
-.brand h1 {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 40px;
-  margin: 0;
-  line-height: 1;
-}
-.brand p {
-  margin: 4px 0 0;
-  color: var(--muted);
-}
-.sun {
-  width: 52px;
-  height: 52px;
+
+.sol-perf-avatar {
+  width: 64px;
+  height: 64px;
   border-radius: 50%;
-  background: linear-gradient(var(--sun) 50%, var(--ink) 50%);
-}
-.card {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  padding: 16px;
-}
-.card h2 {
+  background: #ff7a1a;
+  color: #1d1b2c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   font-family: var(--font-display);
-  font-size: 20px;
-  margin: 0 0 4px;
+  font-size: 24px;
+  font-weight: 800;
+  flex-shrink: 0;
 }
-.muted {
-  color: var(--muted);
-  margin: 0 0 12px;
+
+.sol-perf-hero-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
 }
-table {
-  width: 100%;
-  border-collapse: collapse;
+
+.sol-perf-name {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
 }
-th,
-td {
-  text-align: left;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--line);
-  font-size: 14px;
+
+.sol-perf-sub {
+  font-size: 13px;
+  font-weight: 600;
+  color: #d9d3e6;
 }
-.num {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+
+.sol-perf-edit-btn {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  background: transparent;
+  color: #f6f1e7;
+  font-size: 12px;
+  font-weight: 800;
 }
-.total td {
-  font-weight: 700;
-  border-bottom: 0;
+
+.sol-perf-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
 }
-.tag {
-  margin-left: 6px;
-  font-size: 11px;
-  padding: 2px 6px;
-  border-radius: 999px;
-  background: var(--ink);
-  color: var(--paper);
-}
-.countries {
-  list-style: none;
-  padding: 0;
-  margin: 8px 0 0;
+
+.sol-perf-field-row {
   display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sol-perf-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sol-perf-field span {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #b9b2c8;
+}
+
+.sol-perf-field input {
+  height: 40px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  padding: 0 12px;
+  font: 700 14px var(--font-body);
+}
+
+.sol-perf-form-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.sol-perf-save-btn {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 17px;
+  border: none;
+  background: #ff7a1a;
+  color: #1d1b2c;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.sol-perf-pills {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sol-perf-pill {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
   gap: 6px;
 }
-.countries .off {
+
+.sol-perf-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sol-perf-stat {
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+}
+
+.sol-perf-stat > span:first-child {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.sol-perf-stat > span:last-child {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #d9d3e6;
+}
+
+.sol-perf-inst-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 16px 10px 20px;
+}
+
+.sol-perf-inst-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.sol-perf-add-btn {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 18px;
+  border: none;
+  background: #ff7a1a;
+  color: #1d1b2c;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.sol-perf-inst-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 16px;
+}
+
+.sol-perf-inst-card {
+  width: 100%;
+  min-height: 72px;
+  padding: 12px 12px 12px 14px;
+  border-radius: 22px;
+  border: none;
+  background: var(--card);
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+
+.sol-perf-swatch {
+  width: 42px;
+  height: 46px;
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.sol-perf-swatch > span {
+  flex: 1;
+}
+
+.sol-perf-inst-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sol-perf-inst-body strong {
+  font-size: 15px;
+}
+
+.sol-perf-inst-body span {
+  font-size: 12px;
+  font-weight: 600;
   color: var(--muted);
+}
+
+.sol-perf-settings-row {
+  margin: 12px 16px 0;
+  min-height: 56px;
+  padding: 0 14px;
+  border-radius: 20px;
+  border: 1.5px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* ---------------------------------------------------------------- Institución (AInstitucion.dc.html) */
+
+.sol-inst-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sol-inst-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+  flex: 1;
+}
+
+.sol-inst-input {
+  height: 48px;
+  border-radius: 16px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  padding: 0 14px;
+  font: 700 15px var(--font-body);
+}
+
+.sol-inst-colors {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.sol-inst-color-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: none;
+}
+
+.sol-inst-matrix {
+  padding: 12px;
+  border-radius: 22px;
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sol-inst-matrix-row {
+  display: grid;
+  grid-template-columns: 96px repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  align-items: center;
+}
+
+.sol-inst-col-dia {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--sol-ink);
+}
+
+.sol-inst-col-noche {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.sol-inst-row-lbl {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.sol-inst-rate-cell {
+  height: 42px;
+  border-radius: 12px;
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 10px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.sol-inst-rate-cell.is-empty {
+  background: transparent;
+  border: 1.5px dashed var(--dashed);
+}
+
+.sol-inst-rate-cell input {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  font: 800 14px var(--font-body);
+  color: var(--ink);
+  padding: 0;
+}
+
+.sol-inst-matrix-hint {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.sol-inst-times-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.sol-inst-time-pair {
+  height: 44px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 6px;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.sol-inst-time-pair input {
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font: 800 13px var(--font-body);
+  padding: 0;
+  min-width: 0;
+}
+
+.sol-inst-payday {
+  padding: 8px 8px 8px 14px;
+  border-radius: 18px;
+  background: var(--card);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sol-inst-payday-meta {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.sol-inst-payday-meta strong {
+  font-size: 14px;
+}
+
+.sol-inst-payday-meta span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.sol-inst-step-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  background: var(--soft);
+  font: 800 18px var(--font-body);
+  color: var(--ink);
+}
+
+.sol-inst-payday-val {
+  min-width: 34px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.sol-inst-save-btn {
+  width: 100%;
+  height: 56px;
+  border-radius: 22px;
+  border: none;
+  background: var(--ink);
+  color: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-weight: 800;
+  font-size: 15px;
+}
+
+/* ---------------------------------------------------------------- Ajustes (AAjustes.dc.html) */
+
+.sol-aj-seg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 4px;
+  gap: 4px;
+  border-radius: 20px;
+  background: var(--soft);
+}
+
+.sol-aj-seg-btn {
+  height: 44px;
+  border-radius: 16px;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.sol-aj-seg-btn.is-active {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.sol-aj-group {
+  border-radius: 20px;
+  background: var(--card);
+  overflow: hidden;
+}
+
+.sol-aj-country {
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.sol-aj-country:last-child {
+  border-bottom: none;
+}
+
+.sol-aj-country.is-disabled {
+  opacity: 0.65;
+}
+
+.sol-aj-flag {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.sol-aj-country-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.sol-aj-country-body strong {
+  font-size: 14.5px;
+}
+
+.sol-aj-country-body span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.sol-aj-soon-pill {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--sol-ink-badge);
+  background: var(--sol-bg);
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.sol-aj-row {
+  min-height: 62px;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.sol-aj-row:last-child {
+  border-bottom: none;
+}
+
+.sol-aj-row-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.sol-aj-row-body strong {
+  font-size: 14.5px;
+}
+
+.sol-aj-row-body span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.sol-aj-check-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--ok-bg);
+  color: var(--ok-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sol-aj-action {
+  width: 100%;
+  min-height: 54px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: none;
+  border-top: 1px solid var(--line-soft);
+  background: transparent;
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.sol-aj-action > span {
+  flex: 1;
+}
+
+.sol-switch {
+  width: 52px;
+  height: 32px;
+  border-radius: 16px;
+  border: none;
+  background: var(--dashed);
+  position: relative;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.sol-switch.is-on {
+  background: #0f9d8a;
+}
+
+.sol-switch-knob {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s ease;
+}
+
+.sol-switch.is-on .sol-switch-knob {
+  transform: translateX(20px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

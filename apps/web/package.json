@@ -5,13 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -p tsconfig.json && vite build",
+    "build": "tsc -p tsconfig.json && vite build && node ./scripts/emit-plan.mjs",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "echo 'no web tests yet'"
+    "test": "vitest run"
   },
   "dependencies": {
     "@sun/core": "workspace:*",
+    "@sun/data": "workspace:*",
     "@sun/i18n": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
@@ -20,6 +21,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^4.7.0",
+    "fake-indexeddb": "^6.2.8",
     "vite": "^6.4.6"
   }
 }

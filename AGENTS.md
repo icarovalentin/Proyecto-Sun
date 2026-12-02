@@ -53,29 +53,29 @@ O código e os testes em `packages/core` são a fonte de verdade; a lista R1–R
 
 ## Onde está cada coisa
 
-| Caminho                            | Conteúdo                                                                                                                          |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/core`                    | Regras em TypeScript puro (sem DOM, sem rede), com testes. Tabela de países em `src/countries.ts`.                                |
-| `packages/i18n`                    | Catálogos `es-PY` (fonte), `pt-BR`, `en`; formatação de moeda e data. Os catálogos precisam ter as mesmas chaves (há teste).      |
-| `packages/data`                    | Banco no aparelho (Dexie) com fila de mudanças, repositório com o bloqueio do lote, sincronização e adaptador Supabase.           |
-| `apps/web`                         | O app Vite + React. Na F0 é só a casca que mostra o motor; as telas entram na F1.                                                 |
-| `supabase/migrations`              | Esquema, RLS, gatilhos e permissões. Aplicar em ordem.                                                                            |
-| `supabase/seed`                    | Feriados do Paraguai 2026–2027.                                                                                                   |
-| `supabase/tests`                   | Testes de RLS rodando num Postgres comum (`run.sh`).                                                                              |
-| `docs/plan.json`                   | Dados do painel: fases, tarefas, regras, decisões e histórico.                                                                    |
-| `docs/plano.html`                  | Página do painel (lê o `plan.json`).                                                                                              |
-| `docs/README.md`                   | Como atualizar o painel.                                                                                                          |
-| `docs/visual-reference/`           | Referência visual Solsticio: todas as telas em PNG e HTML estático, mais o README com tokens e regras do calendário.              |
-| `docs/referencia-spec-anterior.md` | Especificação de produto anterior do Icaro: referência de detalhe, não fonte de verdade para visual nem para a herança de tarifa. |
-| `vercel.json`                      | Configuração da Vercel (instala com pnpm e publica `apps/web/dist`).                                                              |
+| Caminho                            | Conteúdo                                                                                                                                                                                                                        |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/core`                    | Regras em TypeScript puro (sem DOM, sem rede), com testes. Tabela de países em `src/countries.ts`.                                                                                                                              |
+| `packages/i18n`                    | Catálogos `es-PY` (fonte), `pt-BR`, `en`; formatação de moeda e data. Os catálogos precisam ter as mesmas chaves (há teste).                                                                                                    |
+| `packages/data`                    | Banco no aparelho (Dexie) com fila de mudanças, repositório com o bloqueio do lote, sincronização e adaptador Supabase.                                                                                                         |
+| `apps/web`                         | O app Vite + React. Na F0 é só a casca que mostra o motor; as telas entram na F1.                                                                                                                                               |
+| `supabase/migrations`              | Esquema, RLS, gatilhos e permissões. Aplicar em ordem.                                                                                                                                                                          |
+| `supabase/seed`                    | Feriados do Paraguai 2026–2027.                                                                                                                                                                                                 |
+| `supabase/tests`                   | Testes de RLS rodando num Postgres comum (`run.sh`).                                                                                                                                                                            |
+| `docs/plan.json`                   | Dados do painel: fases, tarefas, regras, decisões e histórico.                                                                                                                                                                  |
+| `docs/plano.html`                  | Página do painel (lê o `plan.json`).                                                                                                                                                                                            |
+| `docs/README.md`                   | Como atualizar o painel.                                                                                                                                                                                                        |
+| `docs/visual-reference/`           | Referência visual Solsticio (a oficial da UI): capturas em `png/`, HTML estático em `html/`, fontes `.dc.html` do quadro e README com cores, fontes, medidas e regras do calendário. Os arquivos `B*` (Pulso) são só histórico. |
+| `docs/referencia-spec-anterior.md` | Especificação de produto anterior do Icaro: referência de detalhe, não fonte de verdade para visual nem para a herança de tarifa.                                                                                               |
+| `vercel.json`                      | Configuração da Vercel (instala com pnpm e publica `apps/web/dist`).                                                                                                                                                            |
 
 ## Painel de andamento
 
-O painel publicado é a artifact **"Plano Sun Shift"**: https://claude.ai/artifact/DCKpC4YWShZyYwyB4yEGR6 (privada do Icaro). Para atualizar:
+O painel publicado fica na própria Vercel, em tema claro: https://sunguardias.vercel.app/plano.html (lendo `plan.json`). Para atualizar:
 
 1. Edite `docs/plan.json`: status da tarefa (`backlog`, `preparacao`, `andamento`, `concluido`), da regra (`especificada`, `implementada`, `testada`) ou da decisão (`aberta`, `aguardando`, `decidida`), mais uma linha em `log` e o campo `updated`.
-2. Faça commit junto com o código que a mudança descreve.
-3. Republique a artifact com `docs/plano.html` como página e o novo `plan.json` como arquivo publicado em `plan.json`.
+2. Faça commit junto com o código que a mudança descreve e mescle na `main`.
+3. O build de `@sun/web` copia `docs/plano.html` e `docs/plan.json` para `apps/web/dist/`, e a Vercel publica o painel atualizado automaticamente junto com o app.
 
 Detalhes em `docs/README.md`.
 

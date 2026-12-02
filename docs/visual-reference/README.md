@@ -1,14 +1,16 @@
 # Referência visual · Solsticio
 
 Esta pasta é a fonte de verdade do visual do Sun para quem não consegue abrir o quadro de design privado
-(https://claude.ai/artifact/XFHM8Rs1msKK1YvtrraPJB). Tudo aqui foi exportado desse quadro em 02/12/2026. A direção
-**Solsticio** foi aprovada pelo Icaro e a proposta "Pulso" ficou de fora.
+(https://claude.ai/artifact/XFHM8Rs1msKK1YvtrraPJB). Tudo aqui saiu desse quadro em 02/12/2026. A direção
+**Solsticio** (arquivos `A*` e `Main`) foi aprovada pelo Icaro. Os arquivos `B*` são da proposta "Pulso", que **não** foi
+escolhida: ficam só como histórico e não devem guiar a UI.
 
-| Pasta     | O que tem                                                                                                                                                                                                                                          |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `png/`    | Captura de cada tela em 2x (celular 390×844 → 780×1688; desktop 1440×900 e 1024 de largura).                                                                                                                                                       |
-| `html/`   | Cada tela como HTML estático e independente (só estilos inline e Google Fonts, sem JS). Abra `html/index.html` para ver a galeria. Os links entre as telas funcionam. É a melhor fonte para copiar medidas exatas.                                 |
-| `source/` | O fonte original de cada prancheta (`.dc.html`), com os dados de exemplo e a lógica dos estados (por exemplo a regra de cor de cada célula do calendário em `Main.dc.html`). Ele só roda dentro do quadro de design. Use para ler, não para abrir. |
+| Caminho | O que tem |
+| --- | --- |
+| `png/` | Captura de cada tela Solsticio em 2x (celular 390×844 → 780×1688; desktop 1440×900 e 1024 de largura). |
+| `html/` | Cada tela Solsticio como HTML estático e independente (só estilos inline e Google Fonts, sem JS). Abra `html/index.html` para ver a galeria. Os links entre as telas funcionam. É a melhor fonte para copiar medidas exatas. |
+| `*.dc.html` | O fonte original de cada prancheta, com os dados de exemplo e a lógica dos estados (por exemplo a regra de cor de cada célula do calendário em `Main.dc.html`). Para abrir, sirva esta pasta com um servidor local (`python3 -m http.server`) e abra o arquivo por ele; `_runtime/` é o que roda as pranchetas e não faz parte do desenho. |
+| `canvas.json` | O índice do quadro: páginas, posição de cada prancheta e notas. |
 
 Os textos das telas estão em espanhol do Paraguai, com voseo ("Cargá", "Tenés"). Os dados são de exemplo: Dra. Laura
 Giménez, dezembro de 2026 (hoje = 2 de dezembro, feriados em 8 e 25), com as instituições IPS Ingavi, Sanatorio Migone e Hospital de Clínicas.
@@ -114,4 +116,4 @@ quadro descrito acima. Paleta, tipografia, estados e botões continuam valendo.
 
 Se o quadro de design mudar, exporte de novo. Cada prancheta renderizada vira um `png/` (captura 2x) e um `html/` (o DOM
 renderizado, sem os atributos do editor, com links `X.dc.html` trocados por `NN-nome.html`), e o `.dc.html` é copiado para
-`source/`. Quando o app tiver telas reais, elas passam a ser a referência e esta pasta fica como histórico do desenho.
+a raiz desta pasta.

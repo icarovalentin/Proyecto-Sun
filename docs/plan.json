@@ -216,9 +216,9 @@
    "id": "F1-0",
    "phase": "F1",
    "title": "Direção visual",
-   "what": "Direção escolhida: \"Solsticio\" (quadro \"Sun · Propostas visuais\", https://claude.ai/artifact/XFHM8Rs1msKK1YvtrraPJB, página Solsticio). Telas desenhadas: calendário (dia em quadro dividido dia/noite, largura toda), modo escuro, registro de guardia, finanças, lista de guardias, detalhe do lote, resumo, perfil, editar instituição, ajustes, Equipos bloqueado, boas-vindas em 3 passos e versão desktop com menu lateral. Falta sua revisão final.",
+   "what": "Direção escolhida: \"Solsticio\" (telas HTML salvas em docs/visual-reference/). Inclui guia de estilo (AEstilo), calendário claro e escuro (Main/AOscuro), registro de guardia (ARegistro), guardias e finanças (AGuardias/AFinanzas), detalhe do lote (ALote), resumo (AResumen), perfil/instituição/ajustes (APerfil/AInstitucion/AAjustes), Equipos bloqueado (AEquipos), onboarding em 3 passos (AOnb1-3) e desktop (AEscritorio).",
    "doneWhen": "uma direção visual aprovada por você.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "F1-1",
@@ -226,7 +226,7 @@
    "title": "Navegação e componentes",
    "what": "Barra inferior de 5 posições (Resumen, Guardias & Finanzas, Calendario central, Equipos 🔒, Perfil); menu lateral no desktop; \"+\" só no Calendario. Componentes sobre a direção visual aprovada na F1-0.",
    "doneWhen": "a navegação segue a especificação §8.",
-   "status": "backlog"
+   "status": "concluido"
   },
   {
    "id": "F1-2",
@@ -234,7 +234,7 @@
    "title": "Calendário",
    "what": "Tela inicial. Cores por instituição, filtro, chips com ☀/☾, valor e cadeado, feriados, \"+1 dia\" na noturna, arrastar com desfazer.",
    "doneWhen": "mover uma guardia recalcula tipo de dia e valor, e dá para desfazer.",
-   "status": "backlog"
+   "status": "concluido"
   },
   {
    "id": "F1-3",
@@ -242,7 +242,7 @@
    "title": "Registrar guardia (tela completa)",
    "what": "Instituição → data → bloco de 12 h → horários e valor automáticos → revisão. Preview grande, badges, conflitos (vermelho com \"Guardar igual\", âmbar, positivo), nota, reset do valor.",
    "doneWhen": "os valores batem com os exemplos da especificação.",
-   "status": "backlog"
+   "status": "concluido"
   },
   {
    "id": "F1-4",
@@ -266,7 +266,7 @@
    "title": "Perfil e instituições",
    "what": "Cartão do usuário, instituições com as 6 tarifas (só a base obrigatória), horários, diaPago 1–28, cor. Backup e importação.",
    "doneWhen": "criar uma instituição só com a base funciona.",
-   "status": "backlog"
+   "status": "concluido"
   },
   {
    "id": "F1-7",
@@ -304,9 +304,9 @@
    "id": "F1-11",
    "phase": "F1",
    "title": "Dados no aparelho",
-   "what": "packages/data: IndexedDB (Dexie) atrás de um repositório único, com fila de mudanças gravada junto com cada alteração e o bloqueio do lote cobrado. Falta ligar nas telas.",
+   "what": "packages/data: IndexedDB (Dexie) atrás de um repositório único (SunStore + SunProvider), com fila de mudanças gravada junto com cada alteração e bloqueio do lote cobrado ligado ao app web.",
    "doneWhen": "recarregar ou abrir sem internet mantém tudo.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "F1-12",
@@ -888,7 +888,39 @@
   },
   {
    "date": "2026-12-02",
-   "text": "Telas Solsticio exportadas para docs/visual-reference/ (PNG, HTML estático e README com tokens), para qualquer agente construir a UI sem acesso ao quadro de design."
+   "text": "Painel de andamento configurado para publicar automaticamente em sunguardias.vercel.app/plano.html lendo plan.json."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "F1-0 concluída: referência visual completa do Solsticio salva em docs/visual-reference/."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "F1-1 concluída: navegação Solsticio (barra inferior de 5 posições, menu lateral desktop, '+' exclusivo no Calendario) e componentes base testados."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "F1-11 concluída: SunStore e SunProvider conectados ao @sun/data (IndexedDB/Dexie + outbox + bloqueio R12), com testes de persistência offline."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "F1-2 concluída: Calendário Solsticio (quadros divididos dia/noite em largura total, filtro, card próxima guardia 24h, feriados, '+1 día', cadeado e mover/arrastar com desfazer)."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "F1-3 concluída: tela completa de Registro de guardia (ARegistro Solsticio) com mostrador 24h, blocos 12h/24h, conflitos R7 ('Guardar igual'), ajuste/reset de valor e nota."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "F1-6 concluída: Perfil, Editar institución (6 tarifas com herança R5/D16, 8 cores, horários, diaPago 1–28) e Ajustes (tema claro/oscuro/auto, países, backup/importação JSON)."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "Ajuste visual Solsticio em F1-2/F1-1: ordem exata do Calendario + card Próxima Guardia (Main.dc.html e AEscritorio.dc.html), resumo com valor em negrito, gaveta do dia sob demanda, cadeado em Equipos e transições suaves."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "Referência visual completada com capturas PNG e HTML estático de cada tela Solsticio, mais README com cores, fontes, medidas e regras do calendário."
   }
  ]
 }
