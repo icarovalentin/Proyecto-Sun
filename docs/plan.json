@@ -208,8 +208,8 @@
    "id": "F0-8",
    "phase": "F0",
    "title": "Publicar a web na Vercel",
-   "what": "Projeto \"proyecto-sun\" criado na Vercel (plano grátis). O vercel.json da raiz instala com pnpm e publica apps/web. A prévia desta fase já abre; a produção (proyecto-sun-icarovalentin.vercel.app) publica quando as PRs entrarem na main.",
-   "doneWhen": "o app abre num endereço *.vercel.app.",
+   "what": "Projeto \"proyecto-sun\" na Vercel (plano grátis), endereço principal sunguardias.vercel.app. O vercel.json da raiz instala com pnpm e publica apps/web. A prévia desta fase já abre; o endereço principal publica quando as PRs entrarem na main.",
+   "doneWhen": "o app abre em sunguardias.vercel.app.",
    "status": "andamento"
   },
   {
@@ -769,7 +769,7 @@
    "title": "Nome e endereço",
    "suggestion": "Falta decidir o domínio (ou começar sem domínio próprio) e o identificador do pacote (ex.: py.sunshift.app ou com.sunshift.app, um só para todos os idiomas).",
    "status": "decidida",
-   "answer": "Títulos: Sun - Gestor de guardias (es), Sun - Gestão de Plantões (pt), Sun - Shift Manager (en); \"Sun\" embaixo do ícone. Pacote com.kodaapps.sun. Web grátis na Vercel (*.vercel.app); domínio próprio depois, com um site de todos os projetos."
+   "answer": "Títulos: Sun - Gestor de guardias (es), Sun - Gestão de Plantões (pt), Sun - Shift Manager (en); \"Sun\" embaixo do ícone. Pacote com.kodaapps.sun. Web grátis na Vercel, em sunguardias.vercel.app; domínio próprio depois, com um site de todos os projetos."
   },
   {
    "id": "D9",
@@ -873,6 +873,10 @@
   {
    "date": "2026-12-02",
    "text": "Vercel: primeiro build falhou porque a main ainda está vazia. Configuração movida para a raiz do repositório; a prévia da F0 já publica."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "Endereço da web definido: sunguardias.vercel.app."
   }
  ]
 }

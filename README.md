@@ -38,4 +38,4 @@ Os feriados ficam na tabela `holidays`: quando um ano tem linhas lá, o app usa 
 
 ## Vercel
 
-Importar o repositório na Vercel deixando o Root Directory na raiz (`.`). O `vercel.json` da raiz já define instalação (pnpm), build do `apps/web` e a pasta de saída.
+Endereço: https://sunguardias.vercel.app. Importar o repositório na Vercel deixando o Root Directory na raiz (`.`). O `vercel.json` da raiz já define instalação (pnpm), build do `apps/web` e a pasta de saída.
