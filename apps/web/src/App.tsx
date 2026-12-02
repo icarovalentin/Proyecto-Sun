@@ -2,39 +2,18 @@ import { useEffect, useState } from 'react';
 import type { IsoDate } from '@sun/core';
 import type { Translator } from '@sun/i18n';
 import { AppShell } from './components/AppShell';
-import { IconLock } from './components/Icons';
 import { SunProvider, useSun } from './data/SunContext';
 import type { SunStore } from './data/store';
 import { parseHashRoute, routeHref, type AppRoute } from './routes';
 import { AjustesScreen } from './screens/AjustesScreen';
 import { CalendarioScreen } from './screens/CalendarioScreen';
+import { EquiposScreen } from './screens/EquiposScreen';
 import { FinanzasScreen } from './screens/FinanzasScreen';
 import { InstitucionScreen } from './screens/InstitucionScreen';
 import { LoteScreen } from './screens/LoteScreen';
 import { PerfilScreen } from './screens/PerfilScreen';
 import { RegistroScreen } from './screens/RegistroScreen';
 import { ResumenScreen } from './screens/ResumenScreen';
-
-function TabStub({ title, badge, subtitle }: { title: string; badge?: string; subtitle: string }) {
-  return (
-    <div className="sol-page">
-      <header className="sol-header">
-        <h1 className="sol-h1">{title}</h1>
-      </header>
-      <section className="sol-card">
-        {badge && (
-          <span className="sol-pill sol-pill--pendiente" style={{ marginBottom: 10 }}>
-            <IconLock size={11} />
-            {badge}
-          </span>
-        )}
-        <p className="sol-muted" style={{ marginTop: 0 }}>
-          {subtitle}
-        </p>
-      </section>
-    </div>
-  );
-}
 
 function initialsFrom(name: string | null | undefined): string {
   if (!name?.trim()) return '☀';
@@ -120,13 +99,7 @@ function SunShellRouter({
         <FinanzasScreen activeLens={route} onNavigate={navigate} />
       )}
       {route === 'lote' && <LoteScreen batchKey={navOpts.batchKey} onNavigate={navigate} />}
-      {route === 'equipos' && (
-        <TabStub
-          title={t.t('equipos.title')}
-          badge={t.t('equipos.badge')}
-          subtitle={t.t('f1.wip.tab')}
-        />
-      )}
+      {route === 'equipos' && <EquiposScreen />}
       {route === 'perfil' && <PerfilScreen onNavigate={navigate} />}
       {route === 'institucion' && (
         <InstitucionScreen
