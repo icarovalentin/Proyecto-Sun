@@ -152,57 +152,65 @@
    "id": "F0-1",
    "phase": "F0",
    "title": "Criar o projeto",
-   "what": "Monorepo com pnpm: apps/web (Vite + React + TypeScript estrito) e packages/core. ESLint, Prettier, Vitest.",
+   "what": "Monorepo com pnpm: apps/web (Vite + React + TypeScript estrito), packages/core, packages/i18n e packages/data. ESLint, Prettier, Vitest. `pnpm check` roda tudo.",
    "doneWhen": "o projeto instala e compila do zero com um comando.",
-   "status": "backlog"
+   "status": "concluido"
   },
   {
    "id": "F0-2",
    "phase": "F0",
    "title": "Portar as regras para packages/core",
-   "what": "Módulos types, time, money, holidays, rates (jornadaOf, rateFor, preview, split24), conflicts, batches (buildBatches, isLocked, dueDate, totalDebt) e schema, como na especificação §10.2.",
+   "what": "packages/core com types, time, money, holidays, rates (jornadaOf, rateFor, preview, split24), guardias (foto do valor, valor manual, mover), conflicts, batches (buildBatches, isLocked, dueDate, totalDebt) e schema (UUID, soft delete, última escrita ganha, validação).",
    "doneWhen": "todas as regras R1–R14 existem como funções puras.",
-   "status": "backlog"
+   "status": "concluido"
   },
   {
    "id": "F0-3",
    "phase": "F0",
    "title": "Testes das regras",
-   "what": "Os 4 exemplos de IPS Ingavi da especificação (₲ 600.000, 960.000, 1.080.000 e 24 h = 2.040.000), sexta noturna que entra no sábado, Semana Santa 2026, lote bloqueado, valor manual.",
+   "what": "72 testes no núcleo: os 4 exemplos do IPS Ingavi (₲ 600.000, 960.000, 1.080.000 e 24 h = 2.040.000), sexta noturna que entra no sábado, sábado feriado, Semana Santa 2026, herança da tarifa vazia, lote bloqueado, vencimento, valor manual.",
    "doneWhen": "um erro em qualquer regra faz um teste falhar.",
-   "status": "backlog"
+   "status": "concluido"
   },
   {
    "id": "F0-4",
    "phase": "F0",
    "title": "Modelo de dados",
-   "what": "Usuario, Institución, Guardia, Cobro, País, Feriado. UUID no dispositivo, createdAt, updatedAt, deletedAt.",
+   "what": "Perfil (Usuario), Institución, Guardia, Cobro e Feriado, no núcleo e no Supabase (supabase/migrations). UUID no dispositivo, createdAt, updatedAt, deletedAt. País fica na tabela de configuração do código.",
    "doneWhen": "todo registro tem id, createdAt, updatedAt e deletedAt.",
-   "status": "backlog"
+   "status": "concluido"
   },
   {
    "id": "F0-5",
    "phase": "F0",
    "title": "i18n por país",
-   "what": "es-PY com voseo, ₲ sem decimais, ponto de milhar, fuso America/Asuncion. Brasil e Argentina como entradas desabilitadas \"próximamente\".",
+   "what": "Tabela de países no núcleo (PY ativo; BR e AR \"próximamente\") e packages/i18n com catálogos es-PY (voseo), pt-BR e en. ₲ sem decimais e ponto de milhar, fuso America/Asuncion. Um teste garante que os três catálogos têm as mesmas chaves.",
    "doneWhen": "nenhum texto ou símbolo escrito direto nas telas.",
-   "status": "backlog"
+   "status": "concluido"
   },
   {
    "id": "F0-7",
    "phase": "F0",
    "title": "Nome do app por idioma",
-   "what": "Marca \"Sun\" (do urso-malaio, sun bear). Título por idioma: \"Sun - Gestor de guardias\" (es), \"Sun - Gestão de Plantões\" (pt), \"Sun - Shift Manager\" (en), na Play Store, no manifesto da PWA e no catálogo de textos. Embaixo do ícone do Android fica só \"Sun\", porque nomes longos são cortados. Pacote único: com.kodaapps.sun.",
+   "what": "Marca \"Sun\" (do urso-malaio, sun bear). Título por idioma: \"Sun - Gestor de guardias\" (es), \"Sun - Gestão de Plantões\" (pt), \"Sun - Shift Manager\" (en). Já no catálogo de textos e no manifesto da PWA (nome curto \"Sun\"). Falta o Android (strings por idioma), que entra na F2. Pacote único: com.kodaapps.sun.",
    "doneWhen": "trocar o idioma do celular muda o título do app.",
-   "status": "backlog"
+   "status": "andamento"
   },
   {
    "id": "F0-6",
    "phase": "F0",
    "title": "Integração contínua",
-   "what": "GitHub Actions com lint, testes e build em cada push.",
+   "what": "GitHub Actions em cada push e PR: lint, formatação, tipos, testes, build e, num Postgres de verdade, a migração com os testes de RLS. Bloquear o merge com o CI vermelho exige regra de branch, que em repositório privado precisa do GitHub Pro.",
    "doneWhen": "um teste quebrado impede o merge.",
-   "status": "backlog"
+   "status": "concluido"
+  },
+  {
+   "id": "F0-8",
+   "phase": "F0",
+   "title": "Publicar a web na Vercel",
+   "what": "Importar o repositório na Vercel (plano grátis) com Root Directory apps/web; o vercel.json já está pronto. Cada PR ganha uma prévia.",
+   "doneWhen": "o app abre num endereço *.vercel.app.",
+   "status": "preparacao"
   },
   {
    "id": "F1-0",
@@ -296,9 +304,9 @@
    "id": "F1-11",
    "phase": "F1",
    "title": "Dados no aparelho",
-   "what": "IndexedDB (Dexie) atrás de uma interface única de repositório.",
+   "what": "packages/data: IndexedDB (Dexie) atrás de um repositório único, com fila de mudanças gravada junto com cada alteração e o bloqueio do lote cobrado. Falta ligar nas telas.",
    "doneWhen": "recarregar ou abrir sem internet mantém tudo.",
-   "status": "backlog"
+   "status": "andamento"
   },
   {
    "id": "F1-12",
@@ -352,9 +360,9 @@
    "id": "F3-1",
    "phase": "F3",
    "title": "Supabase: banco, RLS e Auth",
-   "what": "Tabelas do modelo de dados, Row Level Security por usuário, índices, Auth com Google e e-mail/senha; credenciais OAuth do Google.",
+   "what": "Pronto no repositório: tabelas, RLS por usuário (testado: um usuário não lê nem escreve dados de outro), índices, gatilho de última escrita ganha e perfil criado no cadastro. Falta criar o projeto no Supabase, ativar Google e e-mail/senha e as credenciais OAuth do Google.",
    "doneWhen": "um usuário nunca lê dados de outro.",
-   "status": "backlog"
+   "status": "andamento"
   },
   {
    "id": "F3-2",
@@ -368,17 +376,17 @@
    "id": "F3-3",
    "phase": "F3",
    "title": "Sincronização automática com o Supabase",
-   "what": "Fila offline; sobe ao abrir o app, ao voltar o sinal e após mudanças; busca por updatedAt.",
+   "what": "Motor pronto em packages/data (sobe a fila, busca pelo cursor do servidor, junta por updatedAt) e testado sem sinal e entre dois aparelhos. Falta disparar ao abrir o app, ao voltar o sinal e após mudanças.",
    "doneWhen": "registrar sem sinal e sincronizar depois não perde nada; mesma conta vê os mesmos dados em todo lugar.",
-   "status": "backlog"
+   "status": "andamento"
   },
   {
    "id": "F3-4",
    "phase": "F3",
    "title": "Conflitos e lixeira",
-   "what": "Última escrita ganha por updatedAt, aviso ao usuário e lixeira para recuperados.",
+   "what": "Última escrita ganha por updatedAt no aparelho e no servidor; a versão perdida vai para a lixeira (tabela trash). Falta o aviso na tela.",
    "doneWhen": "editar em dois aparelhos avisa o que mudou.",
-   "status": "backlog"
+   "status": "andamento"
   },
   {
    "id": "F3-5",
@@ -392,9 +400,9 @@
    "id": "F3-6",
    "phase": "F3",
    "title": "Feriados remotos e revisão anual",
-   "what": "Tabela editável por país, mais uma rotina anual: cada dezembro conferir decretos do ano seguinte e atualizar.",
+   "what": "Tabela holidays no Supabase (só leitura para usuários) com 2026 e 2027 do Paraguai; quando um ano tem linhas lá, o app usa elas, senão as regras embutidas. Falta a rotina anual de revisão.",
    "doneWhen": "feriados do próximo ano revisados antes de janeiro.",
-   "status": "backlog"
+   "status": "andamento"
   },
   {
    "id": "F3-7",
@@ -564,7 +572,7 @@
    "desc": "Começa entre 07:00 e 18:59: diurna. Qualquer outro horário: noturna.",
    "example": "Início 19:00 → noturna",
    "ask": null,
-   "status": "especificada"
+   "status": "testada"
   },
   {
    "id": "R2",
@@ -572,7 +580,7 @@
    "desc": "Fim menos início. Se o fim for igual ou anterior ao início, vira a meia-noite e soma 24 h.",
    "example": "19:00 → 07:00 = 12 h",
    "ask": null,
-   "status": "especificada"
+   "status": "testada"
   },
   {
    "id": "R3",
@@ -580,7 +588,7 @@
    "desc": "Registrado como duas guardias de 12 h consecutivas (diurna + noturna), cada uma com sua tarifa. Não é categoria nem tarifa própria.",
    "example": "24 h em Caacupé no IPS: 960.000 + 1.080.000 = ₲ 2.040.000",
    "ask": null,
-   "status": "especificada"
+   "status": "testada"
   },
   {
    "id": "R4",
@@ -588,7 +596,7 @@
    "desc": "Pela data de início: feriado > fim de semana > dia de semana. Sábado feriado paga feriado. Sexta 19:00 → sábado 07:00 paga dia de semana.",
    "example": null,
    "ask": null,
-   "status": "especificada"
+   "status": "testada"
   },
   {
    "id": "R5",
@@ -596,7 +604,7 @@
    "desc": "Cada instituição tem até 6 tarifas por hora; só a diurna de dia de semana (base) é obrigatória. Campo vazio: usa a tarifa de dia de semana da mesma jornada; se também estiver vazia, usa a base. (Regra do protótipo.)",
    "example": "IPS Ingavi: diurna 50/58/80 mil, noturna 60/68/90 mil",
    "ask": null,
-   "status": "especificada"
+   "status": "testada"
   },
   {
    "id": "R6",
@@ -604,7 +612,7 @@
    "desc": "Sugerido = tarifa/h × horas, em guarani inteiro. Não existe valor por plantão. O usuário ajusta o valor final quando a instituição paga redondo; esse número é o que conta e alimenta todos os totais.",
    "example": "50.000 × 12 = ₲ 600.000",
    "ask": null,
-   "status": "especificada"
+   "status": "testada"
   },
   {
    "id": "R7",
@@ -612,7 +620,7 @@
    "desc": "Horários sobrepostos geram alerta. Outra guardia no mesmo dia sem sobrepor gera só aviso. Nada é bloqueado.",
    "example": null,
    "ask": null,
-   "status": "especificada"
+   "status": "testada"
   },
   {
    "id": "R8",
@@ -620,7 +628,7 @@
    "desc": "Instituição + mês (YYYY-MM). O lote pendente não é guardado, é calculado das guardias; uma guardia esquecida entra sozinha no lote certo. O Cobro só é criado ao marcar recebido.",
    "example": null,
    "ask": null,
-   "status": "especificada"
+   "status": "testada"
   },
   {
    "id": "R9",
@@ -628,7 +636,7 @@
    "desc": "No diaPago da instituição (1 a 28) do mês seguinte ao trabalhado.",
    "example": "Novembro + dia 5 → vence 5/dez",
    "ask": null,
-   "status": "especificada"
+   "status": "testada"
   },
   {
    "id": "R10",
@@ -636,7 +644,7 @@
    "desc": "Cobrado se há cobro registrado. Atrasado se passou do vencimento. Pendente nos outros casos.",
    "example": null,
    "ask": null,
-   "status": "especificada"
+   "status": "testada"
   },
   {
    "id": "R11",
@@ -644,7 +652,7 @@
    "desc": "Registra data, valor recebido (se diferente do total) e nota. Pagamento parcial fica fora do MVP: registra-se na nota.",
    "example": null,
    "ask": null,
-   "status": "especificada"
+   "status": "testada"
   },
   {
    "id": "R12",
@@ -652,7 +660,7 @@
    "desc": "Guardias de lote cobrado não podem ser editadas nem apagadas. Para mudar, desmarca o cobro.",
    "example": null,
    "ask": null,
-   "status": "especificada"
+   "status": "testada"
   },
   {
    "id": "R13",
@@ -660,7 +668,7 @@
    "desc": "Fixos: 1/1, 1/3, 1/5, 14 e 15/5, 12/6, 15/8, 29/9, 8/12, 25/12. Móveis: Quinta e Sexta-feira Santa (Meeus/Jones/Butcher). Tabela remota editável e revisão todo ano.",
    "example": "2026: Páscoa 5/4, Quinta 2/4, Sexta 3/4",
    "ask": null,
-   "status": "especificada"
+   "status": "testada"
   },
   {
    "id": "R14",
@@ -857,6 +865,10 @@
   {
    "date": "2026-12-02",
    "text": "Solsticio: 10 telas novas desenhadas (perfil, instituição, ajustes, Equipos, lista de guardias, lote, boas-vindas em 3 passos e desktop com menu lateral). A Pulso ficou numa página de referência."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "F0 começou: monorepo, núcleo de regras com 72 testes (inclui os exemplos do IPS Ingavi), i18n por país, banco Supabase com RLS testado e camada offline com sincronização. Falta criar os projetos na Vercel e no Supabase."
   }
  ]
 }
