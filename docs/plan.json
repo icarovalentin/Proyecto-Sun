@@ -208,7 +208,7 @@
    "id": "F1-0",
    "phase": "F1",
    "title": "Direção visual",
-   "what": "Direção escolhida: A \"Solsticio\" (quadro \"Sun · Propostas visuais\", https://claude.ai/artifact/XFHM8Rs1msKK1YvtrraPJB). Agora refinando tela por tela com você. Primeiro ajuste feito: no calendário, cada dia é um quadro dividido ao meio (em cima dia, embaixo noite, pintado na cor da instituição) e o calendário ocupa a largura toda da tela.",
+   "what": "Direção escolhida: \"Solsticio\" (quadro \"Sun · Propostas visuais\", https://claude.ai/artifact/XFHM8Rs1msKK1YvtrraPJB, página Solsticio). Telas desenhadas: calendário (dia em quadro dividido dia/noite, largura toda), modo escuro, registro de guardia, finanças, lista de guardias, detalhe do lote, resumo, perfil, editar instituição, ajustes, Equipos bloqueado, boas-vindas em 3 passos e versão desktop com menu lateral. Falta sua revisão final.",
    "doneWhen": "uma direção visual aprovada por você.",
    "status": "andamento"
   },
@@ -853,6 +853,10 @@
   {
    "date": "2026-12-02",
    "text": "Direção visual escolhida: Solsticio (A). Calendário refeito com o dia em quadro dividido ao meio (dia em cima, noite embaixo) e ocupando a largura toda."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "Solsticio: 10 telas novas desenhadas (perfil, instituição, ajustes, Equipos, lista de guardias, lote, boas-vindas em 3 passos e desktop com menu lateral). A Pulso ficou numa página de referência."
   }
  ]
 }
