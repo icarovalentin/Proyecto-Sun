@@ -86,7 +86,7 @@ function SunShellRouter({
       {route === 'calendario' && <CalendarioScreen onNavigate={navigate} />}
       {route === 'resumen' && <ResumenScreen />}
       {(route === 'finanzas' || route === 'guardias') && (
-        <FinanzasScreen activeLens={route} onNavigate={navigate} />
+        <FinanzasScreen key={route} activeLens={route} onNavigate={navigate} />
       )}
       {route === 'lote' && <LoteScreen batchKey={navOpts.batchKey} onNavigate={navigate} />}
       {route === 'equipos' && <EquiposScreen />}

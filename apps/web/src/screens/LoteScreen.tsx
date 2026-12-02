@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { capitalize } from '../calendar/calendarModel';
-import { IconBack, IconCheck, IconDoc, IconLock, IconShare } from '../components/Icons';
 import { useSun } from '../data/SunContext';
 import { batchBreakdown, shortDayLower } from '../finanzas/finanzasModel';
 import type { AppRoute } from '../routes';
+import { MiniSplit } from '../ui/parts';
+import { circleBtn, DISPLAY, eyebrow, PATH, Svg } from '../ui/sol';
 
 export interface LoteScreenProps {
   batchKey?: string | null;
@@ -35,25 +36,61 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
     [batch, institutions],
   );
 
+  const header = (
+    <header
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        padding: '16px 16px 0px',
+      }}
+    >
+      <button
+        type="button"
+        aria-label={t.t('nav.back')}
+        onClick={() => onNavigate('finanzas')}
+        style={circleBtn}
+      >
+        <Svg size={20} sw={2.2}>
+          {PATH.back}
+        </Svg>
+      </button>
+      <h1 style={{ margin: 0, fontFamily: DISPLAY, fontSize: 20, fontWeight: 800 }}>
+        {t.t('lote.title')}
+      </h1>
+      {batch ? (
+        <button
+          type="button"
+          aria-label={t.t('lote.share')}
+          onClick={() => void handleShare()}
+          style={circleBtn}
+        >
+          <Svg size={19} sw={2.1}>
+            <path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
+          </Svg>
+        </button>
+      ) : (
+        <span style={{ width: 44 }} />
+      )}
+    </header>
+  );
+
   if (!batch) {
     return (
-      <div className="sol-lote-page">
-        <header className="sol-lote-header">
-          <button
-            type="button"
-            className="sol-circle-btn"
-            aria-label={t.t('nav.back')}
-            onClick={() => onNavigate('finanzas')}
-          >
-            <IconBack size={20} />
-          </button>
-          <h1 className="sol-lote-title">{t.t('lote.title')}</h1>
-          <span className="sol-reg-spacer" />
-        </header>
-        <section className="sol-card" style={{ marginTop: 14 }}>
-          <p className="sol-muted" style={{ marginTop: 0 }}>
-            {t.t('lote.notFound')}
-          </p>
+      <div style={page}>
+        {header}
+        <section
+          style={{
+            margin: '14px 16px 0px',
+            padding: 18,
+            borderRadius: 28,
+            background: 'var(--cell)',
+            fontSize: 13,
+            fontWeight: 600,
+            color: 'var(--muted)',
+          }}
+        >
+          {t.t('lote.notFound')}
         </section>
       </div>
     );
@@ -74,9 +111,10 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
 
   const whenSubtitle = (() => {
     if (isPaid && batch.cobro) {
-      return t.t('lote.paidTodayNote', {
-        date: cleanShortDate(t.date(batch.cobro.paidOn, { day: 'numeric', month: 'short' })),
-      });
+      const date = cleanShortDate(t.date(batch.cobro.paidOn, { day: 'numeric', month: 'short' }));
+      return batch.cobro.paidOn === today
+        ? t.t('lote.paidToday', { date })
+        : t.t('lote.paidTodayNote', { date });
     }
     const dueStr = cleanShortDate(t.date(batch.dueDate, { day: 'numeric', month: 'short' }));
     if (batch.status === 'atrasado') {
@@ -126,63 +164,115 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
   };
 
   return (
-    <div className="sol-lote-page">
-      {/* Top Bar (ALote.dc.html lines 21-29) */}
-      <header className="sol-lote-header">
-        <button
-          type="button"
-          className="sol-circle-btn"
-          aria-label={t.t('nav.back')}
-          onClick={() => onNavigate('finanzas')}
-        >
-          <IconBack size={20} />
-        </button>
-        <h1 className="sol-lote-title">{t.t('lote.title')}</h1>
-        <button
-          type="button"
-          className="sol-circle-btn"
-          aria-label={t.t('lote.share')}
-          onClick={() => void handleShare()}
-        >
-          <IconShare size={19} />
-        </button>
-      </header>
+    <div style={page}>
+      {header}
 
-      {/* Summary Hero Card (ALote.dc.html lines 31-47) */}
-      <section className="sol-lote-hero">
-        <div className="sol-lote-hero-top">
-          <span className="sol-lote-inst">
+      <section
+        style={{
+          margin: '14px 16px 0px',
+          padding: 18,
+          borderRadius: 28,
+          background: 'var(--cell)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 10,
+        }}
+      >
+        <div
+          style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}
+        >
+          <span
+            style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, fontWeight: 800 }}
+          >
             <span
-              className="sol-inst-dot"
-              style={{ width: 14, height: 14, background: instColor }}
+              style={{
+                width: 14,
+                height: 14,
+                borderRadius: '50%',
+                background: instColor,
+                flexShrink: 0,
+              }}
             />
-            <strong>{instName}</strong>
-            <span className="sol-batch-month">· {monthLabel}</span>
+            {instName}
+            <span style={{ fontWeight: 600, color: 'var(--muted)' }}>{`· ${monthLabel}`}</span>
           </span>
-          <span className={`sol-pill sol-pill--${batch.status}`}>
-            {isPaid && <IconLock size={11} />}
+          <span
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 5,
+              height: 26,
+              padding: '0px 10px',
+              borderRadius: 13,
+              background:
+                batch.status === 'cobrado'
+                  ? 'var(--ok-bg)'
+                  : batch.status === 'atrasado'
+                    ? 'var(--bad-bg)'
+                    : 'var(--sol-bg)',
+              color:
+                batch.status === 'cobrado'
+                  ? 'var(--ok-ink)'
+                  : batch.status === 'atrasado'
+                    ? 'var(--bad-ink)'
+                    : 'var(--sol-ink-badge)',
+              fontSize: 11.5,
+              fontWeight: 800,
+              flexShrink: 0,
+            }}
+          >
+            {isPaid && (
+              <Svg size={11} sw={2.8}>
+                {PATH.lock}
+              </Svg>
+            )}
             {statusLabel}
           </span>
         </div>
-
-        <strong className="sol-lote-amount">{t.money(batch.total)}</strong>
-        <span className="sol-lote-sub">
-          {batch.count} guardias · {batch.hours} h · {whenSubtitle}
+        <span
+          style={{
+            fontFamily: DISPLAY,
+            fontSize: 42,
+            fontWeight: 800,
+            letterSpacing: -1.4,
+            lineHeight: 1,
+          }}
+        >
+          {t.money(batch.total)}
         </span>
-
-        {/* Split proportional progress bar (ALote.dc.html lines 41-46) */}
-        <div className="sol-lote-bar" aria-hidden="true">
+        <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--muted)' }}>
+          {t.t('lote.counts', { count: batch.count, hours: batch.hours })} {whenSubtitle}
+        </span>
+        <div
+          aria-hidden="true"
+          style={{
+            display: 'flex',
+            height: 10,
+            borderRadius: 5,
+            overflow: 'hidden',
+            gap: 3,
+            marginTop: 2,
+          }}
+        >
           {breakdown.diurnaCount > 0 && (
             <span
-              className="sol-lote-bar-day"
               style={{
                 width: breakdown.nocturnaCount > 0 ? `${breakdown.diurnaPct}%` : '100%',
+                background: '#FFB27A',
               }}
             />
           )}
-          {breakdown.nocturnaCount > 0 && <span className="sol-lote-bar-night" />}
+          {breakdown.nocturnaCount > 0 && <span style={{ flex: 1, background: 'var(--ink)' }} />}
         </div>
-        <div className="sol-lote-breakdown">
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            fontSize: 12,
+            fontWeight: 700,
+            color: 'var(--ink-2)',
+          }}
+        >
           <span>
             {t.t('lote.diurnasCount', {
               count: breakdown.diurnaCount,
@@ -198,68 +288,150 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
         </div>
       </section>
 
-      {/* Paid Lock Banner (R12, ALote.dc.html lines 49-54) */}
       {isPaid && (
-        <section role="status" className="sol-lote-locked-banner">
-          <IconLock size={18} strokeWidth={2.2} style={{ flexShrink: 0 }} />
-          <span>{t.t('lote.lockedBanner')}</span>
+        <section
+          role="status"
+          style={{
+            margin: '10px 16px 0px',
+            padding: '12px 14px',
+            borderRadius: 18,
+            background: 'var(--ok-bg)',
+            color: 'var(--ok-dark)',
+            display: 'flex',
+            gap: 10,
+            alignItems: 'center',
+            fontSize: 12.5,
+            fontWeight: 700,
+            lineHeight: 1.4,
+          }}
+        >
+          <Svg size={18} sw={2.2} style={{ flexShrink: 0 }}>
+            {PATH.lock}
+          </Svg>
+          {t.t('lote.lockedBanner')}
         </section>
       )}
 
-      {/* Shifts List (ALote.dc.html lines 56-68) */}
-      <h2 className="sol-lote-section-head">{t.t('lote.guardiasHeading')}</h2>
-      <div className="sol-lote-list">
+      <h2 style={{ margin: '16px 20px 8px', ...eyebrow }}>{t.t('lote.guardiasHeading')}</h2>
+      <div
+        style={{
+          margin: '0px 16px',
+          borderRadius: 22,
+          background: 'var(--cell)',
+          overflow: 'hidden',
+        }}
+      >
         {batch.guardias.map((g) => {
           const dayType =
             g.tipoDia === 'semana'
               ? t.t('fin.dayWorkday')
               : t.t(`tipoDia.${g.tipoDia}`).toLowerCase();
-          const label = `${t.t(`jornada.${g.jornada}`)} · ${dayType}`;
-          const rowInner = (
+          const rowStyle = {
+            minHeight: 51,
+            padding: '0px 14px 0px 12px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            borderBottom: '1px solid var(--line-soft)',
+            boxSizing: 'border-box',
+          } as const;
+          const inner = (
             <>
-              <span className="sol-lote-row-date">{shortDayLower(g.date, t.locale)}</span>
-              <span className="sol-lote-row-split" aria-hidden="true">
-                <span style={{ background: g.jornada === 'diurna' ? instColor : 'transparent' }} />
-                <span className="sol-lote-row-mid" />
-                <span
-                  style={{ background: g.jornada === 'nocturna' ? instColor : 'transparent' }}
-                />
+              <span style={{ width: 46, fontSize: 12.5, fontWeight: 800, flexShrink: 0 }}>
+                {shortDayLower(g.date, t.locale)}
               </span>
-              <span className="sol-lote-row-type">{label}</span>
-              <strong className="sol-lote-row-amt">{t.money(g.amount)}</strong>
+              <MiniSplit
+                width={22}
+                height={26}
+                radius={6}
+                top={g.jornada === 'diurna' ? instColor : null}
+                bottom={g.jornada === 'nocturna' ? instColor : null}
+              />
+              <span style={{ flex: 1, fontSize: 13, fontWeight: 600, color: 'var(--ink-2)' }}>
+                {`${t.t(`jornada.${g.jornada}`)} · ${dayType}`}
+              </span>
+              <b style={{ fontFamily: DISPLAY, fontSize: 14.5 }}>{t.money(g.amount)}</b>
             </>
           );
-
           return isPaid ? (
-            <div key={g.id} className="sol-lote-row">
-              {rowInner}
+            <div key={g.id} style={rowStyle}>
+              {inner}
             </div>
           ) : (
             <button
               key={g.id}
               type="button"
-              className="sol-lote-row sol-lote-row--btn"
               onClick={() => onNavigate('registro', { editId: g.id })}
+              style={{
+                ...rowStyle,
+                width: '100%',
+                border: 'none',
+                borderBottom: rowStyle.borderBottom,
+                background: 'transparent',
+                color: 'var(--ink)',
+                font: 'inherit',
+                textAlign: 'left',
+              }}
             >
-              {rowInner}
+              {inner}
             </button>
           );
         })}
       </div>
 
-      {/* Bottom Sticky Actions Bar (ALote.dc.html lines 70-79) */}
-      <div className="sol-lote-footer">
-        <button type="button" className="sol-lote-pdf-btn" onClick={handlePdf}>
-          <IconDoc size={18} />
-          <span>{t.t('lote.pdf')}</span>
+      <div
+        style={{
+          position: 'sticky',
+          bottom: 22,
+          margin: 'auto 16px 22px',
+          paddingTop: 24,
+          display: 'flex',
+          gap: 10,
+        }}
+      >
+        <button
+          type="button"
+          onClick={handlePdf}
+          style={{
+            height: 56,
+            padding: '0px 16px',
+            borderRadius: 22,
+            border: '1.5px solid var(--ink)',
+            background: 'var(--bg)',
+            color: 'var(--ink)',
+            font: '800 14px Manrope, sans-serif',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+          }}
+        >
+          <Svg size={18}>
+            <rect x="4" y="3" width="16" height="18" rx="3" />
+            <path d="M8 8h8M8 12h8M8 16h5" />
+          </Svg>
+          {t.t('lote.pdf')}
         </button>
         <button
           type="button"
-          className={`sol-lote-pay-btn ${isPaid ? 'is-paid' : ''}`}
           onClick={() => void handleTogglePaid()}
+          style={{
+            flex: 1,
+            height: 56,
+            borderRadius: 22,
+            border: isPaid ? '1.5px solid var(--line)' : 'none',
+            background: isPaid ? 'var(--bg)' : 'var(--ink)',
+            color: isPaid ? 'var(--ink)' : 'var(--bg)',
+            font: '800 15px Manrope, sans-serif',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 8,
+          }}
         >
-          <IconCheck size={18} strokeWidth={2.6} />
-          <span>{isPaid ? t.t('fin.unmarkPaid') : t.t('fin.markPaid')}</span>
+          <Svg size={18} sw={2.6}>
+            {PATH.check}
+          </Svg>
+          {isPaid ? t.t('fin.unmarkPaid') : t.t('fin.markPaid')}
         </button>
       </div>
 
@@ -271,3 +443,13 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
     </div>
   );
 }
+
+const page: CSSProperties = {
+  minHeight: '100dvh',
+  boxSizing: 'border-box',
+  background: 'var(--bg)',
+  color: 'var(--ink)',
+  fontFamily: 'Manrope, system-ui, sans-serif',
+  display: 'flex',
+  flexDirection: 'column',
+};

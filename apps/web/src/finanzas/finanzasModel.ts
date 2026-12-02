@@ -62,8 +62,18 @@ export function availablePeriods(
 }
 
 /** Picks the most relevant initial period for Guardias & Finanzas (preferring active/open period). */
-export function defaultFinancePeriod(batches: readonly Batch[], today: IsoDate): PeriodFilter {
+export function defaultFinancePeriod(
+  batches: readonly Batch[],
+  today: IsoDate,
+  lens: 'finanzas' | 'guardias' = 'guardias',
+): PeriodFilter {
   const current = periodOf(today);
+  // Finanzas opens on the last closed month (its batches are the ones due now), as in 04-guardias-finanzas.
+  if (lens === 'finanzas') {
+    const [y, m] = current.split('-').map(Number) as [number, number];
+    const prev = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
+    if (batches.some((b) => b.period === prev)) return prev;
+  }
   if (batches.some((b) => b.period === current)) return current;
   return batches[0]?.period ?? current;
 }
@@ -91,7 +101,12 @@ export function summarizeFinancePeriod(
 export function visibleBatchesForPeriod(
   batches: readonly Batch[],
   periodFilter: PeriodFilter,
+  institutionOrder: readonly string[] = [],
 ): Batch[] {
+  const rank = (id: string) => {
+    const i = institutionOrder.indexOf(id);
+    return i < 0 ? institutionOrder.length : i;
+  };
   const filtered =
     periodFilter === 'all'
       ? [...batches]
@@ -99,7 +114,8 @@ export function visibleBatchesForPeriod(
   return filtered.sort(
     (a, b) =>
       STATUS_ORDER[a.status] - STATUS_ORDER[b.status] ||
-      b.period.localeCompare(a.period) ||
+      a.period.localeCompare(b.period) ||
+      rank(a.institutionId) - rank(b.institutionId) ||
       a.institutionId.localeCompare(b.institutionId),
   );
 }
