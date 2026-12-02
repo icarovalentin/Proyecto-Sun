@@ -256,9 +256,9 @@
    "id": "F1-5",
    "phase": "F1",
    "title": "Resumen",
-   "what": "KPIs do mês, gráfico de 6 meses (gerado vs cobrado), receita por instituição e por tipo de dia, exportação.",
+   "what": "Tela Solsticio AResumen: seletor Año/Mês/Todo, totais gerado/cobrado/por cobrar, figura radial 'Sol del año' com 12 meses (cobrado, por cobrar e previsto), 3 KPIs (guardias, horas, % diurna/noturna) e repartição por instituição reconciliada com guardias.",
    "doneWhen": "os totais conferem com a lista de guardias.",
-   "status": "backlog"
+   "status": "concluido"
   },
   {
    "id": "F1-6",
@@ -925,6 +925,10 @@
   {
    "date": "2026-12-02",
    "text": "F1-4 concluída: Guardias & Finanzas (AFinanzas/AGuardias) e Detalle del lote (ALote) sobre o visual Solsticio, com seletor de período, rosca Generado/Cobrado/Pendiente, alerta vencido, Marcar cobrado/Desmarcar cobro e bloqueio R12 testados."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "F1-5 concluída: tela Resumen (AResumen) com totais anuais/mensais, figura radial 'Sol del año' de 12 meses, KPIs (guardias, horas, % de día) e repartição por instituição reconciliada com os totais."
   }
  ]
 }

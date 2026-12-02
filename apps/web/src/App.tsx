@@ -13,6 +13,7 @@ import { InstitucionScreen } from './screens/InstitucionScreen';
 import { LoteScreen } from './screens/LoteScreen';
 import { PerfilScreen } from './screens/PerfilScreen';
 import { RegistroScreen } from './screens/RegistroScreen';
+import { ResumenScreen } from './screens/ResumenScreen';
 
 function TabStub({ title, badge, subtitle }: { title: string; badge?: string; subtitle: string }) {
   return (
@@ -114,7 +115,7 @@ function SunShellRouter({
       syncStatus={syncStatus}
     >
       {route === 'calendario' && <CalendarioScreen onNavigate={navigate} />}
-      {route === 'resumen' && <TabStub title={t.t('nav.resumen')} subtitle={t.t('f1.wip.tab')} />}
+      {route === 'resumen' && <ResumenScreen />}
       {(route === 'finanzas' || route === 'guardias') && (
         <FinanzasScreen activeLens={route} onNavigate={navigate} />
       )}
