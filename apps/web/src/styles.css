@@ -2886,6 +2886,781 @@ button {
   transform: translateX(20px);
 }
 
+/* ---------------------------------------------------------------- Guardias & Finanzas (AFinanzas + AGuardias + ALote) */
+
+.sol-gf-page {
+  max-width: 780px;
+  gap: 0;
+  animation: sol-view-enter 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sol-gf-header {
+  padding: 20px 20px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sol-gf-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sol-gf-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sol-gf-tabs {
+  display: flex;
+  padding: 4px;
+  border-radius: 22px;
+  background: var(--soft);
+}
+
+.sol-gf-tab {
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 18px;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font: 700 13px var(--font-body);
+  display: flex;
+  align-items: center;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sol-gf-tab.is-active {
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 800;
+}
+
+.sol-gf-period-wrap {
+  position: relative;
+}
+
+.sol-gf-period-btn {
+  height: 40px;
+  padding: 0 12px 0 14px;
+  border-radius: 20px;
+  border: 1.5px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font: 800 13px var(--font-body);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition:
+    background-color 180ms ease,
+    transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sol-gf-period-btn:active,
+.sol-batch-pay-btn:active,
+.sol-gf-claim-btn:active,
+.sol-gf-row:active,
+.sol-lote-pay-btn:active,
+.sol-lote-pdf-btn:active {
+  transform: scale(0.97);
+}
+
+.sol-gf-period-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  min-width: 196px;
+  padding: 6px;
+  border-radius: 20px;
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  box-shadow: 0 14px 32px rgba(29, 27, 44, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 25;
+  animation: sol-sheet-up 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sol-gf-period-opt {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 14px;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font: 700 13px var(--font-body);
+  text-align: left;
+}
+
+.sol-gf-period-opt.is-active {
+  background: var(--soft);
+  font-weight: 800;
+}
+
+.sol-gf-lens {
+  display: flex;
+  flex-direction: column;
+  animation: sol-view-enter 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sol-gf-donut-card {
+  margin: 16px 16px 0;
+  padding: 18px;
+  border-radius: 28px;
+  background: var(--card);
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  box-shadow: 0 1px 0 var(--track);
+}
+
+.sol-gf-pct {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.sol-gf-pct-sub {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.sol-gf-donut-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.sol-gf-generado {
+  display: flex;
+  flex-direction: column;
+}
+
+.sol-gf-generado-val {
+  font-family: var(--font-display);
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: -0.6px;
+}
+
+.sol-gf-kpis {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sol-gf-kpi-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.sol-gf-kpi-row > b {
+  margin-left: auto;
+  padding-left: 8px;
+}
+
+.sol-inst-dot--md {
+  width: 9px;
+  height: 9px;
+}
+
+.sol-inst-dot--lg {
+  width: 12px;
+  height: 12px;
+}
+
+.sol-gf-overdue {
+  margin: 12px 16px 0;
+  padding: 12px 12px 12px 14px;
+  border-radius: 20px;
+  background: var(--bad-bg);
+  color: var(--bad-dark);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sol-gf-overdue-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--bad);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sol-gf-overdue-text {
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  flex: 1;
+}
+
+.sol-gf-claim-btn {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 17px;
+  border: none;
+  background: var(--bad-dark);
+  color: #ffffff;
+  font: 800 12px var(--font-body);
+  flex-shrink: 0;
+}
+
+.sol-gf-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 18px 20px 8px;
+}
+
+.sol-gf-section-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.sol-gf-section-head span {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.sol-gf-batches {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 16px;
+}
+
+.sol-batch-card {
+  padding: 14px 14px 14px 16px;
+  border-radius: 22px;
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: background-color 180ms ease;
+}
+
+.sol-batch-card.is-locked {
+  background: var(--card-muted);
+}
+
+.sol-batch-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sol-batch-inst {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 800;
+  min-width: 0;
+}
+
+.sol-batch-month {
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.sol-batch-bottom {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sol-batch-open {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  border: none;
+  padding: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+}
+
+.sol-batch-amount {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+}
+
+.sol-batch-meta {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  text-decoration: underline;
+}
+
+.sol-batch-pay-btn {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 18px;
+  border: 1.5px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font: 800 12px var(--font-body);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Guardias lens (AGuardias.dc.html) */
+.sol-gf-inst-chips {
+  display: flex;
+  gap: 6px;
+  padding: 14px 16px 0;
+  flex-wrap: wrap;
+}
+
+.sol-gf-inst-chip {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 18px;
+  border: 1.5px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font: 800 12.5px var(--font-body);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease;
+}
+
+.sol-gf-inst-chip.is-active {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+
+.sol-gf-summary {
+  margin: 10px 20px 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.sol-gf-week-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 16px 0;
+}
+
+.sol-gf-week-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sol-gf-week-head {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  color: var(--muted);
+  padding: 8px 4px 2px;
+}
+
+.sol-gf-row {
+  min-height: 62px;
+  padding: 8px 14px 8px 10px;
+  border-radius: 20px;
+  border: none;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition:
+    background-color 180ms ease,
+    transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sol-gf-row-date {
+  width: 34px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+  flex-shrink: 0;
+}
+
+.sol-gf-row-wd {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.sol-gf-row-day {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.sol-gf-row-date.is-holiday .sol-gf-row-wd,
+.sol-gf-row-date.is-holiday .sol-gf-row-day {
+  color: var(--sol-ink);
+}
+
+.sol-gf-row-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.sol-gf-row-body strong {
+  font-size: 14px;
+}
+
+.sol-gf-row-body span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.sol-gf-row-end {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.sol-gf-row-end strong {
+  font-family: var(--font-display);
+  font-size: 15px;
+}
+
+.sol-gf-row-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.sol-gf-row-status.is-done {
+  color: var(--ok-ink);
+}
+
+/* Detalle del lote (ALote.dc.html) */
+.sol-lote-page {
+  max-width: 520px;
+  margin-inline: auto;
+  padding: 16px 16px 108px;
+  display: flex;
+  flex-direction: column;
+  animation: sol-view-enter 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sol-lote-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sol-lote-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.sol-lote-hero {
+  margin-top: 14px;
+  padding: 18px;
+  border-radius: 28px;
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sol-lote-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sol-lote-inst {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.sol-lote-amount {
+  font-family: var(--font-display);
+  font-size: 42px;
+  font-weight: 800;
+  letter-spacing: -1.4px;
+  line-height: 1;
+}
+
+.sol-lote-sub {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.sol-lote-bar {
+  display: flex;
+  height: 10px;
+  border-radius: 5px;
+  overflow: hidden;
+  gap: 3px;
+  margin-top: 2px;
+  background: var(--track);
+}
+
+.sol-lote-bar-day {
+  background: #ffb27a;
+  transition: width 220ms ease;
+}
+
+.sol-lote-bar-night {
+  flex: 1;
+  background: var(--ink);
+}
+
+.sol-lote-breakdown {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.sol-lote-locked-banner {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--ok-bg);
+  color: var(--ok-dark);
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.sol-lote-section-head {
+  margin: 16px 4px 8px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  color: var(--muted);
+}
+
+.sol-lote-list {
+  border-radius: 22px;
+  background: var(--card);
+  overflow: hidden;
+}
+
+.sol-lote-row {
+  width: 100%;
+  min-height: 50px;
+  padding: 0 14px 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: none;
+  border-bottom: 1px solid var(--line-soft);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+
+.sol-lote-row:last-child {
+  border-bottom: none;
+}
+
+.sol-lote-row--btn {
+  cursor: pointer;
+  transition: background-color 180ms ease;
+}
+
+.sol-lote-row-date {
+  width: 48px;
+  font-size: 12.5px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.sol-lote-row-split {
+  width: 22px;
+  height: 26px;
+  border-radius: 6px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border: 1.5px solid var(--line);
+  flex-shrink: 0;
+}
+
+.sol-lote-row-split > span:first-child,
+.sol-lote-row-split > span:last-child {
+  flex: 1;
+}
+
+.sol-lote-row-mid {
+  height: 1.5px;
+  background: var(--card);
+}
+
+.sol-lote-row-type {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.sol-lote-row-amt {
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 800;
+}
+
+.sol-lote-footer {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(calc(100% - 32px), 488px);
+  bottom: max(22px, env(safe-area-inset-bottom, 0px));
+  display: flex;
+  gap: 10px;
+  z-index: 20;
+}
+
+.sol-lote-pdf-btn {
+  height: 56px;
+  padding: 0 16px;
+  border-radius: 22px;
+  border: 1.5px solid var(--ink);
+  background: var(--bg);
+  color: var(--ink);
+  font: 800 14px var(--font-body);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sol-lote-pay-btn {
+  flex: 1;
+  height: 56px;
+  border-radius: 22px;
+  border: none;
+  background: var(--ink);
+  color: var(--bg);
+  font: 800 15px var(--font-body);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sol-lote-pay-btn.is-paid {
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@media (hover: hover) {
+  .sol-gf-period-btn:hover,
+  .sol-gf-period-opt:hover {
+    background: var(--soft);
+  }
+
+  .sol-batch-pay-btn:hover,
+  .sol-lote-pdf-btn:hover {
+    background: var(--ink);
+    color: var(--bg);
+  }
+
+  .sol-gf-row:hover,
+  .sol-lote-row--btn:hover {
+    background: var(--soft);
+  }
+}
+
+@media (min-width: 960px) {
+  .sol-gf-header {
+    padding: 0;
+  }
+
+  .sol-gf-donut-card,
+  .sol-gf-overdue,
+  .sol-gf-summary {
+    margin-inline: 0;
+  }
+
+  .sol-gf-section-head,
+  .sol-gf-batches,
+  .sol-gf-inst-chips,
+  .sol-gf-week-list {
+    padding-inline: 0;
+  }
+}
+
+@media print {
+  .sol-lote-header,
+  .sol-lote-footer {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -1,0 +1,224 @@
+import 'fake-indexeddb/auto';
+import { afterEach, describe, expect, it } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { DEFAULT_TIMES, holidayLookup, type Clock } from '@sun/core';
+import { LockedError, SunDatabase } from '@sun/data';
+import { SunApp } from '../src/App';
+import { SunProvider } from '../src/data/SunContext';
+import { SunStore } from '../src/data/store';
+import {
+  availablePeriods,
+  batchBreakdown,
+  defaultFinancePeriod,
+  groupGuardiasByWeek,
+  overdueSummary,
+  shortDayLower,
+  shortWeekday2,
+  summarizeFinancePeriod,
+  visibleBatchesForPeriod,
+} from '../src/finanzas/finanzasModel';
+import { LoteScreen } from '../src/screens/LoteScreen';
+
+let seq = 0;
+const dbs: SunDatabase[] = [];
+
+function fakeClock(start: string): Clock {
+  return { now: () => start };
+}
+
+function createStore(nowIso = '2026-12-02T12:00:00Z') {
+  const db = new SunDatabase(`sun-finanzas-test-${++seq}`);
+  dbs.push(db);
+  return {
+    db,
+    store: new SunStore({
+      db,
+      clock: fakeClock(nowIso),
+      nowDate: () => new Date(nowIso),
+    }),
+  };
+}
+
+afterEach(async () => {
+  for (const db of dbs.splice(0)) await db.delete();
+});
+
+async function seedSampleData(store: SunStore) {
+  await store.refresh();
+
+  const ips = await store.saveInstitution({
+    name: 'IPS Ingavi',
+    color: '#0F9D8A',
+    rates: {
+      diurna: { semana: 75_000, finde: 110_000, feriado: 110_000 },
+      nocturna: { semana: 90_000, finde: 120_000, feriado: 120_000 },
+    },
+    times: DEFAULT_TIMES,
+    diaPago: 10,
+  });
+
+  const cli = await store.saveInstitution({
+    name: 'H. de Clínicas',
+    color: '#2F6FED',
+    rates: {
+      diurna: { semana: 80_000, finde: 110_000, feriado: 110_000 },
+      nocturna: { semana: 85_000, finde: 120_000, feriado: 120_000 },
+    },
+    times: DEFAULT_TIMES,
+    diaPago: 25,
+  });
+
+  const mig = await store.saveInstitution({
+    name: 'Sanatorio Migone',
+    color: '#D6336C',
+    rates: {
+      diurna: { semana: 80_000, finde: 110_000, feriado: null },
+      nocturna: { semana: 90_000, finde: 120_000, feriado: null },
+    },
+    times: DEFAULT_TIMES,
+    diaPago: 20,
+  });
+
+  // Oct overdue batch (diaPago 25 -> due 2026-11-25 -> 7 days late on 2026-12-02)
+  await store.saveGuardia(cli.id, { date: '2026-10-10', start: '07:00', end: '19:00' });
+
+  // Nov open + paid batches
+  const gNov = await store.saveGuardia(ips.id, {
+    date: '2026-11-03',
+    start: '07:00',
+    end: '19:00',
+  });
+  await store.saveGuardia(ips.id, { date: '2026-11-12', start: '19:00', end: '07:00' });
+  await store.saveGuardia(mig.id, { date: '2026-11-18', start: '19:00', end: '07:00' });
+  await store.markBatchPaid(mig.id, '2026-11', { paidOn: '2026-11-28' });
+
+  // Dec shifts (weeks 1-6 DIC & 7-13 DIC + Caacupé holiday)
+  await store.saveGuardia(ips.id, { date: '2026-12-01', start: '07:00', end: '19:00' });
+  await store.saveGuardia(mig.id, { date: '2026-12-03', start: '19:00', end: '07:00' });
+  await store.save24hGuardia(cli.id, '2026-12-08', 'diurna');
+
+  return { ips, cli, mig, gNov };
+}
+
+describe('finanzasModel (F1-4)', () => {
+  it('computes periods, period KPIs, overdue inclusion, batch breakdown and week groups', async () => {
+    const { store } = createStore();
+    const { ips } = await seedSampleData(store);
+    const snap = store.getSnapshot();
+
+    expect(availablePeriods(snap.guardias, snap.batches, '2026-12')).toEqual([
+      '2026-12',
+      '2026-11',
+      '2026-10',
+    ]);
+    expect(defaultFinancePeriod(snap.batches, '2026-12-02')).toBe('2026-12');
+
+    const novKpi = summarizeFinancePeriod(snap.batches, '2026-11');
+    // IPS Nov (900k + 1.080k = 1.980k) + Migone Nov paid (1.080k) = 3.060k total
+    expect(novKpi.total).toBe(3_060_000);
+    expect(novKpi.collected).toBe(1_080_000);
+    expect(novKpi.pending).toBe(1_980_000);
+    expect(novKpi.pct).toBe(35);
+
+    const visibleNov = visibleBatchesForPeriod(snap.batches, '2026-11');
+    // Includes Oct overdue batch + Nov open + Nov paid, ordered overdue -> pending -> cobrado
+    expect(visibleNov.map((b) => `${b.period}:${b.status}`)).toEqual([
+      '2026-10:atrasado',
+      '2026-11:pendiente',
+      '2026-11:cobrado',
+    ]);
+
+    const overdue = overdueSummary(snap.batches);
+    expect(overdue.count).toBe(1);
+    expect(overdue.maxDaysOverdue).toBe(7);
+    expect(overdue.total).toBe(1_320_000);
+
+    const ipsNovBatch = snap.batches.find((b) => b.key === `${ips.id}|2026-11`)!;
+    const bd = batchBreakdown(ipsNovBatch);
+    expect(bd.diurnaCount).toBe(1);
+    expect(bd.nocturnaCount).toBe(1);
+    expect(bd.diurnaAmount).toBe(900_000);
+    expect(bd.nocturnaAmount).toBe(1_080_000);
+
+    const decGuardias = snap.guardias.filter((g) => g.date.startsWith('2026-12'));
+    const weeks = groupGuardiasByWeek(decGuardias, 'es-PY');
+    expect(weeks.map((w) => w.label)).toEqual(['1 – 6 DIC', '7 – 13 DIC']);
+    expect(weeks[0]!.guardias).toHaveLength(2);
+    expect(weeks[1]!.guardias).toHaveLength(2);
+
+    expect(shortWeekday2('2026-12-08', 'es-PY')).toBe('MA');
+    expect(shortDayLower('2026-12-08', 'es-PY')).toBe('mar 8');
+    expect(holidayLookup('PY')('2026-12-08')).toBe('Virgen de Caacupé');
+  });
+});
+
+describe('Finanzas, Guardias and Lote Solsticio screens (F1-4)', () => {
+  it('renders Finanzas lens (AFinanzas) with KPI donut, overdue alert and batches', async () => {
+    const { store } = createStore();
+    await seedSampleData(store);
+
+    const html = renderToStaticMarkup(<SunApp initialRoute="finanzas" store={store} />);
+    expect(html).toContain('Guardias &amp; Finanzas');
+    expect(html).toContain('GENERADO');
+    expect(html).toContain('Lotes por institución');
+    expect(html).toContain('1 lote vencido hace 7 días');
+    expect(html).toContain('Reclamar');
+    expect(html).toContain('Marcar cobrado');
+    expect(html).toContain('H. de Clínicas');
+  });
+
+  it('renders Guardias lens (AGuardias) grouped by week with holiday and status labels', async () => {
+    const { store } = createStore();
+    await seedSampleData(store);
+
+    const html = renderToStaticMarkup(<SunApp initialRoute="guardias" store={store} />);
+    expect(html).toContain('Todas');
+    expect(html).toContain('1 – 6 DIC');
+    expect(html).toContain('7 – 13 DIC');
+    expect(html).toContain('sol-gf-row-date is-holiday');
+    expect(html).toContain('Hecha');
+    expect(html).toContain('Agendada');
+  });
+
+  it('locks shift editing when a batch is marked paid in Lote and unlocks on unmark (R12)', async () => {
+    const { store } = createStore();
+    const { ips, gNov } = await seedSampleData(store);
+    const key = `${ips.id}|2026-11`;
+
+    const beforeHtml = renderToStaticMarkup(
+      <SunProvider store={store}>
+        <LoteScreen batchKey={key} onNavigate={() => {}} />
+      </SunProvider>,
+    );
+    expect(beforeHtml).toContain('GUARDIAS DEL LOTE');
+    expect(beforeHtml).toContain('Marcar cobrado');
+    expect(beforeHtml).not.toContain('Lote cerrado');
+
+    const cobro = await store.markBatchPaid(ips.id, '2026-11', { paidOn: '2026-12-02' });
+
+    await expect(
+      store.saveGuardia(
+        ips.id,
+        { date: gNov.date, start: gNov.start, end: gNov.end, note: 'edited' },
+        gNov.id,
+      ),
+    ).rejects.toBeInstanceOf(LockedError);
+
+    const paidHtml = renderToStaticMarkup(
+      <SunProvider store={store}>
+        <LoteScreen batchKey={key} onNavigate={() => {}} />
+      </SunProvider>,
+    );
+    expect(paidHtml).toContain('Lote cerrado. Para editar una guardia, primero desmarcá el cobro.');
+    expect(paidHtml).toContain('Desmarcar cobro');
+    expect(paidHtml).toContain('sol-pill--cobrado');
+
+    await store.unmarkBatchPaid(cobro);
+    const saved = await store.saveGuardia(
+      ips.id,
+      { date: gNov.date, start: gNov.start, end: gNov.end, note: 'unlocked edit' },
+      gNov.id,
+    );
+    expect(saved.note).toBe('unlocked edit');
+  });
+});

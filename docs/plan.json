@@ -248,9 +248,9 @@
    "id": "F1-4",
    "phase": "F1",
    "title": "Guardias & Finanzas",
-   "what": "Chips de período, 3 KPIs fixos, lente Guardias (busca, filtro, ordenação, seleção múltipla com desfazer, grupos com Cobrar/Desmarcar) e lente Finanzas (te deben, filtros com contagem, lotes que expandem) com navegação cruzada.",
+   "what": "Telas Solsticio AFinanzas, AGuardias e ALote: seletor de período, rosca Generado/Cobrado/Pendiente, alerta de lote vencido ('Reclamar'), lotes por instituição com Marcar cobrado/Desmarcar cobro (bloqueio R12), lente Guardias por semana com filtro e Detalle del lote.",
    "doneWhen": "cobrar e desmarcar um lote funciona e bloqueia a edição.",
-   "status": "backlog"
+   "status": "concluido"
   },
   {
    "id": "F1-5",
@@ -917,6 +917,10 @@
   {
    "date": "2026-12-02",
    "text": "Ajuste visual Solsticio em F1-2/F1-1: ordem exata do Calendario + card Próxima Guardia (Main.dc.html e AEscritorio.dc.html), resumo com valor em negrito, gaveta do dia sob demanda, cadeado em Equipos e transições suaves."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "F1-4 concluída: Guardias & Finanzas (AFinanzas/AGuardias) e Detalle del lote (ALote) sobre o visual Solsticio, com seletor de período, rosca Generado/Cobrado/Pendiente, alerta vencido, Marcar cobrado/Desmarcar cobro e bloqueio R12 testados."
   }
  ]
 }

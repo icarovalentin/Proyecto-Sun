@@ -8,7 +8,9 @@ import type { SunStore } from './data/store';
 import { parseHashRoute, routeHref, type AppRoute } from './routes';
 import { AjustesScreen } from './screens/AjustesScreen';
 import { CalendarioScreen } from './screens/CalendarioScreen';
+import { FinanzasScreen } from './screens/FinanzasScreen';
 import { InstitucionScreen } from './screens/InstitucionScreen';
+import { LoteScreen } from './screens/LoteScreen';
 import { PerfilScreen } from './screens/PerfilScreen';
 import { RegistroScreen } from './screens/RegistroScreen';
 
@@ -49,6 +51,7 @@ interface NavOpts {
   editId?: string | null;
   duplicateId?: string | null;
   institutionId?: string | null;
+  batchKey?: string | null;
 }
 
 function SunShellRouter({
@@ -112,9 +115,10 @@ function SunShellRouter({
     >
       {route === 'calendario' && <CalendarioScreen onNavigate={navigate} />}
       {route === 'resumen' && <TabStub title={t.t('nav.resumen')} subtitle={t.t('f1.wip.tab')} />}
-      {(route === 'finanzas' || route === 'guardias' || route === 'lote') && (
-        <TabStub title={t.t('nav.finanzas')} subtitle={t.t('f1.wip.tab')} />
+      {(route === 'finanzas' || route === 'guardias') && (
+        <FinanzasScreen activeLens={route} onNavigate={navigate} />
       )}
+      {route === 'lote' && <LoteScreen batchKey={navOpts.batchKey} onNavigate={navigate} />}
       {route === 'equipos' && (
         <TabStub
           title={t.t('equipos.title')}
