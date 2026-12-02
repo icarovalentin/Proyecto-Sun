@@ -12,6 +12,7 @@ import { EquiposScreen } from './screens/EquiposScreen';
 import { FinanzasScreen } from './screens/FinanzasScreen';
 import { InstitucionScreen } from './screens/InstitucionScreen';
 import { LoteScreen } from './screens/LoteScreen';
+import { OnboardingScreen } from './screens/OnboardingScreen';
 import { PerfilScreen } from './screens/PerfilScreen';
 import { RegistroScreen } from './screens/RegistroScreen';
 import { ResumenScreen } from './screens/ResumenScreen';
@@ -73,6 +74,13 @@ function SunShellRouter({
     state.pendingChanges > 0
       ? t.t('sync.pending', { count: state.pendingChanges })
       : t.t('sync.localOnly');
+
+  const needsOnboarding =
+    state.ready &&
+    !state.prefs.onboardingDone &&
+    state.institutions.length === 0 &&
+    state.guardias.length === 0;
+  if (needsOnboarding) return <OnboardingScreen onDone={() => navigate('calendario')} />;
 
   return (
     <AppShell

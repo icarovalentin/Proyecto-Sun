@@ -34,8 +34,8 @@
   },
   {
    "id": "F1",
-   "name": "App web v1.0",
-   "goal": "As telas da especificação, funcionando offline",
+   "name": "Front-end completo",
+   "goal": "Todas as telas idênticas à referência Solsticio, com dados no aparelho, sem login nem sync. Vem antes do back.",
    "inMvp": true
   },
   {
@@ -46,8 +46,8 @@
   },
   {
    "id": "F3",
-   "name": "Conta e sincronização",
-   "goal": "Login, sync e backup",
+   "name": "Back-end: conta, sync e lógica",
+   "goal": "Login, sincronização, backup na nuvem e funções no servidor. Começa quando o front estiver 100%.",
    "inMvp": true
   },
   {
@@ -272,9 +272,9 @@
    "id": "F1-7",
    "phase": "F1",
    "title": "Onboarding",
-   "what": "Boas-vindas → conta → primeiro local com tarifa base → primeira guardia com cálculo ao vivo → sucesso.",
+   "what": "Telas Solsticio de onboarding (refs 12–14): boas-vindas com país, conta (Google e e-mail ficam para o back; por ora \"Seguir sin cuenta\"), primeira instituição com tarifa base e dia de pagamento, e ida ao calendário.",
    "doneWhen": "um usuário novo chega à primeira guardia sem ajuda.",
-   "status": "backlog"
+   "status": "concluido"
   },
   {
    "id": "F1-8",
@@ -791,6 +791,13 @@
    "suggestion": "Seguir a especificação: campo vazio herda direto a base (diurna de semana). O protótipo herdava antes a mesma jornada de semana.",
    "status": "decidida",
    "answer": "Regra do protótipo: primeiro a mesma jornada no dia de semana, depois a base."
+  },
+  {
+   "id": "D-front-first",
+   "title": "Ordem: front primeiro, back depois",
+   "status": "decidida",
+   "answer": "Icaro, 02/12/2026: terminar todo o front (todas as telas idênticas à referência, com dados locais) antes do back (Supabase, login, sync, funções). Assim, se a cota acabar, a próxima IA cuida só do back.",
+   "suggestion": ""
   }
  ],
  "log": [
@@ -941,6 +948,10 @@
   {
    "date": "2026-12-02",
    "text": "Auditoria das telas da F1: Calendário (celular, escuro, desktop), Registro, Guardias & Finanzas, Lote, Resumen, Perfil, Institución, Ajustes e Equipos refeitos como cópia 1:1 das referências Solsticio e conferidos por screenshot. Plurais corrigidos no i18n (1 guardia, 1 diurna, 1 cambio)."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "Nova ordem (Icaro): front 100% antes do back. F1-7 concluída: onboarding em 3 passos idêntico às referências 12–14, cria a primeira instituição e leva ao calendário."
   }
  ]
 }

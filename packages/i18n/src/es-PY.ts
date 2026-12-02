@@ -282,6 +282,36 @@ export const esPY = {
   'dev.engine.case': 'Caso',
   'dev.engine.total': 'Total',
   'dev.engine.countries': 'Países',
+  'onb.tagline': 'Gestor de guardias',
+  'onb.heading': 'Tus guardias y lo que te deben, en un solo lugar.',
+  'onb.countryMeta': 'Español · montos en guaraníes ₲',
+  'onb.change': 'Cambiar',
+  'onb.moreSoon': 'Por ahora Sun funciona en Paraguay. Más países pronto.',
+  'onb.start': 'Empezar',
+  'onb.step': 'Paso {n} de 3',
+  'onb.accountTitle': 'Creá tu cuenta',
+  'onb.accountLead': 'Así tus guardias quedan a salvo y las ves igual en el celular y en la compu.',
+  'onb.google': 'Continuar con Google',
+  'onb.orEmail': 'o con tu correo',
+  'onb.email': 'CORREO',
+  'onb.emailPh': 'nombre@correo.com',
+  'onb.password': 'CONTRASEÑA',
+  'onb.passwordPh': 'Mínimo 8 caracteres',
+  'onb.offlineNote':
+    'Funciona sin internet. Cuando vuelve la conexión, Sun guarda todo en la nube solo.',
+  'onb.accountSoon':
+    'Las cuentas llegan muy pronto. Por ahora Sun guarda todo en este dispositivo.',
+  'onb.createAccount': 'Crear cuenta',
+  'onb.skipAccount': 'Seguir sin cuenta por ahora',
+  'onb.instTitle': '¿Dónde hacés guardias?',
+  'onb.instLead': 'Cargá tu primera institución. Las demás las sumás después.',
+  'onb.color': 'COLOR',
+  'onb.preview': 'Así se ve en tu calendario: día, noche y 24 h.',
+  'onb.rate': 'TARIFA POR HORA',
+  'onb.payDay': 'DÍA DE PAGO',
+  'onb.rateHint':
+    'Diurna en día hábil. 12 h = {example}. Noche, fin de semana y feriado los cargás en Perfil.',
+  'onb.finish': 'Listo, ir al calendario',
 } as const;
 
 export type MessageKey = keyof typeof esPY;
