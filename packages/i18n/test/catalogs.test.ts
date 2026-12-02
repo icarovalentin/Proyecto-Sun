@@ -43,3 +43,30 @@ describe('translator', () => {
     );
   });
 });
+
+describe('plurals', () => {
+  const t = createTranslator('PY');
+  it('uses singular for one and plural otherwise (es-PY)', () => {
+    expect(t.t('cal.summaryCounts', { count: 1, hours: 12 })).toBe('1 guardia · 12 h ·');
+    expect(t.t('cal.summaryCounts', { count: 15, hours: 180 })).toBe('15 guardias · 180 h ·');
+    expect(t.t('cal.summaryCounts', { count: 0, hours: 0 })).toBe('0 guardias · 0 h ·');
+    expect(t.t('sync.pending', { count: 1 })).toBe('1 cambio guardado sin conexión');
+    expect(t.t('sync.pending', { count: 33 })).toBe('33 cambios guardados sin conexión');
+    expect(t.t('lote.diurnasCount', { count: 1, amount: '₲ 900.000' })).toBe(
+      '1 diurna · ₲ 900.000',
+    );
+    expect(t.t('lote.nocturnasCount', { count: 2, amount: 'x' })).toBe('2 nocturnas · x');
+    expect(t.t('lote.dueInDays', { date: '10 dic', days: 1 })).toBe(
+      'vence el 10 dic (falta 1 día)',
+    );
+    expect(t.t('batch.atrasado', { days: 1 })).toBe('Atrasado 1 día');
+  });
+  it('pt-BR and en follow their own plural rules', () => {
+    expect(createTranslator('PY', 'pt-BR').t('fin.batchMeta', { count: 1, when: 'x' })).toBe(
+      '1 plantão · x',
+    );
+    expect(createTranslator('PY', 'en').t('fin.batchMeta', { count: 2, when: 'x' })).toBe(
+      '2 shifts · x',
+    );
+  });
+});

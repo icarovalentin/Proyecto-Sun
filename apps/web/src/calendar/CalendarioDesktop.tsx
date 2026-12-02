@@ -1,0 +1,669 @@
+import type { ReactNode } from 'react';
+import type { Amount, Batch, Institution } from '@sun/core';
+import type { Translator } from '@sun/i18n';
+import type { CalendarCell, NextGuardiaInfo } from './calendarModel';
+
+/**
+ * Desktop calendar, ported 1:1 from docs/visual-reference/html/15-escritorio.html
+ * (AEscritorio.dc.html): same markup, inline styles and measures; colors use the theme tokens.
+ */
+const DISPLAY = "'Bricolage Grotesque', sans-serif";
+
+const pill = {
+  height: 20,
+  padding: '0px 7px',
+  borderRadius: 10,
+  background: 'var(--cell)',
+  color: 'var(--ink)',
+  fontSize: 11,
+  fontWeight: 800,
+  display: 'flex',
+  alignItems: 'center',
+  gap: 4,
+} as const;
+
+export interface CalendarioDesktopProps {
+  t: Translator;
+  monthName: string;
+  yearLabel: string;
+  summary: { count: number; hours: number; total: Amount };
+  weekdays: string[];
+  cells: CalendarCell[];
+  institutions: Institution[];
+  filterInstitutionId: string | null;
+  onFilter: (id: string | null) => void;
+  onToday: () => void;
+  onPrev: () => void;
+  onNext: () => void;
+  onCell: (cell: CalendarCell) => void;
+  cellProps: (cell: CalendarCell) => Record<string, unknown>;
+  nextShift: NextGuardiaInfo | null;
+  nextEyebrow: string;
+  onNextShift: () => void;
+  finance: { periodLabel: string; total: Amount; collected: Amount; pending: Amount; pct: number };
+  openBatches: { batch: Batch; label: string; meta: string; overdue: boolean; color: string }[];
+  onBatch: (b: Batch) => void;
+  emptyNext: { title: string; sub: string; onClick: () => void };
+  noDebts: string;
+  children?: ReactNode;
+}
+
+export function CalendarioDesktop(p: CalendarioDesktopProps) {
+  const { t } = p;
+  const next = p.nextShift;
+  const ring = (color: string, jornada: 'diurna' | 'nocturna') =>
+    jornada === 'nocturna'
+      ? `conic-gradient(${color} 0deg 105deg, rgba(255,255,255,0.12) 105deg 285deg, ${color} 285deg 360deg)`
+      : `conic-gradient(rgba(255,255,255,0.12) 0deg 105deg, ${color} 105deg 285deg, rgba(255,255,255,0.12) 285deg 360deg)`;
+  const deg = Math.round(p.finance.pct * 3.6);
+
+  return (
+    <main
+      style={{
+        flex: '999 1 640px',
+        minWidth: 0,
+        boxSizing: 'border-box',
+        padding: '28px 32px 32px',
+        display: 'flex',
+        flexWrap: 'wrap',
+        gap: 28,
+        alignContent: 'flex-start',
+      }}
+    >
+      <section
+        style={{
+          flex: '999 1 560px',
+          minWidth: 0,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 14,
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'flex-end',
+            justifyContent: 'space-between',
+            gap: 12,
+          }}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <h1
+              style={{
+                margin: 0,
+                fontFamily: DISPLAY,
+                fontWeight: 800,
+                fontSize: 46,
+                lineHeight: 1,
+                letterSpacing: -1.6,
+              }}
+            >
+              {p.monthName}{' '}
+              <span style={{ fontWeight: 400, color: 'var(--muted)' }}>{p.yearLabel}</span>
+            </h1>
+            <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--muted)' }}>
+              {t.t('cal.summaryCounts', { count: p.summary.count, hours: p.summary.hours })}{' '}
+              <b style={{ color: 'var(--ink)' }}>{t.money(p.summary.total)}</b>{' '}
+              {t.t('cal.projected')}
+            </span>
+          </div>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <button
+              type="button"
+              onClick={p.onToday}
+              style={{
+                height: 40,
+                padding: '0px 16px',
+                borderRadius: 20,
+                border: '1.5px solid var(--line)',
+                background: 'transparent',
+                font: '700 13px Manrope, sans-serif',
+                color: 'var(--ink)',
+              }}
+            >
+              {t.t('cal.hoy')}
+            </button>
+            {(
+              [
+                [t.t('cal.prevMonth'), p.onPrev, 'M15 6l-6 6 6 6'],
+                [t.t('cal.nextMonth'), p.onNext, 'M9 6l6 6-6 6'],
+              ] as const
+            ).map(([label, onClick, d]) => (
+              <button
+                key={d}
+                type="button"
+                aria-label={label}
+                onClick={onClick}
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: '50%',
+                  border: 'none',
+                  background: 'var(--soft)',
+                  color: 'var(--ink)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d={d} />
+                </svg>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: 16,
+            fontSize: 12,
+            fontWeight: 700,
+            color: 'var(--muted)',
+          }}
+        >
+          {[true, false].map((top) => (
+            <span key={String(top)} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span
+                style={{
+                  width: 14,
+                  height: 16,
+                  borderRadius: 4,
+                  overflow: 'hidden',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 1.5,
+                  border: '1.5px solid var(--muted)',
+                  boxSizing: 'border-box',
+                }}
+              >
+                <span style={{ flex: 1, background: top ? 'var(--muted)' : undefined }} />
+                <span style={{ flex: 1, background: top ? undefined : 'var(--muted)' }} />
+              </span>
+              {top
+                ? t.t('cal.legendDay', { times: '07–19' })
+                : t.t('cal.legendNight', { times: '19–07' })}
+            </span>
+          ))}
+          {p.institutions.map((inst) => {
+            const active = p.filterInstitutionId === inst.id;
+            const dimmed = p.filterInstitutionId !== null && !active;
+            return (
+              <button
+                key={inst.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => p.onFilter(active ? null : inst.id)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: 0,
+                  border: 'none',
+                  background: 'transparent',
+                  font: 'inherit',
+                  color: active ? 'var(--ink)' : 'inherit',
+                  opacity: dimmed ? 0.45 : 1,
+                }}
+              >
+                <span
+                  style={{ width: 9, height: 9, borderRadius: '50%', background: inst.color }}
+                />
+                {inst.name}
+              </button>
+            );
+          })}
+          <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+            <b style={{ color: 'var(--sol-ink)' }}>8</b>
+            {t.t('cal.legendHoliday')}
+          </span>
+        </div>
+
+        <div
+          aria-hidden="true"
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(7, minmax(0px, 1fr))',
+            gap: 6,
+            fontSize: 11.5,
+            fontWeight: 800,
+            color: 'var(--muted)',
+            letterSpacing: 0.8,
+            padding: '0px 4px',
+          }}
+        >
+          {p.weekdays.map((w) => (
+            <span key={w}>{w}</span>
+          ))}
+        </div>
+
+        <div
+          role="grid"
+          aria-label={`${p.monthName} ${p.yearLabel}`}
+          style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0px, 1fr))', gap: 6 }}
+        >
+          {p.cells.map((c) => {
+            const hasD = Boolean(c.topColor);
+            const hasN = Boolean(c.bottomColor);
+            const holiday = !c.isOutsideMonth && Boolean(c.holidayName);
+            return (
+              <button
+                key={c.date}
+                type="button"
+                role="gridcell"
+                onClick={() => p.onCell(c)}
+                {...p.cellProps(c)}
+                style={{
+                  position: 'relative',
+                  height: 104,
+                  borderRadius: 16,
+                  overflow: 'hidden',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  boxSizing: 'border-box',
+                  border: c.isToday ? '2px solid var(--ink)' : '1.5px solid var(--line)',
+                  background: 'var(--cell)',
+                  opacity: c.isOutsideMonth ? 0.35 : 1,
+                  padding: 0,
+                  font: 'inherit',
+                  textAlign: 'left',
+                  width: '100%',
+                }}
+              >
+                <div
+                  style={{
+                    flex: 1,
+                    width: '100%',
+                    background: c.topColor ?? 'transparent',
+                    display: 'flex',
+                    alignItems: 'flex-end',
+                    justifyContent: 'flex-end',
+                    padding: '0px 8px 6px 0px',
+                    boxSizing: 'border-box',
+                  }}
+                >
+                  {hasD && c.topLabel && (
+                    <span style={pill}>
+                      <svg
+                        width="11"
+                        height="11"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="#B54A00"
+                        strokeWidth="2.8"
+                        strokeLinecap="round"
+                        aria-hidden="true"
+                      >
+                        <circle cx="12" cy="12" r="4" />
+                        <path d="M12 2v2M12 20v2M2 12h2M20 12h2" />
+                      </svg>
+                      {c.topLabel}
+                    </span>
+                  )}
+                </div>
+                <div
+                  style={{
+                    height: 2,
+                    width: '100%',
+                    background: hasD || hasN ? 'var(--cell)' : 'var(--line)',
+                  }}
+                />
+                <div
+                  style={{
+                    flex: 1,
+                    width: '100%',
+                    background: c.bottomColor ?? 'transparent',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'flex-end',
+                    padding: '0px 8px 0px 0px',
+                    boxSizing: 'border-box',
+                  }}
+                >
+                  {hasN && c.bottomLabel && (
+                    <span style={pill}>
+                      <svg
+                        width="10"
+                        height="10"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="#1D1B2C"
+                        strokeWidth="2.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />
+                      </svg>
+                      {c.bottomLabel}
+                    </span>
+                  )}
+                </div>
+                <span
+                  style={{
+                    position: 'absolute',
+                    top: 7,
+                    left: 7,
+                    minWidth: 26,
+                    height: 26,
+                    padding: '0px 6px',
+                    boxSizing: 'border-box',
+                    borderRadius: 13,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: 14,
+                    fontWeight: c.isToday || holiday ? 800 : 700,
+                    color: c.isToday ? 'var(--bg)' : holiday ? 'var(--sol-ink)' : 'var(--ink)',
+                    background: c.isToday ? 'var(--ink)' : 'var(--cell)',
+                  }}
+                >
+                  {c.dayNumber}
+                </span>
+                {c.locked && (
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      position: 'absolute',
+                      bottom: 6,
+                      left: 8,
+                      color: 'var(--cell)',
+                      display: 'flex',
+                    }}
+                  >
+                    <svg
+                      width="11"
+                      height="11"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <rect x="5" y="11" width="14" height="10" rx="2" />
+                      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+                    </svg>
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        {p.children}
+      </section>
+
+      <section
+        style={{
+          flex: '1 1 300px',
+          minWidth: 0,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 16,
+        }}
+      >
+        {next ? (
+          <button
+            type="button"
+            onClick={p.onNextShift}
+            style={{
+              padding: 18,
+              borderRadius: 26,
+              background: 'var(--hero-bg)',
+              color: '#F6F1E7',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 16,
+              border: 'none',
+              font: 'inherit',
+              textAlign: 'left',
+            }}
+          >
+            <div style={{ position: 'relative', width: 88, height: 88, flexShrink: 0 }}>
+              <div
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  borderRadius: '50%',
+                  background: ring(next.institution?.color ?? '#FF7A1A', next.guardia.jornada),
+                }}
+              />
+              <div
+                style={{
+                  position: 'absolute',
+                  inset: 10,
+                  borderRadius: '50%',
+                  background: 'var(--hero-bg)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontFamily: DISPLAY,
+                  fontSize: 19,
+                  fontWeight: 800,
+                }}
+              >
+                {t.t('guardia.hours', { hours: next.guardia.hours })}
+              </div>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
+              <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1.3, color: '#FFB27A' }}>
+                {p.nextEyebrow}
+              </span>
+              <span style={{ fontFamily: DISPLAY, fontSize: 21, fontWeight: 700 }}>
+                {`${t.t(`jornada.${next.guardia.jornada}`)} ${next.guardia.start.slice(0, 2)} → ${next.guardia.end.slice(0, 2)}`}
+              </span>
+              <span
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  fontSize: 13,
+                  fontWeight: 600,
+                  color: '#D9D3E6',
+                }}
+              >
+                <span
+                  style={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: '50%',
+                    background: next.institution?.color ?? '#FF7A1A',
+                  }}
+                />
+                {next.institution?.name ?? ''}
+              </span>
+              <span style={{ fontFamily: DISPLAY, fontSize: 19, fontWeight: 800 }}>
+                {t.money(next.guardia.amount)}
+              </span>
+            </div>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={p.emptyNext.onClick}
+            style={{
+              padding: 18,
+              borderRadius: 26,
+              background: 'var(--hero-bg)',
+              color: '#F6F1E7',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'flex-start',
+              gap: 4,
+              border: 'none',
+              font: 'inherit',
+              textAlign: 'left',
+            }}
+          >
+            <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1.3, color: '#FFB27A' }}>
+              {p.emptyNext.title}
+            </span>
+            <span style={{ fontSize: 13, fontWeight: 600, color: '#D9D3E6' }}>
+              {p.emptyNext.sub}
+            </span>
+          </button>
+        )}
+
+        <div
+          style={{
+            padding: 18,
+            borderRadius: 26,
+            background: 'var(--cell)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 16,
+          }}
+        >
+          <div style={{ position: 'relative', width: 92, height: 92, flexShrink: 0 }}>
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                borderRadius: '50%',
+                background:
+                  p.finance.total > 0
+                    ? `conic-gradient(#12805C 0deg ${deg}deg, #FF7A1A ${deg}deg 360deg)`
+                    : 'conic-gradient(var(--track) 0deg 360deg)',
+              }}
+            />
+            <div
+              style={{
+                position: 'absolute',
+                inset: 13,
+                borderRadius: '50%',
+                background: 'var(--cell)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontFamily: DISPLAY,
+                fontSize: 20,
+                fontWeight: 800,
+              }}
+            >
+              {p.finance.pct}%
+            </div>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0, flex: 1 }}>
+            <span
+              style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1.2, color: 'var(--muted)' }}
+            >
+              {p.finance.periodLabel}
+            </span>
+            <span style={{ fontFamily: DISPLAY, fontSize: 22, fontWeight: 800 }}>
+              {t.money(p.finance.total)}
+            </span>
+            {(
+              [
+                ['#12805C', t.t('cal.cobrado'), p.finance.collected],
+                ['#FF7A1A', t.t('cal.pendiente'), p.finance.pending],
+              ] as const
+            ).map(([color, label, amount]) => (
+              <span
+                key={label}
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                }}
+              >
+                <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: color }} />
+                  {label}
+                </span>
+                {t.money(amount)}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div
+          style={{
+            padding: 16,
+            borderRadius: 26,
+            background: 'var(--cell)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 6,
+          }}
+        >
+          <h2
+            style={{
+              margin: '0px 0px 4px 4px',
+              fontFamily: DISPLAY,
+              fontSize: 18,
+              fontWeight: 800,
+            }}
+          >
+            {t.t('cal.porCobrar')}
+          </h2>
+          {p.openBatches.length === 0 && (
+            <span
+              style={{ margin: '0 4px', fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}
+            >
+              {p.noDebts}
+            </span>
+          )}
+          {p.openBatches.map((o) => (
+            <a
+              key={o.batch.key}
+              href="#/lote"
+              onClick={(e) => {
+                e.preventDefault();
+                p.onBatch(o.batch);
+              }}
+              style={{
+                minHeight: 56,
+                padding: '8px 10px',
+                borderRadius: 16,
+                background: 'var(--bg)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+                textDecoration: 'none',
+                color: 'var(--ink)',
+                boxSizing: 'border-box',
+              }}
+            >
+              <span
+                style={{
+                  width: 10,
+                  height: 10,
+                  borderRadius: '50%',
+                  background: o.color,
+                  flexShrink: 0,
+                }}
+              />
+              <span style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                <b style={{ fontSize: 13.5 }}>{o.label}</b>
+                <span
+                  style={{
+                    fontSize: 11.5,
+                    fontWeight: 700,
+                    color: o.overdue ? 'var(--bad-ink)' : 'var(--muted)',
+                  }}
+                >
+                  {o.meta}
+                </span>
+              </span>
+              <b style={{ fontFamily: DISPLAY, fontSize: 15 }}>{t.money(o.batch.total)}</b>
+            </a>
+          ))}
+        </div>
+      </section>
+    </main>
+  );
+}

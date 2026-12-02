@@ -3,6 +3,7 @@ import type { IsoDate } from '@sun/core';
 import type { Translator } from '@sun/i18n';
 import { AppShell } from './components/AppShell';
 import { SunProvider, useSun } from './data/SunContext';
+import { initialsFrom } from './ui/names';
 import type { SunStore } from './data/store';
 import { parseHashRoute, routeHref, type AppRoute } from './routes';
 import { AjustesScreen } from './screens/AjustesScreen';
@@ -14,17 +15,6 @@ import { LoteScreen } from './screens/LoteScreen';
 import { PerfilScreen } from './screens/PerfilScreen';
 import { RegistroScreen } from './screens/RegistroScreen';
 import { ResumenScreen } from './screens/ResumenScreen';
-
-function initialsFrom(name: string | null | undefined): string {
-  if (!name?.trim()) return '☀';
-  const parts = name.trim().split(/\s+/);
-  return (
-    parts
-      .slice(0, 2)
-      .map((p) => p[0]?.toUpperCase() ?? '')
-      .join('') || '☀'
-  );
-}
 
 interface NavOpts {
   date?: IsoDate;
