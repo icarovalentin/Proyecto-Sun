@@ -1,0 +1,24 @@
+{
+  "name": "@sun/data",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Offline-first storage: local IndexedDB (Dexie) with an outbox, and sync with Supabase by last write wins.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@sun/core": "workspace:*",
+    "@supabase/supabase-js": "^2.120.0",
+    "dexie": "^4.4.7"
+  },
+  "devDependencies": {
+    "fake-indexeddb": "^6.2.8"
+  }
+}

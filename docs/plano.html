@@ -221,7 +221,7 @@ footer{padding-block:40px 60px;color:var(--ink3);font-size:13px}
       <div class="cost-row"><div>Vite + React + TypeScript<span>Base do app e do build</span></div></div>
       <div class="cost-row"><div>Capacitor<span>Gera o projeto Android e dá acesso a notificações e SQLite</span></div></div>
       <div class="cost-row"><div>Supabase<span>Banco Postgres com acesso só do dono (RLS), sincronização, backup e login (Google e e-mail)</span></div></div>
-      <div class="cost-row"><div>i18next + Intl<span>Textos traduzíveis e moeda, data e número no formato de cada país</span></div></div>
+      <div class="cost-row"><div>Catálogos próprios + Intl<span>Textos traduzíveis (packages/i18n) e moeda, data e número no formato de cada país</span></div></div>
       <div class="cost-row"><div>Dexie (web) e SQLite (Android)<span>Dados salvos no aparelho, para funcionar sem sinal</span></div></div>
       <div class="cost-row"><div>Vitest + GitHub Actions<span>Testes automáticos a cada mudança</span></div></div>
     </div>
@@ -245,24 +245,21 @@ footer{padding-block:40px 60px;color:var(--ink3);font-size:13px}
   <p class="sub">Quatro camadas. As de baixo não sabem nada das de cima, então dá para trocar a tela ou o banco sem mexer nas regras. O detalhe de produto (tarifas, blocos, lotes, telas) veio do <a href="https://github.com/icarovalentin/Proyecto-Sun/blob/claude/project-thread-4n60l0/docs/referencia-spec-anterior.md" target="_blank" rel="noopener">planejamento de referência</a>.</p>
   <div class="grid2">
     <div class="box"><h3>Camadas</h3><div class="layers">
-      <div class="layer"><b>Regras</b><span>Tarifas, feriados, jornada, conflitos e lotes. Sem tela, sem internet, 100% testado.<code>src/core</code></span></div>
-      <div class="layer"><b>Dados</b><span>Uma interface só, com dois motores: IndexedDB na web e SQLite no Android.<code>src/data</code></span></div>
-      <div class="layer"><b>Sincronização</b><span>Fila offline: sobe as mudanças ao Supabase e busca o que mudou em outro aparelho, por data de alteração, com exclusão suave.<code>apps/web/src/sync</code></span></div>
-      <div class="layer"><b>Telas</b><span>Calendário, Guardias e Finanças, Resumo, Perfil.<code>src/features</code></span></div>
+      <div class="layer"><b>Regras</b><span>Tarifas, feriados, jornada, conflitos e lotes. Sem tela, sem internet, 100% testado.<code>packages/core</code></span></div>
+      <div class="layer"><b>Textos</b><span>Catálogos es-PY, pt-BR e en; moeda e data pela tabela de países.<code>packages/i18n</code></span></div>
+      <div class="layer"><b>Dados e sync</b><span>IndexedDB no aparelho com fila de mudanças; sobe ao Supabase e busca o que mudou pelo cursor do servidor; última escrita ganha, com lixeira.<code>packages/data</code></span></div>
+      <div class="layer"><b>Telas</b><span>Calendário, Guardias e Finanças, Resumo, Perfil.<code>apps/web</code></span></div>
     </div></div>
     <div class="box"><h3>Estrutura do repositório</h3>
 <pre>Proyecto-Sun/
 ├─ packages/
-│  └─ core/        <span class="c">types · time · money · holidays · rates</span>
-│                  <span class="c">conflicts · batches · schema (+ testes)</span>
-├─ apps/web/src/
-│  ├─ data/        <span class="c">repositórios Dexie / SQLite</span>
-│  ├─ sync/        <span class="c">sincronização e backup</span>
-│  ├─ i18n/        <span class="c">países, idiomas, moedas</span>
-│  ├─ export/      <span class="c">PDF</span>
-│  ├─ ui/          <span class="c">componentes e tema</span>
-│  └─ features/    <span class="c">uma pasta por tela</span>
-├─ android/        <span class="c">gerado pelo Capacitor</span>
+│  ├─ core/        <span class="c">types · time · money · holidays · rates</span>
+│  │               <span class="c">guardias · conflicts · batches · schema</span>
+│  ├─ i18n/        <span class="c">catálogos es-PY · pt-BR · en</span>
+│  └─ data/        <span class="c">Dexie, fila, sync, adaptador Supabase</span>
+├─ apps/web/       <span class="c">Vite + React (telas na F1)</span>
+├─ supabase/       <span class="c">migração, RLS, feriados, testes</span>
+├─ android/        <span class="c">gerado pelo Capacitor (F2)</span>
 └─ docs/           <span class="c">especificação e este plano</span></pre>
     </div>
   </div>
@@ -299,7 +296,7 @@ footer{padding-block:40px 60px;color:var(--ink3);font-size:13px}
 
   <h3 style="margin-top:26px">Países, idiomas e moedas</h3>
   <p class="sub" style="margin-bottom:12px">Adicionar um país é adicionar uma entrada aqui, um arquivo de textos e os feriados. Nenhuma tela muda.</p>
-<pre><span class="c">// src/i18n/countries.ts</span>
+<pre><span class="c">// packages/core/src/countries.ts</span>
 export const COUNTRIES = {
   PY: { locale: 'es-PY', currency: 'PYG', decimals: 0, weekStartsOn: 1, symbol: '₲' },
   BR: { locale: 'pt-BR', currency: 'BRL', decimals: 2, weekStartsOn: 0, symbol: 'R$' }, <span class="c">// depois do MVP</span>
