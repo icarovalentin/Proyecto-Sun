@@ -314,7 +314,7 @@
    "title": "PWA e iPhone",
    "what": "Manifesto, service worker, instalação pelo Safari no iPhone com dica \"Adicionar à Tela de Início\".",
    "doneWhen": "o site instala no Android e no iPhone e abre sem conexão.",
-   "status": "backlog"
+   "status": "andamento"
   },
   {
    "id": "F2-1",
@@ -952,6 +952,10 @@
   {
    "date": "2026-12-02",
    "text": "Nova ordem (Icaro): front 100% antes do back. F1-7 concluída: onboarding em 3 passos idêntico às referências 12–14, cria a primeira instituição e leva ao calendário."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "F1-12 em andamento: ícones PNG (192, 512, maskable, apple-touch), metas de iPhone no index.html e service worker que guarda o app; conferido que abre sem conexão depois da primeira visita. Falta a dica 'Adicionar à Tela de Início' no iPhone (tela nova) e testar a instalação em aparelhos reais."
   }
  ]
 }

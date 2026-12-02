@@ -56,7 +56,7 @@ Front (antes do back):
 
 1. **Telas novas e PDF:** outra thread do projeto ("Desenhar telas faltantes e PDF") desenha e implementa as telas que não existem na referência (conta, onboarding 4 e 5, guardia existente, avisos, confirmações, estados vazios, erros, perfil, desktop) e o **PDF por instituição (F1-9)**, com gráficos dos ganhos do mês e os dados da pessoa e do lugar de trabalho. Não mexa nessas telas sem combinar.
 2. **F1-8 Funções da v1.0:** notas, duplicar, vista de lista e antiguidade de cobranças já existem no código; falta conferir no app e marcar no plano.
-3. **F1-12 PWA e iPhone.**
+3. **F1-12 PWA e iPhone:** ícones PNG, metas de iPhone e `public/sw.js` (registrado só no build de produção em `src/main.tsx`) prontos; o app abre sem conexão depois da primeira visita. Falta a dica "Adicionar à Tela de Início" no iPhone (é tela nova, fica com a thread das telas novas) e testar a instalação em Android e iPhone reais. Ao mudar o que o app precisa offline, suba `CACHE` em `sw.js`.
 4. Testes: só os mais necessários. Os testes mais amplos o Icaro faz com outra IA.
 
 Back (depois do front): 4. **F3** login, sync, backup na nuvem, feriados remotos, apagar conta, importar o protótipo, monitoramento de erros.
