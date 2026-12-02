@@ -74,26 +74,26 @@ O Icaro quer as telas **idênticas** às referências em `docs/visual-reference/
     `@react-pdf/renderer` em `vite.config.ts` e confira no navegador.
 - **Dados novos do perfil e da instituição** (só no aparelho por enquanto, em `prefs`, vão no backup JSON):
   `regProf`, `ci`, `phone`, `email`, `institutionInfo[instId] = { legalName, sector, contactName, contactRole, contact,
-  address, ruc }`, `installTipDismissed`. Quando ligar o Supabase, crie colunas/tabela para eles (migração nova).
+address, ruc }`, `installTipDismissed`. Quando ligar o Supabase, crie colunas/tabela para eles (migração nova).
 - **Seed de dev:** no `pnpm dev`, rode `await __sunSeed()` no console para carregar os dados da referência (Laura,
   3 instituições, junho–dezembro, lotes cobrados). Só existe em dev (`import.meta.env.DEV`).
 
 **Falta (F1-13, nada disso está no app ainda):** implementar as telas 16–51, cada uma idêntica à sua referência:
 
-| Refs | O que fazer no app |
-| --- | --- |
-| 16–18 | Telas de conta (entrar, recuperar, confirmar). Sem back ainda: visuais, ligadas ao Supabase Auth na F3. |
-| 19–20 | Onboarding passos 4 e 5 em `OnboardingScreen.tsx` (pontinhos passam a 5). Passo 4 usa `store.saveGuardia` e o cálculo de `preview()` do core. |
-| 21–23 | Rota nova `guardia` (detalhe): editar → `registro` com `editId`, duplicar → `duplicateId`, excluir → diálogo 29 + `store.removeGuardia` + desfazer com `restoreGuardia`. Bloqueada quando `isGuardiaLocked`. |
-| 24, 24b | Trocar o cartão do dia selecionado em `CalendarioScreen.tsx` pela folha de baixo (com guardias / dia livre). |
-| 25 | Aviso âmbar no Registro quando há guardia no mesmo dia sem sobrepor (core: `conflicts.ts`). |
-| 26 | O toast de desfazer já existe; deixar igual à 26. |
-| 27–31 | Folha de marcar cobrado (data e valor recebido → `markBatchPaid`), diálogos de desmarcar, excluir guardia, excluir instituição (com contagem), sair (só quando houver conta). |
-| 32–35 | Estados vazios de Calendário, Finanzas, Resumen e Perfil. |
-| 36–39 | Sem internet (`navigator.onLine`), falha de sync e conflito (precisam da sync, F3), carregando (`state.ready` falso), lixeira (guardias com `deletedAt`, restaurar). |
-| 40–43 | Editar perfil (campos novos de `prefs`), nova instituição em branco, dados do informe (`institutionInfo`), copia de seguridad (já há `exportBackupJson`/`importBackupJson`), borrar cuenta (apagar dados locais; na F3 também no Supabase). |
-| 45–46 | Dica de instalação no iPhone (Safari, sem `standalone`, respeitar `installTipDismissed`); ícone adaptativo e splash no Capacitor (F2). |
-| 47–51 | Desktop de Finanzas, Resumen, Perfil, Registro (diálogo) e Lote, com `useDesktop()`. |
+| Refs    | O que fazer no app                                                                                                                                                                                                                          |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 16–18   | Telas de conta (entrar, recuperar, confirmar). Sem back ainda: visuais, ligadas ao Supabase Auth na F3.                                                                                                                                     |
+| 19–20   | Onboarding passos 4 e 5 em `OnboardingScreen.tsx` (pontinhos passam a 5). Passo 4 usa `store.saveGuardia` e o cálculo de `preview()` do core.                                                                                               |
+| 21–23   | Rota nova `guardia` (detalhe): editar → `registro` com `editId`, duplicar → `duplicateId`, excluir → diálogo 29 + `store.removeGuardia` + desfazer com `restoreGuardia`. Bloqueada quando `isGuardiaLocked`.                                |
+| 24, 24b | Trocar o cartão do dia selecionado em `CalendarioScreen.tsx` pela folha de baixo (com guardias / dia livre).                                                                                                                                |
+| 25      | Aviso âmbar no Registro quando há guardia no mesmo dia sem sobrepor (core: `conflicts.ts`).                                                                                                                                                 |
+| 26      | O toast de desfazer já existe; deixar igual à 26.                                                                                                                                                                                           |
+| 27–31   | Folha de marcar cobrado (data e valor recebido → `markBatchPaid`), diálogos de desmarcar, excluir guardia, excluir instituição (com contagem), sair (só quando houver conta).                                                               |
+| 32–35   | Estados vazios de Calendário, Finanzas, Resumen e Perfil.                                                                                                                                                                                   |
+| 36–39   | Sem internet (`navigator.onLine`), falha de sync e conflito (precisam da sync, F3), carregando (`state.ready` falso), lixeira (guardias com `deletedAt`, restaurar).                                                                        |
+| 40–43   | Editar perfil (campos novos de `prefs`), nova instituição em branco, dados do informe (`institutionInfo`), copia de seguridad (já há `exportBackupJson`/`importBackupJson`), borrar cuenta (apagar dados locais; na F3 também no Supabase). |
+| 45–46   | Dica de instalação no iPhone (Safari, sem `standalone`, respeitar `installTipDismissed`); ícone adaptativo e splash no Capacitor (F2).                                                                                                      |
+| 47–51   | Desktop de Finanzas, Resumen, Perfil, Registro (diálogo) e Lote, com `useDesktop()`.                                                                                                                                                        |
 
 Textos novos: só o PDF tem chaves (`pdf.*`) nos 3 catálogos. As telas 16–51 vão precisar de chaves novas (es-PY com voseo, mesmas chaves em pt-BR e en; há teste).
 
