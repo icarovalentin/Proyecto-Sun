@@ -234,7 +234,7 @@
    "title": "Calendário",
    "what": "Tela inicial. Cores por instituição, filtro, chips com ☀/☾, valor e cadeado, feriados, \"+1 dia\" na noturna, arrastar com desfazer.",
    "doneWhen": "mover uma guardia recalcula tipo de dia e valor, e dá para desfazer.",
-   "status": "backlog"
+   "status": "concluido"
   },
   {
    "id": "F1-3",
@@ -901,6 +901,10 @@
   {
    "date": "2026-12-02",
    "text": "F1-11 concluída: SunStore e SunProvider conectados ao @sun/data (IndexedDB/Dexie + outbox + bloqueio R12), com testes de persistência offline."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "F1-2 concluída: Calendário Solsticio (quadros divididos dia/noite em largura total, filtro, card próxima guardia 24h, feriados, '+1 día', cadeado e mover/arrastar com desfazer)."
   }
  ]
 }
