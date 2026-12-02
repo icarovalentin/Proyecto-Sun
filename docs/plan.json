@@ -1,0 +1,522 @@
+{
+ "project": "Sun Shift",
+ "updated": "2026-12-02",
+ "statuses": [
+  {
+   "id": "backlog",
+   "label": "Backlog"
+  },
+  {
+   "id": "preparacao",
+   "label": "Em preparação"
+  },
+  {
+   "id": "andamento",
+   "label": "Em andamento"
+  },
+  {
+   "id": "concluido",
+   "label": "Concluído"
+  }
+ ],
+ "phases": [
+  {
+   "id": "P",
+   "name": "Planejamento",
+   "goal": "Decidir o que construir e como"
+  },
+  {
+   "id": "F0",
+   "name": "Fundações",
+   "goal": "As regras do protótipo viram código testado"
+  },
+  {
+   "id": "F1",
+   "name": "App web",
+   "goal": "As telas do protótipo, funcionando offline"
+  },
+  {
+   "id": "F2",
+   "name": "Android",
+   "goal": "O mesmo app no celular, com notificações"
+  },
+  {
+   "id": "F3",
+   "name": "Conta e sincronização",
+   "goal": "Login Google e os mesmos dados em todo lugar"
+  },
+  {
+   "id": "F4",
+   "name": "Lançamento",
+   "goal": "Testes com colegas, Play Store e domínio"
+  }
+ ],
+ "tasks": [
+  {
+   "id": "P-1",
+   "phase": "P",
+   "title": "Avaliar o protótipo do Qwen",
+   "what": "Ler e testar o HTML do app e decidir se continua ou recomeça.",
+   "doneWhen": "veredito entregue com pontos fortes e fracos.",
+   "status": "concluido"
+  },
+  {
+   "id": "P-2",
+   "phase": "P",
+   "title": "Analisar o painel de planejamento do Qwen",
+   "what": "Ler as rotas A–D, plano, arquitetura, custos e lançamento propostos.",
+   "doneWhen": "recomendação para cada decisão entregue.",
+   "status": "concluido"
+  },
+  {
+   "id": "P-3",
+   "phase": "P",
+   "title": "Publicar o plano e o painel de progresso",
+   "what": "Plano completo em português com painel alimentado por docs/plan.json.",
+   "doneWhen": "painel publicado e salvo no repositório.",
+   "status": "concluido"
+  },
+  {
+   "id": "P-4",
+   "phase": "P",
+   "title": "Confirmar a stack",
+   "what": "React + TypeScript + Vite, Capacitor e Supabase com login Google.",
+   "doneWhen": "você confirma a rota escolhida.",
+   "status": "preparacao"
+  },
+  {
+   "id": "F0-1",
+   "phase": "F0",
+   "title": "Criar o projeto",
+   "what": "Vite + React + TypeScript estrito, ESLint, Prettier e Vitest.",
+   "doneWhen": "o projeto instala e compila do zero com um comando.",
+   "status": "backlog"
+  },
+  {
+   "id": "F0-2",
+   "phase": "F0",
+   "title": "Portar as regras de negócio",
+   "what": "Tarifas, jornada, horas, feriados, conflitos e lotes vão para src/core, sem tela.",
+   "doneWhen": "todas as regras R1–R14 existem como funções.",
+   "status": "backlog"
+  },
+  {
+   "id": "F0-3",
+   "phase": "F0",
+   "title": "Testes das regras",
+   "what": "Caacupé, Semana Santa, virada da meia-noite, 24 h, lote bloqueado, valor manual.",
+   "doneWhen": "um erro em qualquer regra faz um teste falhar.",
+   "status": "backlog"
+  },
+  {
+   "id": "F0-4",
+   "phase": "F0",
+   "title": "Modelo de dados",
+   "what": "Entidades validadas com zod, ids UUID, datas de alteração e exclusão.",
+   "doneWhen": "todo registro tem id, updatedAt e deletedAt.",
+   "status": "backlog"
+  },
+  {
+   "id": "F0-5",
+   "phase": "F0",
+   "title": "Base de i18n por país",
+   "what": "Catálogo es-PY e configuração do Paraguai (moeda, decimais, feriados, semana).",
+   "doneWhen": "nenhum texto ou símbolo de moeda escrito direto nas telas.",
+   "status": "backlog"
+  },
+  {
+   "id": "F0-6",
+   "phase": "F0",
+   "title": "Integração contínua",
+   "what": "GitHub Actions com lint, testes e build em cada push.",
+   "doneWhen": "um teste quebrado impede o merge.",
+   "status": "backlog"
+  },
+  {
+   "id": "F1-1",
+   "phase": "F1",
+   "title": "Componentes e tema",
+   "what": "Cores dia/noite, tipografia, botões, cartões, folha inferior e avisos.",
+   "doneWhen": "as telas usam só componentes e tokens.",
+   "status": "backlog"
+  },
+  {
+   "id": "F1-2",
+   "phase": "F1",
+   "title": "Calendário",
+   "what": "Mês com guardias, feriados, arrastar para outro dia, próximas guardias e totais.",
+   "doneWhen": "mover uma guardia recalcula tipo de dia e valor.",
+   "status": "backlog"
+  },
+  {
+   "id": "F1-3",
+   "phase": "F1",
+   "title": "Registrar guardia",
+   "what": "Instituição, data, horários, modelos diurno/noturno, prévia, valor manual, conflitos.",
+   "doneWhen": "o valor sugerido bate com as regras e o aviso de sobreposição aparece.",
+   "status": "backlog"
+  },
+  {
+   "id": "F1-4",
+   "phase": "F1",
+   "title": "Guardias e Finanças",
+   "what": "Lista por instituição e mês, busca, filtros, seleção em massa e lotes.",
+   "doneWhen": "cobrar e desmarcar um lote funciona e bloqueia a edição.",
+   "status": "backlog"
+  },
+  {
+   "id": "F1-5",
+   "phase": "F1",
+   "title": "Resumo",
+   "what": "Gerado, cobrado e pendente por mês e instituição, horas e meta mensal.",
+   "doneWhen": "os totais conferem com a lista de guardias.",
+   "status": "backlog"
+  },
+  {
+   "id": "F1-6",
+   "phase": "F1",
+   "title": "Perfil e instituições",
+   "what": "Dados do profissional, instituições com 6 tarifas, horários, dia de pagamento e cor.",
+   "doneWhen": "criar instituição e primeira guardia leva menos de 2 minutos.",
+   "status": "backlog"
+  },
+  {
+   "id": "F1-7",
+   "phase": "F1",
+   "title": "Dados no aparelho",
+   "what": "Gravação local com Dexie (IndexedDB) atrás de um repositório único.",
+   "doneWhen": "recarregar ou abrir sem internet mantém tudo.",
+   "status": "backlog"
+  },
+  {
+   "id": "F1-8",
+   "phase": "F1",
+   "title": "Exportar",
+   "what": "PDF mensal por instituição com assinatura, CSV e backup JSON.",
+   "doneWhen": "o PDF sai pronto para entregar à instituição.",
+   "status": "backlog"
+  },
+  {
+   "id": "F1-9",
+   "phase": "F1",
+   "title": "PWA",
+   "what": "Manifesto, ícones e service worker.",
+   "doneWhen": "o site instala e abre sem conexão.",
+   "status": "backlog"
+  },
+  {
+   "id": "F2-1",
+   "phase": "F2",
+   "title": "Projeto Capacitor",
+   "what": "Gerar o projeto Android a partir do build web.",
+   "doneWhen": "o app abre no emulador e num celular real.",
+   "status": "backlog"
+  },
+  {
+   "id": "F2-2",
+   "phase": "F2",
+   "title": "SQLite nativo",
+   "what": "Trocar IndexedDB por SQLite no app, mesma interface de repositório.",
+   "doneWhen": "os dados sobrevivem a fechar o app e limpar o cache.",
+   "status": "backlog"
+  },
+  {
+   "id": "F2-3",
+   "phase": "F2",
+   "title": "Lembretes de guardia",
+   "what": "Notificação local antes de cada guardia, reprogramada ao editar.",
+   "doneWhen": "mover uma guardia muda o horário do aviso.",
+   "status": "backlog"
+  },
+  {
+   "id": "F2-4",
+   "phase": "F2",
+   "title": "Ícone, splash e permissões",
+   "what": "Ícone adaptativo, tela de abertura, temas, permissões mínimas.",
+   "doneWhen": "ícone correto no Android 13 ou superior.",
+   "status": "backlog"
+  },
+  {
+   "id": "F2-5",
+   "phase": "F2",
+   "title": "Build assinado",
+   "what": "Chave de assinatura com backup, AAB, teste em 3 celulares.",
+   "doneWhen": "AAB pronto para o Play Console.",
+   "status": "backlog"
+  },
+  {
+   "id": "F3-1",
+   "phase": "F3",
+   "title": "Banco no Supabase",
+   "what": "Tabelas, índices e Row Level Security por usuário.",
+   "doneWhen": "um usuário nunca lê dados de outro.",
+   "status": "backlog"
+  },
+  {
+   "id": "F3-2",
+   "phase": "F3",
+   "title": "Login com Google",
+   "what": "Web e Android com o mesmo usuário, país padrão Paraguai.",
+   "doneWhen": "o mesmo e-mail vê os mesmos dados nos dois.",
+   "status": "backlog"
+  },
+  {
+   "id": "F3-3",
+   "phase": "F3",
+   "title": "Sincronização offline",
+   "what": "Fila de mudanças, envio ao voltar o sinal, busca do que mudou.",
+   "doneWhen": "registrar sem sinal e sincronizar depois não perde nada.",
+   "status": "backlog"
+  },
+  {
+   "id": "F3-4",
+   "phase": "F3",
+   "title": "Conflitos",
+   "what": "Vence a alteração mais recente, aviso e lixeira de 30 dias.",
+   "doneWhen": "editar em dois aparelhos avisa o que mudou.",
+   "status": "backlog"
+  },
+  {
+   "id": "F3-5",
+   "phase": "F3",
+   "title": "Feriados no servidor",
+   "what": "Tabela de feriados por país editável sem nova versão.",
+   "doneWhen": "mudar um feriado reflete nos cálculos novos.",
+   "status": "backlog"
+  },
+  {
+   "id": "F3-6",
+   "phase": "F3",
+   "title": "Excluir conta",
+   "what": "Opção no Perfil para apagar conta e dados (exigência do Google Play).",
+   "doneWhen": "a exclusão remove os dados do servidor.",
+   "status": "backlog"
+  },
+  {
+   "id": "F3-7",
+   "phase": "F3",
+   "title": "Importar o protótipo",
+   "what": "Trazer o backup JSON do app do Qwen.",
+   "doneWhen": "um backup do protótipo entra sem perdas.",
+   "status": "backlog"
+  },
+  {
+   "id": "F4-1",
+   "phase": "F4",
+   "title": "QA dos fluxos principais",
+   "what": "Registrar, mover, cobrar, desmarcar, editar bloqueado, exportar, sincronizar.",
+   "doneWhen": "os fluxos passam na web e no Android.",
+   "status": "backlog"
+  },
+  {
+   "id": "F4-2",
+   "phase": "F4",
+   "title": "Teste fechado",
+   "what": "Play Console com profissionais reais e rodada de correções.",
+   "doneWhen": "mínimo de testadores e dias do Google cumprido.",
+   "status": "backlog"
+  },
+  {
+   "id": "F4-3",
+   "phase": "F4",
+   "title": "Textos finais",
+   "what": "Espanhol paraguaio (voseo), onboarding e estados vazios.",
+   "doneWhen": "nenhum texto em português ou espanhol estranho.",
+   "status": "backlog"
+  },
+  {
+   "id": "F4-4",
+   "phase": "F4",
+   "title": "Publicar web e Play Store",
+   "what": "Deploy HTTPS e ficha da loja com capturas e política de privacidade.",
+   "doneWhen": "app aprovado e site no ar.",
+   "status": "backlog"
+  }
+ ],
+ "rules": [
+  {
+   "id": "R1",
+   "title": "Jornada",
+   "desc": "Começa entre 07:00 e 18:59: diurna. Qualquer outro horário: noturna.",
+   "example": "Início 19:00 → noturna",
+   "ask": null,
+   "status": "especificada"
+  },
+  {
+   "id": "R2",
+   "title": "Horas",
+   "desc": "Fim menos início. Se o fim for igual ou anterior ao início, vira a meia-noite e soma 24 h.",
+   "example": "19:00 → 07:00 = 12 h",
+   "ask": null,
+   "status": "especificada"
+  },
+  {
+   "id": "R3",
+   "title": "Plantão de 24 h",
+   "desc": "Registrado como duas guardias: uma diurna e uma noturna, cada uma com sua tarifa.",
+   "example": null,
+   "ask": "Vale para todas as instituições ou alguma paga 24 h com valor fechado?",
+   "status": "especificada"
+  },
+  {
+   "id": "R4",
+   "title": "Tipo de dia",
+   "desc": "Pela data de início: feriado se estiver na tabela; senão fim de semana (sáb/dom); senão dia de semana. Feriado vence fim de semana.",
+   "example": null,
+   "ask": "Uma noturna que começa na véspera e entra no feriado paga como feriado?",
+   "status": "especificada"
+  },
+  {
+   "id": "R5",
+   "title": "Tarifa",
+   "desc": "6 tarifas por hora por instituição. Sem a combinação exata, usa dia de semana da mesma jornada; se faltar, a diurna de dia de semana.",
+   "example": "IPS, noturna em feriado: ₲ 90.000/h",
+   "ask": null,
+   "status": "especificada"
+  },
+  {
+   "id": "R6",
+   "title": "Valor",
+   "desc": "Sugerido = tarifa × horas, arredondado a guarani inteiro. O usuário pode digitar outro valor final e voltar ao sugerido.",
+   "example": "12 h × ₲ 45.000 = ₲ 540.000",
+   "ask": "Alguma instituição paga valor fixo por guardia em vez de por hora?",
+   "status": "especificada"
+  },
+  {
+   "id": "R7",
+   "title": "Conflitos",
+   "desc": "Horários sobrepostos geram alerta. Outra guardia no mesmo dia sem sobrepor gera só aviso. Nada é bloqueado.",
+   "example": null,
+   "ask": null,
+   "status": "especificada"
+  },
+  {
+   "id": "R8",
+   "title": "Lote",
+   "desc": "Instituição + mês da guardia. Total = soma dos valores finais.",
+   "example": null,
+   "ask": null,
+   "status": "especificada"
+  },
+  {
+   "id": "R9",
+   "title": "Vencimento",
+   "desc": "No dia de pagamento da instituição (padrão 5) do mês seguinte ao do lote.",
+   "example": "Lote de novembro, dia 10 → vence 10/dez",
+   "ask": "Alguma instituição paga por quinzena ou com outro prazo?",
+   "status": "especificada"
+  },
+  {
+   "id": "R10",
+   "title": "Status do lote",
+   "desc": "Cobrado se há cobro registrado. Atrasado se passou do vencimento. Pendente nos outros casos.",
+   "example": null,
+   "ask": null,
+   "status": "especificada"
+  },
+  {
+   "id": "R11",
+   "title": "Cobro",
+   "desc": "Registra data e valor recebido. Se for diferente do total, a diferença aparece.",
+   "example": null,
+   "ask": "Acontece pagamento parcial de um lote?",
+   "status": "especificada"
+  },
+  {
+   "id": "R12",
+   "title": "Bloqueio",
+   "desc": "Guardias de lote cobrado não podem ser editadas nem apagadas. Para mudar, desmarca o cobro.",
+   "example": null,
+   "ask": null,
+   "status": "especificada"
+  },
+  {
+   "id": "R13",
+   "title": "Feriados do Paraguai",
+   "desc": "Fixos: 1/1, 1/3, 1/5, 14 e 15/5, 12/6, 15/8, 29/9, 8/12, 25/12. Móveis: Quinta e Sexta-feira Santa pela Páscoa. Traslados por decreto via tabela.",
+   "example": null,
+   "ask": null,
+   "status": "especificada"
+  },
+  {
+   "id": "R14",
+   "title": "Meta e relatórios",
+   "desc": "Meta mensal opcional. CSV, backup JSON e PDF por instituição e mês com assinatura.",
+   "example": null,
+   "ask": null,
+   "status": "especificada"
+  }
+ ],
+ "decisions": [
+  {
+   "id": "D1",
+   "title": "Stack",
+   "suggestion": "React + TypeScript + Vite, Capacitor e Supabase com login Google.",
+   "status": "aguardando",
+   "answer": null
+  },
+  {
+   "id": "D2",
+   "title": "Visual",
+   "suggestion": "Manter a estrutura das telas e as cores dia/noite, refinar o acabamento.",
+   "status": "aberta",
+   "answer": null
+  },
+  {
+   "id": "D3",
+   "title": "Tarifas reais",
+   "suggestion": "Exemplos de 2 ou 3 instituições para usar nos testes da F0.",
+   "status": "aberta",
+   "answer": null
+  },
+  {
+   "id": "D4",
+   "title": "Regras a confirmar",
+   "suggestion": "Os 5 pontos marcados nas regras R3, R4, R6, R9 e R11.",
+   "status": "aberta",
+   "answer": null
+  },
+  {
+   "id": "D5",
+   "title": "Login obrigatório?",
+   "suggestion": "Usar sem conta e oferecer login para sincronizar.",
+   "status": "aberta",
+   "answer": null
+  },
+  {
+   "id": "D6",
+   "title": "Lembrete de guardia",
+   "suggestion": "2 horas antes por padrão, ajustável no Perfil.",
+   "status": "aberta",
+   "answer": null
+  },
+  {
+   "id": "D7",
+   "title": "Moeda na tela",
+   "suggestion": "₲ 450.000 (como no protótipo) ou Gs. 450.000.",
+   "status": "aberta",
+   "answer": null
+  },
+  {
+   "id": "D8",
+   "title": "Nome e endereço",
+   "suggestion": "Manter Sun Shift, id py.sunshift.app, começar sem domínio.",
+   "status": "aberta",
+   "answer": null
+  }
+ ],
+ "log": [
+  {
+   "date": "2026-12-02",
+   "text": "Protótipo do Qwen avaliado: recomeçar numa stack nova, reaproveitando regras e telas."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "Painel de planejamento do Qwen analisado; rota A+ (React + Capacitor + Supabase) recomendada."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "Plano e painel de progresso publicados."
+  }
+ ]
+}
