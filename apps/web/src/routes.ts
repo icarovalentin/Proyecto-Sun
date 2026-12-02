@@ -1,0 +1,64 @@
+/** Top-level 5 navigation tabs matching Main.dc.html & AEscritorio.dc.html. */
+export type TabRoute = 'resumen' | 'finanzas' | 'calendario' | 'equipos' | 'perfil';
+
+/** Full-screen / detail routes reached from the 5 main tabs. */
+export type ScreenRoute = 'registro' | 'guardias' | 'lote' | 'institucion' | 'ajustes';
+
+export type AppRoute = TabRoute | ScreenRoute;
+
+export const BOTTOM_TABS: readonly TabRoute[] = [
+  'resumen',
+  'finanzas',
+  'calendario',
+  'equipos',
+  'perfil',
+];
+
+export const SIDEBAR_TABS: readonly TabRoute[] = [
+  'calendario',
+  'resumen',
+  'finanzas',
+  'equipos',
+  'perfil',
+];
+
+const PARENT_TAB: Record<AppRoute, TabRoute> = {
+  resumen: 'resumen',
+  finanzas: 'finanzas',
+  guardias: 'finanzas',
+  lote: 'finanzas',
+  calendario: 'calendario',
+  registro: 'calendario',
+  equipos: 'equipos',
+  perfil: 'perfil',
+  institucion: 'perfil',
+  ajustes: 'perfil',
+};
+
+const FULLSCREEN_ROUTES = new Set<AppRoute>(['registro', 'lote', 'institucion', 'ajustes']);
+
+/** Maps any route (including detail views) to its active navigation tab. */
+export function activeTabFor(route: AppRoute): TabRoute {
+  return PARENT_TAB[route];
+}
+
+/** Rule §8: the floating "+" button appears exclusively on Calendario. */
+export function showsFloatingAdd(route: AppRoute): boolean {
+  return route === 'calendario';
+}
+
+/** Detail screens render without the mobile bottom bar (e.g. Nueva guardia, Lote, Editar institución). */
+export function isFullscreenRoute(route: AppRoute): boolean {
+  return FULLSCREEN_ROUTES.has(route);
+}
+
+const VALID_ROUTES = new Set<string>(Object.keys(PARENT_TAB));
+
+export function parseHashRoute(hash: string): AppRoute {
+  const clean = hash.replace(/^#\/?/, '').split('?')[0] ?? '';
+  return VALID_ROUTES.has(clean) ? (clean as AppRoute) : 'calendario';
+}
+
+export function routeHref(route: AppRoute): string {
+  return `#/${route}`;
+}

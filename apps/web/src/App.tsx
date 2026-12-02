@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import {
   COUNTRIES,
   DEFAULT_COUNTRY,
@@ -6,12 +7,16 @@ import {
   preview,
   type Rates,
 } from '@sun/core';
-import { createTranslator } from '@sun/i18n';
+import { createTranslator, type Translator } from '@sun/i18n';
+import { AppShell } from './components/AppShell';
+import { IconClose, IconLock, SunMark } from './components/Icons';
+import { ClockDial, SectionLabel, SplitDayCell } from './components/SolsticioUI';
+import { parseHashRoute, routeHref, type AppRoute } from './routes';
 
-const t = createTranslator(DEFAULT_COUNTRY);
+const defaultTranslator = createTranslator(DEFAULT_COUNTRY);
 const ctx = { holidays: holidayLookup(DEFAULT_COUNTRY) };
 
-// IPS Ingavi, the real configuration from the spec
+// IPS Ingavi reference examples verified by @sun/core
 const IPS = {
   id: 'demo-ips',
   rates: {
@@ -29,25 +34,36 @@ const cases = [
 
 const full24 = create24h(IPS, '2026-12-08', ctx);
 
-/**
- * F0 shell: proves the app runs on the shared core and the i18n layer.
- * Real screens (Solsticio) start in F1.
- */
-export function App() {
+function CalendarioPlaceholder({ t }: { t: Translator }) {
   return (
-    <main className="shell">
-      <header className="brand">
-        <span className="sun" aria-hidden />
-        <div>
-          <h1>{t.t('app.name')}</h1>
-          <p>{t.t('app.tagline')}</p>
+    <div className="sol-page">
+      <header className="sol-header">
+        <div className="sol-brand-inline">
+          <SunMark size={30} label={t.t('app.name')} />
+          <span className="sol-brand-wordmark">{t.t('app.name')}</span>
         </div>
       </header>
 
-      <section className="card">
-        <h2>{t.t('dev.engine.title')}</h2>
-        <p className="muted">{t.t('dev.engine.subtitle')}</p>
-        <table>
+      <section className="sol-card">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <ClockDial mode="diurna" size={56} inset={8} innerBg="var(--card)">
+            <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 13 }}>
+              12 h
+            </span>
+          </ClockDial>
+          <div>
+            <h1 className="sol-h1">{t.t('nav.calendario')}</h1>
+            <p className="sol-muted">{t.t('f1.wip.calendario')}</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="sol-card">
+        <h2 className="sol-h1" style={{ fontSize: 20 }}>
+          {t.t('dev.engine.title')}
+        </h2>
+        <p className="sol-muted">{t.t('dev.engine.subtitle')}</p>
+        <table className="sol-table">
           <thead>
             <tr>
               <th>{t.t('dev.engine.case')}</th>
@@ -57,33 +73,142 @@ export function App() {
           <tbody>
             {cases.map(({ s, p }) => (
               <tr key={s.date + s.start}>
-                <td>
-                  {p.jornada === 'diurna' ? '☀' : '☾'} {t.t(`jornada.${p.jornada}`)} ·{' '}
-                  {t.date(s.date)} · {p.holidayName ?? t.t(`tipoDia.${p.tipoDia}`)}
-                  {p.nextDay && <span className="tag">{t.t('guardia.nextDay')}</span>}
+                <td style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <SplitDayCell
+                    size="sm"
+                    topColor={p.jornada === 'diurna' ? '#0F9D8A' : null}
+                    bottomColor={p.jornada === 'nocturna' ? '#0F9D8A' : null}
+                  />
+                  <span>
+                    {t.t(`jornada.${p.jornada}`)} · {t.date(s.date)} ·{' '}
+                    {p.holidayName ?? t.t(`tipoDia.${p.tipoDia}`)}
+                    {p.nextDay && <span className="sol-tag">{t.t('guardia.nextDay')}</span>}
+                  </span>
                 </td>
                 <td className="num">{t.money(p.suggestedAmount)}</td>
               </tr>
             ))}
             <tr className="total">
-              <td>24 h · {t.date('2026-12-08')}</td>
+              <td style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <SplitDayCell size="sm" topColor="#0F9D8A" bottomColor="#0F9D8A" />
+                <span>24 h · {t.date('2026-12-08')}</span>
+              </td>
               <td className="num">{t.money(full24[0].amount + full24[1].amount)}</td>
             </tr>
           </tbody>
         </table>
       </section>
 
-      <section className="card">
-        <h2>{t.t('dev.engine.countries')}</h2>
-        <ul className="countries">
+      <section className="sol-card">
+        <SectionLabel>{t.t('dev.engine.countries')}</SectionLabel>
+        <ul className="sol-countries">
           {Object.values(COUNTRIES).map((c) => (
             <li key={c.code} className={c.enabled ? '' : 'off'}>
               {t.t(c.nameKey)} · {c.currency.code}
-              {!c.enabled && <span className="tag">{t.t('country.comingSoon')}</span>}
+              {!c.enabled && <span className="sol-tag">{t.t('country.comingSoon')}</span>}
             </li>
           ))}
         </ul>
       </section>
-    </main>
+    </div>
   );
+}
+
+function TabStub({ title, badge, subtitle }: { title: string; badge?: string; subtitle: string }) {
+  return (
+    <div className="sol-page">
+      <header className="sol-header">
+        <h1 className="sol-h1">{title}</h1>
+      </header>
+      <section className="sol-card">
+        {badge && (
+          <span className="sol-pill sol-pill--pendiente" style={{ marginBottom: 10 }}>
+            <IconLock size={11} />
+            {badge}
+          </span>
+        )}
+        <p className="sol-muted" style={{ marginTop: 0 }}>
+          {subtitle}
+        </p>
+      </section>
+    </div>
+  );
+}
+
+/**
+ * F1-1 Solsticio navigation shell & core visual components.
+ * Each screen route is replaced in tasks F1-2 through F1-10.
+ */
+export function SunApp({
+  initialRoute,
+  t = defaultTranslator,
+}: {
+  initialRoute?: AppRoute;
+  t?: Translator;
+}) {
+  const [route, setRoute] = useState<AppRoute>(() => {
+    if (initialRoute) return initialRoute;
+    if (typeof window !== 'undefined') return parseHashRoute(window.location.hash);
+    return 'calendario';
+  });
+
+  useEffect(() => {
+    const onHash = () => setRoute(parseHashRoute(window.location.hash));
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  const navigate = (next: AppRoute) => {
+    setRoute(next);
+    if (typeof window !== 'undefined' && window.location.hash !== routeHref(next)) {
+      window.location.hash = routeHref(next);
+    }
+  };
+
+  return (
+    <AppShell route={route} onNavigate={navigate} t={t}>
+      {route === 'calendario' && <CalendarioPlaceholder t={t} />}
+      {route === 'resumen' && <TabStub title={t.t('nav.resumen')} subtitle={t.t('f1.wip.tab')} />}
+      {(route === 'finanzas' || route === 'guardias' || route === 'lote') && (
+        <TabStub title={t.t('nav.finanzas')} subtitle={t.t('f1.wip.tab')} />
+      )}
+      {route === 'equipos' && (
+        <TabStub
+          title={t.t('equipos.title')}
+          badge={t.t('equipos.badge')}
+          subtitle={t.t('f1.wip.tab')}
+        />
+      )}
+      {(route === 'perfil' || route === 'institucion' || route === 'ajustes') && (
+        <TabStub title={t.t('nav.perfil')} subtitle={t.t('f1.wip.tab')} />
+      )}
+      {route === 'registro' && (
+        <div className="sol-page">
+          <header className="sol-header">
+            <button
+              type="button"
+              className="sol-circle-btn"
+              aria-label={t.t('nav.close')}
+              onClick={() => navigate('calendario')}
+            >
+              <IconClose size={20} />
+            </button>
+            <h1 className="sol-h1" style={{ fontSize: 20 }}>
+              {t.t('nav.nuevaGuardia')}
+            </h1>
+            <span style={{ width: 44 }} aria-hidden="true" />
+          </header>
+          <section className="sol-card">
+            <p className="sol-muted" style={{ marginTop: 0 }}>
+              {t.t('f1.wip.tab')}
+            </p>
+          </section>
+        </div>
+      )}
+    </AppShell>
+  );
+}
+
+export function App() {
+  return <SunApp />;
 }

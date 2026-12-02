@@ -14,9 +14,21 @@ export const esPY = {
 
   'nav.resumen': 'Resumen',
   'nav.finanzas': 'Guardias & Finanzas',
+  'nav.finanzasShort': 'Finanzas',
   'nav.calendario': 'Calendario',
   'nav.equipos': 'Equipos',
+  'nav.equiposLocked': 'Equipos · próximamente',
   'nav.perfil': 'Perfil',
+  'nav.nuevaGuardia': 'Nueva guardia',
+  'nav.registerGuardia': 'Registrar guardia',
+  'nav.mainLabel': 'Navegación principal',
+  'nav.back': 'Volver',
+  'nav.close': 'Cerrar',
+
+  'sync.localOnly': 'Guardado en este dispositivo',
+
+  'f1.wip.calendario': 'Calendario mensual Solsticio en el siguiente paso (F1-2).',
+  'f1.wip.tab': 'Pantalla en preparación sobre el diseño Solsticio.',
 
   'jornada.diurna': 'Diurna',
   'jornada.nocturna': 'Nocturna',
