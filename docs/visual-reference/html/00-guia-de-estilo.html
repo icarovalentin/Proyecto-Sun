@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sun · Guía de estilo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Manrope:wght@400..800&display=swap" rel="stylesheet">
+<style>body{margin:0;min-height:100vh;display:flex;justify-content:center;align-items:flex-start;padding:24px 0;box-sizing:border-box;background:#E4DDCD}.frame{border-radius:36px;overflow:hidden;box-shadow:0 18px 50px rgba(29,27,44,.18)}</style>
+</head>
+<body>
+<!-- Referencia visual estática (Solsticio). Exportada del lienzo de diseño; sin lógica. Ver ../README.md -->
+<div class="frame"><div style="width: 880px; height: 844px; box-sizing: border-box; padding: 44px; background: rgb(246, 241, 231); color: rgb(29, 27, 44); font-family: Manrope, system-ui, sans-serif; display: grid; grid-template-columns: 300px 1fr; gap: 44px;">
+
+  <div style="display: flex; flex-direction: column; gap: 28px;">
+    <div style="display: flex; align-items: center; gap: 16px;">
+      <div style="width: 96px; height: 96px; border-radius: 28px; background: rgb(29, 27, 44); display: flex; align-items: center; justify-content: center;">
+        <svg width="74" height="74" viewBox="0 0 30 30" role="img" aria-label="Ícono de Sun"><circle cx="15" cy="15" r="11" fill="#FF7A1A"></circle><path d="M7.5 13.5 Q15 25 22.5 13.5 Q15 20 7.5 13.5 Z" fill="#1D1B2C"></path></svg>
+      </div>
+      <div style="display: flex; flex-direction: column;">
+        <span style="font-family: &quot;Bricolage Grotesque&quot;, sans-serif; font-size: 52px; font-weight: 800; letter-spacing: -2px; line-height: 0.95;">Sun</span>
+        <span style="font-size: 13px; font-weight: 700; color: rgb(102, 95, 115);">Gestor de guardias</span>
+      </div>
+    </div>
+    <p style="margin: 0px; font-size: 13.5px; line-height: 1.55; font-weight: 600; color: rgb(62, 58, 77);">La medialuna del pecho del oso malayo es también un sol que sale. Todo en Solsticio es un círculo: el día se lee como un reloj de 24 horas.</p>
+
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <span style="font-size: 11px; font-weight: 800; letter-spacing: 1.4px; color: rgb(102, 95, 115);">MARCADOR DEL DÍA</span>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0px, 1fr)); gap: 10px; font-size: 11px; font-weight: 700; color: rgb(62, 58, 77); text-align: center;">
+        <span style="display: flex; flex-direction: column; align-items: center; gap: 6px;"><span style="width: 34px; height: 34px; border-radius: 50%; overflow: hidden; display: flex; flex-direction: column; gap: 3px; border: 3px solid rgb(15, 157, 138); box-sizing: border-box;"><span style="flex: 1 1 0%; background: rgb(15, 157, 138);"></span><span style="flex: 1 1 0%;"></span></span>Día</span>
+        <span style="display: flex; flex-direction: column; align-items: center; gap: 6px;"><span style="width: 34px; height: 34px; border-radius: 50%; overflow: hidden; display: flex; flex-direction: column; gap: 3px; border: 3px solid rgb(214, 51, 108); box-sizing: border-box;"><span style="flex: 1 1 0%;"></span><span style="flex: 1 1 0%; background: rgb(214, 51, 108);"></span></span>Noche</span>
+        <span style="display: flex; flex-direction: column; align-items: center; gap: 6px;"><span style="width: 34px; height: 34px; border-radius: 50%; overflow: hidden; display: flex; flex-direction: column; gap: 3px; border: 3px solid rgb(47, 111, 237); box-sizing: border-box;"><span style="flex: 1 1 0%; background: rgb(47, 111, 237);"></span><span style="flex: 1 1 0%; background: rgb(47, 111, 237);"></span></span>24 h</span>
+        <span style="display: flex; flex-direction: column; align-items: center; gap: 6px;"><span style="width: 34px; height: 34px; border-radius: 50%; overflow: hidden; display: flex; flex-direction: column; gap: 3px; border: 3px solid rgb(102, 95, 115); box-sizing: border-box;"><span style="flex: 1 1 0%; background: rgb(15, 157, 138);"></span><span style="flex: 1 1 0%; background: rgb(214, 51, 108);"></span></span>Dos lugares</span>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <span style="font-size: 11px; font-weight: 800; letter-spacing: 1.4px; color: rgb(102, 95, 115);">ESTADO DEL LOTE</span>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <span style="height: 28px; padding: 0px 12px; border-radius: 14px; background: rgb(255, 230, 210); color: rgb(138, 58, 0); font-size: 12px; font-weight: 800; display: flex; align-items: center;">Pendiente</span>
+        <span style="height: 28px; padding: 0px 12px; border-radius: 14px; background: rgb(252, 227, 234); color: rgb(163, 18, 63); font-size: 12px; font-weight: 800; display: flex; align-items: center;">Vencido</span>
+        <span style="height: 28px; padding: 0px 12px; border-radius: 14px; background: rgb(221, 243, 233); color: rgb(11, 107, 74); font-size: 12px; font-weight: 800; display: flex; align-items: center; gap: 5px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>Cobrado</span>
+      </div>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 16px;">
+      <div style="position: relative; width: 92px; height: 92px;">
+        <div style="position: absolute; inset: 0px; border-radius: 50%; background: conic-gradient(rgb(230, 221, 203) 0deg, rgb(230, 221, 203) 105deg, rgb(255, 122, 26) 105deg, rgb(255, 122, 26) 285deg, rgb(230, 221, 203) 285deg, rgb(230, 221, 203) 360deg);"></div>
+        <div style="position: absolute; inset: 12px; border-radius: 50%; background: rgb(246, 241, 231); display: flex; align-items: center; justify-content: center; font-family: &quot;Bricolage Grotesque&quot;, sans-serif; font-weight: 800; font-size: 15px;">07–19</div>
+      </div>
+      <span style="font-size: 12.5px; font-weight: 600; line-height: 1.5; color: rgb(62, 58, 77);">Reloj de 24 h: la medianoche arriba, el mediodía abajo. El arco es la guardia.</span>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 30px;">
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <span style="font-size: 11px; font-weight: 800; letter-spacing: 1.4px; color: rgb(102, 95, 115);">PALETA BASE</span>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0px, 1fr)); gap: 10px;">
+        <div style="display: flex; flex-direction: column; gap: 6px;"><span style="height: 88px; border-radius: 20px; background: rgb(246, 241, 231); border: 1.5px solid rgb(221, 212, 194);"></span><b style="font-size: 13px;">Papel</b><span style="font-size: 11.5px; color: rgb(102, 95, 115); font-weight: 700;">#F6F1E7</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><span style="height: 88px; border-radius: 20px; background: rgb(29, 27, 44);"></span><b style="font-size: 13px;">Tinta</b><span style="font-size: 11.5px; color: rgb(102, 95, 115); font-weight: 700;">#1D1B2C</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><span style="height: 88px; border-radius: 20px; background: rgb(255, 122, 26);"></span><b style="font-size: 13px;">Sol</b><span style="font-size: 11.5px; color: rgb(102, 95, 115); font-weight: 700;">#FF7A1A</span></div>
+        <div style="display: flex; flex-direction: column; gap: 6px;"><span style="height: 88px; border-radius: 20px; background: rgb(18, 17, 27);"></span><b style="font-size: 13px;">Noche (oscuro)</b><span style="font-size: 11.5px; color: rgb(102, 95, 115); font-weight: 700;">#12111B</span></div>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <span style="font-size: 11px; font-weight: 800; letter-spacing: 1.4px; color: rgb(102, 95, 115);">COLORES DE INSTITUCIÓN · EL USUARIO ELIGE</span>
+      <div style="display: flex; gap: 10px;">
+        <span style="width: 46px; height: 46px; border-radius: 50%; background: rgb(15, 157, 138);"></span>
+        <span style="width: 46px; height: 46px; border-radius: 50%; background: rgb(214, 51, 108);"></span>
+        <span style="width: 46px; height: 46px; border-radius: 50%; background: rgb(47, 111, 237);"></span>
+        <span style="width: 46px; height: 46px; border-radius: 50%; background: rgb(138, 92, 245);"></span>
+        <span style="width: 46px; height: 46px; border-radius: 50%; background: rgb(201, 138, 0);"></span>
+        <span style="width: 46px; height: 46px; border-radius: 50%; background: rgb(78, 143, 42);"></span>
+        <span style="width: 46px; height: 46px; border-radius: 50%; background: rgb(224, 83, 47);"></span>
+        <span style="width: 46px; height: 46px; border-radius: 50%; background: rgb(62, 58, 77);"></span>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      <span style="font-size: 11px; font-weight: 800; letter-spacing: 1.4px; color: rgb(102, 95, 115);">TIPOGRAFÍA</span>
+      <span style="font-family: &quot;Bricolage Grotesque&quot;, sans-serif; font-size: 62px; font-weight: 800; letter-spacing: -2.4px; line-height: 1;">₲ 1.080.000</span>
+      <span style="font-size: 13px; font-weight: 700; color: rgb(102, 95, 115);">Bricolage Grotesque · títulos y montos · 800</span>
+      <span style="font-size: 20px; font-weight: 600; line-height: 1.45; margin-top: 10px;">Tenés 2 lotes pendientes. IPS Ingavi vence el 10 de diciembre.</span>
+      <span style="font-size: 13px; font-weight: 700; color: rgb(102, 95, 115);">Manrope · texto e interfaz · 600 / 800</span>
+    </div>
+
+    <div style="display: flex; gap: 10px; align-items: center;">
+      <span style="height: 52px; padding: 0px 22px; border-radius: 20px; background: rgb(29, 27, 44); color: rgb(246, 241, 231); font-weight: 800; font-size: 14px; display: flex; align-items: center;">Guardar guardia</span>
+      <span style="height: 52px; padding: 0px 20px; border-radius: 20px; border: 1.5px solid rgb(29, 27, 44); font-weight: 800; font-size: 14px; display: flex; align-items: center;">Marcar cobrado</span>
+      <span style="width: 56px; height: 56px; border-radius: 20px; background: rgb(255, 122, 26); display: flex; align-items: center; justify-content: center;">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1D1B2C" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+      </span>
+    </div>
+  </div></div></div>
+</body>
+</html>

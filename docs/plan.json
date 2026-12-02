@@ -920,6 +920,10 @@
   },
   {
    "date": "2026-12-02",
+   "text": "Referência visual completada com capturas PNG e HTML estático de cada tela Solsticio, mais README com cores, fontes, medidas e regras do calendário."
+  },
+  {
+   "date": "2026-12-02",
    "text": "F1-4 concluída: Guardias & Finanzas (AFinanzas/AGuardias) e Detalle del lote (ALote) sobre o visual Solsticio, com seletor de período, rosca Generado/Cobrado/Pendiente, alerta vencido, Marcar cobrado/Desmarcar cobro e bloqueio R12 testados."
   }
  ]
