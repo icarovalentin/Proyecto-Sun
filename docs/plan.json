@@ -100,7 +100,7 @@
    "id": "P-5",
    "phase": "P",
    "title": "Fechar as decisões do MVP",
-   "what": "Faltam o visual e confirmar o que fica fora do MVP (Equipes, outros países).",
+   "what": "Visual, o que fica fora do MVP e as diferenças levantadas na comparação com o planejamento anterior.",
    "doneWhen": "as decisões D2 e D12 estão decididas.",
    "status": "preparacao"
   },
@@ -177,10 +177,18 @@
    "status": "backlog"
   },
   {
+   "id": "F1-0",
+   "phase": "F1",
+   "title": "Direção visual",
+   "what": "Explorar 2 ou 3 direções visuais completas (cores, tipografia, ícones, calendário e registro de guardia) como mockups navegáveis. Você escolhe uma, ou mistura, antes de qualquer tela ser construída.",
+   "doneWhen": "uma direção visual aprovada por você.",
+   "status": "backlog"
+  },
+  {
    "id": "F1-1",
    "phase": "F1",
    "title": "Componentes e tema",
-   "what": "Cores dia/noite, tipografia, botões, cartões, folha inferior e avisos.",
+   "what": "Componentes reutilizáveis construídos sobre a direção visual aprovada na F1-0.",
    "doneWhen": "as telas usam só componentes e tokens.",
    "status": "backlog"
   },
@@ -592,8 +600,8 @@
   },
   {
    "id": "D2",
-   "title": "Visual",
-   "suggestion": "Manter a estrutura das telas e as cores dia/noite, refinar o acabamento.",
+   "title": "Direção visual",
+   "suggestion": "Ainda em aberto e muito importante: o visual deve ser extraordinário, podendo partir do zero. Antes das telas, explorar 2 ou 3 direções visuais como mockups para você escolher.",
    "status": "aberta",
    "answer": null
   },
@@ -698,6 +706,10 @@
   {
    "date": "2026-12-02",
    "text": "Decidido: conta com e-mail e senha ou Google (Supabase Auth, só login); iPhone pela web instalada no Safari; regras do primeiro HTML são a referência das tarifas."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "Planejamento de um app anterior guardado como referência (docs/referencia-spec-anterior.md). Direção visual reaberta: etapa de mockups antes das telas."
   }
  ]
 }
