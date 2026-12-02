@@ -279,9 +279,9 @@
   {
    "id": "F1-10",
    "phase": "F1",
-   "title": "Tela Equipos (expectativa)",
-   "what": "Cadeado, \"Equipos para instituciones\", badge \"Plan de equipos · v2\", lista do que virá e botão \"avisarme\". Nada de Equipos construído.",
-   "doneWhen": "a tela existe e não faz nada além de registrar o interesse.",
+   "title": "Aba Equipos (paga, em breve)",
+   "what": "Aba no menu desde a v1.0, marcada como função paga: cadeado, \"Equipos para instituciones\", badge \"Plan de equipos · v2\", lista do que virá e botão \"avisarme cuando esté disponible\". A função em si não é construída agora.",
+   "doneWhen": "a aba aparece no menu e registra o interesse do usuário.",
    "status": "backlog"
   },
   {
@@ -528,7 +528,7 @@
    "id": "V2-1",
    "phase": "V2",
    "title": "Equipos para instituições",
-   "what": "Admin cria e convida por link, calendário institucional, troca de guardias, fechamento do mês. Função paga.",
+   "what": "Função paga desde o início: admin cria e convida por link, calendário institucional, troca de guardias, fechamento do mês. Construída junto com outras funções que possam ser cobradas.",
    "doneWhen": "definido quando a v2 começar.",
    "status": "backlog"
   },
@@ -767,7 +767,7 @@
    "title": "Monetização",
    "suggestion": "Divergência. Especificação: MVP 100% grátis e só Equipos é pago (v2). Ideia de hoje: sincronização automática ou Nuvem paga.",
    "status": "decidida",
-   "answer": "Tudo grátis. Só Equipos (v2) será pago. Outras formas de monetização ficam para depois, se fizer sentido."
+   "answer": "Tudo grátis. Equipos é pago desde o princípio: a aba existe no menu desde a v1.0, e a função é construída depois, talvez junto com outras funções cobradas."
   },
   {
    "id": "D16",
@@ -825,6 +825,10 @@
   {
    "date": "2026-12-02",
    "text": "Decidido: tudo grátis e só Equipos (v2) pago; Supabase como banco, sincronização e backup; login com Google e e-mail; iPhone pela web. Detalhe de produto do planejamento de referência trazido para o plano (v1.0, v1.1, v1.2, v2). Visual segue em aberto."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "Equipos: pago desde o princípio, com a aba no menu desde a v1.0; a função vem depois."
   }
  ]
 }
