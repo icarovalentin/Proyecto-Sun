@@ -94,7 +94,7 @@
    "title": "Confirmar a stack",
    "what": "React + TypeScript + Vite, Capacitor e Supabase com login Google.",
    "doneWhen": "você confirma a rota escolhida.",
-   "status": "preparacao"
+   "status": "concluido"
   },
   {
    "id": "F0-1",
@@ -488,8 +488,8 @@
    "id": "D1",
    "title": "Stack",
    "suggestion": "React + TypeScript + Vite, Capacitor e Supabase com login Google. Kotlin nativo puro foi avaliado e descartado: o widget e as notificações cabem como módulos nativos dentro do Capacitor. Revemos só se o widget virar essencial e o Capacitor limitar.",
-   "status": "aguardando",
-   "answer": null
+   "status": "decidida",
+   "answer": "React + TypeScript + Vite, Capacitor e Supabase com login Google. Confirmado em 02/12/2026."
   },
   {
    "id": "D2",
@@ -564,6 +564,10 @@
   {
    "date": "2026-12-02",
    "text": "Widget Android e notificações de cobrança adicionados na fase F5 (pós-lançamento). Capacitor mantido; Kotlin só para o widget."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "Stack confirmada: React + TypeScript + Vite, Capacitor e Supabase. Planejamento concluído; F0 pode começar."
   }
  ]
 }
