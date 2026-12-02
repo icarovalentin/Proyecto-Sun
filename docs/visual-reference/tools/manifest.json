@@ -1,0 +1,353 @@
+[
+ {
+  "slug": "16-cuenta-entrar",
+  "title": "Cuenta · Entrar",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "17-cuenta-recuperar",
+  "title": "Cuenta · Recuperar contraseña",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "18-cuenta-confirmar-correo",
+  "title": "Cuenta · Confirmá tu correo",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "19-onboarding-4-primera-guardia",
+  "title": "Onboarding 4 · Primera guardia",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "20-onboarding-5-listo",
+  "title": "Onboarding 5 · Listo",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "21-guardia-detalle",
+  "title": "Guardia · Detalle",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "22-guardia-editar",
+  "title": "Guardia · Editar",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "23-guardia-bloqueada",
+  "title": "Guardia · Bloqueada por lote cobrado",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "24-calendario-dia",
+  "title": "Calendario · Toque en un día",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "24b-calendario-dia-libre",
+  "title": "Calendario · Día libre",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "25-registro-aviso-mismo-dia",
+  "title": "Registro · Aviso del mismo día",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "26-calendario-deshacer-mover",
+  "title": "Calendario · Deshacer al mover",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "27-confirmar-marcar-cobrado",
+  "title": "Confirmar · Marcar cobrado",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "28-confirmar-desmarcar-cobro",
+  "title": "Confirmar · Desmarcar cobro",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "29-confirmar-eliminar-guardia",
+  "title": "Confirmar · Eliminar guardia",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "30-confirmar-eliminar-institucion",
+  "title": "Confirmar · Eliminar institución",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "31-confirmar-cerrar-sesion",
+  "title": "Confirmar · Cerrar sesión",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "32-vacio-calendario",
+  "title": "Vacío · Calendario",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "33-vacio-finanzas",
+  "title": "Vacío · Finanzas",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "34-vacio-resumen",
+  "title": "Vacío · Resumen",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "35-vacio-perfil",
+  "title": "Vacío · Perfil sin instituciones",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "36-sin-conexion",
+  "title": "Conexión · Sin internet",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "37-error-sincronizacion",
+  "title": "Conexión · Falla de sincronización",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "38-cargando",
+  "title": "Conexión · Cargando",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "39-conflicto-papelera",
+  "title": "Conexión · Conflicto y papelera",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "40-editar-perfil",
+  "title": "Perfil · Editar",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "41-nueva-institucion",
+  "title": "Perfil · Nueva institución",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "41b-institucion-datos-informe",
+  "title": "Institución · Datos para el informe",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "42-copia-de-seguridad",
+  "title": "Ajustes · Copia de seguridad",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "43-borrar-cuenta",
+  "title": "Ajustes · Borrar cuenta",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "45-instalar-iphone",
+  "title": "Instalar · iPhone",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "46-android-splash",
+  "title": "Android · Splash",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "46b-android-icono",
+  "title": "Android · Ícono",
+  "size": [
+   780,
+   520
+  ],
+  "full": false
+ },
+ {
+  "slug": "47-escritorio-finanzas",
+  "title": "Escritorio · Guardias & Finanzas",
+  "size": [
+   1440,
+   900
+  ],
+  "full": false
+ },
+ {
+  "slug": "48-escritorio-resumen",
+  "title": "Escritorio · Resumen",
+  "size": [
+   1440,
+   900
+  ],
+  "full": false
+ },
+ {
+  "slug": "49-escritorio-perfil",
+  "title": "Escritorio · Perfil y ajustes",
+  "size": [
+   1440,
+   900
+  ],
+  "full": false
+ },
+ {
+  "slug": "50-escritorio-registro",
+  "title": "Escritorio · Nueva guardia",
+  "size": [
+   1440,
+   900
+  ],
+  "full": false
+ },
+ {
+  "slug": "51-escritorio-lote",
+  "title": "Escritorio · Lote",
+  "size": [
+   1440,
+   900
+  ],
+  "full": false
+ },
+ {
+  "slug": "44-pdf-informe-institucion",
+  "title": "Informe PDF por institución",
+  "size": [
+   834,
+   2318
+  ],
+  "full": true
+ }
+]
