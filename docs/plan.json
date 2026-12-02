@@ -226,7 +226,7 @@
    "title": "Navegação e componentes",
    "what": "Barra inferior de 5 posições (Resumen, Guardias & Finanzas, Calendario central, Equipos 🔒, Perfil); menu lateral no desktop; \"+\" só no Calendario. Componentes sobre a direção visual aprovada na F1-0.",
    "doneWhen": "a navegação segue a especificação §8.",
-   "status": "backlog"
+   "status": "concluido"
   },
   {
    "id": "F1-2",
@@ -893,6 +893,10 @@
   {
    "date": "2026-12-02",
    "text": "F1-0 concluída: referência visual completa do Solsticio salva em docs/visual-reference/."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "F1-1 concluída: navegação Solsticio (barra inferior de 5 posições, menu lateral desktop, '+' exclusivo no Calendario) e componentes base testados."
   }
  ]
 }

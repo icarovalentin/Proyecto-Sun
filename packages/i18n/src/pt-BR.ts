@@ -13,9 +13,21 @@ export const ptBR: Catalog = {
 
   'nav.resumen': 'Resumo',
   'nav.finanzas': 'Plantões & Finanças',
+  'nav.finanzasShort': 'Finanças',
   'nav.calendario': 'Calendário',
   'nav.equipos': 'Equipes',
+  'nav.equiposLocked': 'Equipes · em breve',
   'nav.perfil': 'Perfil',
+  'nav.nuevaGuardia': 'Novo plantão',
+  'nav.registerGuardia': 'Registrar plantão',
+  'nav.mainLabel': 'Navegação principal',
+  'nav.back': 'Voltar',
+  'nav.close': 'Fechar',
+
+  'sync.localOnly': 'Salvo neste aparelho',
+
+  'f1.wip.calendario': 'Calendário mensal Solsticio na próxima etapa (F1-2).',
+  'f1.wip.tab': 'Tela em preparação sobre o visual Solsticio.',
 
   'jornada.diurna': 'Diurno',
   'jornada.nocturna': 'Noturno',

@@ -13,9 +13,21 @@ export const en: Catalog = {
 
   'nav.resumen': 'Summary',
   'nav.finanzas': 'Shifts & Finances',
+  'nav.finanzasShort': 'Finances',
   'nav.calendario': 'Calendar',
   'nav.equipos': 'Teams',
+  'nav.equiposLocked': 'Teams · coming soon',
   'nav.perfil': 'Profile',
+  'nav.nuevaGuardia': 'New shift',
+  'nav.registerGuardia': 'Log shift',
+  'nav.mainLabel': 'Main navigation',
+  'nav.back': 'Back',
+  'nav.close': 'Close',
+
+  'sync.localOnly': 'Saved on this device',
+
+  'f1.wip.calendario': 'Solsticio monthly calendar coming in the next step (F1-2).',
+  'f1.wip.tab': 'Screen in preparation using the Solsticio design.',
 
   'jornada.diurna': 'Day',
   'jornada.nocturna': 'Night',
