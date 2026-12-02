@@ -189,6 +189,14 @@
    "status": "backlog"
   },
   {
+   "id": "F0-7",
+   "phase": "F0",
+   "title": "Nome do app por idioma",
+   "what": "Marca \"Sun\" (do urso-malaio, sun bear) + palavra local: inglês \"Sun Shift\", espanhol \"Sun Guardias\", português \"Sun Plantões\". Nome no catálogo de cada idioma, no ícone do Android (strings.xml por idioma), no manifesto da PWA por idioma e na ficha da Play Store por idioma. Um único identificador de pacote.",
+   "doneWhen": "trocar o idioma do celular muda o nome embaixo do ícone.",
+   "status": "backlog"
+  },
+  {
    "id": "F0-6",
    "phase": "F0",
    "title": "Integração contínua",
@@ -440,7 +448,7 @@
    "id": "F4-4",
    "phase": "F4",
    "title": "Publicar web e Play Store",
-   "what": "Cloudflare Pages com HTTPS e ficha da loja.",
+   "what": "Cloudflare Pages com HTTPS. Ficha da Play Store com título e descrição por idioma (Sun Guardias em espanhol, Sun Shift em inglês, Sun Plantões em português).",
    "doneWhen": "app aprovado e site no ar.",
    "status": "backlog"
   },
@@ -585,9 +593,9 @@
   {
    "id": "R5",
    "title": "Tarifa",
-   "desc": "Cada instituição tem até 6 tarifas por hora; só a diurna de dia de semana (base) é obrigatória. Campo vazio herda a base.",
+   "desc": "Cada instituição tem até 6 tarifas por hora; só a diurna de dia de semana (base) é obrigatória. Campo vazio: usa a tarifa de dia de semana da mesma jornada; se também estiver vazia, usa a base. (Regra do protótipo.)",
    "example": "IPS Ingavi: diurna 50/58/80 mil, noturna 60/68/90 mil",
-   "ask": "O protótipo, quando falta a noturna de fim de semana, usava primeiro a noturna de semana e só depois a base. A especificação manda herdar direto a base. Fico com a especificação?",
+   "ask": null,
    "status": "especificada"
   },
   {
@@ -751,9 +759,9 @@
   {
    "id": "D8",
    "title": "Nome e endereço",
-   "suggestion": "Manter Sun Shift, id py.sunshift.app, começar sem domínio.",
+   "suggestion": "Falta decidir o domínio (ou começar sem domínio próprio) e o identificador do pacote (ex.: py.sunshift.app ou com.sunshift.app, um só para todos os idiomas).",
    "status": "aberta",
-   "answer": null
+   "answer": "Nome por idioma: Sun Shift (inglês), Sun Guardias (espanhol), Sun Plantões (português). Domínio ainda em aberto."
   },
   {
    "id": "D9",
@@ -773,8 +781,8 @@
    "id": "D16",
    "title": "Herança da tarifa vazia",
    "suggestion": "Seguir a especificação: campo vazio herda direto a base (diurna de semana). O protótipo herdava antes a mesma jornada de semana.",
-   "status": "aguardando",
-   "answer": null
+   "status": "decidida",
+   "answer": "Regra do protótipo: primeiro a mesma jornada no dia de semana, depois a base."
   }
  ],
  "log": [
@@ -829,6 +837,10 @@
   {
    "date": "2026-12-02",
    "text": "Equipos: pago desde o princípio, com a aba no menu desde a v1.0; a função vem depois."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "Tarifa vazia segue a regra do protótipo. Nome do app por idioma: Sun Shift, Sun Guardias, Sun Plantões."
   }
  ]
 }
