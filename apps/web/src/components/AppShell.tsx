@@ -136,7 +136,11 @@ export function AppShell({
         </aside>
       )}
 
-      <div className={`sol-main ${fullscreen ? 'sol-main--fullscreen' : ''}`}>{children}</div>
+      <div
+        className={`sol-main ${fullscreen ? 'sol-main--fullscreen' : ''} ${route === 'calendario' ? 'sol-main--bare' : ''}`}
+      >
+        {children}
+      </div>
 
       {showFab && (
         <a

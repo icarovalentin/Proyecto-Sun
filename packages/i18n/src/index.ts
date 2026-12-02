@@ -27,8 +27,61 @@ export function catalogFor(locale: Locale): Catalog {
 
 export type Params = Record<string, string | number>;
 
-export function interpolate(template: string, params: Params = {}): string {
-  return template.replace(/\{(\w+)\}/g, (m, k: string) => (k in params ? String(params[k]) : m));
+/**
+ * Replaces `{name}` placeholders and resolves ICU-style plurals:
+ * `{count, plural, one {# guardia} other {# guardias}}` (`#` is the number; `=0 {...}` also works).
+ */
+export function interpolate(
+  template: string,
+  params: Params = {},
+  locale: string = 'es-PY',
+): string {
+  const rules = new Intl.PluralRules(locale);
+  let out = '';
+  let i = 0;
+  while (i < template.length) {
+    const start = template.indexOf('{', i);
+    if (start < 0) {
+      out += template.slice(i);
+      break;
+    }
+    out += template.slice(i, start);
+    const head = /^\{(\w+),\s*plural,\s*/.exec(template.slice(start));
+    if (!head) {
+      const simple = /^\{(\w+)\}/.exec(template.slice(start));
+      if (simple) {
+        const k = simple[1] as string;
+        out += k in params ? String(params[k]) : simple[0];
+        i = start + simple[0].length;
+      } else {
+        out += '{';
+        i = start + 1;
+      }
+      continue;
+    }
+    const name = head[1] as string;
+    let j = start + head[0].length;
+    const options: Record<string, string> = {};
+    while (j < template.length && template[j] !== '}') {
+      const sel = /^\s*(=\d+|\w+)\s*\{/.exec(template.slice(j));
+      if (!sel) break;
+      j += sel[0].length;
+      let depth = 1;
+      const bodyStart = j;
+      while (j < template.length && depth > 0) {
+        if (template[j] === '{') depth++;
+        else if (template[j] === '}') depth--;
+        j++;
+      }
+      options[sel[1] as string] = template.slice(bodyStart, j - 1);
+      while (template[j] === ' ') j++;
+    }
+    i = j + 1;
+    const n = Number(params[name]);
+    const body = options[`=${n}`] ?? options[rules.select(n)] ?? options.other ?? '';
+    out += interpolate(body.replace(/#/g, String(params[name] ?? '')), params, locale);
+  }
+  return out;
 }
 
 /**
@@ -63,7 +116,8 @@ export function createTranslator(country: CountryCode, locale?: Locale): Transla
   return {
     locale: loc,
     country,
-    t: (key, params) => interpolate(resolveKey(catalog, key) ?? resolveKey(en, key) ?? key, params),
+    t: (key, params) =>
+      interpolate(resolveKey(catalog, key) ?? resolveKey(en, key) ?? key, params, loc),
     money: (amount) => formatMoney(amount, cfg.currency),
     date: (date, options = { weekday: 'short', day: 'numeric', month: 'short' }) =>
       new Intl.DateTimeFormat(loc, { ...options, timeZone: 'UTC' }).format(

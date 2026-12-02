@@ -1,0 +1,35 @@
+/** Display helpers shared by every Solsticio screen (names as shown in docs/visual-reference). */
+
+const TITLES = new Set(['dr', 'dra', 'lic', 'lcda', 'lcdo', 'prof', 'enf', 'sr', 'sra']);
+
+/** "Dra. Laura Giménez" → "LG" (academic titles are skipped). */
+export function initialsFrom(name: string | null | undefined): string {
+  const parts = (name ?? '')
+    .trim()
+    .split(/\s+/)
+    .filter((p) => p && !TITLES.has(p.replace(/\./g, '').toLowerCase()));
+  const initials = parts
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? '')
+    .join('');
+  return initials || '☀';
+}
+
+const GENERIC_PREFIX =
+  /^(hospital|sanatorio|cl[ií]nica|centro m[eé]dico|centro de salud|policl[ií]nica|instituto)(\s+(de|del|de la|de los|de las))?\s+/i;
+
+/** Chip name: "Sanatorio Migone" → "Migone", "Hospital de Clínicas" → "Clínicas", "IPS Ingavi" stays. */
+export function shortName(name: string): string {
+  const short = name.trim().replace(GENERIC_PREFIX, '');
+  return short || name.trim();
+}
+
+/** Tightest label (filters, desktop cells): first word of the short name ("IPS Ingavi" → "IPS"). */
+export function tinyName(name: string): string {
+  return shortName(name).split(/\s+/)[0] ?? name;
+}
+
+/** List name: "Hospital de Clínicas" → "H. de Clínicas" (Finanzas, desktop "Por cobrar"). */
+export function abbrevName(name: string): string {
+  return name.trim().replace(/^Hospital\s+/i, 'H. ');
+}

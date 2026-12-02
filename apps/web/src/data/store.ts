@@ -204,7 +204,10 @@ export class SunStore {
       weekendDays: cfg.weekendDays,
     };
 
-    const sortedInstitutions = [...institutions].sort((a, b) => a.name.localeCompare(b.name));
+    // Creation order, as in the reference (IPS Ingavi, Migone, Clínicas).
+    const sortedInstitutions = [...institutions].sort(
+      (a, b) => a.createdAt.localeCompare(b.createdAt) || a.name.localeCompare(b.name),
+    );
     const sortedGuardias = [...guardias].sort(
       (a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start),
     );

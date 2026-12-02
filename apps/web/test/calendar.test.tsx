@@ -138,7 +138,7 @@ describe('CalendarioScreen rendering with live SunStore', () => {
     const { t } = store.getSnapshot();
     expect(html).toContain('Diciembre');
     expect(html).toContain('2026');
-    expect(html).toContain('1 guardias · 12 h ·');
+    expect(html).toContain('1 guardia · 12 h ·');
     expect(html).toContain('₲ 720.000</strong> previstos');
     expect(html).toContain(`HOY · ${formatHeroDate('2026-12-02', t.locale)}`);
     expect(html).toContain('IPS Ingavi');

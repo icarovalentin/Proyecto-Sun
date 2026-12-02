@@ -1,3 +1,4 @@
+import { tinyName } from '../ui/names';
 import {
   addDays,
   dayOfWeek,
@@ -62,14 +63,6 @@ export function daysInMonth(period: Period): number {
   return new Date(Date.UTC(y, m, 0)).getUTCDate();
 }
 
-function shortInstitutionLabel(name: string): string {
-  const clean = name.trim();
-  if (clean.length <= 10) return clean;
-  const firstWord = clean.split(/\s+/)[0] ?? clean;
-  if (firstWord.length >= 3 && firstWord.length <= 10) return firstWord;
-  return `${clean.slice(0, 9)}…`;
-}
-
 /**
  * Builds a Monday-first calendar grid (35 or 42 cells) matching Main.dc.html & AEscritorio.dc.html.
  */
@@ -132,8 +125,8 @@ export function buildMonthGrid({
       nocturnas,
       topColor: instD?.color ?? null,
       bottomColor: instN?.color ?? null,
-      topLabel: instD ? shortInstitutionLabel(instD.name) : undefined,
-      bottomLabel: instN ? shortInstitutionLabel(instN.name) : undefined,
+      topLabel: instD ? tinyName(instD.name) : undefined,
+      bottomLabel: instN ? tinyName(instN.name) : undefined,
       locked: list.some((g) => isGuardiaLocked(g, cobros)),
     });
   }
