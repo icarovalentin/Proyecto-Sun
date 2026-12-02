@@ -212,6 +212,7 @@ footer{padding-block:40px 60px;color:var(--ink3);font-size:13px}
       <li>A mesma base gera o site (instalável como PWA) e o app da Play Store.</li>
       <li>React organiza as telas em componentes, o que fica mais fácil de manter do que o JavaScript solto do protótipo.</li>
       <li>As regras de cálculo ficam em TypeScript puro e testado, sem depender de tela. Se um dia valer a pena trocar o Android para React Native, as regras vão junto.</li>
+      <li>Contas com e-mail e senha ou com Google, pelo Supabase Auth. No iPhone, o app é usado pelo navegador, instalado pelo Safari.</li>
       <li>Os dados ficam no aparelho e o app funciona sem internet. No MVP, ao conectar, sincroniza grátis com o Google Drive do próprio usuário. Depois do MVP, uma "Nuvem Sun Shift" paga, no Supabase, pode ser oferecida como segunda opção.</li>
       <li>Kotlin nativo puro foi avaliado e descartado para o app inteiro. O widget da tela inicial e as notificações entram como módulos nativos em Kotlin dentro do próprio app Capacitor.</li>
     </ul>
@@ -230,7 +231,8 @@ footer{padding-block:40px 60px;color:var(--ink3);font-size:13px}
     <div class="box"><h3>Peças da stack</h3>
       <div class="cost-row"><div>Vite + React + TypeScript<span>Base do app e do build</span></div></div>
       <div class="cost-row"><div>Capacitor<span>Gera o projeto Android e dá acesso a notificações e SQLite</span></div></div>
-      <div class="cost-row"><div>Google Sign-In + Drive API<span>Login com Google e sincronização no Drive de cada usuário (pasta oculta do app)</span></div></div>
+      <div class="cost-row"><div>Supabase Auth<span>Criar conta com e-mail e senha ou entrar com Google. Só guarda a conta, não os dados</span></div></div>
+      <div class="cost-row"><div>Google Drive API<span>Sincronização no Drive de cada usuário (pasta oculta do app)</span></div></div>
       <div class="cost-row"><div>i18next + Intl<span>Textos traduzíveis e moeda, data e número no formato de cada país</span></div></div>
       <div class="cost-row"><div>Dexie (web) e SQLite (Android)<span>Dados salvos no aparelho, para funcionar sem sinal</span></div></div>
       <div class="cost-row"><div>Vitest + GitHub Actions<span>Testes automáticos a cada mudança</span></div></div>
@@ -302,6 +304,12 @@ footer{padding-block:40px 60px;color:var(--ink3);font-size:13px}
 <span class="c">// exclusões ficam guardadas 30 dias para os outros aparelhos saberem delas</span></pre>
   <p class="small" style="margin-top:8px">Limite conhecido: dois aparelhos editando o mesmo registro offline ficam com a alteração mais recente, e o app avisa.</p>
 
+  <h3 style="margin-top:26px">Contas</h3>
+  <p class="sub" style="margin-bottom:12px">O usuário cria conta dentro do app, com e-mail e senha, ou entra com Google. As contas ficam no Supabase Auth, que guarda só o login, não guardias nem valores. Quem entrou com e-mail e quer sincronizar conecta uma conta Google no Perfil, só para o Drive.</p>
+
+  <h3 style="margin-top:26px">iPhone</h3>
+  <p class="sub" style="margin-bottom:12px">Sem app nativo para iOS no MVP. No iPhone, o usuário abre o site no Safari e escolhe "Adicionar à Tela de Início", e o app passa a abrir como um aplicativo. Limites do Safari: notificações só funcionam com o app adicionado à tela de início (iOS 16.4 ou superior), e o iOS pode apagar dados locais de sites pouco usados. Por isso, no iPhone, o app incentiva ligar a sincronização com o Drive.</p>
+
   <h3 style="margin-top:26px">Dois provedores de sincronização</h3>
   <p class="sub" style="margin-bottom:12px">Os dados sempre moram primeiro no aparelho. A sincronização é uma peça trocável (<code>SyncProvider</code>), então o app pode sincronizar com o Drive do usuário ou com a nuvem do Sun Shift sem mudar telas nem regras.</p>
   <div class="tbl"><table>
@@ -353,7 +361,8 @@ formatMoney(45000, 'BR')    <span class="c">// "R$ 450,00"  (centavos)</span></p
     <div class="box">
       <div class="cost-row"><div>Google Play Console<span>Pagamento único</span></div><div class="v">25 USD</div></div>
       <div class="cost-row"><div>Google Drive do usuário<span>Cada um sincroniza no próprio Drive. Sem custo de servidor para nós</span></div><div class="v">0</div></div>
-      <div class="cost-row"><div>Google Cloud (login e Drive API)<span>Projeto e tela de consentimento OAuth, uso gratuito</span></div><div class="v">0</div></div>
+      <div class="cost-row"><div>Google Cloud (login Google e Drive API)<span>Projeto e tela de consentimento OAuth, uso gratuito</span></div><div class="v">0</div></div>
+      <div class="cost-row"><div>Supabase Auth (contas)<span>Plano grátis até 50 mil usuários ativos por mês. Projetos grátis sem uso por 1 semana são pausados: no teste isso é aceitável; com usuários reais, o Pro evita a pausa</span></div><div class="v">0</div></div>
       <div class="cost-row"><div>Hospedagem web<span>Cloudflare Pages ou Vercel, plano gratuito</span></div><div class="v">0</div></div>
       <div class="cost-row"><div>Domínio próprio<span>Opcional, dá para começar com o endereço gratuito</span></div><div class="v">≈ 10–15 USD/ano</div></div>
       <div class="cost-row"><div>Supabase (Nuvem Sun Shift, pós-MVP)<span>Começa no plano grátis; o Pro (25 USD/mês) entra quando houver assinantes, pago pelas assinaturas</span></div><div class="v">0–25 USD/mês</div></div>

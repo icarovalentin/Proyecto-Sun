@@ -100,8 +100,8 @@
    "id": "P-5",
    "phase": "P",
    "title": "Fechar as decisões do MVP",
-   "what": "Visual e tarifas reais. (Backend, objetivo e lançamento já decididos.)",
-   "doneWhen": "as decisões D2, D3 e D12 estão decididas.",
+   "what": "Faltam o visual e confirmar o que fica fora do MVP (Equipes, outros países).",
+   "doneWhen": "as decisões D2 e D12 estão decididas.",
    "status": "preparacao"
   },
   {
@@ -243,9 +243,9 @@
   {
    "id": "F1-9",
    "phase": "F1",
-   "title": "PWA",
-   "what": "Manifesto, ícones e service worker.",
-   "doneWhen": "o site instala e abre sem conexão.",
+   "title": "PWA e iPhone",
+   "what": "Manifesto, ícones e service worker. Testar a instalação pelo Safari no iPhone e mostrar a dica \"Adicionar à Tela de Início\". Documentar os limites do iOS: notificações só com o app instalado, risco de o iOS apagar dados locais.",
+   "doneWhen": "o site instala no Android e no iPhone e abre sem conexão.",
    "status": "backlog"
   },
   {
@@ -299,17 +299,25 @@
   {
    "id": "F3-1",
    "phase": "F3",
-   "title": "Projeto Google Cloud e OAuth",
-   "what": "Projeto, tela de consentimento e credenciais para web e Android, com acesso só à pasta do app no Drive.",
-   "doneWhen": "o login pede só a permissão da pasta do app.",
+   "title": "Projeto Google Cloud, OAuth e Supabase Auth",
+   "what": "Credenciais do login Google e da Drive API (só a pasta do app), e projeto Supabase usado apenas para contas.",
+   "doneWhen": "o login Google pede só a permissão da pasta do app.",
    "status": "backlog"
   },
   {
    "id": "F3-2",
    "phase": "F3",
-   "title": "Login com Google",
-   "what": "Login Google na web e no Android com a mesma conta. Opcional: o app funciona sem login, só não sincroniza.",
-   "doneWhen": "a mesma conta Google vê os mesmos dados nos dois.",
+   "title": "Criar conta e entrar",
+   "what": "Cadastro com e-mail e senha (com confirmação e recuperação de senha) ou entrada com Google, na web e no Android. O app funciona sem conta; a conta é para sincronizar.",
+   "doneWhen": "as duas formas de entrar funcionam na web e no Android.",
+   "status": "backlog"
+  },
+  {
+   "id": "F3-2b",
+   "phase": "F3",
+   "title": "Conectar o Drive para quem usa e-mail",
+   "what": "Quem criou conta com e-mail e senha conecta uma conta Google no Perfil, só para a sincronização no Drive.",
+   "doneWhen": "uma conta de e-mail consegue sincronizar no Drive.",
    "status": "backlog"
   },
   {
@@ -552,7 +560,21 @@
    "title": "Backend, login e sincronização",
    "suggestion": "Supabase (banco, sincronização) com login Google.",
    "status": "decidida",
-   "answer": "Sem servidor no MVP: app offline, login Google e sincronização grátis no Google Drive de cada usuário. Depois do MVP, Supabase como Nuvem Sun Shift paga (opcional)."
+   "answer": "Sem servidor de dados no MVP: app offline e sincronização grátis no Google Drive de cada usuário. Contas pelo Supabase Auth (só login). Depois do MVP, Nuvem Sun Shift paga (opcional)."
+  },
+  {
+   "id": "D14",
+   "title": "Como criar conta",
+   "suggestion": "E-mail e senha ou Google.",
+   "status": "decidida",
+   "answer": "Cadastro dentro do app com e-mail e senha ou com a conta Google, pelo Supabase Auth."
+  },
+  {
+   "id": "D15",
+   "title": "iPhone",
+   "suggestion": "Web instalada pelo Safari.",
+   "status": "decidida",
+   "answer": "Sem app nativo para iOS por enquanto; no iPhone, usar a web instalada pelo Safari (PWA)."
   },
   {
    "id": "D11",
@@ -564,7 +586,7 @@
   {
    "id": "D12",
    "title": "Fora do MVP",
-   "suggestion": "Equipes, iOS e outros países ficam para depois. (Backup no Drive agora faz parte do MVP, como sincronização.)",
+   "suggestion": "iOS nativo já está fora: no iPhone, o app é usado pelo navegador (PWA via Safari). Falta confirmar que Equipes e outros países ficam para depois.",
    "status": "aguardando",
    "answer": null
   },
@@ -579,8 +601,8 @@
    "id": "D3",
    "title": "Tarifas reais",
    "suggestion": "Exemplos de 2 ou 3 instituições para usar nos testes da F0.",
-   "status": "aberta",
-   "answer": null
+   "status": "decidida",
+   "answer": "As regras do primeiro HTML são a referência (R1–R14). Não precisa de exemplos extras."
   },
   {
    "id": "D4",
@@ -592,7 +614,7 @@
   {
    "id": "D5",
    "title": "Login obrigatório?",
-   "suggestion": "Usar sem conta; login Google só para sincronizar no Drive.",
+   "suggestion": "Usar sem conta e criar conta (e-mail ou Google) só para sincronizar.",
    "status": "aberta",
    "answer": null
   },
@@ -672,6 +694,10 @@
   {
    "date": "2026-12-02",
    "text": "Conta do Play Console é pessoal: o teste fechado com 12 testadores por 14 dias é obrigatório. Recrutamento de testadores adicionado."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "Decidido: conta com e-mail e senha ou Google (Supabase Auth, só login); iPhone pela web instalada no Safari; regras do primeiro HTML são a referência das tarifas."
   }
  ]
 }
