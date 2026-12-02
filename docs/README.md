@@ -2,7 +2,7 @@
 
 O painel de andamento é a página `plano.html`. Ela lê o arquivo `plan.json` (que fica ao lado dela) e calcula sozinha os percentuais, o quadro por status e o histórico.
 
-O painel publicado é a artifact **"Plano Sun Shift"**: https://claude.ai/artifact/DCKpC4YWShZyYwyB4yEGR6
+O painel publicado fica no mesmo endereço do app, em tema claro: https://sunguardias.vercel.app/plano.html
 
 ## Como atualizar
 
@@ -13,8 +13,8 @@ Toda vez que uma tarefa, regra ou decisão mudar:
    - **Regra:** mude `status` para `especificada`, `implementada` ou `testada`. Uma regra nova entra em `rules`.
    - **Decisão:** quando a pessoa decidir, mude `status` para `decidida` e preencha `answer`. Use `aguardando` quando a decisão só depende da confirmação dela.
    - Adicione uma linha em `log` (`date` no formato AAAA-MM-DD e `text`) e atualize `updated`.
-2. Faça o commit da mudança junto com o código que ela descreve.
-3. Republique a artifact com o novo `plan.json` como arquivo publicado em `plan.json`, assim o painel online fica igual ao repositório.
+2. Faça o commit da mudança junto com o código que ela descreve e mescle na `main`.
+3. O build de `@sun/web` copia `docs/plano.html` e `docs/plan.json` para a pasta publicada, e a Vercel atualiza https://sunguardias.vercel.app/plano.html automaticamente a cada push na `main`.
 
 ## Como se calcula o percentual
 

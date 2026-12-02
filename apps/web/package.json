@@ -5,10 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -p tsconfig.json && vite build",
+    "build": "tsc -p tsconfig.json && vite build && node ./scripts/emit-plan.mjs",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "echo 'no web tests yet'"
+    "test": "vitest run"
   },
   "dependencies": {
     "@sun/core": "workspace:*",
