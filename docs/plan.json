@@ -242,7 +242,7 @@
    "title": "Registrar guardia (tela completa)",
    "what": "Instituição → data → bloco de 12 h → horários e valor automáticos → revisão. Preview grande, badges, conflitos (vermelho com \"Guardar igual\", âmbar, positivo), nota, reset do valor.",
    "doneWhen": "os valores batem com os exemplos da especificação.",
-   "status": "backlog"
+   "status": "concluido"
   },
   {
    "id": "F1-4",
@@ -905,6 +905,10 @@
   {
    "date": "2026-12-02",
    "text": "F1-2 concluída: Calendário Solsticio (quadros divididos dia/noite em largura total, filtro, card próxima guardia 24h, feriados, '+1 día', cadeado e mover/arrastar com desfazer)."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "F1-3 concluída: tela completa de Registro de guardia (ARegistro Solsticio) com mostrador 24h, blocos 12h/24h, conflitos R7 ('Guardar igual'), ajuste/reset de valor e nota."
   }
  ]
 }

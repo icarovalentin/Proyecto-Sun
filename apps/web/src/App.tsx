@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import type { IsoDate } from '@sun/core';
 import type { Translator } from '@sun/i18n';
 import { AppShell } from './components/AppShell';
-import { IconClose, IconLock } from './components/Icons';
+import { IconLock } from './components/Icons';
 import { SunProvider, useSun } from './data/SunContext';
 import type { SunStore } from './data/store';
 import { parseHashRoute, routeHref, type AppRoute } from './routes';
 import { CalendarioScreen } from './screens/CalendarioScreen';
+import { RegistroScreen } from './screens/RegistroScreen';
 
 function TabStub({ title, badge, subtitle }: { title: string; badge?: string; subtitle: string }) {
   return (
@@ -40,6 +41,12 @@ function initialsFrom(name: string | null | undefined): string {
   );
 }
 
+interface RegistroTarget {
+  date?: IsoDate;
+  editId?: string | null;
+  duplicateId?: string | null;
+}
+
 function SunShellRouter({
   initialRoute,
   t: overrideT,
@@ -55,7 +62,7 @@ function SunShellRouter({
     if (typeof window !== 'undefined') return parseHashRoute(window.location.hash);
     return 'calendario';
   });
-  const [draftDate, setDraftDate] = useState<IsoDate>(state.today);
+  const [registroTarget, setRegistroTarget] = useState<RegistroTarget>({});
 
   useEffect(() => {
     const onHash = () => setRoute(parseHashRoute(window.location.hash));
@@ -63,8 +70,8 @@ function SunShellRouter({
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  const navigate = (next: AppRoute, date?: IsoDate) => {
-    if (date) setDraftDate(date);
+  const navigate = (next: AppRoute, opts: RegistroTarget = {}) => {
+    setRegistroTarget(next === 'registro' ? opts : {});
     setRoute(next);
     if (typeof window !== 'undefined' && window.location.hash !== routeHref(next)) {
       window.location.hash = routeHref(next);
@@ -101,27 +108,12 @@ function SunShellRouter({
         <TabStub title={t.t('nav.perfil')} subtitle={t.t('f1.wip.tab')} />
       )}
       {route === 'registro' && (
-        <div className="sol-page">
-          <header className="sol-header">
-            <button
-              type="button"
-              className="sol-circle-btn"
-              aria-label={t.t('nav.close')}
-              onClick={() => navigate('calendario')}
-            >
-              <IconClose size={20} />
-            </button>
-            <h1 className="sol-h1" style={{ fontSize: 20 }}>
-              {t.t('nav.nuevaGuardia')}
-            </h1>
-            <span style={{ width: 44 }} aria-hidden="true" />
-          </header>
-          <section className="sol-card">
-            <p className="sol-muted" style={{ marginTop: 0 }}>
-              {t.date(draftDate)} · {t.t('f1.wip.tab')}
-            </p>
-          </section>
-        </div>
+        <RegistroScreen
+          initialDate={registroTarget.date}
+          editGuardiaId={registroTarget.editId}
+          duplicateFromId={registroTarget.duplicateId}
+          onNavigate={(next) => navigate(next)}
+        />
       )}
     </AppShell>
   );

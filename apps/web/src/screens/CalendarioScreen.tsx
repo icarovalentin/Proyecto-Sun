@@ -43,7 +43,10 @@ const MONDAY_WEEK: readonly IsoDate[] = [
 ];
 
 export interface CalendarioScreenProps {
-  onNavigate: (route: AppRoute, date?: IsoDate) => void;
+  onNavigate: (
+    route: AppRoute,
+    opts?: { date?: IsoDate; editId?: string; duplicateId?: string },
+  ) => void;
   initialPeriod?: Period;
   initialSelectedDate?: IsoDate;
 }
@@ -426,7 +429,7 @@ export function CalendarioScreen({
             <button
               type="button"
               className="sol-cal-day-add"
-              onClick={() => onNavigate('registro', selectedDate)}
+              onClick={() => onNavigate('registro', { date: selectedDate })}
             >
               <IconPlus size={14} strokeWidth={2.8} />
               <span>{t.t('cal.addThisDay')}</span>
@@ -489,19 +492,37 @@ export function CalendarioScreen({
                     </div>
                     <div className="sol-guardia-chip-end">
                       <strong className="sol-guardia-chip-amount">{t.money(g.amount)}</strong>
-                      {!locked && !isMoving && (
+                      <div className="sol-chip-actions">
                         <button
                           type="button"
                           className="sol-mini-btn"
-                          onClick={() => {
-                            setMovingId(g.id);
-                            setMoveTargetDate(g.date);
-                            setLockAlert(null);
-                          }}
+                          onClick={() => onNavigate('registro', { duplicateId: g.id, date: today })}
                         >
-                          {t.t('cal.move')}
+                          {t.t('cal.duplicate')}
                         </button>
-                      )}
+                        {!locked && !isMoving && (
+                          <>
+                            <button
+                              type="button"
+                              className="sol-mini-btn"
+                              onClick={() => onNavigate('registro', { editId: g.id })}
+                            >
+                              {t.t('cal.edit')}
+                            </button>
+                            <button
+                              type="button"
+                              className="sol-mini-btn"
+                              onClick={() => {
+                                setMovingId(g.id);
+                                setMoveTargetDate(g.date);
+                                setLockAlert(null);
+                              }}
+                            >
+                              {t.t('cal.move')}
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </div>
 
                     {isMoving && !locked && (
