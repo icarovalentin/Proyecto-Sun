@@ -1,0 +1,12 @@
+{
+  "name": "Sun - Gestor de guardias",
+  "short_name": "Sun",
+  "description": "Tus guardias y tus cobros, en orden.",
+  "lang": "es-PY",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F6F1E7",
+  "theme_color": "#F6F1E7",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

@@ -1,0 +1,19 @@
+{
+  "name": "@sun/i18n",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Message catalogs and locale-aware formatting driven by the country config in @sun/core.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@sun/core": "workspace:*"
+  }
+}
