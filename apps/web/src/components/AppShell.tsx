@@ -157,7 +157,15 @@ export function AppShell({
       )}
 
       {!fullscreen && (
-        <nav className="sol-bottom-nav" aria-label={t.t('nav.mainLabel')}>
+        <nav
+          className="sol-bottom-nav"
+          aria-label={t.t('nav.mainLabel')}
+          style={
+            route === 'finanzas' || route === 'guardias'
+              ? { boxShadow: '0 -10px 30px color-mix(in srgb, var(--bg) 95%, transparent)' }
+              : undefined
+          }
+        >
           {BOTTOM_TABS.map((tab) => {
             const active = activeTab === tab;
             if (tab === 'calendario') {

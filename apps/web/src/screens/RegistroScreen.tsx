@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   COUNTRIES,
   formatNumber,
@@ -11,8 +11,6 @@ import {
   type Jornada,
 } from '@sun/core';
 import { LockedError } from '@sun/data';
-import { capitalize } from '../calendar/calendarModel';
-import { IconAlert, IconCheck, IconClose, IconMoon, IconSun } from '../components/Icons';
 import { useSun } from '../data/SunContext';
 import { ValidationException } from '../data/store';
 import {
@@ -22,6 +20,8 @@ import {
   type BlockMode,
 } from '../guardias/registroModel';
 import type { AppRoute } from '../routes';
+import { shortName } from '../ui/names';
+import { circleBtn, DISPLAY, eyebrow, field, PATH, Svg } from '../ui/sol';
 
 export interface RegistroScreenProps {
   initialDate?: IsoDate;
@@ -75,6 +75,10 @@ export function RegistroScreen({
   );
   const [note, setNote] = useState<string>(() => templateGuardia?.note ?? '');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  // Extra controls (24 h, other date, times, amount, note) live below the reference's first screen.
+  const [showMore, setShowMore] = useState<boolean>(() =>
+    Boolean(editingGuardia?.amountIsManual || templateGuardia?.note),
+  );
 
   // Sync default institution once IndexedDB finishes loading on cold start
   useEffect(() => {
@@ -216,35 +220,89 @@ export function RegistroScreen({
     }
   };
 
+  const header = (
+    <header
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        padding: '16px 16px 0px',
+      }}
+    >
+      <button
+        type="button"
+        aria-label={t.t('nav.close')}
+        onClick={() => onNavigate('calendario')}
+        style={circleBtn}
+      >
+        <Svg size={20} sw={2.2} join={false}>
+          {PATH.close}
+        </Svg>
+      </button>
+      <h1
+        style={{
+          margin: 0,
+          fontFamily: DISPLAY,
+          fontSize: 20,
+          fontWeight: 800,
+          letterSpacing: -0.3,
+        }}
+      >
+        {editingGuardia ? t.t('reg.titleEdit') : t.t('reg.titleNew')}
+      </h1>
+      {editingGuardia && !isLocked ? (
+        <button
+          type="button"
+          onClick={() => void handleDelete()}
+          style={{
+            height: 44,
+            padding: '0px 14px',
+            borderRadius: 22,
+            border: 'none',
+            background: 'var(--bad-bg)',
+            color: 'var(--bad-ink)',
+            font: '800 13px Manrope, sans-serif',
+          }}
+        >
+          {t.t('reg.delete')}
+        </button>
+      ) : (
+        <span style={{ width: 44 }} />
+      )}
+    </header>
+  );
+
   if (!institution || !evaluation) {
     return (
-      <div className="sol-reg-page">
-        <header className="sol-reg-header">
-          <button
-            type="button"
-            className="sol-circle-btn"
-            aria-label={t.t('nav.close')}
-            onClick={() => onNavigate('calendario')}
-          >
-            <IconClose size={20} />
-          </button>
-          <h1 className="sol-reg-title">{t.t('reg.titleNew')}</h1>
-          <span className="sol-reg-spacer" aria-hidden="true" />
-        </header>
-        <section className="sol-card" style={{ marginTop: 18 }}>
-          <h2 className="sol-h1" style={{ fontSize: 20 }}>
+      <div style={page}>
+        {header}
+        <section
+          style={{
+            margin: '18px 16px 0px',
+            padding: 18,
+            borderRadius: 24,
+            background: 'var(--cell)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 8,
+          }}
+        >
+          <h2 style={{ margin: 0, fontFamily: DISPLAY, fontSize: 20, fontWeight: 800 }}>
             {t.t('reg.noInstitutionsTitle')}
           </h2>
-          <p className="sol-muted">{t.t('reg.noInstitutionsSub')}</p>
+          <span style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--muted)' }}>
+            {t.t('reg.noInstitutionsSub')}
+          </span>
+        </section>
+        <div style={footer}>
           <button
             type="button"
-            className="sol-reg-save-btn"
-            style={{ marginTop: 16, justifyContent: 'center' }}
             onClick={() => onNavigate('institucion')}
+            style={{ ...saveBtn, justifyContent: 'center' }}
           >
             {t.t('reg.addInstitution')}
           </button>
-        </section>
+        </div>
       </div>
     );
   }
@@ -264,51 +322,111 @@ export function RegistroScreen({
   const isSameDay = evaluation.conflicts.level === 'sameDay';
   const overlapFirst: Guardia | undefined = evaluation.conflicts.overlaps[0];
   const overlapInst = overlapFirst ? institutionsById.get(overlapFirst.institutionId) : undefined;
+  const lbl = (on: boolean) => (on ? '#FFFFFF' : 'var(--muted)');
+  const otherJornada = blockMode === 'diurna' ? 'nocturna' : 'diurna';
+
+  const alertBox = (tone: 'bad' | 'soft', children: ReactNode, role: 'alert' | 'status') => (
+    <section
+      role={role}
+      style={{
+        margin: '14px 16px 0px',
+        padding: '12px 14px',
+        borderRadius: 20,
+        background: tone === 'bad' ? 'var(--bad-bg)' : 'var(--soft)',
+        color: tone === 'bad' ? 'var(--bad-dark)' : 'var(--ink)',
+        display: 'flex',
+        gap: 12,
+        alignItems: 'flex-start',
+      }}
+    >
+      <span
+        style={{
+          width: 34,
+          height: 34,
+          borderRadius: '50%',
+          background: tone === 'bad' ? '#D6336C' : 'var(--ink)',
+          color: tone === 'bad' ? '#FFFFFF' : 'var(--bg)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexShrink: 0,
+        }}
+      >
+        <Svg size={18} sw={2.2}>
+          {PATH.alert}
+        </Svg>
+      </span>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
+        {children}
+      </div>
+    </section>
+  );
 
   return (
-    <div className="sol-reg-page">
-      {/* Header (ARegistro.dc.html lines 21-27) */}
-      <header className="sol-reg-header">
-        <button
-          type="button"
-          className="sol-circle-btn"
-          aria-label={t.t('nav.close')}
-          onClick={() => onNavigate('calendario')}
-        >
-          <IconClose size={20} />
-        </button>
-        <h1 className="sol-reg-title">
-          {editingGuardia ? t.t('reg.titleEdit') : t.t('reg.titleNew')}
-        </h1>
-        {editingGuardia && !isLocked ? (
-          <button type="button" className="sol-reg-del-btn" onClick={() => void handleDelete()}>
-            {t.t('reg.delete')}
-          </button>
-        ) : (
-          <span className="sol-reg-spacer" aria-hidden="true" />
-        )}
-      </header>
+    <div style={page}>
+      {header}
 
-      {/* 24h Radial Clock Dial Preview (ARegistro.dc.html lines 29-46) */}
-      <section aria-label={t.t('reg.vasAGenerar')} className="sol-reg-dial-wrap">
-        <div className="sol-reg-dial">
-          {isOverlap && (
+      <section
+        aria-label={t.t('reg.feePreview')}
+        style={{ display: 'flex', justifyContent: 'center', paddingTop: 14 }}
+      >
+        <div style={{ position: 'relative', width: 236, height: 236 }}>
+          {isOverlap && overlapFirst && (
             <>
               <div
-                className="sol-reg-dial-conflict-ring"
                 style={{
-                  background: dialGradient(blockMode, start, end, '#D6336C', 'transparent')
-                    .gradient,
+                  position: 'absolute',
+                  inset: 0,
+                  borderRadius: '50%',
+                  background: dialGradient(
+                    overlapFirst.jornada,
+                    overlapFirst.start,
+                    overlapFirst.end,
+                    '#D6336C',
+                    'transparent',
+                  ).gradient,
                 }}
               />
-              <div className="sol-reg-dial-conflict-gap" />
+              <div
+                style={{
+                  position: 'absolute',
+                  inset: 6,
+                  borderRadius: '50%',
+                  background: 'var(--bg)',
+                }}
+              />
             </>
           )}
-          <div className="sol-reg-dial-arc" style={{ background: gradient }} />
-          <div className="sol-reg-dial-center">
-            <span className="sol-eyebrow">{t.t('reg.vasAGenerar')}</span>
-            <span className="sol-reg-dial-fee">{t.money(effectiveAmount)}</span>
-            <span className="sol-reg-dial-calc">
+          <div
+            style={{ position: 'absolute', inset: 10, borderRadius: '50%', background: gradient }}
+          />
+          <div
+            style={{
+              position: 'absolute',
+              inset: 28,
+              borderRadius: '50%',
+              background: 'var(--cell)',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 3,
+              boxShadow: '0 6px 18px rgba(29,27,44,0.08)',
+            }}
+          >
+            <span style={eyebrow}>{t.t('reg.vasAGenerar')}</span>
+            <span
+              style={{
+                fontFamily: DISPLAY,
+                fontSize: 31,
+                fontWeight: 800,
+                letterSpacing: -1,
+                lineHeight: 1.05,
+              }}
+            >
+              {t.money(effectiveAmount)}
+            </span>
+            <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)' }}>
               {blockMode === '24h' && firstPreview && secondPreview
                 ? t.t('reg.calc24h', {
                     first: t.money(firstPreview.suggestedAmount),
@@ -322,34 +440,66 @@ export function RegistroScreen({
                   : '—'}
             </span>
           </div>
-          <span className={`sol-dial-lbl sol-dial-lbl--t ${activeAngles.top ? 'is-on' : ''}`}>
+          <span
+            style={{
+              ...dialLbl,
+              top: 12,
+              left: '50%',
+              transform: 'translateX(-50%)',
+              color: lbl(activeAngles.top),
+            }}
+          >
             00
           </span>
-          <span className={`sol-dial-lbl sol-dial-lbl--b ${activeAngles.bottom ? 'is-on' : ''}`}>
+          <span
+            style={{
+              ...dialLbl,
+              bottom: 12,
+              left: '50%',
+              transform: 'translateX(-50%)',
+              color: lbl(activeAngles.bottom),
+            }}
+          >
             12
           </span>
-          <span className={`sol-dial-lbl sol-dial-lbl--l ${activeAngles.left ? 'is-on' : ''}`}>
+          <span
+            style={{
+              ...dialLbl,
+              left: 13,
+              top: '50%',
+              transform: 'translateY(-50%)',
+              color: lbl(activeAngles.left),
+            }}
+          >
             18
           </span>
-          <span className={`sol-dial-lbl sol-dial-lbl--r ${activeAngles.right ? 'is-on' : ''}`}>
+          <span
+            style={{
+              ...dialLbl,
+              right: 13,
+              top: '50%',
+              transform: 'translateY(-50%)',
+              color: lbl(activeAngles.right),
+            }}
+          >
             06
           </span>
         </div>
       </section>
 
-      {/* Conflict Zone (R7: informs, never blocks) */}
-      {isOverlap && overlapFirst && (
-        <section role="alert" className="sol-reg-alert sol-reg-alert--overlap">
-          <span className="sol-reg-alert-icon" aria-hidden="true">
-            <IconAlert size={18} />
-          </span>
-          <div className="sol-reg-alert-body">
-            <strong>{t.t('reg.conflictTitle')}</strong>
-            <span>
-              {t.t('reg.conflictOverlapDesc', {
+      {isOverlap &&
+        overlapFirst &&
+        alertBox(
+          'bad',
+          <>
+            <strong style={{ fontSize: 14, fontWeight: 800 }}>{t.t('reg.conflictTitle')}</strong>
+            <span style={{ fontSize: 12.5, lineHeight: 1.4, fontWeight: 600 }}>
+              {t.t('reg.conflictLead', {
                 jornada: t.t(`jornada.${overlapFirst.jornada}`).toLowerCase(),
-                inst: overlapInst?.name ?? overlapFirst.institutionId,
-                date: t.date(overlapFirst.date),
+              })}{' '}
+              <b>{overlapInst?.name ?? overlapFirst.institutionId}</b>{' '}
+              {t.t('reg.conflictWhen', {
+                date: t.date(overlapFirst.date).replace(/[.,]/g, ''),
                 start: overlapFirst.start,
                 end: overlapFirst.end,
               })}
@@ -357,49 +507,48 @@ export function RegistroScreen({
             {blockMode !== '24h' && (
               <button
                 type="button"
-                className="sol-reg-switch-btn"
-                onClick={() => selectBlock(blockMode === 'diurna' ? 'nocturna' : 'diurna')}
+                onClick={() => selectBlock(otherJornada)}
+                style={{
+                  alignSelf: 'flex-start',
+                  height: 32,
+                  padding: '0px 12px',
+                  borderRadius: 16,
+                  border: 'none',
+                  background: 'var(--bad-dark)',
+                  color: '#FFFFFF',
+                  font: '800 12px Manrope, sans-serif',
+                }}
               >
-                {t.t('reg.switchTo', {
-                  jornada: t
-                    .t(`jornada.${blockMode === 'diurna' ? 'nocturna' : 'diurna'}`)
-                    .toLowerCase(),
-                })}
+                {t.t('reg.switchTo', { jornada: t.t(`jornada.${otherJornada}`).toLowerCase() })}
               </button>
             )}
-          </div>
-        </section>
-      )}
+          </>,
+          'alert',
+        )}
 
-      {isSameDay && (
-        <section role="status" className="sol-reg-alert sol-reg-alert--sameday">
-          <span>{t.t('conflict.sameDay')}</span>
-        </section>
-      )}
+      {isSameDay &&
+        alertBox(
+          'soft',
+          <span style={{ fontSize: 12.5, lineHeight: 1.4, fontWeight: 600 }}>
+            {t.t('conflict.sameDay')}
+          </span>,
+          'status',
+        )}
 
-      {!isOverlap && !isSameDay && (
-        <div className="sol-reg-free-pill">
-          <IconCheck size={13} />
-          <span>{t.t('conflict.free')}</span>
-        </div>
-      )}
+      {(isLocked || errorMsg) &&
+        alertBox(
+          'bad',
+          <span style={{ fontSize: 12.5, lineHeight: 1.4, fontWeight: 600 }}>
+            {isLocked ? t.t('cal.lockedHint') : errorMsg}
+          </span>,
+          'alert',
+        )}
 
-      {isLocked && (
-        <section role="alert" className="sol-reg-alert sol-reg-alert--overlap">
-          <span>{t.t('cal.lockedHint')}</span>
-        </section>
-      )}
-
-      {errorMsg && (
-        <section role="alert" className="sol-reg-alert sol-reg-alert--overlap">
-          <span>{errorMsg}</span>
-        </section>
-      )}
-
-      {/* Institution Pills (ARegistro.dc.html lines 61-68) */}
-      <section className="sol-reg-sec">
-        <span className="sol-eyebrow">{t.t('reg.institution')}</span>
-        <div className="sol-reg-inst-row">
+      <section
+        style={{ padding: '16px 16px 0px', display: 'flex', flexDirection: 'column', gap: 8 }}
+      >
+        <span style={eyebrow}>{t.t('reg.institution')}</span>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {institutions.map((inst) => {
             const active = inst.id === institution.id;
             return (
@@ -407,213 +556,408 @@ export function RegistroScreen({
                 key={inst.id}
                 type="button"
                 aria-pressed={active}
-                className={`sol-reg-inst-pill ${active ? 'is-active' : ''}`}
-                style={active ? { background: inst.color, borderColor: inst.color } : undefined}
                 onClick={() => selectInstitution(inst.id)}
+                style={{
+                  height: 38,
+                  padding: '0px 14px',
+                  borderRadius: 19,
+                  border: active ? 'none' : '1.5px solid var(--line)',
+                  background: active ? inst.color : 'transparent',
+                  color: active ? '#FFFFFF' : 'var(--ink)',
+                  font: `${active ? 800 : 700} 13px Manrope, sans-serif`,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 7,
+                }}
               >
                 <span
-                  className="sol-inst-dot"
-                  style={{ background: active ? '#FFFFFF' : inst.color }}
+                  style={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: '50%',
+                    background: active ? '#FFFFFF' : inst.color,
+                  }}
                 />
-                {inst.name}
+                {shortName(inst.name)}
               </button>
             );
           })}
         </div>
       </section>
 
-      {/* Date Week Strip + Date Input (ARegistro.dc.html lines 70-80) */}
-      <section className="sol-reg-sec">
-        <div className="sol-reg-sec-head">
-          <span className="sol-eyebrow">{t.t('reg.dateMonth', { month: monthHeading })}</span>
-          <input
-            type="date"
-            aria-label={t.t('reg.dateMonth', { month: monthHeading })}
-            value={date}
-            className="sol-reg-date-input"
-            onChange={(e) => {
-              if (e.target.value) setDate(e.target.value);
-            }}
-          />
-        </div>
-        <div className="sol-reg-week-grid">
+      <section
+        style={{ padding: '14px 16px 0px', display: 'flex', flexDirection: 'column', gap: 8 }}
+      >
+        <span style={eyebrow}>{t.t('reg.dateMonth', { month: monthHeading })}</span>
+        <div
+          style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0px, 1fr))', gap: 6 }}
+        >
           {weekDates.map((d) => {
             const active = d === date;
             const wd = t.date(d, { weekday: 'short' }).replace('.', '').slice(0, 2).toUpperCase();
-            const dayNum = Number(d.slice(8, 10));
             return (
               <button
                 key={d}
                 type="button"
                 aria-pressed={active}
-                className={`sol-reg-day-btn ${active ? 'is-active' : ''}`}
                 onClick={() => setDate(d)}
+                style={{
+                  height: 52,
+                  borderRadius: 16,
+                  border: 'none',
+                  background: active ? 'var(--ink)' : 'var(--soft)',
+                  color: active ? 'var(--bg)' : 'var(--ink)',
+                  fontFamily: 'Manrope, sans-serif',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 1,
+                  padding: 0,
+                }}
               >
-                <span className="sol-reg-day-w">{wd}</span>
-                <span className="sol-reg-day-n">{dayNum}</span>
+                <span style={{ fontSize: 10, fontWeight: 800, opacity: 0.75 }}>{wd}</span>
+                <span style={{ fontSize: 16, fontWeight: 800 }}>{Number(d.slice(8, 10))}</span>
               </button>
             );
           })}
         </div>
       </section>
 
-      {/* Jornada 12h / 24h Selector (ARegistro.dc.html lines 82-95 + R3) */}
-      <section className="sol-reg-sec">
-        <span className="sol-eyebrow">{t.t('reg.jornada')}</span>
-        <div className="sol-reg-blocks">
-          <button
-            type="button"
-            aria-pressed={blockMode === 'diurna'}
-            className={`sol-block-btn ${blockMode === 'diurna' ? 'is-dia' : ''}`}
-            onClick={() => selectBlock('diurna')}
-          >
-            <IconSun size={26} strokeWidth={2} style={{ color: '#B54A00' }} />
-            <span className="sol-block-text">
-              <strong>{t.t('jornada.diurna')}</strong>
-              <span>
-                {institution.times.diurna.start} → {institution.times.diurna.end}
-              </span>
-            </span>
-          </button>
-
-          <button
-            type="button"
-            aria-pressed={blockMode === 'nocturna'}
-            className={`sol-block-btn ${blockMode === 'nocturna' ? 'is-noche' : ''}`}
-            onClick={() => selectBlock('nocturna')}
-          >
-            <IconMoon size={24} strokeWidth={2} />
-            <span className="sol-block-text">
-              <strong>{t.t('jornada.nocturna')}</strong>
-              <span>
-                {institution.times.nocturna.start} → {institution.times.nocturna.end}
-              </span>
-            </span>
-          </button>
-        </div>
-
-        {!editingGuardia && (
-          <div className="sol-reg-24h-row">
-            <button
-              type="button"
-              aria-pressed={blockMode === '24h'}
-              className={`sol-reg-24h-btn ${blockMode === '24h' ? 'is-active' : ''}`}
-              onClick={() => selectBlock(blockMode === '24h' ? 'diurna' : '24h')}
-            >
-              <span>{t.t('reg.full24h')}</span>
-              {blockMode === '24h' && (
-                <span className="sol-reg-24h-badge">
-                  {startWith24 === 'diurna' ? '07 → 07' : '19 → 19'}
-                </span>
-              )}
-            </button>
-            {blockMode === '24h' && (
+      <section
+        style={{ padding: '14px 16px 0px', display: 'flex', flexDirection: 'column', gap: 8 }}
+      >
+        <span style={eyebrow}>{t.t('reg.jornada')}</span>
+        <div
+          style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0px, 1fr))', gap: 10 }}
+        >
+          {(['diurna', 'nocturna'] as const).map((j) => {
+            const on = blockMode === j || blockMode === '24h';
+            const dia = j === 'diurna';
+            return (
               <button
+                key={j}
                 type="button"
-                className="sol-mini-btn"
-                onClick={() => setStartWith24((s) => (s === 'diurna' ? 'nocturna' : 'diurna'))}
+                aria-pressed={blockMode === j}
+                onClick={() => selectBlock(j)}
+                style={{
+                  height: 62,
+                  borderRadius: 20,
+                  border: `2px solid ${on ? (dia ? '#FF7A1A' : 'var(--ink)') : 'var(--line)'}`,
+                  background: on ? (dia ? 'var(--sol-bg)' : 'var(--ink)') : 'transparent',
+                  color: on && !dia ? 'var(--bg)' : 'var(--ink)',
+                  fontFamily: 'Manrope, sans-serif',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 10,
+                  padding: '0px 14px',
+                  textAlign: 'left',
+                }}
               >
-                {t.t('reg.startWith')}: {t.t(`jornada.${startWith24}`)}
+                {dia ? (
+                  <Svg size={26} join={false} style={{ color: 'var(--sol-ink)' }}>
+                    {PATH.sun}
+                  </Svg>
+                ) : (
+                  <Svg size={24}>{PATH.moon}</Svg>
+                )}
+                <span style={{ display: 'flex', flexDirection: 'column' }}>
+                  <b style={{ fontSize: 14 }}>{t.t(`jornada.${j}`)}</b>
+                  <span
+                    style={{
+                      fontSize: 12,
+                      fontWeight: 700,
+                      ...(on && !dia ? { opacity: 0.75 } : { color: 'var(--muted)' }),
+                    }}
+                  >
+                    {`${institution.times[j].start} → ${institution.times[j].end}`}
+                  </span>
+                </span>
               </button>
-            )}
-          </div>
-        )}
-
+            );
+          })}
+        </div>
         {firstPreview && (
-          <span className="sol-reg-rate-meta">
+          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)' }}>
             {t.t('reg.autoRate', {
-              weekday: capitalize(t.date(date, { weekday: 'long' })),
-              dayType: firstPreview.holidayName ?? t.t(`tipoDia.${firstPreview.tipoDia}`),
+              weekday: t.date(date, { weekday: 'long' }),
+              dayType:
+                firstPreview.holidayName ?? t.t(`tipoDia.${firstPreview.tipoDia}`).toLowerCase(),
               inst: institution.name,
             })}
-            {evaluation.inheritsFrom && (
-              <>
-                {' · '}
-                {t.t('rate.inherits', {
-                  source: `${t.t(`jornada.${evaluation.inheritsFrom.jornada}`).toLowerCase()} ${t.t(`tipoDia.${evaluation.inheritsFrom.tipoDia}`).toLowerCase()}`,
-                })}
-              </>
-            )}
+            {evaluation.inheritsFrom &&
+              ` · ${t.t('rate.inherits', {
+                source: `${t.t(`jornada.${evaluation.inheritsFrom.jornada}`).toLowerCase()} ${t
+                  .t(`tipoDia.${evaluation.inheritsFrom.tipoDia}`)
+                  .toLowerCase()}`,
+              })}`}
           </span>
         )}
       </section>
 
-      {/* Optional Times, Manual Amount (R6) & Note */}
-      {blockMode !== '24h' && (
-        <section className="sol-reg-sec">
-          <div className="sol-reg-extra-grid">
-            <label className="sol-reg-field">
-              <span className="sol-eyebrow">{t.t('reg.startTime')}</span>
-              <input
-                type="time"
-                value={start}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  setStart(v);
-                  if (/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) {
-                    setBlockMode(jornadaOf(v));
-                  }
-                }}
-              />
-            </label>
-            <label className="sol-reg-field">
-              <span className="sol-eyebrow">{t.t('reg.endTime')}</span>
-              <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} />
-            </label>
-            <label className="sol-reg-field sol-reg-field--full">
-              <div className="sol-reg-amount-head">
-                <span className="sol-eyebrow">{t.t('reg.amountLabel')}</span>
-                {isManualOverride && evaluation && (
+      {!showMore && (
+        <div style={footer}>
+          <button
+            type="button"
+            disabled={isLocked || !evaluation.validTimes}
+            onClick={() => void handleSave()}
+            style={{ ...saveBtn, opacity: isLocked || !evaluation.validTimes ? 0.5 : 1 }}
+          >
+            <span>{isOverlap ? t.t('conflict.overlap.action') : t.t('reg.save')}</span>
+            <span style={{ fontFamily: DISPLAY, color: '#FFB27A' }}>
+              {t.money(effectiveAmount)}
+            </span>
+          </button>
+        </div>
+      )}
+
+      {/* Beyond the reference's first screen: 24 h, other date, times, final amount and note. */}
+      <section
+        style={{ padding: '18px 16px 0px', display: 'flex', flexDirection: 'column', gap: 8 }}
+      >
+        <button
+          type="button"
+          aria-expanded={showMore}
+          onClick={() => setShowMore((v) => !v)}
+          style={{
+            alignSelf: 'flex-start',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+            border: 'none',
+            background: 'transparent',
+            padding: 0,
+            ...eyebrow,
+            font: '800 11px Manrope, sans-serif',
+          }}
+        >
+          {t.t('reg.moreOptions')}
+          <Svg size={14} sw={2.4} style={{ transform: showMore ? 'rotate(180deg)' : undefined }}>
+            {PATH.chevronDown}
+          </Svg>
+        </button>
+        {showMore && (
+          <>
+            {!editingGuardia && (
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                <button
+                  type="button"
+                  aria-pressed={blockMode === '24h'}
+                  onClick={() => selectBlock(blockMode === '24h' ? 'diurna' : '24h')}
+                  style={{
+                    height: 38,
+                    padding: '0px 14px',
+                    borderRadius: 19,
+                    border: blockMode === '24h' ? 'none' : '1.5px solid var(--line)',
+                    background: blockMode === '24h' ? 'var(--ink)' : 'transparent',
+                    color: blockMode === '24h' ? 'var(--bg)' : 'var(--ink)',
+                    font: '700 13px Manrope, sans-serif',
+                  }}
+                >
+                  {t.t('reg.full24h')}
+                </button>
+                {blockMode === '24h' && (
                   <button
                     type="button"
-                    className="sol-reg-reset-btn"
-                    onClick={() => setManualAmountText(null)}
+                    onClick={() => setStartWith24((s) => (s === 'diurna' ? 'nocturna' : 'diurna'))}
+                    style={{
+                      height: 38,
+                      padding: '0px 14px',
+                      borderRadius: 19,
+                      border: '1.5px solid var(--line)',
+                      background: 'transparent',
+                      color: 'var(--ink)',
+                      font: '700 13px Manrope, sans-serif',
+                    }}
                   >
-                    {t.t('reg.amountReset')}
+                    {t.t('reg.startWith')}: {t.t(`jornada.${startWith24}`)}
                   </button>
                 )}
               </div>
-              <div className="sol-reg-money-input">
-                <span>{currency.symbol}</span>
+            )}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(2, minmax(0px, 1fr))',
+                gap: 10,
+              }}
+            >
+              <label
+                style={{ display: 'flex', flexDirection: 'column', gap: 6, gridColumn: '1 / -1' }}
+              >
+                <span style={eyebrow}>{t.t('reg.otherDate')}</span>
                 <input
-                  type="text"
-                  inputMode="numeric"
-                  aria-label={t.t('reg.amountLabel')}
-                  value={manualAmountText ?? formatNumber(evaluation.totalSuggested, currency)}
-                  onChange={(e) => setManualAmountText(e.target.value)}
+                  type="date"
+                  value={date}
+                  onChange={(e) => {
+                    if (e.target.value) setDate(e.target.value);
+                  }}
+                  style={field}
                 />
-              </div>
-              {isManualOverride && evaluation && (
-                <span className="sol-reg-manual-hint">
-                  {t.t('reg.amountManual', { suggested: t.money(evaluation.totalSuggested) })}
-                </span>
+              </label>
+              {blockMode !== '24h' && (
+                <>
+                  <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <span style={{ ...eyebrow, textTransform: 'uppercase' }}>
+                      {t.t('reg.startTime')}
+                    </span>
+                    <input
+                      type="time"
+                      value={start}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        setStart(v);
+                        if (/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) setBlockMode(jornadaOf(v));
+                      }}
+                      style={field}
+                    />
+                  </label>
+                  <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <span style={{ ...eyebrow, textTransform: 'uppercase' }}>
+                      {t.t('reg.endTime')}
+                    </span>
+                    <input
+                      type="time"
+                      value={end}
+                      onChange={(e) => setEnd(e.target.value)}
+                      style={field}
+                    />
+                  </label>
+                  <label
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 6,
+                      gridColumn: '1 / -1',
+                    }}
+                  >
+                    <span
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                      }}
+                    >
+                      <span style={eyebrow}>{t.t('reg.amountLabel')}</span>
+                      {isManualOverride && (
+                        <button
+                          type="button"
+                          onClick={() => setManualAmountText(null)}
+                          style={{
+                            border: 'none',
+                            background: 'transparent',
+                            color: 'var(--sol-ink)',
+                            font: '800 12px Manrope, sans-serif',
+                            padding: 0,
+                          }}
+                        >
+                          {t.t('reg.amountReset')}
+                        </button>
+                      )}
+                    </span>
+                    <span style={{ ...field, display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <span style={{ color: 'var(--muted)' }}>{currency.symbol}</span>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        aria-label={t.t('reg.amountLabel')}
+                        value={
+                          manualAmountText ?? formatNumber(evaluation.totalSuggested, currency)
+                        }
+                        onChange={(e) => setManualAmountText(e.target.value)}
+                        style={{
+                          border: 'none',
+                          outline: 'none',
+                          background: 'transparent',
+                          color: 'inherit',
+                          font: 'inherit',
+                          flex: 1,
+                          minWidth: 0,
+                          padding: 0,
+                        }}
+                      />
+                    </span>
+                    {isManualOverride && (
+                      <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)' }}>
+                        {t.t('reg.amountManual', { suggested: t.money(evaluation.totalSuggested) })}
+                      </span>
+                    )}
+                  </label>
+                  <label
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 6,
+                      gridColumn: '1 / -1',
+                    }}
+                  >
+                    <span style={eyebrow}>{t.t('reg.noteLabel')}</span>
+                    <input
+                      type="text"
+                      value={note}
+                      placeholder={t.t('reg.notePlaceholder')}
+                      onChange={(e) => setNote(e.target.value)}
+                      style={field}
+                    />
+                  </label>
+                </>
               )}
-            </label>
-            <label className="sol-reg-field sol-reg-field--full">
-              <span className="sol-eyebrow">{t.t('reg.noteLabel')}</span>
-              <input
-                type="text"
-                value={note}
-                placeholder={t.t('reg.notePlaceholder')}
-                onChange={(e) => setNote(e.target.value)}
-              />
-            </label>
-          </div>
-        </section>
-      )}
+            </div>
+          </>
+        )}
+      </section>
 
-      {/* Primary Save CTA (ARegistro.dc.html lines 97-102) */}
-      <div className="sol-reg-footer">
-        <button
-          type="button"
-          disabled={isLocked || !evaluation.validTimes}
-          className="sol-reg-save-btn"
-          onClick={() => void handleSave()}
-        >
-          <span>{isOverlap ? t.t('conflict.overlap.action') : t.t('reg.save')}</span>
-          <span className="sol-reg-save-fee">{t.money(effectiveAmount)}</span>
-        </button>
-      </div>
+      {showMore && (
+        <div style={footer}>
+          <button
+            type="button"
+            disabled={isLocked || !evaluation.validTimes}
+            onClick={() => void handleSave()}
+            style={{ ...saveBtn, opacity: isLocked || !evaluation.validTimes ? 0.5 : 1 }}
+          >
+            <span>{isOverlap ? t.t('conflict.overlap.action') : t.t('reg.save')}</span>
+            <span style={{ fontFamily: DISPLAY, color: '#FFB27A' }}>
+              {t.money(effectiveAmount)}
+            </span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }
+
+const page: CSSProperties = {
+  position: 'relative',
+  minHeight: '100dvh',
+  boxSizing: 'border-box',
+  background: 'var(--bg)',
+  color: 'var(--ink)',
+  fontFamily: 'Manrope, system-ui, sans-serif',
+  display: 'flex',
+  flexDirection: 'column',
+};
+
+/** The reference pins the CTA 22 px above the bottom edge; sticky keeps that on long pages. */
+const footer: CSSProperties = {
+  position: 'sticky',
+  bottom: 22,
+  margin: 'auto 16px 22px',
+  paddingTop: 28,
+  zIndex: 2,
+};
+
+const saveBtn: CSSProperties = {
+  width: '100%',
+  height: 58,
+  borderRadius: 22,
+  border: 'none',
+  background: 'var(--ink)',
+  color: 'var(--bg)',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  padding: '0px 22px',
+  font: '800 15px Manrope, sans-serif',
+};
+
+const dialLbl: CSSProperties = { position: 'absolute', fontSize: 10, fontWeight: 800 };

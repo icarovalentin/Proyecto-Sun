@@ -175,7 +175,8 @@ describe('Finanzas, Guardias and Lote Solsticio screens (F1-4)', () => {
     expect(html).toContain('Todas');
     expect(html).toContain('1 – 6 DIC');
     expect(html).toContain('7 – 13 DIC');
-    expect(html).toContain('sol-gf-row-date is-holiday');
+    // holiday date number is painted with the sol accent (Solsticio AGuardias)
+    expect(html).toContain('font-size:20px;font-weight:800;color:var(--sol-ink)');
     expect(html).toContain('Hecha');
     expect(html).toContain('Agendada');
   });
@@ -211,7 +212,9 @@ describe('Finanzas, Guardias and Lote Solsticio screens (F1-4)', () => {
     );
     expect(paidHtml).toContain('Lote cerrado. Para editar una guardia, primero desmarcá el cobro.');
     expect(paidHtml).toContain('Desmarcar cobro');
-    expect(paidHtml).toContain('sol-pill--cobrado');
+    expect(paidHtml).toMatch(
+      /background:var\(--ok-bg\);color:var\(--ok-ink\)[^>]*>(<svg[^]*?<\/svg>)?Cobrado</,
+    );
 
     await store.unmarkBatchPaid(cobro);
     const saved = await store.saveGuardia(

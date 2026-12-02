@@ -117,7 +117,7 @@ button {
 }
 
 .sol-main--fullscreen {
-  padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   max-width: 540px;
   margin-inline: auto;
 }

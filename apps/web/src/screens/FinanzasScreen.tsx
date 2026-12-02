@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import {
   isGuardiaLocked,
   periodOf,
@@ -8,8 +8,6 @@ import {
   type IsoDate,
 } from '@sun/core';
 import { capitalize } from '../calendar/calendarModel';
-import { IconCheck, IconChevronDown, IconClock, IconLock } from '../components/Icons';
-import { ClockDial, SplitDayCell } from '../components/SolsticioUI';
 import { useSun } from '../data/SunContext';
 import {
   availablePeriods,
@@ -23,6 +21,9 @@ import {
   type PeriodFilter,
 } from '../finanzas/finanzasModel';
 import type { AppRoute } from '../routes';
+import { abbrevName, tinyName } from '../ui/names';
+import { DISPLAY, eyebrow, PATH, Svg } from '../ui/sol';
+import { MiniSplit, StatusChip } from '../ui/parts';
 
 export interface FinanzasScreenProps {
   activeLens: 'finanzas' | 'guardias';
@@ -64,9 +65,12 @@ export function FinanzasScreen({
     [guardias, batches, currentPeriod],
   );
 
-  const [periodFilter, setPeriodFilter] = useState<PeriodFilter>(
-    () => initialPeriodFilter ?? defaultFinancePeriod(batches, today),
+  // Until the user picks a month, follow the lens default (it needs the loaded batches).
+  const [periodChoice, setPeriodFilter] = useState<PeriodFilter | null>(
+    () => initialPeriodFilter ?? null,
   );
+  const periodFilter: PeriodFilter =
+    periodChoice ?? defaultFinancePeriod(batches, today, activeLens);
   const [periodMenuOpen, setPeriodMenuOpen] = useState(false);
   const [filterInstitutionId, setFilterInstitutionId] = useState<string | null>(
     initialInstitutionId,
@@ -82,8 +86,13 @@ export function FinanzasScreen({
   const kpi = useMemo(() => summarizeFinancePeriod(batches, periodFilter), [batches, periodFilter]);
   const overdue = useMemo(() => overdueSummary(batches), [batches]);
   const visibleBatches = useMemo(
-    () => visibleBatchesForPeriod(batches, periodFilter),
-    [batches, periodFilter],
+    () =>
+      visibleBatchesForPeriod(
+        batches,
+        periodFilter,
+        institutions.map((i) => i.id),
+      ),
+    [batches, periodFilter, institutions],
   );
 
   const guardiasFiltered = useMemo(
@@ -151,81 +160,148 @@ export function FinanzasScreen({
     ? institutionsById.get(filterInstitutionId)?.name
     : undefined;
 
-  return (
-    <div className="sol-page sol-gf-page">
-      {/* Header shared by Finanzas & Guardias lenses (AFinanzas.dc.html / AGuardias.dc.html) */}
-      <header className="sol-gf-header">
-        <div className="sol-gf-title-row">
-          <h1 className="sol-h1">{t.t('fin.title')}</h1>
-        </div>
-        <div className="sol-gf-controls">
-          <div role="tablist" aria-label={t.t('fin.title')} className="sol-gf-tabs">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeLens === 'finanzas'}
-              className={`sol-gf-tab ${activeLens === 'finanzas' ? 'is-active' : ''}`}
-              onClick={() => onNavigate('finanzas')}
-            >
-              {t.t('fin.tabFinanzas')}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeLens === 'guardias'}
-              className={`sol-gf-tab ${activeLens === 'guardias' ? 'is-active' : ''}`}
-              onClick={() => onNavigate('guardias')}
-            >
-              {t.t('fin.tabGuardias')}
-            </button>
-          </div>
+  const deg = Math.round(kpi.pct * 3.6);
+  const tab = (on: boolean) =>
+    ({
+      height: 34,
+      padding: '0px 16px',
+      borderRadius: 18,
+      border: 'none',
+      background: on ? 'var(--ink)' : 'transparent',
+      color: on ? 'var(--bg)' : 'var(--ink)',
+      font: `${on ? 800 : 700} 13px Manrope, sans-serif`,
+      display: 'flex',
+      alignItems: 'center',
+    }) as const;
+  const chip = (on: boolean) =>
+    ({
+      height: 36,
+      padding: '0px 12px',
+      borderRadius: 18,
+      border: on ? 'none' : '1.5px solid var(--line)',
+      background: on ? 'var(--ink)' : 'transparent',
+      color: on ? 'var(--bg)' : 'var(--ink)',
+      font: '800 12.5px Manrope, sans-serif',
+      display: 'flex',
+      alignItems: 'center',
+      gap: 6,
+      flexShrink: 0,
+    }) as const;
 
-          <div className="sol-gf-period-wrap">
+  return (
+    <div
+      style={{
+        background: 'var(--bg)',
+        color: 'var(--ink)',
+        fontFamily: 'Manrope, system-ui, sans-serif',
+      }}
+    >
+      <header
+        style={{ padding: '20px 20px 0px', display: 'flex', flexDirection: 'column', gap: 12 }}
+      >
+        <h1
+          style={{
+            margin: 0,
+            fontFamily: DISPLAY,
+            fontSize: 28,
+            fontWeight: 800,
+            letterSpacing: -0.8,
+          }}
+        >
+          {t.t('fin.title')}
+        </h1>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div
+            role="tablist"
+            aria-label={t.t('fin.title')}
+            style={{ display: 'flex', padding: 4, borderRadius: 22, background: 'var(--soft)' }}
+          >
+            {(['finanzas', 'guardias'] as const).map((lens) => (
+              <button
+                key={lens}
+                type="button"
+                role="tab"
+                aria-selected={activeLens === lens}
+                onClick={() => onNavigate(lens)}
+                style={tab(activeLens === lens)}
+              >
+                {t.t(lens === 'finanzas' ? 'fin.tabFinanzas' : 'fin.tabGuardias')}
+              </button>
+            ))}
+          </div>
+          <div style={{ position: 'relative' }}>
             <button
               type="button"
-              className="sol-gf-period-btn"
               aria-haspopup="listbox"
               aria-expanded={periodMenuOpen}
               aria-label={`${t.t('fin.periodLabel')}: ${formatPeriodButtonLabel(periodFilter)}`}
               onClick={() => setPeriodMenuOpen((open) => !open)}
+              style={{
+                height: 40,
+                padding: '0px 12px 0px 14px',
+                borderRadius: 20,
+                border: '1.5px solid var(--line)',
+                background: 'transparent',
+                color: 'var(--ink)',
+                font: '800 13px Manrope, sans-serif',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+              }}
             >
-              <span>{formatPeriodButtonLabel(periodFilter)}</span>
-              <IconChevronDown size={16} />
+              {formatPeriodButtonLabel(periodFilter)}
+              <Svg size={16} sw={2.2}>
+                {PATH.chevronDown}
+              </Svg>
             </button>
-
             {periodMenuOpen && (
               <div
                 role="listbox"
                 aria-label={t.t('fin.periodLabel')}
-                className="sol-gf-period-menu"
+                style={{
+                  position: 'absolute',
+                  right: 0,
+                  top: 46,
+                  zIndex: 20,
+                  minWidth: 170,
+                  maxHeight: 320,
+                  overflowY: 'auto',
+                  padding: 6,
+                  borderRadius: 20,
+                  background: 'var(--cell)',
+                  boxShadow: '0 12px 32px rgba(29,27,44,0.16)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 2,
+                }}
               >
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={periodFilter === 'all'}
-                  className={`sol-gf-period-opt ${periodFilter === 'all' ? 'is-active' : ''}`}
-                  onClick={() => {
-                    setPeriodFilter('all');
-                    setPeriodMenuOpen(false);
-                  }}
-                >
-                  {t.t('fin.periodAll')}
-                </button>
-                {periods.map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    role="option"
-                    aria-selected={periodFilter === p}
-                    className={`sol-gf-period-opt ${periodFilter === p ? 'is-active' : ''}`}
-                    onClick={() => {
-                      setPeriodFilter(p);
-                      setPeriodMenuOpen(false);
-                    }}
-                  >
-                    {formatPeriodButtonLabel(p)}
-                  </button>
-                ))}
+                {(['all', ...periods] as PeriodFilter[]).map((p) => {
+                  const on = periodFilter === p;
+                  return (
+                    <button
+                      key={p}
+                      type="button"
+                      role="option"
+                      aria-selected={on}
+                      onClick={() => {
+                        setPeriodFilter(p);
+                        setPeriodMenuOpen(false);
+                      }}
+                      style={{
+                        height: 40,
+                        padding: '0px 12px',
+                        borderRadius: 14,
+                        border: 'none',
+                        textAlign: 'left',
+                        background: on ? 'var(--ink)' : 'transparent',
+                        color: on ? 'var(--bg)' : 'var(--ink)',
+                        font: `${on ? 800 : 700} 13px Manrope, sans-serif`,
+                      }}
+                    >
+                      {formatPeriodButtonLabel(p)}
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -233,60 +309,125 @@ export function FinanzasScreen({
       </header>
 
       {activeLens === 'finanzas' ? (
-        <div key="lens-finanzas" className="sol-gf-lens">
-          {/* Monthly Totals Donut Card (AFinanzas.dc.html lines 36-54) */}
+        <>
           <section
             aria-label={`${t.t('fin.generado')} ${formatPeriodButtonLabel(periodFilter)}`}
-            className="sol-gf-donut-card"
+            style={{
+              margin: '16px 16px 0px',
+              padding: 18,
+              borderRadius: 28,
+              background: 'var(--cell)',
+              display: 'flex',
+              gap: 18,
+              alignItems: 'center',
+              boxShadow: '0 1px 0 var(--track)',
+            }}
           >
-            <ClockDial
-              mode="full24"
-              customGradient={
-                kpi.total > 0
-                  ? `conic-gradient(#12805C 0deg ${Math.round(kpi.pct * 3.6)}deg, #FF7A1A ${Math.round(kpi.pct * 3.6)}deg 360deg)`
-                  : 'conic-gradient(var(--track) 0deg 360deg)'
-              }
-              size={118}
-              inset={16}
-              innerBg="var(--card)"
-            >
-              <span className="sol-gf-pct">{kpi.pct}%</span>
-              <span className="sol-gf-pct-sub">{t.t('cal.pctCobrado')}</span>
-            </ClockDial>
-
-            <div className="sol-gf-donut-meta">
-              <div className="sol-gf-generado">
-                <span className="sol-eyebrow">{t.t('fin.generado')}</span>
-                <strong className="sol-gf-generado-val">{t.money(kpi.total)}</strong>
+            <div style={{ position: 'relative', width: 118, height: 118, flexShrink: 0 }}>
+              <div
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  borderRadius: '50%',
+                  background:
+                    kpi.total > 0
+                      ? `conic-gradient(#12805C 0deg ${deg}deg, #FF7A1A ${deg}deg 360deg)`
+                      : 'conic-gradient(var(--track) 0deg 360deg)',
+                }}
+              />
+              <div
+                style={{
+                  position: 'absolute',
+                  inset: 16,
+                  borderRadius: '50%',
+                  background: 'var(--cell)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <span style={{ fontFamily: DISPLAY, fontSize: 26, fontWeight: 800, lineHeight: 1 }}>
+                  {kpi.pct}%
+                </span>
+                <span style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--muted)' }}>
+                  {t.t('cal.pctCobrado')}
+                </span>
               </div>
-              <div className="sol-gf-kpis">
-                <span className="sol-gf-kpi-row">
-                  <span
-                    className="sol-inst-dot sol-inst-dot--md"
-                    style={{ background: '#12805C' }}
-                  />
-                  <span>{t.t('cal.cobrado')}</span>
-                  <b>{t.money(kpi.collected)}</b>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                <span style={eyebrow}>{t.t('fin.generado')}</span>
+                <span
+                  style={{
+                    fontFamily: DISPLAY,
+                    fontSize: 25,
+                    fontWeight: 800,
+                    letterSpacing: -0.6,
+                  }}
+                >
+                  {t.money(kpi.total)}
                 </span>
-                <span className="sol-gf-kpi-row">
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {(
+                  [
+                    ['#12805C', t.t('cal.cobrado'), kpi.collected],
+                    ['#FF7A1A', t.t('cal.pendiente'), kpi.pending],
+                  ] as const
+                ).map(([color, label, amount]) => (
                   <span
-                    className="sol-inst-dot sol-inst-dot--md"
-                    style={{ background: '#FF7A1A' }}
-                  />
-                  <span>{t.t('cal.pendiente')}</span>
-                  <b>{t.money(kpi.pending)}</b>
-                </span>
+                    key={label}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 7,
+                      fontSize: 13,
+                      fontWeight: 700,
+                    }}
+                  >
+                    <span style={{ width: 9, height: 9, borderRadius: '50%', background: color }} />
+                    {label}
+                    <b style={{ marginLeft: 'auto', paddingLeft: 8 }}>{t.money(amount)}</b>
+                  </span>
+                ))}
               </div>
             </div>
           </section>
 
-          {/* Overdue Batches Alert (AFinanzas.dc.html lines 56-62) */}
           {overdue.count > 0 && overdue.firstBatch && (
-            <section role="alert" className="sol-gf-overdue">
-              <span className="sol-gf-overdue-icon" aria-hidden="true">
-                <IconClock size={17} />
+            <section
+              role="alert"
+              style={{
+                margin: '12px 16px 0px',
+                padding: '12px 12px 12px 14px',
+                borderRadius: 20,
+                background: 'var(--bad-bg)',
+                color: 'var(--bad-dark)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 12,
+              }}
+            >
+              <span
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: '50%',
+                  background: '#D6336C',
+                  color: '#FFFFFF',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}
+              >
+                <Svg size={17} sw={2.2}>
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" />
+                </Svg>
               </span>
-              <span className="sol-gf-overdue-text">
+              <span style={{ fontSize: 12.5, fontWeight: 700, lineHeight: 1.35, flex: 1 }}>
                 {overdue.count === 1
                   ? t.t('fin.overdueOne', { days: overdue.maxDaysOverdue })
                   : t.t('fin.overdueMany', { count: overdue.count })}{' '}
@@ -294,88 +435,185 @@ export function FinanzasScreen({
               </span>
               <button
                 type="button"
-                className="sol-gf-claim-btn"
                 onClick={() => onNavigate('lote', { batchKey: overdue.firstBatch!.key })}
+                style={{
+                  height: 34,
+                  padding: '0px 12px',
+                  borderRadius: 17,
+                  border: 'none',
+                  background: 'var(--bad-dark)',
+                  color: '#FFFFFF',
+                  font: '800 12px Manrope, sans-serif',
+                }}
               >
                 {t.t('fin.claim')}
               </button>
             </section>
           )}
 
-          {/* Batches Heading + Cards (AFinanzas.dc.html lines 64-93) */}
-          <div className="sol-gf-section-head">
-            <h2>{t.t('fin.batchesHeading')}</h2>
-            <span>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'baseline',
+              justifyContent: 'space-between',
+              padding: '18px 20px 8px',
+            }}
+          >
+            <h2 style={{ margin: 0, fontFamily: DISPLAY, fontSize: 19, fontWeight: 800 }}>
+              {t.t('fin.batchesHeading')}
+            </h2>
+            <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)' }}>
               {visibleBatches.length === 1
                 ? t.t('fin.batchesCountOne')
                 : t.t('fin.batchesCountMany', { count: visibleBatches.length })}
             </span>
           </div>
 
-          {visibleBatches.length === 0 ? (
-            <section className="sol-card">
-              <p className="sol-muted" style={{ marginTop: 0 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '0px 16px' }}>
+            {visibleBatches.length === 0 && (
+              <section
+                style={{
+                  padding: '14px 16px',
+                  borderRadius: 22,
+                  background: 'var(--cell)',
+                  fontSize: 13,
+                  fontWeight: 600,
+                  color: 'var(--muted)',
+                }}
+              >
                 {t.t('fin.emptyBatches')}
-              </p>
-            </section>
-          ) : (
-            <div className="sol-gf-batches">
-              {visibleBatches.map((b) => {
-                const inst = institutionsById.get(b.institutionId);
-                const locked = b.status === 'cobrado';
-                return (
-                  <article key={b.key} className={`sol-batch-card ${locked ? 'is-locked' : ''}`}>
-                    <div className="sol-batch-top">
-                      <span className="sol-batch-inst">
-                        <span
-                          className="sol-inst-dot sol-inst-dot--lg"
-                          style={{ background: inst?.color ?? '#3E3A4D' }}
-                        />
-                        <strong>{inst?.name ?? b.institutionId}</strong>
-                        <span className="sol-batch-month">· {monthOnlyLabel(b.period)}</span>
+              </section>
+            )}
+            {visibleBatches.map((b) => {
+              const inst = institutionsById.get(b.institutionId);
+              const locked = b.status === 'cobrado';
+              return (
+                <article
+                  key={b.key}
+                  style={{
+                    padding: '14px 14px 14px 16px',
+                    borderRadius: 22,
+                    background: locked ? 'var(--card-muted)' : 'var(--cell)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 8,
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 8,
+                    }}
+                  >
+                    <span
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        fontSize: 13.5,
+                        fontWeight: 800,
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: 12,
+                          height: 12,
+                          borderRadius: '50%',
+                          background: inst?.color ?? '#3E3A4D',
+                          flexShrink: 0,
+                        }}
+                      />
+                      {abbrevName(inst?.name ?? b.institutionId)}
+                      <span style={{ fontWeight: 600, color: 'var(--muted)' }}>
+                        · {monthOnlyLabel(b.period)}
                       </span>
-                      <span className={`sol-pill sol-pill--${b.status}`}>
-                        {locked && <IconLock size={11} />}
-                        {statusPillLabel(b.status)}
+                    </span>
+                    <StatusChip status={b.status} label={statusPillLabel(b.status)} />
+                  </div>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'flex-end',
+                      justifyContent: 'space-between',
+                    }}
+                  >
+                    <a
+                      href="#/lote"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onNavigate('lote', { batchKey: b.key });
+                      }}
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        textDecoration: 'none',
+                        color: 'var(--ink)',
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontFamily: DISPLAY,
+                          fontSize: 22,
+                          fontWeight: 800,
+                          letterSpacing: -0.4,
+                        }}
+                      >
+                        {t.money(b.total)}
                       </span>
-                    </div>
-
-                    <div className="sol-batch-bottom">
+                      <span
+                        style={{
+                          fontSize: 12,
+                          fontWeight: 700,
+                          color: 'var(--muted)',
+                          textDecoration: 'underline',
+                        }}
+                      >
+                        {formatBatchMeta(b)}
+                      </span>
+                    </a>
+                    {!locked && (
                       <button
                         type="button"
-                        className="sol-batch-open"
-                        onClick={() => onNavigate('lote', { batchKey: b.key })}
+                        onClick={() => void handleMarkPaid(b)}
+                        style={{
+                          height: 36,
+                          padding: '0px 12px',
+                          borderRadius: 18,
+                          border: '1.5px solid var(--ink)',
+                          background: 'transparent',
+                          color: 'var(--ink)',
+                          font: '800 12px Manrope, sans-serif',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 5,
+                        }}
                       >
-                        <strong className="sol-batch-amount">{t.money(b.total)}</strong>
-                        <span className="sol-batch-meta">{formatBatchMeta(b)}</span>
+                        <Svg size={14} sw={2.6}>
+                          {PATH.check}
+                        </Svg>
+                        {t.t('fin.markPaid')}
                       </button>
-
-                      {!locked && (
-                        <button
-                          type="button"
-                          className="sol-batch-pay-btn"
-                          onClick={() => void handleMarkPaid(b)}
-                        >
-                          <IconCheck size={14} strokeWidth={2.6} />
-                          <span>{t.t('fin.markPaid')}</span>
-                        </button>
-                      )}
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
-        </div>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </>
       ) : (
-        <div key="lens-guardias" className="sol-gf-lens">
-          {/* Institution Filter Chips (AGuardias.dc.html lines 34-41) */}
-          <div role="group" aria-label={t.t('cal.filterLabel')} className="sol-gf-inst-chips">
+        <>
+          <div
+            role="group"
+            aria-label={t.t('cal.filterLabel')}
+            style={{ display: 'flex', gap: 6, padding: '14px 16px 0px', overflowX: 'auto' }}
+          >
             <button
               type="button"
               aria-pressed={filterInstitutionId === null}
-              className={`sol-gf-inst-chip ${filterInstitutionId === null ? 'is-active' : ''}`}
               onClick={() => setFilterInstitutionId(null)}
+              style={chip(filterInstitutionId === null)}
             >
               {t.t('cal.filterAll')}
             </button>
@@ -386,115 +624,218 @@ export function FinanzasScreen({
                   key={inst.id}
                   type="button"
                   aria-pressed={on}
-                  className={`sol-gf-inst-chip ${on ? 'is-active' : ''}`}
                   onClick={() => setFilterInstitutionId(on ? null : inst.id)}
+                  style={chip(on)}
                 >
-                  <span className="sol-inst-dot" style={{ background: inst.color }} />
-                  <span>{inst.name}</span>
+                  <span
+                    style={{ width: 8, height: 8, borderRadius: '50%', background: inst.color }}
+                  />
+                  {tinyName(inst.name)}
                 </button>
               );
             })}
           </div>
 
-          <p className="sol-gf-summary">
+          <p
+            style={{
+              margin: '10px 20px 0px',
+              fontSize: 13,
+              fontWeight: 600,
+              color: 'var(--muted)',
+            }}
+          >
             {filterInstName
-              ? `${t.t('fin.showingOnly', { inst: filterInstName })} · ${guardiasSummary.count} guardias · ${t.money(guardiasSummary.total)}`
+              ? t.t('fin.showingOnly', { inst: filterInstName })
               : `${t.t('cal.summaryCounts', { count: guardiasSummary.count, hours: guardiasSummary.hours })} ${t.money(guardiasSummary.total)} ${t.t('cal.projected')}`}
           </p>
 
           {lockedHintKey && (
-            <section role="alert" className="sol-cal-alert" style={{ marginInline: 16 }}>
-              <span className="sol-cal-alert-icon" aria-hidden="true">
-                <IconLock size={15} />
-              </span>
+            <section
+              role="alert"
+              style={{
+                margin: '10px 16px 0px',
+                padding: '12px 12px 12px 14px',
+                borderRadius: 20,
+                background: 'var(--ok-bg)',
+                color: 'var(--ok-dark)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+                fontSize: 12.5,
+                fontWeight: 700,
+              }}
+            >
+              <Svg size={15} sw={2.6}>
+                {PATH.lock}
+              </Svg>
               <span style={{ flex: 1 }}>{t.t('fin.lockedJumpHint')}</span>
               <button
                 type="button"
-                className="sol-mini-btn"
                 onClick={() => onNavigate('lote', { batchKey: lockedHintKey })}
+                style={{
+                  height: 32,
+                  padding: '0px 12px',
+                  borderRadius: 16,
+                  border: 'none',
+                  background: 'var(--ok-dark)',
+                  color: '#FFFFFF',
+                  font: '800 12px Manrope, sans-serif',
+                }}
               >
                 {t.t('fin.openBatch')}
               </button>
             </section>
           )}
 
-          {weekGroups.length === 0 ? (
-            <section className="sol-card" style={{ marginTop: 10 }}>
-              <p className="sol-muted" style={{ marginTop: 0 }}>
+          <div
+            style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 16px 0px' }}
+          >
+            {weekGroups.length === 0 && (
+              <section
+                style={{
+                  marginTop: 8,
+                  padding: '14px 16px',
+                  borderRadius: 20,
+                  background: 'var(--cell)',
+                  fontSize: 13,
+                  fontWeight: 600,
+                  color: 'var(--muted)',
+                }}
+              >
                 {t.t('fin.emptyGuardias')}
-              </p>
-            </section>
-          ) : (
-            <div className="sol-gf-week-list">
-              {weekGroups.map((group) => (
-                <div key={group.key} className="sol-gf-week-group">
-                  <span className="sol-gf-week-head">{group.label}</span>
-                  {group.guardias.map((g) => {
-                    const inst = institutionsById.get(g.institutionId);
-                    const color = inst?.color ?? '#3E3A4D';
-                    const isHoliday = g.tipoDia === 'feriado';
-                    const locked = isGuardiaLocked(g, cobros);
-                    const isDone = locked || g.date < today;
-                    const dayTypeLabel =
-                      g.tipoDia === 'semana'
-                        ? t.t('fin.dayWorkday')
-                        : t.t(`tipoDia.${g.tipoDia}`).toLowerCase();
-                    const detail = `${t.t(`jornada.${g.jornada}`)} ${g.start.slice(0, 2)}–${g.end.slice(0, 2)} · ${dayTypeLabel}`;
-                    const statusLabel = locked
-                      ? t.t('fin.statusCobrado')
-                      : isDone
-                        ? t.t('fin.statusHecha')
-                        : t.t('fin.statusAgendada');
-
-                    return (
-                      <button
-                        key={g.id}
-                        type="button"
-                        className="sol-gf-row"
-                        onClick={() => {
-                          if (locked) {
-                            setLockedHintKey(`${g.institutionId}|${periodOf(g.date)}`);
-                          } else {
-                            setLockedHintKey(null);
-                            onNavigate('registro', { editId: g.id });
-                          }
+              </section>
+            )}
+            {weekGroups.map((group) => (
+              <Fragment key={group.key}>
+                <span style={{ ...eyebrow, padding: '8px 4px 2px' }}>{group.label}</span>
+                {group.guardias.map((g) => {
+                  const inst = institutionsById.get(g.institutionId);
+                  const color = inst?.color ?? '#3E3A4D';
+                  const isHoliday = g.tipoDia === 'feriado';
+                  const locked = isGuardiaLocked(g, cobros);
+                  const isDone = locked || g.date < today;
+                  const dayTypeLabel =
+                    g.tipoDia === 'semana'
+                      ? t.t('fin.dayWorkday')
+                      : t.t(`tipoDia.${g.tipoDia}`).toLowerCase();
+                  const detail = `${t.t(`jornada.${g.jornada}`)} ${g.start.slice(0, 2)}–${g.end.slice(0, 2)} · ${dayTypeLabel}`;
+                  const statusLabel = locked
+                    ? t.t('fin.statusCobrado')
+                    : isDone
+                      ? t.t('fin.statusHecha')
+                      : t.t('fin.statusAgendada');
+                  return (
+                    <button
+                      key={g.id}
+                      type="button"
+                      onClick={() => {
+                        if (locked) {
+                          setLockedHintKey(`${g.institutionId}|${periodOf(g.date)}`);
+                        } else {
+                          setLockedHintKey(null);
+                          onNavigate('registro', { editId: g.id });
+                        }
+                      }}
+                      style={{
+                        minHeight: 62,
+                        padding: '8px 14px 8px 10px',
+                        borderRadius: 20,
+                        border: 'none',
+                        background: 'var(--cell)',
+                        color: 'var(--ink)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 12,
+                        boxSizing: 'border-box',
+                        textAlign: 'left',
+                        font: 'inherit',
+                        width: '100%',
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: 34,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          lineHeight: 1.1,
+                          flexShrink: 0,
                         }}
                       >
-                        <span className={`sol-gf-row-date ${isHoliday ? 'is-holiday' : ''}`}>
-                          <span className="sol-gf-row-wd">{shortWeekday2(g.date, t.locale)}</span>
-                          <span className="sol-gf-row-day">{Number(g.date.slice(8, 10))}</span>
+                        <span
+                          style={{
+                            fontSize: 10,
+                            fontWeight: 800,
+                            color: isHoliday ? 'var(--sol-ink)' : 'var(--muted)',
+                          }}
+                        >
+                          {shortWeekday2(g.date, t.locale)}
                         </span>
-
-                        <SplitDayCell
-                          size="sm"
-                          topColor={g.jornada === 'diurna' ? color : null}
-                          bottomColor={g.jornada === 'nocturna' ? color : null}
-                          locked={locked}
-                        />
-
-                        <span className="sol-gf-row-body">
-                          <strong>{inst?.name ?? g.institutionId}</strong>
-                          <span>{detail}</span>
+                        <span
+                          style={{
+                            fontFamily: DISPLAY,
+                            fontSize: 20,
+                            fontWeight: 800,
+                            color: isHoliday ? 'var(--sol-ink)' : 'var(--ink)',
+                          }}
+                        >
+                          {Number(g.date.slice(8, 10))}
                         </span>
-
-                        <span className="sol-gf-row-end">
-                          <strong>{t.money(g.amount)}</strong>
-                          <span className={`sol-gf-row-status ${isDone ? 'is-done' : ''}`}>
-                            {locked && <IconLock size={10} />}
-                            {statusLabel}
-                          </span>
+                      </span>
+                      <MiniSplit
+                        top={g.jornada === 'diurna' ? color : null}
+                        bottom={g.jornada === 'nocturna' ? color : null}
+                      />
+                      <span
+                        style={{
+                          flex: 1,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 1,
+                          minWidth: 0,
+                        }}
+                      >
+                        <b style={{ fontSize: 14 }}>{inst?.name ?? g.institutionId}</b>
+                        <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)' }}>
+                          {detail}
                         </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+                      </span>
+                      <span
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'flex-end',
+                          gap: 2,
+                        }}
+                      >
+                        <b style={{ fontFamily: DISPLAY, fontSize: 15 }}>{t.money(g.amount)}</b>
+                        <span
+                          style={{
+                            fontSize: 11,
+                            fontWeight: 800,
+                            color: isDone ? 'var(--ok-ink)' : 'var(--muted)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 4,
+                          }}
+                        >
+                          {locked && (
+                            <Svg size={10} sw={2.8}>
+                              {PATH.lock}
+                            </Svg>
+                          )}
+                          {statusLabel}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </Fragment>
+            ))}
+          </div>
+        </>
       )}
 
-      {/* Undo toast after marking a batch as paid */}
       {toastBatch && (
         <div role="status" aria-live="polite" className="sol-undo-toast">
           <span>{t.t('fin.paidToast', { inst: toastBatch.instName })}</span>
