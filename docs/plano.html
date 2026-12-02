@@ -3,26 +3,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
 <style>
-/* Layout: one reading column with a sticky section bar; day (amber) for decisions, night (indigo) for structure. */
+/* Light theme only, by request. Layout: one reading column with a sticky section bar; day (amber) for decisions, night (indigo) for structure. */
 :root{
   --bg:#FBF8F2; --surface:#FFFFFF; --surface2:#F4EFE5; --line:#E6DDCB;
   --ink:#1F1B33; --ink2:#5F5978; --ink3:#8E88A3;
   --sun:#C26A00; --sunbg:#FDEFD6; --night:#4338CA; --nightbg:#E7E6FB;
   --ok:#15803D; --okbg:#DCF5E3; --warn:#B45309; --warnbg:#FEF0D2; --bad:#B91C1C; --badbg:#FDE2E2;
   --f-display:'Sora','Inter',system-ui,sans-serif; --f-body:'Inter',system-ui,-apple-system,sans-serif; --f-mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+  color-scheme:light;
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#100E1F; --surface:#18162B; --surface2:#201D38; --line:#2E2A4D;
-  --ink:#F1EDE6; --ink2:#AAA4C4; --ink3:#7C7699;
-  --sun:#FBBF24; --sunbg:rgba(251,191,36,.13); --night:#A5B4FC; --nightbg:rgba(165,180,252,.13);
-  --ok:#4ADE80; --okbg:rgba(74,222,128,.13); --warn:#FBBF24; --warnbg:rgba(251,191,36,.13); --bad:#F87171; --badbg:rgba(248,113,113,.13);
-  color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#100E1F; --surface:#18162B; --surface2:#201D38; --line:#2E2A4D;
-  --ink:#F1EDE6; --ink2:#AAA4C4; --ink3:#7C7699;
-  --sun:#FBBF24; --sunbg:rgba(251,191,36,.13); --night:#A5B4FC; --nightbg:rgba(165,180,252,.13);
-  --ok:#4ADE80; --okbg:rgba(74,222,128,.13); --warn:#FBBF24; --warnbg:rgba(251,191,36,.13); --bad:#F87171; --badbg:rgba(248,113,113,.13);
-  color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
