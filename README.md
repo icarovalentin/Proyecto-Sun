@@ -2,7 +2,7 @@
 
 App para profissionais de saúde organizarem guardias (plantões) e cobranças. Web (PWA, também no iPhone pelo Safari) e Android (Capacitor), um código só. MVP: Paraguai, `es-PY` com voseo, guaraníes (₲).
 
-O plano e o painel de andamento ficam em [`docs/`](docs/README.md).
+O plano e o painel de andamento ficam em [`docs/`](docs/README.md). Contexto completo para continuar o projeto: [AGENTS.md](AGENTS.md).
 
 ## Estrutura
 

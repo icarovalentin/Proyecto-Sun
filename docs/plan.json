@@ -208,9 +208,9 @@
    "id": "F0-8",
    "phase": "F0",
    "title": "Publicar a web na Vercel",
-   "what": "Projeto \"proyecto-sun\" na Vercel (plano grátis), endereço principal sunguardias.vercel.app. O vercel.json da raiz instala com pnpm e publica apps/web. A prévia desta fase já abre; o endereço principal publica quando as PRs entrarem na main.",
+   "what": "Projeto \"proyecto-sun\" na Vercel (plano grátis), no ar em sunguardias.vercel.app. O vercel.json da raiz instala com pnpm e publica apps/web; cada push na main publica sozinho e cada PR ganha uma prévia.",
    "doneWhen": "o app abre em sunguardias.vercel.app.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "F1-0",
@@ -881,6 +881,10 @@
   {
    "date": "2026-12-02",
    "text": "Supabase no ar (projeto sun, São Paulo): banco aplicado, permissões conferidas e chaves configuradas na Vercel."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "PRs #1, #2 e #3 mescladas na main. O app está no ar em sunguardias.vercel.app, mostrando o motor de cálculo da F0."
   }
  ]
 }
