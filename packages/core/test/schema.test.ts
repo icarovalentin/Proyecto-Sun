@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  sameRecord,
   createRecord,
   isUuid,
   mergeById,
@@ -87,5 +88,13 @@ describe('validation returns message keys', () => {
         amountReceived: null,
       }),
     ).toEqual(['error.cobro.periodInvalid']);
+  });
+});
+
+describe('sameRecord', () => {
+  it('ignores key order and compares nested data', () => {
+    expect(sameRecord({ a: 1, b: { c: [1, 2] } }, { b: { c: [1, 2] }, a: 1 })).toBe(true);
+    expect(sameRecord({ a: 1 }, { a: 2 })).toBe(false);
+    expect(sameRecord({ a: null }, { a: undefined })).toBe(false);
   });
 });

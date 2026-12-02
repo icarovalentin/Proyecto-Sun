@@ -1,0 +1,68 @@
+import Dexie, { type Table } from 'dexie';
+import type { Cobro, Guardia, Holiday, Institution, Profile, SyncMeta } from '@sun/core';
+
+export interface EntityMap {
+  profiles: Profile;
+  institutions: Institution;
+  guardias: Guardia;
+  cobros: Cobro;
+  holidays: Holiday;
+}
+export type Entity = keyof EntityMap;
+
+/** Entities the user writes, in push order (parents before children). */
+export const USER_ENTITIES = ['profiles', 'institutions', 'guardias', 'cobros'] as const;
+export type UserEntity = (typeof USER_ENTITIES)[number];
+/** Everything pulled from the server. */
+export const ALL_ENTITIES: readonly Entity[] = [...USER_ENTITIES, 'holidays'];
+
+/** A pending local change waiting to be pushed. */
+export interface OutboxItem {
+  seq?: number;
+  entity: UserEntity;
+  id: string;
+  queuedAt: string;
+}
+
+/** A local version that lost a last-write-wins merge ("recuperados"). */
+export interface TrashItem {
+  seq?: number;
+  entity: Entity;
+  record: SyncMeta;
+  lostAt: string;
+}
+
+export interface MetaItem {
+  key: string;
+  value: string;
+}
+
+/** The device database (IndexedDB through Dexie). Same schema on web and in the Android WebView. */
+export class SunDatabase extends Dexie {
+  profiles!: Table<Profile, string>;
+  institutions!: Table<Institution, string>;
+  guardias!: Table<Guardia, string>;
+  cobros!: Table<Cobro, string>;
+  holidays!: Table<Holiday, string>;
+  outbox!: Table<OutboxItem, number>;
+  trash!: Table<TrashItem, number>;
+  meta!: Table<MetaItem, string>;
+
+  constructor(name = 'sun') {
+    super(name);
+    this.version(1).stores({
+      profiles: 'id',
+      institutions: 'id, updatedAt',
+      guardias: 'id, institutionId, date, updatedAt',
+      cobros: 'id, [institutionId+period], updatedAt',
+      holidays: 'id, [countryCode+date]',
+      outbox: '++seq, [entity+id]',
+      trash: '++seq, entity',
+      meta: 'key',
+    });
+  }
+
+  entityTable<E extends Entity>(entity: E): Table<EntityMap[E], string> {
+    return this[entity] as unknown as Table<EntityMap[E], string>;
+  }
+}

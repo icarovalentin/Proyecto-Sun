@@ -149,6 +149,19 @@ function stamp(t: Timestamp): number {
   return n;
 }
 
+/** Deep equality on plain data, ignoring key order. */
+export function sameRecord(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const ka = Object.keys(a as object);
+  const kb = Object.keys(b as object);
+  if (ka.length !== kb.length) return false;
+  return ka.every((k) =>
+    sameRecord((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]),
+  );
+}
+
 export interface LwwResult<T> {
   value: T;
   winner: 'local' | 'remote';
@@ -162,7 +175,7 @@ export function resolveLww<T extends SyncMeta>(local: T, remote: T): LwwResult<T
   const localWins = stamp(local.updatedAt) > stamp(remote.updatedAt);
   const value = localWins ? local : remote;
   const loser = localWins ? remote : local;
-  const differs = JSON.stringify(loser) !== JSON.stringify(value);
+  const differs = !sameRecord(loser, value);
   return { value, winner: localWins ? 'local' : 'remote', discarded: differs ? loser : null };
 }
 
