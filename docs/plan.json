@@ -192,8 +192,8 @@
    "id": "F0-7",
    "phase": "F0",
    "title": "Nome do app por idioma",
-   "what": "Marca \"Sun\" (do urso-malaio, sun bear) + palavra local: inglês \"Sun Shift\", espanhol \"Sun Guardias\", português \"Sun Plantões\". Nome no catálogo de cada idioma, no ícone do Android (strings.xml por idioma), no manifesto da PWA por idioma e na ficha da Play Store por idioma. Um único identificador de pacote.",
-   "doneWhen": "trocar o idioma do celular muda o nome embaixo do ícone.",
+   "what": "Marca \"Sun\" (do urso-malaio, sun bear). Título por idioma: \"Sun - Gestor de guardias\" (es), \"Sun - Gestão de Plantões\" (pt), \"Sun - Shift Manager\" (en), na Play Store, no manifesto da PWA e no catálogo de textos. Embaixo do ícone do Android fica só \"Sun\", porque nomes longos são cortados. Pacote único: com.kodaapps.sun.",
+   "doneWhen": "trocar o idioma do celular muda o título do app.",
    "status": "backlog"
   },
   {
@@ -448,7 +448,7 @@
    "id": "F4-4",
    "phase": "F4",
    "title": "Publicar web e Play Store",
-   "what": "Cloudflare Pages com HTTPS. Ficha da Play Store com título e descrição por idioma (Sun Guardias em espanhol, Sun Shift em inglês, Sun Plantões em português).",
+   "what": "Web na Vercel (plano grátis, endereço *.vercel.app) com HTTPS. Ficha da Play Store com título por idioma: \"Sun - Gestor de guardias\" (es), \"Sun - Gestão de Plantões\" (pt), \"Sun - Shift Manager\" (en).",
    "doneWhen": "app aprovado e site no ar.",
    "status": "backlog"
   },
@@ -760,8 +760,8 @@
    "id": "D8",
    "title": "Nome e endereço",
    "suggestion": "Falta decidir o domínio (ou começar sem domínio próprio) e o identificador do pacote (ex.: py.sunshift.app ou com.sunshift.app, um só para todos os idiomas).",
-   "status": "aberta",
-   "answer": "Nome por idioma: Sun Shift (inglês), Sun Guardias (espanhol), Sun Plantões (português). Domínio ainda em aberto."
+   "status": "decidida",
+   "answer": "Títulos: Sun - Gestor de guardias (es), Sun - Gestão de Plantões (pt), Sun - Shift Manager (en); \"Sun\" embaixo do ícone. Pacote com.kodaapps.sun. Web grátis na Vercel (*.vercel.app); domínio próprio depois, com um site de todos os projetos."
   },
   {
    "id": "D9",
@@ -841,6 +841,10 @@
   {
    "date": "2026-12-02",
    "text": "Tarifa vazia segue a regra do protótipo. Nome do app por idioma: Sun Shift, Sun Guardias, Sun Plantões."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "Nome, pacote (com.kodaapps.sun) e hospedagem (Vercel grátis, sem domínio por enquanto) decididos."
   }
  ]
 }
