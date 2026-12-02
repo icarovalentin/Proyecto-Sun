@@ -65,6 +65,7 @@ O código e os testes em `packages/core` são a fonte de verdade; a lista R1–R
 | `docs/plan.json`                   | Dados do painel: fases, tarefas, regras, decisões e histórico.                                                                    |
 | `docs/plano.html`                  | Página do painel (lê o `plan.json`).                                                                                              |
 | `docs/README.md`                   | Como atualizar o painel.                                                                                                          |
+| `docs/visual-reference/`           | Telas HTML exportadas do quadro "Sun · Propostas visuais" (Solsticio é a referência oficial da UI; Pulso só referência).          |
 | `docs/referencia-spec-anterior.md` | Especificação de produto anterior do Icaro: referência de detalhe, não fonte de verdade para visual nem para a herança de tarifa. |
 | `vercel.json`                      | Configuração da Vercel (instala com pnpm e publica `apps/web/dist`).                                                              |
 

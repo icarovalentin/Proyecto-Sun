@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import plan from '../../../docs/plan.json';
+import canvas from '../../../docs/visual-reference/canvas.json';
+import estiloHtml from '../../../docs/visual-reference/AEstilo.dc.html?raw';
+import mainHtml from '../../../docs/visual-reference/Main.dc.html?raw';
 
 describe('docs/plan.json', () => {
   it('has valid statuses, phases, tasks, rules, decisions and log', () => {
@@ -27,5 +30,17 @@ describe('docs/plan.json', () => {
 
     expect(plan.updated).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(plan.log.length).toBeGreaterThan(0);
+  });
+
+  it('keeps Solsticio visual reference in docs/visual-reference', () => {
+    const solsticioFiles = canvas.artboards
+      .filter((a) => a.page === 'solsticio')
+      .map((a) => a.file);
+    expect(solsticioFiles).toContain('Main.dc.html');
+    expect(solsticioFiles).toContain('AEstilo.dc.html');
+    expect(solsticioFiles).toContain('AEscritorio.dc.html');
+    expect(solsticioFiles.length).toBe(16);
+    expect(estiloHtml).toContain('#F6F1E7');
+    expect(mainHtml).toContain('Bricolage Grotesque');
   });
 });

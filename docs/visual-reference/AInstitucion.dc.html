@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Sun · Editar institución</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=Manrope:wght@400..800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; box-sizing: border-box; background: #F6F1E7; color: #1D1B2C; font-family: Manrope, system-ui, sans-serif">
+
+  <header style="display: flex; align-items: center; gap: 12px; padding: 16px 16px 0 16px">
+    <a href="APerfil.dc.html" aria-label="Volver" style="width: 44px; height: 44px; border-radius: 50%; background: #ECE4D4; color: #1D1B2C; display: flex; align-items: center; justify-content: center; text-decoration: none">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+    </a>
+    <h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 22px; font-weight: 800; letter-spacing: -0.4px; flex: 1">Editar institución</h1>
+  </header>
+
+  <section style="padding: 14px 16px 0 16px; display: flex; flex-direction: column; gap: 6px">
+    <label for="inst-nombre" style="font-size: 11px; font-weight: 800; letter-spacing: 1.2px; color: #665F73">NOMBRE</label>
+    <input id="inst-nombre" value="IPS Ingavi" style="height: 48px; border-radius: 16px; border: 1.5px solid #DDD4C2; background: #FFFFFF; padding: 0 14px; font: 700 15px Manrope, sans-serif; color: #1D1B2C; box-sizing: border-box">
+  </section>
+
+  <section style="padding: 14px 16px 0 16px; display: flex; flex-direction: column; gap: 8px">
+    <span style="font-size: 11px; font-weight: 800; letter-spacing: 1.2px; color: #665F73">COLOR EN EL CALENDARIO</span>
+    <div role="radiogroup" aria-label="Color" style="display: flex; justify-content: space-between">
+      <sc-for list="{{colors}}" as="c" hint-placeholder-count="8">
+        <button role="radio" aria-checked="{{c.checked}}" aria-label="{{c.name}}" onClick="{{c.pick}}" style="width: 38px; height: 38px; border-radius: 50%; border: none; background: {{c.hex}}; box-shadow: {{c.ring}}"></button>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="padding: 16px 16px 0 16px; display: flex; flex-direction: column; gap: 8px">
+    <span style="font-size: 11px; font-weight: 800; letter-spacing: 1.2px; color: #665F73">TARIFA POR HORA</span>
+    <div style="padding: 12px; border-radius: 22px; background: #FFFFFF; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: grid; grid-template-columns: 86px repeat(2, minmax(0, 1fr)); gap: 8px; align-items: center">
+      <span></span>
+      <span style="display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 800; color: #B54A00">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>Diurna
+      </span>
+      <span style="display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 800; color: #1D1B2C">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path></svg>Nocturna
+      </span>
+      </div>
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+        <div style="display: grid; grid-template-columns: 86px repeat(2, minmax(0, 1fr)); gap: 8px; align-items: center">
+        <span style="font-size: 12.5px; font-weight: 700; color: #3E3A4D">{{r.label}}</span>
+        <label style="height: 42px; border-radius: 12px; background: #F6F1E7; display: flex; align-items: center; gap: 4px; padding: 0 10px; font-size: 14px; font-weight: 800; box-sizing: border-box">
+          <span style="color: #665F73; font-weight: 700">₲</span>
+          <input aria-label="{{r.labelD}}" value="{{r.d}}" style="width: 100%; min-width: 0; border: none; background: transparent; font: 800 14px Manrope, sans-serif; color: #1D1B2C; padding: 0">
+        </label>
+        <label style="height: 42px; border-radius: 12px; background: {{r.nBg}}; border: {{r.nBorder}}; display: flex; align-items: center; gap: 4px; padding: 0 10px; font-size: 14px; font-weight: 800; box-sizing: border-box">
+          <span style="color: #665F73; font-weight: 700">₲</span>
+          <input aria-label="{{r.labelN}}" value="{{r.n}}" placeholder="{{r.ph}}" style="width: 100%; min-width: 0; border: none; background: transparent; font: 800 14px Manrope, sans-serif; color: #1D1B2C; padding: 0">
+        </label>
+        </div>
+      </sc-for>
+      <span style="font-size: 11.5px; font-weight: 600; line-height: 1.4; color: #665F73">Dejá vacío para usar la misma jornada del día hábil. Ej.: 12 h diurna hábil = <b style="color: #1D1B2C">₲ 900.000</b></span>
+    </div>
+  </section>
+
+  <section style="padding: 14px 16px 0 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <span style="font-size: 11px; font-weight: 800; letter-spacing: 1.2px; color: #665F73">HORARIO DIURNA</span>
+      <button style="height: 44px; border-radius: 14px; border: 1.5px solid #DDD4C2; background: #FFFFFF; font: 800 14px Manrope, sans-serif; color: #1D1B2C">07:00 → 19:00</button>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <span style="font-size: 11px; font-weight: 800; letter-spacing: 1.2px; color: #665F73">HORARIO NOCTURNA</span>
+      <button style="height: 44px; border-radius: 14px; border: 1.5px solid #DDD4C2; background: #FFFFFF; font: 800 14px Manrope, sans-serif; color: #1D1B2C">19:00 → 07:00</button>
+    </div>
+  </section>
+
+  <section style="margin: 14px 16px 0 16px; padding: 8px 8px 8px 14px; border-radius: 18px; background: #FFFFFF; display: flex; align-items: center; gap: 10px">
+    <span style="flex: 1; display: flex; flex-direction: column">
+      <b style="font-size: 14px">Día de pago</b>
+      <span style="font-size: 12px; font-weight: 600; color: #665F73">del mes siguiente a la guardia</span>
+    </span>
+    <button aria-label="Un día antes" onClick="{{menos}}" style="width: 40px; height: 40px; border-radius: 50%; border: none; background: #ECE4D4; font: 800 18px Manrope, sans-serif; color: #1D1B2C">−</button>
+    <span style="min-width: 34px; text-align: center; font-family: 'Bricolage Grotesque', sans-serif; font-size: 22px; font-weight: 800">{{dia}}</span>
+    <button aria-label="Un día después" onClick="{{mas}}" style="width: 40px; height: 40px; border-radius: 50%; border: none; background: #ECE4D4; font: 800 18px Manrope, sans-serif; color: #1D1B2C">+</button>
+  </section>
+
+  <div style="position: absolute; left: 16px; right: 16px; bottom: 22px">
+    <a href="APerfil.dc.html" style="height: 56px; border-radius: 22px; background: #1D1B2C; color: #F6F1E7; display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; font-weight: 800; font-size: 15px">
+      <span style="width: 12px; height: 12px; border-radius: 50%; background: {{hex}}"></span>
+      Guardar institución
+    </a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { color: 0, dia: 10 };
+  }
+  renderVals() {
+    const pal = [['Verde agua', '#0F9D8A'], ['Fucsia', '#D6336C'], ['Azul', '#2F6FED'], ['Violeta', '#8A5CF5'], ['Mostaza', '#C98A00'], ['Verde', '#4E8F2A'], ['Coral', '#E0532F'], ['Grafito', '#3E3A4D']];
+    const colors = pal.map(([name, hex], i) => ({
+      name, hex,
+      checked: this.state.color === i ? 'true' : 'false',
+      ring: this.state.color === i ? `0 0 0 3px #F6F1E7, 0 0 0 5.5px ${hex}` : 'none',
+      pick: () => this.setState({ color: i })
+    }));
+    const rows = [
+      { label: 'Día hábil', d: '75.000', n: '90.000', ph: '' },
+      { label: 'Fin de semana', d: '110.000', n: '120.000', ph: '' },
+      { label: 'Feriado', d: '110.000', n: '', ph: '= 90.000' }
+    ].map((r) => ({
+      ...r,
+      labelD: `${r.label}, diurna, guaraníes por hora`,
+      labelN: `${r.label}, nocturna, guaraníes por hora`,
+      nBg: r.n ? '#F6F1E7' : 'transparent',
+      nBorder: r.n ? 'none' : '1.5px dashed #C9BFAB'
+    }));
+    const dia = this.state.dia;
+    return {
+      colors, rows, dia, hex: pal[this.state.color][1],
+      menos: () => this.setState({ dia: dia > 1 ? dia - 1 : 1 }),
+      mas: () => this.setState({ dia: dia < 28 ? dia + 1 : 28 })
+    };
+  }
+}
+</script>
+</body>
+</html>

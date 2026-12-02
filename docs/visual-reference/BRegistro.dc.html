@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Sun Pulso · Nueva guardia</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&amp;family=JetBrains+Mono:wght@400..800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; box-sizing: border-box; background: #0A0F0D; color: #E8F1EC; font-family: Archivo, system-ui, sans-serif">
+
+  <header style="display: flex; align-items: center; justify-content: space-between; padding: 14px 12px 0 12px">
+    <a href="BCalendario.dc.html" aria-label="Cerrar" style="width: 44px; height: 44px; border-radius: 14px; border: 1px solid #22302A; background: #111916; color: #E8F1EC; display: flex; align-items: center; justify-content: center; text-decoration: none">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+    </a>
+    <h1 style="margin: 0; font-size: 17px; font-weight: 800; font-stretch: 125%; letter-spacing: 0.4px">NUEVA GUARDIA</h1>
+    <span style="width: 44px"></span>
+  </header>
+
+  <section aria-label="Honorario estimado" style="margin: 12px 12px 0 12px; padding: 14px 16px; border-radius: 22px; border: 1px solid #22302A; background-color: #111916; background-image: linear-gradient(#16201C 1px, transparent 1px), linear-gradient(90deg, #16201C 1px, transparent 1px); background-size: 16px 16px">
+    <span style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 700; letter-spacing: 1.2px; color: #8FA39A">HONORARIO ESTIMADO</span>
+    <div style="font-family: 'JetBrains Mono', monospace; font-size: 44px; font-weight: 800; letter-spacing: -2px; color: #B6FF5C; line-height: 1.1; margin-top: 4px">{{fee}}</div>
+    <div style="display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 700">
+      <span style="height: 22px; padding: 0 8px; border-radius: 6px; background: #1B2621; line-height: 22px">12 H</span>
+      <span style="height: 22px; padding: 0 8px; border-radius: 6px; background: #1B2621; line-height: 22px">× {{rate}}</span>
+      <span style="height: 22px; padding: 0 8px; border-radius: 6px; background: #1B2621; line-height: 22px; color: {{jColor}}">{{jLabel}}</span>
+      <span style="height: 22px; padding: 0 8px; border-radius: 6px; background: #1B2621; line-height: 22px">HÁBIL</span>
+    </div>
+  </section>
+
+  <sc-if value="{{conflict}}" hint-placeholder-val="{{ true }}">
+    <section role="alert" style="margin: 10px 12px 0 12px; padding: 12px 14px; border-radius: 20px; border: 1.5px solid #FF5D5D; background: #1E0F10; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: center; justify-content: space-between">
+        <span style="display: flex; align-items: center; gap: 7px; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 800; letter-spacing: 1px; color: #FF8A8A">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20L12 3z"></path><path d="M12 10v4M12 17h.01"></path></svg>
+          CHOQUE DE HORARIO
+        </span>
+        <button onClick="{{setDia}}" style="height: 30px; padding: 0 10px; border-radius: 9px; border: none; background: #FF5D5D; color: #0A0F0D; font: 800 11.5px Archivo, sans-serif">Pasar a diurna</button>
+      </div>
+      <div style="display: grid; grid-template-columns: 58px 1fr; row-gap: 5px; align-items: center; font-size: 11px; font-weight: 600; color: #C9D6CF">
+        <span>Migone</span>
+        <span style="position: relative; height: 12px; border-radius: 4px; background: #16201C"><span style="position: absolute; left: 50%; right: 0; top: 0; bottom: 0; border-radius: 4px; background: #FF6FAE"></span></span>
+        <span>IPS (nueva)</span>
+        <span style="position: relative; height: 12px; border-radius: 4px; background: #16201C"><span style="position: absolute; left: 50%; right: 0; top: 0; bottom: 0; border-radius: 4px; background: repeating-linear-gradient(135deg, #2EE6C5 0 4px, #FF5D5D 4px 8px)"></span></span>
+        <span></span>
+        <span style="display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; color: #8FA39A"><span>07</span><span>13</span><span>19</span><span>01</span><span>07</span></span>
+      </div>
+      <span style="font-size: 12px; font-weight: 600; line-height: 1.35; color: #E8F1EC">Se superpone 12 h con tu nocturna en Sanatorio Migone del jue 3.</span>
+    </section>
+  </sc-if>
+
+  <section style="padding: 14px 12px 0 12px; display: flex; flex-direction: column; gap: 6px">
+    <span style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 700; letter-spacing: 1.2px; color: #8FA39A">JORNADA</span>
+    <div role="radiogroup" aria-label="Jornada" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 4px; gap: 4px; border-radius: 16px; background: #111916; border: 1px solid #22302A">
+      <button role="radio" aria-checked="{{diaChecked}}" onClick="{{setDia}}" style="height: 50px; border-radius: 12px; border: none; background: {{diaBg}}; color: {{diaInk}}; font-family: Archivo, sans-serif; display: flex; align-items: center; justify-content: center; gap: 8px">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+        <span style="display: flex; flex-direction: column; align-items: flex-start"><b style="font-size: 13px; font-stretch: 112%">DIURNA</b><span style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 700">07–19</span></span>
+      </button>
+      <button role="radio" aria-checked="{{nocheChecked}}" onClick="{{setNoche}}" style="height: 50px; border-radius: 12px; border: none; background: {{nocheBg}}; color: {{nocheInk}}; font-family: Archivo, sans-serif; display: flex; align-items: center; justify-content: center; gap: 8px">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path></svg>
+        <span style="display: flex; flex-direction: column; align-items: flex-start"><b style="font-size: 13px; font-stretch: 112%">NOCTURNA</b><span style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 700">19–07</span></span>
+      </button>
+    </div>
+  </section>
+
+  <section style="padding: 12px 12px 0 12px; display: flex; flex-direction: column; gap: 6px">
+    <span style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 700; letter-spacing: 1.2px; color: #8FA39A">FECHA</span>
+    <div style="height: 48px; border-radius: 14px; background: #111916; border: 1px solid #22302A; display: flex; align-items: center; justify-content: space-between; padding: 0 6px 0 14px">
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 800">JUE 03 DIC 2026</span>
+      <span style="display: flex; gap: 4px">
+        <button aria-label="Día anterior" style="width: 38px; height: 38px; border-radius: 10px; border: none; background: #1B2621; color: #E8F1EC; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button>
+        <button aria-label="Día siguiente" style="width: 38px; height: 38px; border-radius: 10px; border: none; background: #1B2621; color: #E8F1EC; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+      </span>
+    </div>
+  </section>
+
+  <section style="padding: 12px 12px 0 12px; display: flex; flex-direction: column; gap: 6px">
+    <span style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 700; letter-spacing: 1.2px; color: #8FA39A">INSTITUCIÓN</span>
+    <div role="radiogroup" aria-label="Institución" style="display: flex; flex-direction: column; gap: 5px">
+      <button role="radio" aria-checked="true" style="height: 46px; border-radius: 14px; border: 1.5px solid #B6FF5C; background: #111916; color: #E8F1EC; display: flex; align-items: center; gap: 10px; padding: 0 14px; font-family: Archivo, sans-serif">
+        <span style="width: 14px; height: 14px; border-radius: 4px; background: #2EE6C5"></span><b style="font-size: 14px; flex: 1; text-align: left">IPS Ingavi</b><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; color: #8FA39A">{{rate}}/h</span>
+      </button>
+      <button role="radio" aria-checked="false" style="height: 46px; border-radius: 14px; border: 1px solid #22302A; background: #111916; color: #E8F1EC; display: flex; align-items: center; gap: 10px; padding: 0 14px; font-family: Archivo, sans-serif">
+        <span style="width: 14px; height: 14px; border-radius: 4px; background: #FF6FAE"></span><span style="font-size: 14px; font-weight: 600; flex: 1; text-align: left">Sanatorio Migone</span>
+      </button>
+      <button role="radio" aria-checked="false" style="height: 46px; border-radius: 14px; border: 1px solid #22302A; background: #111916; color: #E8F1EC; display: flex; align-items: center; gap: 10px; padding: 0 14px; font-family: Archivo, sans-serif">
+        <span style="width: 14px; height: 14px; border-radius: 4px; background: #B79BFF"></span><span style="font-size: 14px; font-weight: 600; flex: 1; text-align: left">Hospital de Clínicas</span>
+      </button>
+    </div>
+  </section>
+
+  <div style="position: absolute; left: 12px; right: 12px; bottom: 18px">
+    <a href="BCalendario.dc.html" style="height: 58px; border-radius: 18px; background: #B6FF5C; color: #0A0F0D; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; text-decoration: none">
+      <span style="font-weight: 900; font-size: 15px; font-stretch: 118%">GUARDAR</span>
+      <span style="font-family: 'JetBrains Mono', monospace; font-weight: 800; font-size: 15px">{{fee}}</span>
+    </a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { noche: true };
+  }
+  renderVals() {
+    const noche = this.state.noche;
+    return {
+      conflict: noche,
+      fee: noche ? '₲ 1.080.000' : '₲ 900.000',
+      rate: noche ? '₲ 90.000' : '₲ 75.000',
+      jLabel: noche ? 'NOCTURNA' : 'DIURNA',
+      jColor: noche ? '#8DA9FF' : '#FFC24A',
+      diaChecked: noche ? 'false' : 'true',
+      nocheChecked: noche ? 'true' : 'false',
+      diaBg: noche ? 'transparent' : '#FFC24A',
+      diaInk: noche ? '#8FA39A' : '#0A0F0D',
+      nocheBg: noche ? '#8DA9FF' : 'transparent',
+      nocheInk: noche ? '#0A0F0D' : '#8FA39A',
+      setDia: () => this.setState({ noche: false }),
+      setNoche: () => this.setState({ noche: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

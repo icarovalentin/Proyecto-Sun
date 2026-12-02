@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Sun · Guardias</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=Manrope:wght@400..800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; box-sizing: border-box; background: #F6F1E7; color: #1D1B2C; font-family: Manrope, system-ui, sans-serif">
+
+  <header style="padding: 20px 20px 0 20px; display: flex; flex-direction: column; gap: 12px">
+    <h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 28px; font-weight: 800; letter-spacing: -0.8px">Guardias &amp; Finanzas</h1>
+    <div style="display: flex; align-items: center; justify-content: space-between">
+      <div role="tablist" style="display: flex; padding: 4px; border-radius: 22px; background: #ECE4D4">
+        <a href="AFinanzas.dc.html" role="tab" aria-selected="false" style="height: 34px; padding: 0 16px; border-radius: 18px; color: #1D1B2C; font: 700 13px Manrope, sans-serif; display: flex; align-items: center; text-decoration: none">Finanzas</a>
+        <a href="AGuardias.dc.html" role="tab" aria-selected="true" style="height: 34px; padding: 0 16px; border-radius: 18px; background: #1D1B2C; color: #F6F1E7; font: 800 13px Manrope, sans-serif; display: flex; align-items: center; text-decoration: none">Guardias</a>
+      </div>
+      <button style="height: 40px; padding: 0 12px 0 14px; border-radius: 20px; border: 1.5px solid #DDD4C2; background: transparent; color: #1D1B2C; font: 800 13px Manrope, sans-serif; display: flex; align-items: center; gap: 6px">Diciembre
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+      </button>
+    </div>
+  </header>
+
+  <div role="group" aria-label="Filtrar por institución" style="display: flex; gap: 6px; padding: 14px 16px 0 16px">
+    <sc-for list="{{filtros}}" as="f" hint-placeholder-count="4">
+      <button aria-pressed="{{f.pressed}}" onClick="{{f.pick}}" style="height: 36px; padding: 0 12px; border-radius: 18px; border: {{f.border}}; background: {{f.bg}}; color: {{f.ink}}; font: 800 12.5px Manrope, sans-serif; display: flex; align-items: center; gap: 6px">
+        <sc-if value="{{f.dot}}" hint-placeholder-val="{{ true }}"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{f.color}}"></span></sc-if>
+        {{f.label}}
+      </button>
+    </sc-for>
+  </div>
+
+  <p style="margin: 10px 20px 0 20px; font-size: 13px; font-weight: 600; color: #665F73">{{resumen}}</p>
+
+  <div style="display: flex; flex-direction: column; gap: 6px; padding: 8px 16px 0 16px">
+    <sc-for list="{{items}}" as="g" hint-placeholder-count="8">
+      <sc-if value="{{g.isHead}}" hint-placeholder-val="{{ false }}">
+        <span style="font-size: 11px; font-weight: 800; letter-spacing: 1.2px; color: #665F73; padding: 8px 4px 2px 4px">{{g.label}}</span>
+      </sc-if>
+      <sc-if value="{{g.isRow}}" hint-placeholder-val="{{ true }}">
+        <div style="min-height: 62px; padding: 8px 14px 8px 10px; border-radius: 20px; background: #FFFFFF; display: flex; align-items: center; gap: 12px; box-sizing: border-box">
+          <span style="width: 34px; display: flex; flex-direction: column; align-items: center; line-height: 1.1">
+            <span style="font-size: 10px; font-weight: 800; color: {{g.wColor}}">{{g.w}}</span>
+            <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 20px; font-weight: 800; color: {{g.nColor}}">{{g.n}}</span>
+          </span>
+          <span style="width: 30px; height: 36px; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; border: 1.5px solid #DDD4C2; box-sizing: border-box; flex-shrink: 0">
+            <span style="flex: 1; background: {{g.top}}"></span>
+            <span style="height: 1.5px; background: #FFFFFF"></span>
+            <span style="flex: 1; background: {{g.bot}}"></span>
+          </span>
+          <span style="flex: 1; display: flex; flex-direction: column; gap: 1px; min-width: 0">
+            <b style="font-size: 14px">{{g.inst}}</b>
+            <span style="font-size: 12px; font-weight: 600; color: #665F73">{{g.detalle}}</span>
+          </span>
+          <span style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px">
+            <b style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 15px">{{g.monto}}</b>
+            <span style="font-size: 11px; font-weight: 800; color: {{g.stColor}}">{{g.estado}}</span>
+          </span>
+        </div>
+      </sc-if>
+    </sc-for>
+  </div>
+
+  <nav aria-label="Navegación principal" style="position: absolute; left: 14px; right: 14px; bottom: 16px; height: 70px; border-radius: 26px; background: #1D1B2C; display: flex; align-items: center; padding: 0 6px; box-shadow: 0 -10px 30px rgba(246,241,231,0.95)">
+    <a href="AResumen.dc.html" style="flex: 1; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #A9A3B5; font-size: 10.5px; font-weight: 700">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V13M10 20V5M16 20v-9M21 20H3"></path></svg>
+      Resumen
+    </a>
+    <a href="AFinanzas.dc.html" aria-current="page" style="flex: 1; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #FFB27A; font-size: 10.5px; font-weight: 800">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"></rect><path d="M3 10h18M15.5 15h2.5"></path></svg>
+      Finanzas
+    </a>
+    <a href="Main.dc.html" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #A9A3B5; font-size: 10.5px; font-weight: 700; margin-top: -34px">
+      <span style="width: 64px; height: 64px; border-radius: 50%; background: #FF7A1A; color: #1D1B2C; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 6px #F6F1E7">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>
+      </span>
+      Calendario
+    </a>
+    <a href="AEquipos.dc.html" style="flex: 1; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #6F6A80; font-size: 10.5px; font-weight: 700; position: relative">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a5 5 0 0 1 3.5 6"></path></svg>
+      <span style="position: absolute; top: 4px; right: 14px; width: 16px; height: 16px; border-radius: 50%; background: #FF7A1A; color: #1D1B2C; display: flex; align-items: center; justify-content: center">
+        <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+      </span>
+      Equipos
+    </a>
+    <a href="APerfil.dc.html" style="flex: 1; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #A9A3B5; font-size: 10.5px; font-weight: 700">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>
+      Perfil
+    </a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { f: 'all' };
+  }
+  renderVals() {
+    const I = { ips: ['IPS Ingavi', '#0F9D8A'], mig: ['Sanatorio Migone', '#D6336C'], cli: ['Hospital de Clínicas', '#2F6FED'] };
+    const G = [
+      { wk: '1 – 6 DIC', w: 'MA', n: 1, k: 'ips', j: 'd', tipo: 'día hábil', monto: '₲ 900.000', hecha: true },
+      { wk: '1 – 6 DIC', w: 'JU', n: 3, k: 'mig', j: 'n', tipo: 'día hábil', monto: '₲ 1.080.000' },
+      { wk: '1 – 6 DIC', w: 'SÁ', n: 5, k: 'ips', j: 'd', tipo: 'fin de semana', monto: '₲ 1.320.000' },
+      { wk: '7 – 13 DIC', w: 'MA', n: 8, k: 'cli', j: 'd', tipo: 'feriado', monto: '₲ 1.320.000', fer: true },
+      { wk: '7 – 13 DIC', w: 'MA', n: 8, k: 'cli', j: 'n', tipo: 'feriado', monto: '₲ 1.440.000', fer: true },
+      { wk: '7 – 13 DIC', w: 'JU', n: 10, k: 'ips', j: 'd', tipo: 'día hábil', monto: '₲ 900.000' },
+      { wk: '7 – 13 DIC', w: 'SÁ', n: 12, k: 'mig', j: 'n', tipo: 'fin de semana', monto: '₲ 1.440.000' },
+      { wk: '14 – 20 DIC', w: 'MA', n: 15, k: 'ips', j: 'd', tipo: 'día hábil', monto: '₲ 900.000' }
+    ];
+    const f = this.state.f;
+    const list = G.filter((g) => f === 'all' || g.k === f);
+    const items = [];
+    let last = '';
+    list.forEach((g) => {
+      if (g.wk !== last) { items.push({ isHead: true, isRow: false, label: g.wk }); last = g.wk; }
+      const c = I[g.k][1];
+      items.push({
+        isHead: false, isRow: true, w: g.w, n: g.n,
+        wColor: g.fer ? '#B54A00' : '#665F73', nColor: g.fer ? '#B54A00' : '#1D1B2C',
+        inst: I[g.k][0],
+        detalle: (g.j === 'd' ? 'Diurna 07–19' : 'Nocturna 19–07') + ' · ' + g.tipo,
+        top: g.j === 'd' ? c : 'transparent', bot: g.j === 'n' ? c : 'transparent',
+        monto: g.monto, estado: g.hecha ? 'Hecha' : 'Agendada', stColor: g.hecha ? '#0B6B4A' : '#665F73'
+      });
+    });
+    const opts = [['all', 'Todas', null], ['ips', 'IPS', I.ips[1]], ['mig', 'Migone', I.mig[1]], ['cli', 'Clínicas', I.cli[1]]];
+    const filtros = opts.map(([id, label, color]) => {
+      const on = f === id;
+      return {
+        label, color, dot: !!color, pressed: on ? 'true' : 'false',
+        bg: on ? '#1D1B2C' : 'transparent', ink: on ? '#F6F1E7' : '#1D1B2C',
+        border: on ? 'none' : '1.5px solid #DDD4C2',
+        pick: () => this.setState({ f: id })
+      };
+    });
+    const resumen = f === 'all' ? '15 guardias · 180 h · ₲ 16.980.000 previstos' : `Mostrando solo ${I[f][0]}`;
+    return { filtros, items, resumen };
+  }
+}
+</script>
+</body>
+</html>
