@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Sun · Detalle del lote</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=Manrope:wght@400..800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; box-sizing: border-box; background: #F6F1E7; color: #1D1B2C; font-family: Manrope, system-ui, sans-serif">
+
+  <header style="display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 0 16px">
+    <a href="AFinanzas.dc.html" aria-label="Volver" style="width: 44px; height: 44px; border-radius: 50%; background: #ECE4D4; color: #1D1B2C; display: flex; align-items: center; justify-content: center; text-decoration: none">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+    </a>
+    <h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 20px; font-weight: 800">Lote</h1>
+    <button aria-label="Compartir" style="width: 44px; height: 44px; border-radius: 50%; border: none; background: #ECE4D4; color: #1D1B2C; display: flex; align-items: center; justify-content: center">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"></path></svg>
+    </button>
+  </header>
+
+  <section style="margin: 14px 16px 0 16px; padding: 18px; border-radius: 28px; background: #FFFFFF; display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+      <span style="display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 800"><span style="width: 14px; height: 14px; border-radius: 50%; background: #0F9D8A"></span>IPS Ingavi <span style="font-weight: 600; color: #665F73">· Noviembre</span></span>
+      <span style="display: flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 13px; background: {{pillBg}}; color: {{pillInk}}; font-size: 11.5px; font-weight: 800">
+        <sc-if value="{{cobrado}}" hint-placeholder-val="{{ false }}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></sc-if>
+        {{estado}}
+      </span>
+    </div>
+    <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 42px; font-weight: 800; letter-spacing: -1.4px; line-height: 1">₲ 5.760.000</span>
+    <span style="font-size: 13px; font-weight: 700; color: #665F73">6 guardias · 72 h · {{cuando}}</span>
+    <div style="display: flex; height: 10px; border-radius: 5px; overflow: hidden; gap: 3px; margin-top: 2px">
+      <span style="width: 62.5%; background: #FFB27A"></span><span style="flex: 1; background: #1D1B2C"></span>
+    </div>
+    <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: #3E3A4D">
+      <span>4 diurnas · ₲ 3.600.000</span><span>2 nocturnas · ₲ 2.160.000</span>
+    </div>
+  </section>
+
+  <sc-if value="{{cobrado}}" hint-placeholder-val="{{ false }}">
+    <section style="margin: 10px 16px 0 16px; padding: 12px 14px; border-radius: 18px; background: #DDF3E9; color: #0B4F37; display: flex; gap: 10px; align-items: center; font-size: 12.5px; font-weight: 700; line-height: 1.4">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+      Lote cerrado. Para editar una guardia, primero desmarcá el cobro.
+    </section>
+  </sc-if>
+
+  <h2 style="margin: 16px 20px 8px 20px; font-size: 11px; font-weight: 800; letter-spacing: 1.2px; color: #665F73">GUARDIAS DEL LOTE</h2>
+  <div style="margin: 0 16px; border-radius: 22px; background: #FFFFFF; overflow: hidden">
+    <sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+      <div style="min-height: 50px; padding: 0 14px 0 12px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #EFE8DA">
+        <span style="width: 46px; font-size: 12.5px; font-weight: 800">{{r.fecha}}</span>
+        <span style="width: 22px; height: 26px; border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; border: 1.5px solid #DDD4C2; box-sizing: border-box">
+          <span style="flex: 1; background: {{r.top}}"></span><span style="height: 1.5px; background: #FFFFFF"></span><span style="flex: 1; background: {{r.bot}}"></span>
+        </span>
+        <span style="flex: 1; font-size: 13px; font-weight: 600; color: #3E3A4D">{{r.tipo}}</span>
+        <b style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 14.5px">{{r.monto}}</b>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="position: absolute; left: 16px; right: 16px; bottom: 22px; display: flex; gap: 10px">
+    <button style="height: 56px; padding: 0 16px; border-radius: 22px; border: 1.5px solid #1D1B2C; background: transparent; color: #1D1B2C; font: 800 14px Manrope, sans-serif; display: flex; align-items: center; gap: 6px">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8M8 12h8M8 16h5"></path></svg>
+      PDF
+    </button>
+    <button onClick="{{toggle}}" style="flex: 1; height: 56px; border-radius: 22px; border: {{btnBorder}}; background: {{btnBg}}; color: {{btnInk}}; font: 800 15px Manrope, sans-serif; display: flex; align-items: center; justify-content: center; gap: 8px">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+      {{btnLabel}}
+    </button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { cobrado: false };
+  }
+  renderVals() {
+    const on = this.state.cobrado;
+    const T = '#0F9D8A';
+    const rows = [
+      ['mar 3', 'd', '₲ 900.000'], ['mar 10', 'd', '₲ 900.000'], ['jue 12', 'n', '₲ 1.080.000'],
+      ['mar 17', 'd', '₲ 900.000'], ['mar 24', 'd', '₲ 900.000'], ['jue 26', 'n', '₲ 1.080.000']
+    ].map(([fecha, j, monto]) => ({
+      fecha, monto,
+      tipo: j === 'd' ? 'Diurna · día hábil' : 'Nocturna · día hábil',
+      top: j === 'd' ? T : 'transparent', bot: j === 'n' ? T : 'transparent'
+    }));
+    return {
+      rows, cobrado: on,
+      estado: on ? 'Cobrado' : 'Pendiente',
+      pillBg: on ? '#DDF3E9' : '#FFE6D2', pillInk: on ? '#0B6B4A' : '#8A3A00',
+      cuando: on ? 'cobrado hoy, 2 dic' : 'vence el 10 dic (faltan 8 días)',
+      btnLabel: on ? 'Desmarcar cobro' : 'Marcar cobrado',
+      btnBg: on ? 'transparent' : '#1D1B2C', btnInk: on ? '#1D1B2C' : '#F6F1E7',
+      btnBorder: on ? '1.5px solid #DDD4C2' : 'none',
+      toggle: () => this.setState({ cobrado: !on })
+    };
+  }
+}
+</script>
+</body>
+</html>

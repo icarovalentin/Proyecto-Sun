@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Sun · Resumen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=Manrope:wght@400..800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; box-sizing: border-box; background: #F6F1E7; color: #1D1B2C; font-family: Manrope, system-ui, sans-serif">
+
+  <header style="padding: 20px 20px 0 20px; display: flex; align-items: center; justify-content: space-between">
+    <h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 28px; font-weight: 800; letter-spacing: -0.8px">Tu 2026</h1>
+    <button style="height: 40px; padding: 0 12px 0 14px; border-radius: 20px; border: 1.5px solid #DDD4C2; background: transparent; color: #1D1B2C; font: 800 13px Manrope, sans-serif; display: flex; align-items: center; gap: 6px">Año
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+    </button>
+  </header>
+
+  <section style="padding: 8px 20px 0 20px; display: flex; flex-direction: column; gap: 2px">
+    <span style="font-size: 13px; font-weight: 700; color: #665F73">Generaste en el año</span>
+    <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 36px; font-weight: 800; letter-spacing: -1.2px; line-height: 1.05">₲ 122.440.000</span>
+    <span style="font-size: 12.5px; font-weight: 700; color: #665F73">₲ 112.060.000 cobrados · <span style="color: #8A3A00">₲ 10.380.000 por cobrar</span></span>
+  </section>
+
+  <figure role="img" aria-label="Sol del año: cada rayo es un mes, más largo cuanto más generaste" style="margin: 4px auto 0 auto; position: relative; width: 300px; height: 300px">
+    <sc-for list="{{rays}}" as="r" hint-placeholder-count="12">
+      <div style="position: absolute; inset: 0; transform: rotate({{r.deg}}deg)">
+        <div style="position: absolute; left: 50%; margin-left: -8px; width: 16px; bottom: 196px; height: {{r.h}}px; border-radius: 8px; display: flex; flex-direction: column; overflow: hidden; border: {{r.border}}; box-sizing: border-box">
+          <div style="height: {{r.hp}}px; background: repeating-linear-gradient(45deg, #FF7A1A 0 2px, transparent 2px 5px)"></div>
+          <div style="flex: 1; background: {{r.fill}}"></div>
+        </div>
+        <span style="position: absolute; left: 50%; bottom: {{r.lb}}px; width: 24px; margin-left: -12px; text-align: center; transform: rotate({{r.neg}}deg); font-size: 10px; font-weight: 800; color: {{r.lc}}">{{r.m}}</span>
+      </div>
+    </sc-for>
+    <div style="position: absolute; left: 50%; top: 50%; width: 84px; height: 84px; margin: -42px 0 0 -42px; border-radius: 50%; background: #1D1B2C; display: flex; align-items: center; justify-content: center">
+      <svg width="54" height="54" viewBox="0 0 30 30" aria-hidden="true"><path d="M7.5 13.5 Q15 25 22.5 13.5 Q15 20 7.5 13.5 Z" fill="#FF7A1A"></path></svg>
+    </div>
+  </figure>
+
+  <div style="display: flex; justify-content: center; gap: 14px; font-size: 11px; font-weight: 700; color: #665F73; margin-top: -6px">
+    <span style="display: flex; align-items: center; gap: 5px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #FF7A1A"></span>cobrado</span>
+    <span style="display: flex; align-items: center; gap: 5px"><span style="width: 10px; height: 10px; border-radius: 3px; border: 1.5px solid #FF7A1A; box-sizing: border-box; background: repeating-linear-gradient(45deg, #FF7A1A 0 2px, transparent 2px 4px)"></span>por cobrar</span>
+    <span style="display: flex; align-items: center; gap: 5px"><span style="width: 10px; height: 10px; border-radius: 3px; border: 1.5px dashed #665F73; box-sizing: border-box"></span>previsto</span>
+  </div>
+
+  <section style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 14px 16px 0 16px">
+    <div style="padding: 12px; border-radius: 20px; background: #FFFFFF; display: flex; flex-direction: column; gap: 2px">
+      <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 22px; font-weight: 800">142</span>
+      <span style="font-size: 11.5px; font-weight: 700; color: #665F73">guardias</span>
+    </div>
+    <div style="padding: 12px; border-radius: 20px; background: #FFFFFF; display: flex; flex-direction: column; gap: 2px">
+      <span style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 22px; font-weight: 800">1.704 h</span>
+      <span style="font-size: 11.5px; font-weight: 700; color: #665F73">trabajadas</span>
+    </div>
+    <div style="padding: 12px; border-radius: 20px; background: #FFFFFF; display: flex; flex-direction: column; gap: 6px">
+      <span style="display: flex; height: 22px; border-radius: 11px; overflow: hidden">
+        <span style="width: 62%; background: #FFB27A; display: flex; align-items: center; justify-content: center">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#1D1B2C" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2"></path></svg>
+        </span>
+        <span style="flex: 1; background: #1D1B2C; display: flex; align-items: center; justify-content: center">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#F6F1E7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path></svg>
+        </span>
+      </span>
+      <span style="font-size: 11.5px; font-weight: 700; color: #665F73">62% de día</span>
+    </div>
+  </section>
+
+  <section style="margin: 8px 16px 0 16px; padding: 14px; border-radius: 22px; background: #FFFFFF; display: flex; flex-direction: column; gap: 10px">
+    <span style="font-size: 11px; font-weight: 800; letter-spacing: 1.2px; color: #665F73">POR INSTITUCIÓN</span>
+    <span style="display: flex; height: 12px; border-radius: 6px; overflow: hidden; gap: 3px">
+      <span style="width: 48%; background: #0F9D8A"></span><span style="width: 30%; background: #D6336C"></span><span style="flex: 1; background: #2F6FED"></span>
+    </span>
+    <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 700">
+      <span style="display: flex; flex-direction: column"><span style="color: #0B7A6B">IPS Ingavi</span><b>48%</b></span>
+      <span style="display: flex; flex-direction: column"><span style="color: #B0215A">Migone</span><b>30%</b></span>
+      <span style="display: flex; flex-direction: column; text-align: right"><span style="color: #1F55C9">Clínicas</span><b>22%</b></span>
+    </div>
+  </section>
+
+  <nav aria-label="Navegación principal" style="position: absolute; left: 14px; right: 14px; bottom: 16px; height: 70px; border-radius: 26px; background: #1D1B2C; display: flex; align-items: center; padding: 0 6px">
+    <a href="AResumen.dc.html" aria-current="page" style="flex: 1; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #FFB27A; font-size: 10.5px; font-weight: 800">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V13M10 20V5M16 20v-9M21 20H3"></path></svg>
+      Resumen
+    </a>
+    <a href="AFinanzas.dc.html" style="flex: 1; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #A9A3B5; font-size: 10.5px; font-weight: 700">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"></rect><path d="M3 10h18M15.5 15h2.5"></path></svg>
+      Finanzas
+    </a>
+    <a href="Main.dc.html" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; color: #A9A3B5; font-size: 10.5px; font-weight: 700; margin-top: -34px">
+      <span style="width: 64px; height: 64px; border-radius: 50%; background: #FF7A1A; color: #1D1B2C; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 6px #F6F1E7">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>
+      </span>
+      Calendario
+    </a>
+    <a href="AEquipos.dc.html" style="flex: 1; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #6F6A80; font-size: 10.5px; font-weight: 700; position: relative">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a5 5 0 0 1 3.5 6"></path></svg>
+      <span style="position: absolute; top: 4px; right: 14px; width: 16px; height: 16px; border-radius: 50%; background: #FF7A1A; color: #1D1B2C; display: flex; align-items: center; justify-content: center">
+        <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+      </span>
+      Equipos
+    </a>
+    <a href="APerfil.dc.html" style="flex: 1; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #A9A3B5; font-size: 10.5px; font-weight: 700">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>
+      Perfil
+    </a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const months = ['E', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+    const gen = [9.8, 10.4, 11.2, 8.9, 12.1, 10.7, 11.9, 12.6, 10.2, 13.0, 11.64, 16.98];
+    const pend = [0, 0, 0, 0, 0, 0, 0, 0, 0, 1.98, 8.4, 0];
+    const k = 74 / 17;
+    const inner = 44;
+    const rays = months.map((m, i) => {
+      const h = Math.round(gen[i] * k);
+      const previsto = i === 11;
+      const deg = i * 30;
+      return {
+        m, deg, neg: -deg, h,
+        hp: previsto ? 0 : Math.round(pend[i] * k),
+        fill: previsto ? 'transparent' : '#FF7A1A',
+        border: previsto ? '1.5px dashed #665F73' : (pend[i] ? '1.5px solid #FF7A1A' : 'none'),
+        lb: 150 + inner + h + 4,
+        lc: previsto ? '#665F73' : '#1D1B2C'
+      };
+    });
+    return { rays };
+  }
+}
+</script>
+</body>
+</html>

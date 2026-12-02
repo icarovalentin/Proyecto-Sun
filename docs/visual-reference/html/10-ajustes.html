@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sun · Ajustes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Manrope:wght@400..800&display=swap" rel="stylesheet">
+<style>body{margin:0;min-height:100vh;display:flex;justify-content:center;align-items:flex-start;padding:24px 0;box-sizing:border-box;background:#E4DDCD}.frame{border-radius:36px;overflow:hidden;box-shadow:0 18px 50px rgba(29,27,44,.18)}</style>
+</head>
+<body>
+<!-- Referencia visual estática (Solsticio). Exportada del lienzo de diseño; sin lógica. Ver ../README.md -->
+<div class="frame"><div style="width: 390px; height: 844px; position: relative; overflow: hidden; box-sizing: border-box; background: rgb(246, 241, 231); color: rgb(29, 27, 44); font-family: Manrope, system-ui, sans-serif;">
+
+  <header style="display: flex; align-items: center; gap: 12px; padding: 16px 16px 0px;">
+    <a href="08-perfil.html" aria-label="Volver" style="width: 44px; height: 44px; border-radius: 50%; background: rgb(236, 228, 212); color: rgb(29, 27, 44); display: flex; align-items: center; justify-content: center; text-decoration: none;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+    </a>
+    <h1 style="margin: 0px; font-family: &quot;Bricolage Grotesque&quot;, sans-serif; font-size: 26px; font-weight: 800; letter-spacing: -0.6px;">Ajustes</h1>
+  </header>
+
+  <section style="padding: 16px 16px 0px; display: flex; flex-direction: column; gap: 8px;">
+    <span style="font-size: 11px; font-weight: 800; letter-spacing: 1.2px; color: rgb(102, 95, 115); padding-left: 4px;">APARIENCIA</span>
+    <div role="radiogroup" aria-label="Tema" style="display: grid; grid-template-columns: repeat(3, minmax(0px, 1fr)); padding: 4px; gap: 4px; border-radius: 20px; background: rgb(236, 228, 212);">
+      
+        <button role="radio" aria-checked="true" style="height: 44px; border-radius: 16px; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: rgb(29, 27, 44); color: rgb(246, 241, 231); font: 800 13px Manrope, sans-serif;"><span class="sc-interp">Claro</span></button>
+      
+        <button role="radio" aria-checked="false" style="height: 44px; border-radius: 16px; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: transparent; color: rgb(29, 27, 44); font: 800 13px Manrope, sans-serif;"><span class="sc-interp">Oscuro</span></button>
+      
+        <button role="radio" aria-checked="false" style="height: 44px; border-radius: 16px; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: transparent; color: rgb(29, 27, 44); font: 800 13px Manrope, sans-serif;"><span class="sc-interp">Automático</span></button>
+      
+    </div>
+  </section>
+
+  <section style="padding: 14px 16px 0px; display: flex; flex-direction: column; gap: 8px;">
+    <span style="font-size: 11px; font-weight: 800; letter-spacing: 1.2px; color: rgb(102, 95, 115); padding-left: 4px;">PAÍS Y MONEDA</span>
+    <div style="padding: 12px 14px; border-radius: 20px; background: rgb(255, 255, 255); display: flex; align-items: center; gap: 12px;">
+      <span style="width: 40px; height: 40px; border-radius: 12px; background: rgb(29, 27, 44); color: rgb(246, 241, 231); display: flex; align-items: center; justify-content: center; font-family: &quot;Bricolage Grotesque&quot;, sans-serif; font-weight: 800; font-size: 14px;">PY</span>
+      <span style="flex: 1 1 0%; display: flex; flex-direction: column;">
+        <b style="font-size: 14.5px;">Paraguay</b>
+        <span style="font-size: 12px; font-weight: 600; color: rgb(102, 95, 115);">Español · Guaraní ₲ · semana desde el lunes</span>
+      </span>
+      <span style="font-size: 11px; font-weight: 800; color: rgb(138, 58, 0); background: rgb(255, 230, 210); height: 24px; padding: 0px 8px; border-radius: 12px; display: flex; align-items: center;">Más países pronto</span>
+    </div>
+  </section>
+
+  <section style="padding: 14px 16px 0px; display: flex; flex-direction: column; gap: 8px;">
+    <span style="font-size: 11px; font-weight: 800; letter-spacing: 1.2px; color: rgb(102, 95, 115); padding-left: 4px;">AVISOS</span>
+    <div style="border-radius: 20px; background: rgb(255, 255, 255); overflow: hidden;">
+      
+        <div style="min-height: 62px; padding: 0px 14px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid rgb(239, 232, 218);">
+          <span style="flex: 1 1 0%; display: flex; flex-direction: column;">
+            <b style="font-size: 14.5px;"><span class="sc-interp">Recordatorio de guardia</span></b>
+            <span style="font-size: 12px; font-weight: 600; color: rgb(102, 95, 115);"><span class="sc-interp">2 horas antes de empezar</span></span>
+          </span>
+          <button role="switch" aria-checked="true" aria-label="Recordatorio de guardia" style="width: 52px; height: 32px; border-radius: 16px; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: rgb(15, 157, 138); position: relative; padding: 0px;">
+            <span style="position: absolute; top: 4px; left: 24px; width: 24px; height: 24px; border-radius: 50%; background: rgb(255, 255, 255); box-shadow: rgba(0, 0, 0, 0.25) 0px 1px 3px;"></span>
+          </button>
+        </div>
+      
+        <div style="min-height: 62px; padding: 0px 14px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid rgb(239, 232, 218);">
+          <span style="flex: 1 1 0%; display: flex; flex-direction: column;">
+            <b style="font-size: 14.5px;"><span class="sc-interp">Lote vencido</span></b>
+            <span style="font-size: 12px; font-weight: 600; color: rgb(102, 95, 115);"><span class="sc-interp">Si pasó el día de pago y no marcaste cobrado</span></span>
+          </span>
+          <button role="switch" aria-checked="true" aria-label="Lote vencido" style="width: 52px; height: 32px; border-radius: 16px; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: rgb(15, 157, 138); position: relative; padding: 0px;">
+            <span style="position: absolute; top: 4px; left: 24px; width: 24px; height: 24px; border-radius: 50%; background: rgb(255, 255, 255); box-shadow: rgba(0, 0, 0, 0.25) 0px 1px 3px;"></span>
+          </button>
+        </div>
+      
+    </div>
+  </section>
+
+  <section style="padding: 14px 16px 0px; display: flex; flex-direction: column; gap: 8px;">
+    <span style="font-size: 11px; font-weight: 800; letter-spacing: 1.2px; color: rgb(102, 95, 115); padding-left: 4px;">TUS DATOS</span>
+    <div style="border-radius: 20px; background: rgb(255, 255, 255); overflow: hidden;">
+      <div style="min-height: 62px; padding: 0px 14px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid rgb(239, 232, 218);">
+        <span style="width: 34px; height: 34px; border-radius: 50%; background: rgb(221, 243, 233); color: rgb(11, 107, 74); display: flex; align-items: center; justify-content: center;">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+        </span>
+        <span style="flex: 1 1 0%; display: flex; flex-direction: column;">
+          <b style="font-size: 14.5px;">Copia en la nube</b>
+          <span style="font-size: 12px; font-weight: 600; color: rgb(102, 95, 115);">Al día · sincronizado hace 2 min</span>
+        </span>
+        <button style="height: 34px; padding: 0px 12px; border-radius: 17px; border: 1.5px solid rgb(221, 212, 194); background: transparent; font: 800 12px Manrope, sans-serif; color: rgb(29, 27, 44);">Sincronizar</button>
+      </div>
+      <button style="width: 100%; min-height: 54px; padding: 0px 14px; display: flex; align-items: center; gap: 12px; border-width: medium medium 1px; border-style: none none solid; border-color: currentcolor currentcolor rgb(239, 232, 218); border-image: none; background: transparent; font: 700 14.5px Manrope, sans-serif; color: rgb(29, 27, 44); text-align: left;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8M8 12h8M8 16h5"></path></svg>
+        <span style="flex: 1 1 0%;">Informe PDF del mes</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#665F73" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+      </button>
+      <button style="width: 100%; min-height: 54px; padding: 0px 14px; display: flex; align-items: center; gap: 12px; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: transparent; font: 700 14.5px Manrope, sans-serif; color: rgb(29, 27, 44); text-align: left;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"></path></svg>
+        <span style="flex: 1 1 0%;">Exportar todo (CSV)</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#665F73" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+      </button>
+    </div>
+  </section>
+
+  <section style="padding: 14px 16px 0px; display: flex; flex-direction: column; gap: 8px;">
+    <span style="font-size: 11px; font-weight: 800; letter-spacing: 1.2px; color: rgb(102, 95, 115); padding-left: 4px;">CUENTA</span>
+    <div style="padding: 0px 8px 0px 14px; min-height: 58px; border-radius: 20px; background: rgb(255, 255, 255); display: flex; align-items: center; gap: 10px;">
+      <span style="flex: 1 1 0%; display: flex; flex-direction: column;">
+        <b style="font-size: 14.5px;">Conectada con Google</b>
+        <span style="font-size: 12px; font-weight: 600; color: rgb(102, 95, 115);">laura.gimenez@correo.com</span>
+      </span>
+      <button style="height: 40px; padding: 0px 12px; border-radius: 20px; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: rgb(252, 227, 234); font: 800 12.5px Manrope, sans-serif; color: rgb(163, 18, 63);">Cerrar sesión</button>
+    </div>
+  </section></div></div>
+</body>
+</html>

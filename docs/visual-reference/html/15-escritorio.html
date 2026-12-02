@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sun · Escritorio (desktop, fluido)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Manrope:wght@400..800&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#F6F1E7}</style>
+</head>
+<body>
+<!-- Referencia visual estática (Solsticio). Exportada del lienzo de diseño; sin lógica. Ver ../README.md -->
+<div style="min-height: 900px; box-sizing: border-box; background: rgb(246, 241, 231); color: rgb(29, 27, 44); font-family: Manrope, system-ui, sans-serif; display: flex; flex-wrap: wrap;">
+
+  <aside style="flex: 1 1 232px; max-width: 100%; box-sizing: border-box; background: rgb(29, 27, 44); color: rgb(246, 241, 231); padding: 24px 16px; display: flex; flex-direction: column; gap: 22px;">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0px 8px;">
+      <svg width="34" height="34" viewBox="0 0 30 30" role="img" aria-label="Sun"><circle cx="15" cy="15" r="14" fill="#F6F1E7"></circle><path d="M7.5 13.5 Q15 25 22.5 13.5 Q15 20 7.5 13.5 Z" fill="#FF7A1A"></path></svg>
+      <span style="font-family: &quot;Bricolage Grotesque&quot;, sans-serif; font-weight: 800; font-size: 24px; letter-spacing: -0.5px;">Sun</span>
+    </div>
+    <a href="03-registro-guardia.html" style="height: 48px; border-radius: 16px; background: rgb(255, 122, 26); color: rgb(29, 27, 44); display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; font-weight: 800; font-size: 14.5px;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+      Nueva guardia
+    </a>
+    <nav aria-label="Navegación principal" style="display: flex; flex-direction: column; gap: 4px;">
+      <a href="15-escritorio.html" aria-current="page" style="height: 46px; border-radius: 14px; background: rgb(47, 45, 69); color: rgb(255, 178, 122); display: flex; align-items: center; gap: 12px; padding: 0px 12px; text-decoration: none; font-size: 14px; font-weight: 800;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>Calendario
+      </a>
+      <a href="07-resumen.html" style="height: 46px; border-radius: 14px; color: rgb(207, 201, 219); display: flex; align-items: center; gap: 12px; padding: 0px 12px; text-decoration: none; font-size: 14px; font-weight: 700;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V13M10 20V5M16 20v-9M21 20H3"></path></svg>Resumen
+      </a>
+      <a href="04-guardias-finanzas.html" style="height: 46px; border-radius: 14px; color: rgb(207, 201, 219); display: flex; align-items: center; gap: 12px; padding: 0px 12px; text-decoration: none; font-size: 14px; font-weight: 700;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"></rect><path d="M3 10h18M15.5 15h2.5"></path></svg>Guardias &amp; Finanzas
+      </a>
+      <a href="11-equipos-bloqueado.html" style="height: 46px; border-radius: 14px; color: rgb(169, 163, 181); display: flex; align-items: center; gap: 12px; padding: 0px 12px; text-decoration: none; font-size: 14px; font-weight: 700;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a5 5 0 0 1 3.5 6"></path></svg>
+        <span style="flex: 1 1 0%;">Equipos</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFB27A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+      </a>
+      <a href="08-perfil.html" style="height: 46px; border-radius: 14px; color: rgb(207, 201, 219); display: flex; align-items: center; gap: 12px; padding: 0px 12px; text-decoration: none; font-size: 14px; font-weight: 700;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>Perfil
+      </a>
+    </nav>
+    <div style="margin-top: auto; padding: 12px; border-radius: 16px; background: rgb(42, 40, 64); display: flex; align-items: center; gap: 10px;">
+      <span style="width: 38px; height: 38px; border-radius: 50%; background: rgb(255, 122, 26); color: rgb(29, 27, 44); display: flex; align-items: center; justify-content: center; font-family: &quot;Bricolage Grotesque&quot;, sans-serif; font-weight: 800; font-size: 14px; flex-shrink: 0;">LG</span>
+      <span style="display: flex; flex-direction: column; min-width: 0px;">
+        <b style="font-size: 13px;">Dra. Laura Giménez</b>
+        <span style="font-size: 11.5px; font-weight: 600; color: rgb(185, 178, 200);">Sincronizado hace 2 min</span>
+      </span>
+    </div>
+  </aside>
+
+  <main style="flex: 999 1 640px; min-width: 0px; box-sizing: border-box; padding: 28px 32px 32px; display: flex; flex-wrap: wrap; gap: 28px; align-content: flex-start;">
+
+    <section style="flex: 999 1 560px; min-width: 0px; display: flex; flex-direction: column; gap: 14px;">
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px;">
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <h1 style="margin: 0px; font-family: &quot;Bricolage Grotesque&quot;, sans-serif; font-weight: 800; font-size: 46px; line-height: 1; letter-spacing: -1.6px;">Diciembre <span style="font-weight: 400; color: rgb(102, 95, 115);">2026</span></h1>
+          <span style="font-size: 14px; font-weight: 600; color: rgb(102, 95, 115);">15 guardias · 180 h · <b style="color: rgb(29, 27, 44);">₲ 16.980.000</b> previstos</span>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <button style="height: 40px; padding: 0px 16px; border-radius: 20px; border: 1.5px solid rgb(221, 212, 194); background: transparent; font: 700 13px Manrope, sans-serif; color: rgb(29, 27, 44);">Hoy</button>
+          <button aria-label="Mes anterior" style="width: 40px; height: 40px; border-radius: 50%; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: rgb(236, 228, 212); color: rgb(29, 27, 44); display: flex; align-items: center; justify-content: center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button>
+          <button aria-label="Mes siguiente" style="width: 40px; height: 40px; border-radius: 50%; border-width: medium; border-style: none; border-color: currentcolor; border-image: none; background: rgb(236, 228, 212); color: rgb(29, 27, 44); display: flex; align-items: center; justify-content: center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; font-weight: 700; color: rgb(102, 95, 115);">
+        <span style="display: flex; align-items: center; gap: 6px;"><span style="width: 14px; height: 16px; border-radius: 4px; overflow: hidden; display: flex; flex-direction: column; gap: 1.5px; border: 1.5px solid rgb(102, 95, 115); box-sizing: border-box;"><span style="flex: 1 1 0%; background: rgb(102, 95, 115);"></span><span style="flex: 1 1 0%;"></span></span>arriba día 07–19</span>
+        <span style="display: flex; align-items: center; gap: 6px;"><span style="width: 14px; height: 16px; border-radius: 4px; overflow: hidden; display: flex; flex-direction: column; gap: 1.5px; border: 1.5px solid rgb(102, 95, 115); box-sizing: border-box;"><span style="flex: 1 1 0%;"></span><span style="flex: 1 1 0%; background: rgb(102, 95, 115);"></span></span>abajo noche 19–07</span>
+        <span style="display: flex; align-items: center; gap: 6px;"><span style="width: 9px; height: 9px; border-radius: 50%; background: rgb(15, 157, 138);"></span>IPS Ingavi</span>
+        <span style="display: flex; align-items: center; gap: 6px;"><span style="width: 9px; height: 9px; border-radius: 50%; background: rgb(214, 51, 108);"></span>Sanatorio Migone</span>
+        <span style="display: flex; align-items: center; gap: 6px;"><span style="width: 9px; height: 9px; border-radius: 50%; background: rgb(47, 111, 237);"></span>Hospital de Clínicas</span>
+        <span style="display: flex; align-items: center; gap: 5px;"><b style="color: rgb(181, 74, 0);">8</b>feriado</span>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(7, minmax(0px, 1fr)); gap: 6px; font-size: 11.5px; font-weight: 800; color: rgb(102, 95, 115); letter-spacing: 0.8px; padding: 0px 4px;">
+        <span>LUNES</span><span>MARTES</span><span>MIÉRCOLES</span><span>JUEVES</span><span>VIERNES</span><span>SÁBADO</span><span>DOMINGO</span>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(7, minmax(0px, 1fr)); gap: 6px;">
+        
+          <div style="position: relative; height: 104px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; border: 1.5px solid rgb(221, 212, 194); background: rgb(255, 255, 255); opacity: 0.35;">
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0px 8px 6px 0px;">
+              
+            </div>
+            <div style="height: 2px; background: rgb(221, 212, 194);"></div>
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: center; justify-content: flex-end; padding: 0px 8px 0px 0px;">
+              
+            </div>
+            <span style="position: absolute; top: 7px; left: 7px; min-width: 26px; height: 26px; padding: 0px 6px; box-sizing: border-box; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: rgb(29, 27, 44); background: rgb(255, 255, 255);"><span class="sc-interp">30</span></span>
+          </div>
+        
+          <div style="position: relative; height: 104px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; border: 1.5px solid rgb(221, 212, 194); background: rgb(255, 255, 255); opacity: 1;">
+            <div style="flex: 1 1 0%; background: rgb(15, 157, 138); display: flex; align-items: flex-end; justify-content: flex-end; padding: 0px 8px 6px 0px;">
+              
+                <span style="height: 20px; padding: 0px 7px; border-radius: 10px; background: rgb(255, 255, 255); color: rgb(29, 27, 44); font-size: 11px; font-weight: 800; display: flex; align-items: center; gap: 4px;">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#B54A00" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2"></path></svg><span class="sc-interp">IPS</span>
+                </span>
+              
+            </div>
+            <div style="height: 2px; background: rgb(255, 255, 255);"></div>
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: center; justify-content: flex-end; padding: 0px 8px 0px 0px;">
+              
+            </div>
+            <span style="position: absolute; top: 7px; left: 7px; min-width: 26px; height: 26px; padding: 0px 6px; box-sizing: border-box; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: rgb(29, 27, 44); background: rgb(255, 255, 255);"><span class="sc-interp">1</span></span>
+          </div>
+        
+          <div style="position: relative; height: 104px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; border: 2px solid rgb(29, 27, 44); background: rgb(255, 255, 255); opacity: 1;">
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0px 8px 6px 0px;">
+              
+            </div>
+            <div style="height: 2px; background: rgb(221, 212, 194);"></div>
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: center; justify-content: flex-end; padding: 0px 8px 0px 0px;">
+              
+            </div>
+            <span style="position: absolute; top: 7px; left: 7px; min-width: 26px; height: 26px; padding: 0px 6px; box-sizing: border-box; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800; color: rgb(246, 241, 231); background: rgb(29, 27, 44);"><span class="sc-interp">2</span></span>
+          </div>
+        
+          <div style="position: relative; height: 104px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; border: 1.5px solid rgb(221, 212, 194); background: rgb(255, 255, 255); opacity: 1;">
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0px 8px 6px 0px;">
+              
+            </div>
+            <div style="height: 2px; background: rgb(255, 255, 255);"></div>
+            <div style="flex: 1 1 0%; background: rgb(214, 51, 108); display: flex; align-items: center; justify-content: flex-end; padding: 0px 8px 0px 0px;">
+              
+                <span style="height: 20px; padding: 0px 7px; border-radius: 10px; background: rgb(255, 255, 255); color: rgb(29, 27, 44); font-size: 11px; font-weight: 800; display: flex; align-items: center; gap: 4px;">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#1D1B2C" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path></svg><span class="sc-interp">Migone</span>
+                </span>
+              
+            </div>
+            <span style="position: absolute; top: 7px; left: 7px; min-width: 26px; height: 26px; padding: 0px 6px; box-sizing: border-box; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: rgb(29, 27, 44); background: rgb(255, 255, 255);"><span class="sc-interp">3</span></span>
+          </div>
+        
+          <div style="position: relative; height: 104px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; border: 1.5px solid rgb(221, 212, 194); background: rgb(255, 255, 255); opacity: 1;">
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0px 8px 6px 0px;">
+              
+            </div>
+            <div style="height: 2px; background: rgb(221, 212, 194);"></div>
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: center; justify-content: flex-end; padding: 0px 8px 0px 0px;">
+              
+            </div>
+            <span style="position: absolute; top: 7px; left: 7px; min-width: 26px; height: 26px; padding: 0px 6px; box-sizing: border-box; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: rgb(29, 27, 44); background: rgb(255, 255, 255);"><span class="sc-interp">4</span></span>
+          </div>
+        
+          <div style="position: relative; height: 104px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; border: 1.5px solid rgb(221, 212, 194); background: rgb(255, 255, 255); opacity: 1;">
+            <div style="flex: 1 1 0%; background: rgb(15, 157, 138); display: flex; align-items: flex-end; justify-content: flex-end; padding: 0px 8px 6px 0px;">
+              
+                <span style="height: 20px; padding: 0px 7px; border-radius: 10px; background: rgb(255, 255, 255); color: rgb(29, 27, 44); font-size: 11px; font-weight: 800; display: flex; align-items: center; gap: 4px;">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#B54A00" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2"></path></svg><span class="sc-interp">IPS</span>
+                </span>
+              
+            </div>
+            <div style="height: 2px; background: rgb(255, 255, 255);"></div>
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: center; justify-content: flex-end; padding: 0px 8px 0px 0px;">
+              
+            </div>
+            <span style="position: absolute; top: 7px; left: 7px; min-width: 26px; height: 26px; padding: 0px 6px; box-sizing: border-box; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: rgb(29, 27, 44); background: rgb(255, 255, 255);"><span class="sc-interp">5</span></span>
+          </div>
+        
+          <div style="position: relative; height: 104px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; border: 1.5px solid rgb(221, 212, 194); background: rgb(255, 255, 255); opacity: 1;">
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0px 8px 6px 0px;">
+              
+            </div>
+            <div style="height: 2px; background: rgb(221, 212, 194);"></div>
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: center; justify-content: flex-end; padding: 0px 8px 0px 0px;">
+              
+            </div>
+            <span style="position: absolute; top: 7px; left: 7px; min-width: 26px; height: 26px; padding: 0px 6px; box-sizing: border-box; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: rgb(29, 27, 44); background: rgb(255, 255, 255);"><span class="sc-interp">6</span></span>
+          </div>
+        
+          <div style="position: relative; height: 104px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; border: 1.5px solid rgb(221, 212, 194); background: rgb(255, 255, 255); opacity: 1;">
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0px 8px 6px 0px;">
+              
+            </div>
+            <div style="height: 2px; background: rgb(221, 212, 194);"></div>
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: center; justify-content: flex-end; padding: 0px 8px 0px 0px;">
+              
+            </div>
+            <span style="position: absolute; top: 7px; left: 7px; min-width: 26px; height: 26px; padding: 0px 6px; box-sizing: border-box; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: rgb(29, 27, 44); background: rgb(255, 255, 255);"><span class="sc-interp">7</span></span>
+          </div>
+        
+          <div style="position: relative; height: 104px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; border: 1.5px solid rgb(221, 212, 194); background: rgb(255, 255, 255); opacity: 1;">
+            <div style="flex: 1 1 0%; background: rgb(47, 111, 237); display: flex; align-items: flex-end; justify-content: flex-end; padding: 0px 8px 6px 0px;">
+              
+                <span style="height: 20px; padding: 0px 7px; border-radius: 10px; background: rgb(255, 255, 255); color: rgb(29, 27, 44); font-size: 11px; font-weight: 800; display: flex; align-items: center; gap: 4px;">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#B54A00" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2"></path></svg><span class="sc-interp">Clínicas</span>
+                </span>
+              
+            </div>
+            <div style="height: 2px; background: rgb(255, 255, 255);"></div>
+            <div style="flex: 1 1 0%; background: rgb(47, 111, 237); display: flex; align-items: center; justify-content: flex-end; padding: 0px 8px 0px 0px;">
+              
+                <span style="height: 20px; padding: 0px 7px; border-radius: 10px; background: rgb(255, 255, 255); color: rgb(29, 27, 44); font-size: 11px; font-weight: 800; display: flex; align-items: center; gap: 4px;">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#1D1B2C" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path></svg><span class="sc-interp">Clínicas</span>
+                </span>
+              
+            </div>
+            <span style="position: absolute; top: 7px; left: 7px; min-width: 26px; height: 26px; padding: 0px 6px; box-sizing: border-box; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800; color: rgb(181, 74, 0); background: rgb(255, 255, 255);"><span class="sc-interp">8</span></span>
+          </div>
+        
+          <div style="position: relative; height: 104px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; border: 1.5px solid rgb(221, 212, 194); background: rgb(255, 255, 255); opacity: 1;">
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0px 8px 6px 0px;">
+              
+            </div>
+            <div style="height: 2px; background: rgb(221, 212, 194);"></div>
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: center; justify-content: flex-end; padding: 0px 8px 0px 0px;">
+              
+            </div>
+            <span style="position: absolute; top: 7px; left: 7px; min-width: 26px; height: 26px; padding: 0px 6px; box-sizing: border-box; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: rgb(29, 27, 44); background: rgb(255, 255, 255);"><span class="sc-interp">9</span></span>
+          </div>
+        
+          <div style="position: relative; height: 104px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; border: 1.5px solid rgb(221, 212, 194); background: rgb(255, 255, 255); opacity: 1;">
+            <div style="flex: 1 1 0%; background: rgb(15, 157, 138); display: flex; align-items: flex-end; justify-content: flex-end; padding: 0px 8px 6px 0px;">
+              
+                <span style="height: 20px; padding: 0px 7px; border-radius: 10px; background: rgb(255, 255, 255); color: rgb(29, 27, 44); font-size: 11px; font-weight: 800; display: flex; align-items: center; gap: 4px;">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#B54A00" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2"></path></svg><span class="sc-interp">IPS</span>
+                </span>
+              
+            </div>
+            <div style="height: 2px; background: rgb(255, 255, 255);"></div>
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: center; justify-content: flex-end; padding: 0px 8px 0px 0px;">
+              
+            </div>
+            <span style="position: absolute; top: 7px; left: 7px; min-width: 26px; height: 26px; padding: 0px 6px; box-sizing: border-box; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: rgb(29, 27, 44); background: rgb(255, 255, 255);"><span class="sc-interp">10</span></span>
+          </div>
+        
+          <div style="position: relative; height: 104px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; border: 1.5px solid rgb(221, 212, 194); background: rgb(255, 255, 255); opacity: 1;">
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0px 8px 6px 0px;">
+              
+            </div>
+            <div style="height: 2px; background: rgb(221, 212, 194);"></div>
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: center; justify-content: flex-end; padding: 0px 8px 0px 0px;">
+              
+            </div>
+            <span style="position: absolute; top: 7px; left: 7px; min-width: 26px; height: 26px; padding: 0px 6px; box-sizing: border-box; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: rgb(29, 27, 44); background: rgb(255, 255, 255);"><span class="sc-interp">11</span></span>
+          </div>
+        
+          <div style="position: relative; height: 104px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; border: 1.5px solid rgb(221, 212, 194); background: rgb(255, 255, 255); opacity: 1;">
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0px 8px 6px 0px;">
+              
+            </div>
+            <div style="height: 2px; background: rgb(255, 255, 255);"></div>
+            <div style="flex: 1 1 0%; background: rgb(214, 51, 108); display: flex; align-items: center; justify-content: flex-end; padding: 0px 8px 0px 0px;">
+              
+                <span style="height: 20px; padding: 0px 7px; border-radius: 10px; background: rgb(255, 255, 255); color: rgb(29, 27, 44); font-size: 11px; font-weight: 800; display: flex; align-items: center; gap: 4px;">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#1D1B2C" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path></svg><span class="sc-interp">Migone</span>
+                </span>
+              
+            </div>
+            <span style="position: absolute; top: 7px; left: 7px; min-width: 26px; height: 26px; padding: 0px 6px; box-sizing: border-box; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: rgb(29, 27, 44); background: rgb(255, 255, 255);"><span class="sc-interp">12</span></span>
+          </div>
+        
+          <div style="position: relative; height: 104px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; border: 1.5px solid rgb(221, 212, 194); background: rgb(255, 255, 255); opacity: 1;">
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0px 8px 6px 0px;">
+              
+            </div>
+            <div style="height: 2px; background: rgb(221, 212, 194);"></div>
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: center; justify-content: flex-end; padding: 0px 8px 0px 0px;">
+              
+            </div>
+            <span style="position: absolute; top: 7px; left: 7px; min-width: 26px; height: 26px; padding: 0px 6px; box-sizing: border-box; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: rgb(29, 27, 44); background: rgb(255, 255, 255);"><span class="sc-interp">13</span></span>
+          </div>
+        
+          <div style="position: relative; height: 104px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; border: 1.5px solid rgb(221, 212, 194); background: rgb(255, 255, 255); opacity: 1;">
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0px 8px 6px 0px;">
+              
+            </div>
+            <div style="height: 2px; background: rgb(221, 212, 194);"></div>
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: center; justify-content: flex-end; padding: 0px 8px 0px 0px;">
+              
+            </div>
+            <span style="position: absolute; top: 7px; left: 7px; min-width: 26px; height: 26px; padding: 0px 6px; box-sizing: border-box; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: rgb(29, 27, 44); background: rgb(255, 255, 255);"><span class="sc-interp">14</span></span>
+          </div>
+        
+          <div style="position: relative; height: 104px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; border: 1.5px solid rgb(221, 212, 194); background: rgb(255, 255, 255); opacity: 1;">
+            <div style="flex: 1 1 0%; background: rgb(15, 157, 138); display: flex; align-items: flex-end; justify-content: flex-end; padding: 0px 8px 6px 0px;">
+              
+                <span style="height: 20px; padding: 0px 7px; border-radius: 10px; background: rgb(255, 255, 255); color: rgb(29, 27, 44); font-size: 11px; font-weight: 800; display: flex; align-items: center; gap: 4px;">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#B54A00" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2"></path></svg><span class="sc-interp">IPS</span>
+                </span>
+              
+            </div>
+            <div style="height: 2px; background: rgb(255, 255, 255);"></div>
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: center; justify-content: flex-end; padding: 0px 8px 0px 0px;">
+              
+            </div>
+            <span style="position: absolute; top: 7px; left: 7px; min-width: 26px; height: 26px; padding: 0px 6px; box-sizing: border-box; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: rgb(29, 27, 44); background: rgb(255, 255, 255);"><span class="sc-interp">15</span></span>
+          </div>
+        
+          <div style="position: relative; height: 104px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; border: 1.5px solid rgb(221, 212, 194); background: rgb(255, 255, 255); opacity: 1;">
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0px 8px 6px 0px;">
+              
+            </div>
+            <div style="height: 2px; background: rgb(221, 212, 194);"></div>
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: center; justify-content: flex-end; padding: 0px 8px 0px 0px;">
+              
+            </div>
+            <span style="position: absolute; top: 7px; left: 7px; min-width: 26px; height: 26px; padding: 0px 6px; box-sizing: border-box; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: rgb(29, 27, 44); background: rgb(255, 255, 255);"><span class="sc-interp">16</span></span>
+          </div>
+        
+          <div style="position: relative; height: 104px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; border: 1.5px solid rgb(221, 212, 194); background: rgb(255, 255, 255); opacity: 1;">
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0px 8px 6px 0px;">
+              
+            </div>
+            <div style="height: 2px; background: rgb(255, 255, 255);"></div>
+            <div style="flex: 1 1 0%; background: rgb(214, 51, 108); display: flex; align-items: center; justify-content: flex-end; padding: 0px 8px 0px 0px;">
+              
+                <span style="height: 20px; padding: 0px 7px; border-radius: 10px; background: rgb(255, 255, 255); color: rgb(29, 27, 44); font-size: 11px; font-weight: 800; display: flex; align-items: center; gap: 4px;">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#1D1B2C" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path></svg><span class="sc-interp">Migone</span>
+                </span>
+              
+            </div>
+            <span style="position: absolute; top: 7px; left: 7px; min-width: 26px; height: 26px; padding: 0px 6px; box-sizing: border-box; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: rgb(29, 27, 44); background: rgb(255, 255, 255);"><span class="sc-interp">17</span></span>
+          </div>
+        
+          <div style="position: relative; height: 104px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; border: 1.5px solid rgb(221, 212, 194); background: rgb(255, 255, 255); opacity: 1;">
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0px 8px 6px 0px;">
+              
+            </div>
+            <div style="height: 2px; background: rgb(221, 212, 194);"></div>
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: center; justify-content: flex-end; padding: 0px 8px 0px 0px;">
+              
+            </div>
+            <span style="position: absolute; top: 7px; left: 7px; min-width: 26px; height: 26px; padding: 0px 6px; box-sizing: border-box; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: rgb(29, 27, 44); background: rgb(255, 255, 255);"><span class="sc-interp">18</span></span>
+          </div>
+        
+          <div style="position: relative; height: 104px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; border: 1.5px solid rgb(221, 212, 194); background: rgb(255, 255, 255); opacity: 1;">
+            <div style="flex: 1 1 0%; background: rgb(47, 111, 237); display: flex; align-items: flex-end; justify-content: flex-end; padding: 0px 8px 6px 0px;">
+              
+                <span style="height: 20px; padding: 0px 7px; border-radius: 10px; background: rgb(255, 255, 255); color: rgb(29, 27, 44); font-size: 11px; font-weight: 800; display: flex; align-items: center; gap: 4px;">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#B54A00" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2"></path></svg><span class="sc-interp">Clínicas</span>
+                </span>
+              
+            </div>
+            <div style="height: 2px; background: rgb(255, 255, 255);"></div>
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: center; justify-content: flex-end; padding: 0px 8px 0px 0px;">
+              
+            </div>
+            <span style="position: absolute; top: 7px; left: 7px; min-width: 26px; height: 26px; padding: 0px 6px; box-sizing: border-box; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: rgb(29, 27, 44); background: rgb(255, 255, 255);"><span class="sc-interp">19</span></span>
+          </div>
+        
+          <div style="position: relative; height: 104px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; border: 1.5px solid rgb(221, 212, 194); background: rgb(255, 255, 255); opacity: 1;">
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0px 8px 6px 0px;">
+              
+            </div>
+            <div style="height: 2px; background: rgb(221, 212, 194);"></div>
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: center; justify-content: flex-end; padding: 0px 8px 0px 0px;">
+              
+            </div>
+            <span style="position: absolute; top: 7px; left: 7px; min-width: 26px; height: 26px; padding: 0px 6px; box-sizing: border-box; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: rgb(29, 27, 44); background: rgb(255, 255, 255);"><span class="sc-interp">20</span></span>
+          </div>
+        
+          <div style="position: relative; height: 104px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; border: 1.5px solid rgb(221, 212, 194); background: rgb(255, 255, 255); opacity: 1;">
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0px 8px 6px 0px;">
+              
+            </div>
+            <div style="height: 2px; background: rgb(221, 212, 194);"></div>
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: center; justify-content: flex-end; padding: 0px 8px 0px 0px;">
+              
+            </div>
+            <span style="position: absolute; top: 7px; left: 7px; min-width: 26px; height: 26px; padding: 0px 6px; box-sizing: border-box; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: rgb(29, 27, 44); background: rgb(255, 255, 255);"><span class="sc-interp">21</span></span>
+          </div>
+        
+          <div style="position: relative; height: 104px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; border: 1.5px solid rgb(221, 212, 194); background: rgb(255, 255, 255); opacity: 1;">
+            <div style="flex: 1 1 0%; background: rgb(15, 157, 138); display: flex; align-items: flex-end; justify-content: flex-end; padding: 0px 8px 6px 0px;">
+              
+                <span style="height: 20px; padding: 0px 7px; border-radius: 10px; background: rgb(255, 255, 255); color: rgb(29, 27, 44); font-size: 11px; font-weight: 800; display: flex; align-items: center; gap: 4px;">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#B54A00" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2"></path></svg><span class="sc-interp">IPS</span>
+                </span>
+              
+            </div>
+            <div style="height: 2px; background: rgb(255, 255, 255);"></div>
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: center; justify-content: flex-end; padding: 0px 8px 0px 0px;">
+              
+            </div>
+            <span style="position: absolute; top: 7px; left: 7px; min-width: 26px; height: 26px; padding: 0px 6px; box-sizing: border-box; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: rgb(29, 27, 44); background: rgb(255, 255, 255);"><span class="sc-interp">22</span></span>
+          </div>
+        
+          <div style="position: relative; height: 104px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; border: 1.5px solid rgb(221, 212, 194); background: rgb(255, 255, 255); opacity: 1;">
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0px 8px 6px 0px;">
+              
+            </div>
+            <div style="height: 2px; background: rgb(221, 212, 194);"></div>
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: center; justify-content: flex-end; padding: 0px 8px 0px 0px;">
+              
+            </div>
+            <span style="position: absolute; top: 7px; left: 7px; min-width: 26px; height: 26px; padding: 0px 6px; box-sizing: border-box; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: rgb(29, 27, 44); background: rgb(255, 255, 255);"><span class="sc-interp">23</span></span>
+          </div>
+        
+          <div style="position: relative; height: 104px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; border: 1.5px solid rgb(221, 212, 194); background: rgb(255, 255, 255); opacity: 1;">
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0px 8px 6px 0px;">
+              
+            </div>
+            <div style="height: 2px; background: rgb(255, 255, 255);"></div>
+            <div style="flex: 1 1 0%; background: rgb(214, 51, 108); display: flex; align-items: center; justify-content: flex-end; padding: 0px 8px 0px 0px;">
+              
+                <span style="height: 20px; padding: 0px 7px; border-radius: 10px; background: rgb(255, 255, 255); color: rgb(29, 27, 44); font-size: 11px; font-weight: 800; display: flex; align-items: center; gap: 4px;">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#1D1B2C" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path></svg><span class="sc-interp">Migone</span>
+                </span>
+              
+            </div>
+            <span style="position: absolute; top: 7px; left: 7px; min-width: 26px; height: 26px; padding: 0px 6px; box-sizing: border-box; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: rgb(29, 27, 44); background: rgb(255, 255, 255);"><span class="sc-interp">24</span></span>
+          </div>
+        
+          <div style="position: relative; height: 104px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; border: 1.5px solid rgb(221, 212, 194); background: rgb(255, 255, 255); opacity: 1;">
+            <div style="flex: 1 1 0%; background: rgb(15, 157, 138); display: flex; align-items: flex-end; justify-content: flex-end; padding: 0px 8px 6px 0px;">
+              
+                <span style="height: 20px; padding: 0px 7px; border-radius: 10px; background: rgb(255, 255, 255); color: rgb(29, 27, 44); font-size: 11px; font-weight: 800; display: flex; align-items: center; gap: 4px;">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#B54A00" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2"></path></svg><span class="sc-interp">IPS</span>
+                </span>
+              
+            </div>
+            <div style="height: 2px; background: rgb(255, 255, 255);"></div>
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: center; justify-content: flex-end; padding: 0px 8px 0px 0px;">
+              
+            </div>
+            <span style="position: absolute; top: 7px; left: 7px; min-width: 26px; height: 26px; padding: 0px 6px; box-sizing: border-box; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800; color: rgb(181, 74, 0); background: rgb(255, 255, 255);"><span class="sc-interp">25</span></span>
+          </div>
+        
+          <div style="position: relative; height: 104px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; border: 1.5px solid rgb(221, 212, 194); background: rgb(255, 255, 255); opacity: 1;">
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0px 8px 6px 0px;">
+              
+            </div>
+            <div style="height: 2px; background: rgb(221, 212, 194);"></div>
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: center; justify-content: flex-end; padding: 0px 8px 0px 0px;">
+              
+            </div>
+            <span style="position: absolute; top: 7px; left: 7px; min-width: 26px; height: 26px; padding: 0px 6px; box-sizing: border-box; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: rgb(29, 27, 44); background: rgb(255, 255, 255);"><span class="sc-interp">26</span></span>
+          </div>
+        
+          <div style="position: relative; height: 104px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; border: 1.5px solid rgb(221, 212, 194); background: rgb(255, 255, 255); opacity: 1;">
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0px 8px 6px 0px;">
+              
+            </div>
+            <div style="height: 2px; background: rgb(221, 212, 194);"></div>
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: center; justify-content: flex-end; padding: 0px 8px 0px 0px;">
+              
+            </div>
+            <span style="position: absolute; top: 7px; left: 7px; min-width: 26px; height: 26px; padding: 0px 6px; box-sizing: border-box; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: rgb(29, 27, 44); background: rgb(255, 255, 255);"><span class="sc-interp">27</span></span>
+          </div>
+        
+          <div style="position: relative; height: 104px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; border: 1.5px solid rgb(221, 212, 194); background: rgb(255, 255, 255); opacity: 1;">
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0px 8px 6px 0px;">
+              
+            </div>
+            <div style="height: 2px; background: rgb(221, 212, 194);"></div>
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: center; justify-content: flex-end; padding: 0px 8px 0px 0px;">
+              
+            </div>
+            <span style="position: absolute; top: 7px; left: 7px; min-width: 26px; height: 26px; padding: 0px 6px; box-sizing: border-box; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: rgb(29, 27, 44); background: rgb(255, 255, 255);"><span class="sc-interp">28</span></span>
+          </div>
+        
+          <div style="position: relative; height: 104px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; border: 1.5px solid rgb(221, 212, 194); background: rgb(255, 255, 255); opacity: 1;">
+            <div style="flex: 1 1 0%; background: rgb(15, 157, 138); display: flex; align-items: flex-end; justify-content: flex-end; padding: 0px 8px 6px 0px;">
+              
+                <span style="height: 20px; padding: 0px 7px; border-radius: 10px; background: rgb(255, 255, 255); color: rgb(29, 27, 44); font-size: 11px; font-weight: 800; display: flex; align-items: center; gap: 4px;">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#B54A00" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2"></path></svg><span class="sc-interp">IPS</span>
+                </span>
+              
+            </div>
+            <div style="height: 2px; background: rgb(255, 255, 255);"></div>
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: center; justify-content: flex-end; padding: 0px 8px 0px 0px;">
+              
+            </div>
+            <span style="position: absolute; top: 7px; left: 7px; min-width: 26px; height: 26px; padding: 0px 6px; box-sizing: border-box; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: rgb(29, 27, 44); background: rgb(255, 255, 255);"><span class="sc-interp">29</span></span>
+          </div>
+        
+          <div style="position: relative; height: 104px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; border: 1.5px solid rgb(221, 212, 194); background: rgb(255, 255, 255); opacity: 1;">
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0px 8px 6px 0px;">
+              
+            </div>
+            <div style="height: 2px; background: rgb(221, 212, 194);"></div>
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: center; justify-content: flex-end; padding: 0px 8px 0px 0px;">
+              
+            </div>
+            <span style="position: absolute; top: 7px; left: 7px; min-width: 26px; height: 26px; padding: 0px 6px; box-sizing: border-box; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: rgb(29, 27, 44); background: rgb(255, 255, 255);"><span class="sc-interp">30</span></span>
+          </div>
+        
+          <div style="position: relative; height: 104px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; border: 1.5px solid rgb(221, 212, 194); background: rgb(255, 255, 255); opacity: 1;">
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0px 8px 6px 0px;">
+              
+            </div>
+            <div style="height: 2px; background: rgb(255, 255, 255);"></div>
+            <div style="flex: 1 1 0%; background: rgb(47, 111, 237); display: flex; align-items: center; justify-content: flex-end; padding: 0px 8px 0px 0px;">
+              
+                <span style="height: 20px; padding: 0px 7px; border-radius: 10px; background: rgb(255, 255, 255); color: rgb(29, 27, 44); font-size: 11px; font-weight: 800; display: flex; align-items: center; gap: 4px;">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#1D1B2C" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path></svg><span class="sc-interp">Clínicas</span>
+                </span>
+              
+            </div>
+            <span style="position: absolute; top: 7px; left: 7px; min-width: 26px; height: 26px; padding: 0px 6px; box-sizing: border-box; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: rgb(29, 27, 44); background: rgb(255, 255, 255);"><span class="sc-interp">31</span></span>
+          </div>
+        
+          <div style="position: relative; height: 104px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; border: 1.5px solid rgb(221, 212, 194); background: rgb(255, 255, 255); opacity: 0.35;">
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0px 8px 6px 0px;">
+              
+            </div>
+            <div style="height: 2px; background: rgb(221, 212, 194);"></div>
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: center; justify-content: flex-end; padding: 0px 8px 0px 0px;">
+              
+            </div>
+            <span style="position: absolute; top: 7px; left: 7px; min-width: 26px; height: 26px; padding: 0px 6px; box-sizing: border-box; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: rgb(29, 27, 44); background: rgb(255, 255, 255);"><span class="sc-interp">1</span></span>
+          </div>
+        
+          <div style="position: relative; height: 104px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; border: 1.5px solid rgb(221, 212, 194); background: rgb(255, 255, 255); opacity: 0.35;">
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0px 8px 6px 0px;">
+              
+            </div>
+            <div style="height: 2px; background: rgb(221, 212, 194);"></div>
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: center; justify-content: flex-end; padding: 0px 8px 0px 0px;">
+              
+            </div>
+            <span style="position: absolute; top: 7px; left: 7px; min-width: 26px; height: 26px; padding: 0px 6px; box-sizing: border-box; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: rgb(29, 27, 44); background: rgb(255, 255, 255);"><span class="sc-interp">2</span></span>
+          </div>
+        
+          <div style="position: relative; height: 104px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; border: 1.5px solid rgb(221, 212, 194); background: rgb(255, 255, 255); opacity: 0.35;">
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0px 8px 6px 0px;">
+              
+            </div>
+            <div style="height: 2px; background: rgb(221, 212, 194);"></div>
+            <div style="flex: 1 1 0%; background: transparent; display: flex; align-items: center; justify-content: flex-end; padding: 0px 8px 0px 0px;">
+              
+            </div>
+            <span style="position: absolute; top: 7px; left: 7px; min-width: 26px; height: 26px; padding: 0px 6px; box-sizing: border-box; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: rgb(29, 27, 44); background: rgb(255, 255, 255);"><span class="sc-interp">3</span></span>
+          </div>
+        
+      </div>
+    </section>
+
+    <section style="flex: 1 1 300px; min-width: 0px; display: flex; flex-direction: column; gap: 16px;">
+      <div style="padding: 18px; border-radius: 26px; background: rgb(29, 27, 44); color: rgb(246, 241, 231); display: flex; align-items: center; gap: 16px;">
+        <div style="position: relative; width: 88px; height: 88px; flex-shrink: 0;">
+          <div style="position: absolute; inset: 0px; border-radius: 50%; background: conic-gradient(rgb(214, 51, 108) 0deg, rgb(214, 51, 108) 105deg, rgba(255, 255, 255, 0.12) 105deg, rgba(255, 255, 255, 0.12) 285deg, rgb(214, 51, 108) 285deg, rgb(214, 51, 108) 360deg);"></div>
+          <div style="position: absolute; inset: 10px; border-radius: 50%; background: rgb(29, 27, 44); display: flex; align-items: center; justify-content: center; font-family: &quot;Bricolage Grotesque&quot;, sans-serif; font-size: 19px; font-weight: 800;">12 h</div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0px;">
+          <span style="font-size: 11px; font-weight: 800; letter-spacing: 1.3px; color: rgb(255, 178, 122);">MAÑANA · JUE 3 DIC</span>
+          <span style="font-family: &quot;Bricolage Grotesque&quot;, sans-serif; font-size: 21px; font-weight: 700;">Nocturna 19 → 07</span>
+          <span style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: rgb(217, 211, 230);"><span style="width: 8px; height: 8px; border-radius: 50%; background: rgb(214, 51, 108);"></span>Sanatorio Migone</span>
+          <span style="font-family: &quot;Bricolage Grotesque&quot;, sans-serif; font-size: 19px; font-weight: 800;">₲ 1.080.000</span>
+        </div>
+      </div>
+
+      <div style="padding: 18px; border-radius: 26px; background: rgb(255, 255, 255); display: flex; align-items: center; gap: 16px;">
+        <div style="position: relative; width: 92px; height: 92px; flex-shrink: 0;">
+          <div style="position: absolute; inset: 0px; border-radius: 50%; background: conic-gradient(rgb(18, 128, 92) 0deg, rgb(18, 128, 92) 100deg, rgb(255, 122, 26) 100deg, rgb(255, 122, 26) 360deg);"></div>
+          <div style="position: absolute; inset: 13px; border-radius: 50%; background: rgb(255, 255, 255); display: flex; align-items: center; justify-content: center; font-family: &quot;Bricolage Grotesque&quot;, sans-serif; font-size: 20px; font-weight: 800;">28%</div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0px; flex: 1 1 0%;">
+          <span style="font-size: 11px; font-weight: 800; letter-spacing: 1.2px; color: rgb(102, 95, 115);">NOVIEMBRE</span>
+          <span style="font-family: &quot;Bricolage Grotesque&quot;, sans-serif; font-size: 22px; font-weight: 800;">₲ 11.640.000</span>
+          <span style="display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 700;"><span style="display: flex; align-items: center; gap: 6px;"><span style="width: 8px; height: 8px; border-radius: 50%; background: rgb(18, 128, 92);"></span>Cobrado</span>₲ 3.240.000</span>
+          <span style="display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 700;"><span style="display: flex; align-items: center; gap: 6px;"><span style="width: 8px; height: 8px; border-radius: 50%; background: rgb(255, 122, 26);"></span>Pendiente</span>₲ 8.400.000</span>
+        </div>
+      </div>
+
+      <div style="padding: 16px; border-radius: 26px; background: rgb(255, 255, 255); display: flex; flex-direction: column; gap: 6px;">
+        <h2 style="margin: 0px 0px 4px 4px; font-family: &quot;Bricolage Grotesque&quot;, sans-serif; font-size: 18px; font-weight: 800;">Por cobrar</h2>
+        
+          <a href="06-lote-detalle.html" style="min-height: 56px; padding: 8px 10px; border-radius: 16px; background: rgb(246, 241, 231); display: flex; align-items: center; gap: 10px; text-decoration: none; color: rgb(29, 27, 44); box-sizing: border-box;">
+            <span style="width: 10px; height: 10px; border-radius: 50%; background: rgb(47, 111, 237); flex-shrink: 0;"></span>
+            <span style="flex: 1 1 0%; display: flex; flex-direction: column; min-width: 0px;">
+              <b style="font-size: 13.5px;"><span class="sc-interp">H. de Clínicas · oct</span></b>
+              <span style="font-size: 11.5px; font-weight: 700; color: rgb(163, 18, 63);"><span class="sc-interp">Vencido hace 7 días</span></span>
+            </span>
+            <b style="font-family: &quot;Bricolage Grotesque&quot;, sans-serif; font-size: 15px;"><span class="sc-interp">₲ 1.980.000</span></b>
+          </a>
+        
+          <a href="06-lote-detalle.html" style="min-height: 56px; padding: 8px 10px; border-radius: 16px; background: rgb(246, 241, 231); display: flex; align-items: center; gap: 10px; text-decoration: none; color: rgb(29, 27, 44); box-sizing: border-box;">
+            <span style="width: 10px; height: 10px; border-radius: 50%; background: rgb(15, 157, 138); flex-shrink: 0;"></span>
+            <span style="flex: 1 1 0%; display: flex; flex-direction: column; min-width: 0px;">
+              <b style="font-size: 13.5px;"><span class="sc-interp">IPS Ingavi · nov</span></b>
+              <span style="font-size: 11.5px; font-weight: 700; color: rgb(102, 95, 115);"><span class="sc-interp">Vence el 10 dic</span></span>
+            </span>
+            <b style="font-family: &quot;Bricolage Grotesque&quot;, sans-serif; font-size: 15px;"><span class="sc-interp">₲ 5.760.000</span></b>
+          </a>
+        
+          <a href="06-lote-detalle.html" style="min-height: 56px; padding: 8px 10px; border-radius: 16px; background: rgb(246, 241, 231); display: flex; align-items: center; gap: 10px; text-decoration: none; color: rgb(29, 27, 44); box-sizing: border-box;">
+            <span style="width: 10px; height: 10px; border-radius: 50%; background: rgb(47, 111, 237); flex-shrink: 0;"></span>
+            <span style="flex: 1 1 0%; display: flex; flex-direction: column; min-width: 0px;">
+              <b style="font-size: 13.5px;"><span class="sc-interp">H. de Clínicas · nov</span></b>
+              <span style="font-size: 11.5px; font-weight: 700; color: rgb(102, 95, 115);"><span class="sc-interp">Vence el 15 dic</span></span>
+            </span>
+            <b style="font-family: &quot;Bricolage Grotesque&quot;, sans-serif; font-size: 15px;"><span class="sc-interp">₲ 2.640.000</span></b>
+          </a>
+        
+      </div>
+    </section>
+  </main></div>
+</body>
+</html>
