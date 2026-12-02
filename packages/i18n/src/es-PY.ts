@@ -26,6 +26,7 @@ export const esPY = {
   'nav.close': 'Cerrar',
 
   'sync.localOnly': 'Guardado en este dispositivo',
+  'sync.pending': '{count} cambios guardados sin conexión',
 
   'f1.wip.calendario': 'Calendario mensual Solsticio en el siguiente paso (F1-2).',
   'f1.wip.tab': 'Pantalla en preparación sobre el diseño Solsticio.',

@@ -25,6 +25,7 @@ export const en: Catalog = {
   'nav.close': 'Close',
 
   'sync.localOnly': 'Saved on this device',
+  'sync.pending': '{count} changes saved offline',
 
   'f1.wip.calendario': 'Solsticio monthly calendar coming in the next step (F1-2).',
   'f1.wip.tab': 'Screen in preparation using the Solsticio design.',
