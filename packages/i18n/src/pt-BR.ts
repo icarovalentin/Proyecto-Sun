@@ -393,4 +393,35 @@ export const ptBR: Catalog = {
   'pdf.generating': 'Gerando o PDF…',
   'pdf.ready': 'Relatório pronto: {name}',
   'pdf.error': 'Não foi possível gerar o PDF.',
+  'common.cancel': 'Cancelar',
+  'reg.sameDayTitle': 'Você já tem um plantão nesse dia',
+  'reg.sameDayText':
+    '{jornada} em <b>{inst}</b> em {date}, das {start} às {end}. Não se sobrepõem: se emendar 24 h, tudo bem.',
+  'cobro.sheetTitle': 'Você recebeu este lote?',
+  'cobro.date': 'DATA DO PAGAMENTO',
+  'cobro.amount': 'VALOR RECEBIDO',
+  'cobro.diffHint': 'Se pagaram outro valor, altere: a diferença fica anotada.',
+  'cobro.lockNote':
+    '{count, plural, one {O plantão deste lote fica <b>bloqueado</b>} other {Os # plantões deste lote ficam <b>bloqueados</b>}} para seus números não mudarem. Você pode desmarcar depois.',
+  'cobro.confirm': 'Marcar recebido',
+  'cobro.unmarkTitle': 'Desmarcar o pagamento?',
+  'cobro.unmarkText':
+    'O lote de <b>{inst} · {month}</b> volta a pendente e {count, plural, one {seu plantão pode ser editado de novo} other {seus # plantões podem ser editados de novo}}. O registro do pagamento de {date} é apagado.',
+  'cobro.unmarkConfirm': 'Desmarcar pagamento',
+  'cobro.keepPaid': 'Manter recebido',
+  'guardia.deleteTitle': 'Excluir este plantão?',
+  'guardia.deleteText':
+    '{jornada} em <b>{inst}</b> em {date} · {amount}. Sai do calendário e dos totais.',
+  'guardia.deleteConfirm': 'Excluir plantão',
+  'guardia.deleteUndoHint': 'Depois você terá alguns segundos para desfazer.',
+  'guardia.deletedToast': 'Plantão excluído',
+  'inst.deleteTitle': 'Excluir {name}?',
+  'inst.deleteText':
+    'Tem <b>{count, plural, one {# plantão} other {# plantões}}</b> registrados ({amount}). Se excluir, esses plantões também saem do seu calendário, lotes e resumo.',
+  'inst.deleteTextEmpty': 'Não tem plantões registrados. Você pode criá-la de novo quando quiser.',
+  'inst.deleteConfirm':
+    '{count, plural, =0 {Excluir instituição} one {Excluir com seu plantão} other {Excluir com seus # plantões}}',
+  'inst.deleteBackup': 'Antes, salve uma cópia de segurança',
+  'inst.deleteLocked':
+    'Tem plantões em lotes recebidos. Desmarque esses pagamentos antes de excluí-la.',
 };

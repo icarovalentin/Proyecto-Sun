@@ -6,6 +6,16 @@ import { useInforme } from '../pdf/useInforme';
 import type { AppRoute } from '../routes';
 import { MiniSplit } from '../ui/parts';
 import { circleBtn, DISPLAY, eyebrow, PATH, Svg } from '../ui/sol';
+import {
+  DISPLAY as DISPLAY_STYLE,
+  Rich,
+  SolBtn,
+  SolDialog,
+  SolField,
+  SolLink,
+  SolNote,
+  SolSheet,
+} from '../components/Overlays';
 
 export interface LoteScreenProps {
   batchKey?: string | null;
@@ -26,6 +36,10 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
   const { t, today, institutions, batches } = state;
 
   const [shareToast, setShareToast] = useState(false);
+  const [paySheet, setPaySheet] = useState<{ date: string; amount: string; error: boolean } | null>(
+    null,
+  );
+  const [confirmUnmark, setConfirmUnmark] = useState(false);
   const { status: pdfStatus, generate: generatePdf } = useInforme();
 
   const batch = useMemo(
@@ -126,12 +140,31 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
     return t.t('lote.dueInDays', { date: dueStr, days: batch.daysUntilDue });
   })();
 
-  const handleTogglePaid = async () => {
+  const handleTogglePaid = () => {
     if (isPaid && batch.cobro) {
-      await store.unmarkBatchPaid(batch.cobro);
+      setConfirmUnmark(true);
     } else {
-      await store.markBatchPaid(batch.institutionId, batch.period, { paidOn: today });
+      setPaySheet({ date: today, amount: String(batch.total), error: false });
     }
+  };
+
+  const handleUnmark = async () => {
+    setConfirmUnmark(false);
+    if (batch.cobro) await store.unmarkBatchPaid(batch.cobro);
+  };
+
+  const handleMarkPaid = async () => {
+    if (!paySheet) return;
+    const amount = Number(paySheet.amount.replace(/\D/g, ''));
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(paySheet.date) || !Number.isFinite(amount) || amount <= 0) {
+      setPaySheet({ ...paySheet, error: true });
+      return;
+    }
+    await store.markBatchPaid(batch.institutionId, batch.period, {
+      paidOn: paySheet.date,
+      amountReceived: amount === batch.total ? null : amount,
+    });
+    setPaySheet(null);
   };
 
   const handleShare = async () => {
@@ -414,7 +447,7 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
         </button>
         <button
           type="button"
-          onClick={() => void handleTogglePaid()}
+          onClick={handleTogglePaid}
           style={{
             flex: 1,
             height: 56,
@@ -452,6 +485,93 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
         <div role="status" aria-live="polite" className="sol-undo-toast">
           <span>{t.t('lote.sharedToast')}</span>
         </div>
+      )}
+
+      {paySheet && (
+        <SolSheet gap={12} onClose={() => setPaySheet(null)} label={t.t('cobro.sheetTitle')}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span style={{ width: 14, height: 14, borderRadius: '50%', background: instColor }} />
+            <span style={{ fontSize: 15, fontWeight: 800 }}>
+              {instName}{' '}
+              <span style={{ fontWeight: 600, color: 'var(--muted)' }}>· {monthLabel}</span>
+            </span>
+          </div>
+          <h2
+            style={{
+              margin: 0,
+              ...DISPLAY_STYLE,
+              fontSize: 28,
+              fontWeight: 800,
+              letterSpacing: -0.8,
+              lineHeight: 1.1,
+            }}
+          >
+            {t.t('cobro.sheetTitle')}
+          </h2>
+          <div style={{ display: 'flex', gap: 10 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <SolField
+                label={t.t('cobro.date')}
+                type="date"
+                value={paySheet.date}
+                onChange={(v) => setPaySheet({ ...paySheet, date: v, error: false })}
+              />
+            </div>
+            <div style={{ flex: 1.2, minWidth: 0 }}>
+              <SolField
+                label={t.t('cobro.amount')}
+                prefix="₲"
+                inputMode="numeric"
+                value={Number(paySheet.amount || 0).toLocaleString('es-PY')}
+                onChange={(v) =>
+                  setPaySheet({ ...paySheet, amount: v.replace(/\D/g, ''), error: false })
+                }
+                error={paySheet.error ? t.t('error.cobro.amountInvalid') : undefined}
+              />
+            </div>
+          </div>
+          <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
+            {t.t('cobro.diffHint')}
+          </span>
+          <SolNote icon="lock" margin="0px">
+            <Rich text={t.t('cobro.lockNote', { count: batch.count })} />
+          </SolNote>
+          <SolBtn kind="ink" icon="check" onClick={() => void handleMarkPaid()}>
+            {t.t('cobro.confirm')}
+          </SolBtn>
+          <SolLink onClick={() => setPaySheet(null)}>{t.t('common.cancel')}</SolLink>
+        </SolSheet>
+      )}
+
+      {confirmUnmark && batch.cobro && (
+        <SolDialog
+          icon="lock"
+          kind="amb"
+          onClose={() => setConfirmUnmark(false)}
+          title={t.t('cobro.unmarkTitle')}
+          text={
+            <Rich
+              text={t.t('cobro.unmarkText', {
+                inst: instName,
+                month: monthLabel.toLowerCase(),
+                count: batch.count,
+                date: t
+                  .date(batch.cobro.paidOn, { day: 'numeric', month: 'short' })
+                  .replace(/\./g, ''),
+              })}
+            />
+          }
+          actions={
+            <>
+              <SolBtn kind="ink" h={54} onClick={() => void handleUnmark()}>
+                {t.t('cobro.unmarkConfirm')}
+              </SolBtn>
+              <SolBtn kind="ghost" h={54} onClick={() => setConfirmUnmark(false)}>
+                {t.t('cobro.keepPaid')}
+              </SolBtn>
+            </>
+          }
+        />
       )}
     </div>
   );

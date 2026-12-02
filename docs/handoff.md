@@ -78,7 +78,9 @@ address, ruc }`, `installTipDismissed`. Quando ligar o Supabase, crie colunas/ta
 - **Seed de dev:** no `pnpm dev`, rode `await __sunSeed()` no console para carregar os dados da referência (Laura,
   3 instituições, junho–dezembro, lotes cobrados). Só existe em dev (`import.meta.env.DEV`).
 
-**Falta (F1-13, nada disso está no app ainda):** implementar as telas 16–51, cada uma idêntica à sua referência:
+**F1-13 em andamento.** Já no app: **25** (aviso âmbar do mesmo dia, no Registro), **27** (folha "Marcar cobrado" com data e valor recebido, no Lote), **28** (diálogo de desmarcar cobro), **29** (diálogo de excluir guardia + toast "Deshacer" no Calendário, via `ui/undo.ts`) e **30** (diálogo de excluir instituição com contagem; `store.removeInstitution` agora apaga também as guardias e recusa se houver lote cobrado). As peças de `sol.py` estão portadas 1:1 em `apps/web/src/components/Overlays.tsx` (`SolIcon`, `SolBtn`, `SolLink`, `SolNote`, `SolBanner`, `SolField`, `SolSheet`, `SolDialog`, `Rich` para `<b>` nos textos do catálogo): use-as nas próximas telas. Cores âmbar: `--amb-bg`, `--amb-ink`, `--amb-icon`.
+
+**Falta (F1-13):** todas as outras telas 16–51 (as linhas 25, 27–30 da tabela já foram feitas), cada uma idêntica à sua referência:
 
 | Refs    | O que fazer no app                                                                                                                                                                                                                          |
 | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

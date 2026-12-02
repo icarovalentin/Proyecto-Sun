@@ -386,4 +386,34 @@ export const en: Catalog = {
   'pdf.generating': 'Building the PDF…',
   'pdf.ready': 'Report ready: {name}',
   'pdf.error': 'Could not build the PDF.',
+  'common.cancel': 'Cancel',
+  'reg.sameDayTitle': 'You already have a shift that day',
+  'reg.sameDayText':
+    "{jornada} at <b>{inst}</b> on {date}, {start} to {end}. They don't overlap: back-to-back 24 h is fine.",
+  'cobro.sheetTitle': 'Were you paid for this batch?',
+  'cobro.date': 'PAYMENT DATE',
+  'cobro.amount': 'AMOUNT RECEIVED',
+  'cobro.diffHint': 'If you were paid a different amount, change it: the difference is recorded.',
+  'cobro.lockNote':
+    "{count, plural, one {This batch's shift gets <b>locked</b>} other {This batch's # shifts get <b>locked</b>}} so your numbers don't change. You can unmark it later.",
+  'cobro.confirm': 'Mark as paid',
+  'cobro.unmarkTitle': 'Unmark the payment?',
+  'cobro.unmarkText':
+    'The <b>{inst} · {month}</b> batch goes back to pending and {count, plural, one {its shift can be edited again} other {its # shifts can be edited again}}. The payment record of {date} is deleted.',
+  'cobro.unmarkConfirm': 'Unmark payment',
+  'cobro.keepPaid': 'Keep as paid',
+  'guardia.deleteTitle': 'Delete this shift?',
+  'guardia.deleteText':
+    '{jornada} at <b>{inst}</b> on {date} · {amount}. It leaves the calendar and the totals.',
+  'guardia.deleteConfirm': 'Delete shift',
+  'guardia.deleteUndoHint': "You'll have a few seconds to undo afterwards.",
+  'guardia.deletedToast': 'Shift deleted',
+  'inst.deleteTitle': 'Delete {name}?',
+  'inst.deleteText':
+    'It has <b>{count, plural, one {# shift} other {# shifts}}</b> logged ({amount}). If you delete it, those shifts are also removed from your calendar, batches and summary.',
+  'inst.deleteTextEmpty': 'It has no shifts logged. You can create it again any time.',
+  'inst.deleteConfirm':
+    '{count, plural, =0 {Delete institution} one {Delete with its shift} other {Delete with its # shifts}}',
+  'inst.deleteBackup': 'First, save a backup',
+  'inst.deleteLocked': 'It has shifts in paid batches. Unmark those payments before deleting it.',
 };

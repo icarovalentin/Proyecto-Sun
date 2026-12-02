@@ -21,14 +21,15 @@ voseo** ("registrá", "tenés").
   `packages/data` (ainda não ligado nas telas), F1 telas 00–15 idênticas à referência (calendário, registro, finanças,
   lote, resumen, perfil, institución, ajustes, equipos, onboarding 1–3, desktop do calendário), PWA que abre sem
   conexão, e o **PDF mensal por instituição (F1-9)** gerado no app (`apps/web/src/pdf/`, botão PDF do Lote).
-- **Desenhado mas NÃO implementado (F1-13):** as telas 16–51 de `docs/visual-reference/html/` (conta, onboarding 4–5,
+- **F1-13 começada:** telas 25, 27, 28, 29 e 30 já estão no app, usando as peças de `apps/web/src/components/Overlays.tsx` (porta 1:1 de `sol.py`). Reaproveite-as.
+- **Desenhado mas NÃO implementado (F1-13):** as demais telas 16–51 de `docs/visual-reference/html/` (conta, onboarding 4–5,
   detalhe/edição/bloqueio de guardia, folha do dia, avisos, confirmações, estados vazios, erros e conexão, editar perfil,
   nova instituição, dados do informe, copia de seguridad, borrar cuenta, dica iPhone, ícone/splash, desktop das demais
   telas). A tabela "Falta (F1-13)" em `docs/handoff.md` diz o que cada uma faz e quais funções do store usar.
 
 ## 3. O que fazer, nesta ordem
 
-1. **F1-13:** implementar as telas 16–51, uma por PR pequeno (ou grupos pequenos), cada uma **idêntica** à referência.
+1. **F1-13:** implementar as telas 16–51 que faltam (todas menos 25 e 27–30), uma por PR pequeno (ou grupos pequenos), cada uma **idêntica** à referência.
 2. **F1-8 e F1-12:** conferir no app as funções da v1.0 e terminar a dica de instalação no iPhone (ref 45).
 3. **F3 back:** ativar no Supabase o login Google (credencial OAuth do Google) e e-mail/senha (com confirmação e
    recuperação, telas 16–18), ligar a sincronização offline-first já pronta em `packages/data` (ao abrir, ao voltar o

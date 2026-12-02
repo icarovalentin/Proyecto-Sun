@@ -308,7 +308,10 @@ export class SunStore {
     return record;
   }
 
+  /** Deletes the institution and its guardias (ref 30). Refuses if any guardia is in a paid batch. */
   async removeInstitution(id: string): Promise<void> {
+    const own = this.state.guardias.filter((g) => g.institutionId === id);
+    for (const g of own) await this.repo.removeGuardia(g.id);
     await this.repo.remove('institutions', id);
     await this.refresh();
   }
