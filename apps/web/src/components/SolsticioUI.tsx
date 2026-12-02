@@ -49,16 +49,19 @@ export function SplitDayCell({
         .filter(Boolean)
         .join(' ')}
     >
-      <span className="sol-split-half" style={{ background: topColor ?? 'transparent' }}>
+      <span
+        className="sol-split-half sol-split-half--top"
+        style={{ background: topColor ?? 'transparent' }}
+      >
         {hasTop && topLabel && (
           <span className="sol-split-chip">
-            <IconSun size={11} style={{ color: '#B54A00' }} />
+            <IconSun size={11} strokeWidth={2.8} style={{ color: '#B54A00' }} />
             <span>{topLabel}</span>
           </span>
         )}
         {hasTop && showIcons && (
           <span className={topLabel ? 'sol-split-icon sol-split-icon--mobile' : 'sol-split-icon'}>
-            <IconSun size={size === 'calendar' ? 12 : 10} />
+            <IconSun size={size === 'calendar' ? 12 : 10} strokeWidth={2.8} />
           </span>
         )}
       </span>
@@ -66,10 +69,13 @@ export function SplitDayCell({
         className="sol-split-mid"
         style={{ background: hasAny ? 'var(--cell)' : 'var(--line)' }}
       />
-      <span className="sol-split-half" style={{ background: bottomColor ?? 'transparent' }}>
+      <span
+        className="sol-split-half sol-split-half--bottom"
+        style={{ background: bottomColor ?? 'transparent' }}
+      >
         {hasBottom && bottomLabel && (
           <span className="sol-split-chip">
-            <IconMoon size={10} style={{ color: '#1D1B2C' }} />
+            <IconMoon size={10} strokeWidth={2.8} style={{ color: '#1D1B2C' }} />
             <span>{bottomLabel}</span>
           </span>
         )}
@@ -77,7 +83,7 @@ export function SplitDayCell({
           <span
             className={bottomLabel ? 'sol-split-icon sol-split-icon--mobile' : 'sol-split-icon'}
           >
-            <IconMoon size={size === 'calendar' ? 11 : 9} />
+            <IconMoon size={size === 'calendar' ? 11 : 9} strokeWidth={2.8} />
           </span>
         )}
       </span>
@@ -101,9 +107,10 @@ export function ClockDial({
   accentColor = '#FF7A1A',
   trackColor = 'var(--track)',
   customGradient,
-  size = 62,
-  inset = 8,
+  size,
+  inset,
   innerBg = 'var(--hero-bg)',
+  className,
   children,
 }: {
   mode: 'diurna' | 'nocturna' | 'full24';
@@ -113,6 +120,7 @@ export function ClockDial({
   size?: number;
   inset?: number;
   innerBg?: string;
+  className?: string;
   children?: ReactNode;
 }) {
   const gradient =
@@ -123,10 +131,23 @@ export function ClockDial({
         ? `conic-gradient(${trackColor} 0deg 105deg, ${accentColor} 105deg 285deg, ${trackColor} 285deg 360deg)`
         : `conic-gradient(${accentColor} 0deg 105deg, ${trackColor} 105deg 285deg, ${accentColor} 285deg 360deg)`);
 
+  const resolvedSize = size ?? (className ? undefined : 62);
+  const resolvedInset = inset ?? (className ? undefined : 8);
+
   return (
-    <span className="sol-dial" style={{ width: size, height: size }}>
+    <span
+      className={className ? `sol-dial ${className}` : 'sol-dial'}
+      style={resolvedSize !== undefined ? { width: resolvedSize, height: resolvedSize } : undefined}
+    >
       <span className="sol-dial-ring" style={{ background: gradient }} />
-      <span className="sol-dial-core" style={{ inset, background: innerBg }}>
+      <span
+        className="sol-dial-core"
+        style={
+          resolvedInset !== undefined
+            ? { inset: resolvedInset, background: innerBg }
+            : { background: innerBg }
+        }
+      >
         {children}
       </span>
     </span>

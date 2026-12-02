@@ -4,8 +4,15 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { DEFAULT_TIMES, holidayLookup, type Clock } from '@sun/core';
 import { SunDatabase } from '@sun/data';
 import { SunApp } from '../src/App';
-import { buildMonthGrid, findNextGuardia, monthSummary } from '../src/calendar/calendarModel';
+import {
+  buildMonthGrid,
+  findNextGuardia,
+  formatHeroDate,
+  monthSummary,
+} from '../src/calendar/calendarModel';
+import { SunProvider } from '../src/data/SunContext';
 import { SunStore } from '../src/data/store';
+import { CalendarioScreen } from '../src/screens/CalendarioScreen';
 
 let seq = 0;
 const dbs: SunDatabase[] = [];
@@ -109,7 +116,7 @@ describe('calendarModel (F1-2)', () => {
 });
 
 describe('CalendarioScreen rendering with live SunStore', () => {
-  it('renders month grid, hero card, institution filters, "+1 día" and locked badge', async () => {
+  it('renders clean Solsticio Main view on initial load without open day drawer or selection ring', async () => {
     const c = fakeClock('2026-12-02T12:00:00Z');
     const { store } = createStore(c);
     await store.refresh();
@@ -131,12 +138,43 @@ describe('CalendarioScreen rendering with live SunStore', () => {
     const { t } = store.getSnapshot();
     expect(html).toContain('Diciembre');
     expect(html).toContain('2026');
-    expect(html).toContain('1 guardias · 12 h · ₲ 720.000 previstos');
-    expect(html).toContain(`HOY · ${t.date('2026-12-02').toUpperCase()}`);
-    expect(html).toContain('+1 día');
+    expect(html).toContain('1 guardias · 12 h ·');
+    expect(html).toContain('₲ 720.000</strong> previstos');
+    expect(html).toContain(`HOY · ${formatHeroDate('2026-12-02', t.locale)}`);
     expect(html).toContain('IPS Ingavi');
     expect(html).toContain('sol-split-lock');
     expect(html).toContain('data-date="2026-12-08"');
     expect(html).toContain('Virgen de Caacupé');
+    expect(html).not.toContain('sol-cal-day-card');
+    expect(html).not.toContain('is-selected');
+  });
+
+  it('renders selected day detail drawer with "+1 día" and locked badge when a date is selected', async () => {
+    const c = fakeClock('2026-12-02T12:00:00Z');
+    const { store } = createStore(c);
+    await store.refresh();
+
+    const ips = await store.saveInstitution({
+      name: 'IPS Ingavi',
+      color: '#0F9D8A',
+      rates: {
+        diurna: { semana: 50_000, finde: 58_000, feriado: 80_000 },
+        nocturna: { semana: 60_000, finde: 68_000, feriado: 90_000 },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: 10,
+    });
+    await store.saveGuardia(ips.id, { date: '2026-12-02', start: '19:00', end: '07:00' });
+    await store.markBatchPaid(ips.id, '2026-12', { paidOn: '2026-12-28' });
+
+    const html = renderToStaticMarkup(
+      <SunProvider store={store}>
+        <CalendarioScreen initialSelectedDate="2026-12-02" onNavigate={() => {}} />
+      </SunProvider>,
+    );
+    expect(html).toContain('sol-cal-day-card');
+    expect(html).toContain('is-selected');
+    expect(html).toContain('+1 día');
+    expect(html).toContain('sol-pill--cobrado');
   });
 });
