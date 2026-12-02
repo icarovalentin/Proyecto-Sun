@@ -1,0 +1,535 @@
+import type { CSSProperties, ReactNode } from 'react';
+import { SOL_PATHS, type SolIconName } from './solPaths';
+
+/**
+ * Pieces of docs/visual-reference/tools/sol.py ported 1:1 (svg, btn, link, note, banner, field,
+ * sheet, dialog, toast) so screens 16–51 can copy the reference markup exactly. Colors use the
+ * CSS variables of styles.css; the amber tones have their own variables (--amb-*).
+ */
+
+export function SolIcon({
+  name,
+  size = 20,
+  sw = 2.2,
+  color = 'currentColor',
+  style,
+}: {
+  name: SolIconName;
+  size?: number;
+  sw?: number;
+  color?: string;
+  style?: CSSProperties;
+}) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={color}
+      strokeWidth={sw}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      style={style}
+      dangerouslySetInnerHTML={{ __html: SOL_PATHS[name] }}
+    />
+  );
+}
+
+export const DISPLAY: CSSProperties = { fontFamily: "'Bricolage Grotesque', sans-serif" };
+
+export type BtnKind = 'ink' | 'sun' | 'ghost' | 'outline' | 'bad' | 'badsoft' | 'soft';
+
+const BTN: Record<BtnKind, CSSProperties> = {
+  ink: { background: 'var(--ink)', color: 'var(--bg)', border: 'none' },
+  sun: { background: 'var(--sol)', color: 'var(--ink)', border: 'none' },
+  ghost: { background: 'transparent', color: 'var(--ink)', border: '1.5px solid var(--line)' },
+  outline: { background: 'transparent', color: 'var(--ink)', border: '1.5px solid var(--ink)' },
+  bad: { background: 'var(--bad-dark)', color: '#FFFFFF', border: 'none' },
+  badsoft: { background: 'var(--bad-bg)', color: 'var(--bad-ink)', border: 'none' },
+  soft: { background: 'var(--soft)', color: 'var(--ink)', border: 'none' },
+};
+
+export function SolBtn({
+  children,
+  kind = 'ink',
+  icon,
+  h = 58,
+  onClick,
+  disabled,
+  style,
+  type = 'button',
+}: {
+  children: ReactNode;
+  kind?: BtnKind;
+  icon?: SolIconName;
+  h?: number;
+  onClick?: () => void;
+  disabled?: boolean;
+  style?: CSSProperties;
+  type?: 'button' | 'submit';
+}) {
+  return (
+    <button
+      type={type}
+      onClick={onClick}
+      disabled={disabled}
+      style={{
+        height: h,
+        borderRadius: 22,
+        ...BTN[kind],
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 8,
+        textDecoration: 'none',
+        fontWeight: 800,
+        fontSize: 16,
+        fontFamily: 'inherit',
+        boxSizing: 'border-box',
+        cursor: disabled ? 'default' : 'pointer',
+        opacity: disabled ? 0.6 : 1,
+        width: '100%',
+        ...style,
+      }}
+    >
+      {icon && <SolIcon name={icon} size={18} sw={2.4} />}
+      {children}
+    </button>
+  );
+}
+
+export function SolLink({
+  children,
+  onClick,
+  color = 'var(--ink)',
+}: {
+  children: ReactNode;
+  onClick?: () => void;
+  color?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      style={{
+        alignSelf: 'center',
+        minHeight: 44,
+        display: 'flex',
+        alignItems: 'center',
+        fontSize: 14,
+        fontWeight: 700,
+        color,
+        background: 'none',
+        border: 'none',
+        textDecoration: 'underline',
+        fontFamily: 'inherit',
+        cursor: 'pointer',
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function SolNote({
+  children,
+  icon = 'cloud',
+  margin = '18px 22px 0px',
+  bg = 'var(--soft)',
+  color = 'var(--ink-2)',
+  icol = 'var(--ink)',
+}: {
+  children: ReactNode;
+  icon?: SolIconName;
+  margin?: string;
+  bg?: string;
+  color?: string;
+  icol?: string;
+}) {
+  return (
+    <section
+      style={{
+        margin,
+        padding: '12px 14px',
+        borderRadius: 18,
+        background: bg,
+        display: 'flex',
+        gap: 10,
+        alignItems: 'flex-start',
+        fontSize: 12.5,
+        fontWeight: 600,
+        lineHeight: 1.45,
+        color,
+      }}
+    >
+      <SolIcon name={icon} size={18} sw={2} color={icol} style={{ flexShrink: 0, marginTop: 1 }} />
+      <span>{children}</span>
+    </section>
+  );
+}
+
+export type BannerKind = 'bad' | 'amb' | 'ok' | 'info';
+
+const BANNER: Record<BannerKind, [string, string, string, string]> = {
+  bad: ['var(--bad-bg)', 'var(--bad-dark)', 'var(--bad)', 'var(--bad-dark)'],
+  amb: ['var(--amb-bg)', 'var(--amb-ink)', 'var(--amb-icon)', 'var(--amb-ink)'],
+  ok: ['var(--ok-bg)', 'var(--ok-ink)', '#0F8A5F', 'var(--ok-ink)'],
+  info: ['var(--soft)', 'var(--ink)', 'var(--ink)', 'var(--ink)'],
+};
+
+export function SolBanner({
+  kind,
+  title,
+  children,
+  icon = 'alert',
+  margin = '14px 16px 0px',
+  action,
+  onAction,
+  action2,
+  onAction2,
+}: {
+  kind: BannerKind;
+  title?: ReactNode;
+  children: ReactNode;
+  icon?: SolIconName;
+  margin?: string;
+  action?: string;
+  onAction?: () => void;
+  action2?: string;
+  onAction2?: () => void;
+}) {
+  const [bg, fg, ic, abg] = BANNER[kind];
+  return (
+    <section
+      role="alert"
+      style={{
+        margin,
+        padding: '12px 14px',
+        borderRadius: 20,
+        background: bg,
+        color: fg,
+        display: 'flex',
+        gap: 12,
+        alignItems: 'flex-start',
+      }}
+    >
+      <span
+        style={{
+          width: 34,
+          height: 34,
+          borderRadius: '50%',
+          background: ic,
+          color: '#FFFFFF',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexShrink: 0,
+        }}
+      >
+        <SolIcon name={icon} size={18} />
+      </span>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
+        {title && <strong style={{ fontSize: 14, fontWeight: 800 }}>{title}</strong>}
+        <span style={{ fontSize: 12.5, lineHeight: 1.4, fontWeight: 600 }}>{children}</span>
+        {(action || action2) && (
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {action && (
+              <button
+                type="button"
+                onClick={onAction}
+                style={{
+                  height: 32,
+                  padding: '0px 12px',
+                  borderRadius: 16,
+                  border: 'none',
+                  background: abg,
+                  color: '#FFFFFF',
+                  font: '800 12px Manrope, sans-serif',
+                }}
+              >
+                {action}
+              </button>
+            )}
+            {action2 && (
+              <button
+                type="button"
+                onClick={onAction2}
+                style={{
+                  height: 32,
+                  padding: '0px 12px',
+                  borderRadius: 16,
+                  border: `1.5px solid ${fg}`,
+                  background: 'transparent',
+                  color: fg,
+                  font: '800 12px Manrope, sans-serif',
+                }}
+              >
+                {action2}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export function SolLabel({ children }: { children: ReactNode }) {
+  return (
+    <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1.2, color: 'var(--muted)' }}>
+      {children}
+    </span>
+  );
+}
+
+/** sol.py field(): label + 52 px input box. */
+export function SolField({
+  label,
+  value,
+  onChange,
+  placeholder,
+  prefix,
+  suffix,
+  error,
+  hint,
+  type = 'text',
+  inputMode,
+  autoComplete,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+  prefix?: string;
+  suffix?: ReactNode;
+  error?: string;
+  hint?: string;
+  type?: string;
+  inputMode?: 'text' | 'numeric' | 'email' | 'tel';
+  autoComplete?: string;
+}) {
+  return (
+    <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <SolLabel>{label}</SolLabel>
+      <span
+        style={{
+          height: 52,
+          borderRadius: 16,
+          border: `1.5px solid ${error ? 'var(--bad)' : 'var(--line)'}`,
+          background: 'var(--cell)',
+          padding: '0px 14px',
+          font: '700 15px Manrope, sans-serif',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 8,
+          boxSizing: 'border-box',
+        }}
+      >
+        {prefix && <span style={{ color: 'var(--muted)', fontWeight: 800 }}>{prefix}</span>}
+        <input
+          type={type}
+          value={value}
+          placeholder={placeholder}
+          inputMode={inputMode}
+          autoComplete={autoComplete}
+          aria-label={label}
+          onChange={(e) => onChange(e.target.value)}
+          style={{
+            flex: '1 1 0%',
+            minWidth: 0,
+            border: 'none',
+            outline: 'none',
+            background: 'transparent',
+            font: 'inherit',
+            color: 'var(--ink)',
+            padding: 0,
+          }}
+        />
+        {suffix && <span style={{ marginLeft: 'auto', color: 'var(--muted)' }}>{suffix}</span>}
+      </span>
+      {error ? (
+        <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--bad-ink)' }}>{error}</span>
+      ) : hint ? (
+        <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)' }}>{hint}</span>
+      ) : null}
+    </label>
+  );
+}
+
+function Backdrop({ onClose, dim = 0.42 }: { onClose?: () => void; dim?: number }) {
+  return (
+    <div
+      aria-hidden="true"
+      onClick={onClose}
+      style={{ position: 'fixed', inset: 0, background: `rgba(29, 27, 44, ${dim})`, zIndex: 80 }}
+    />
+  );
+}
+
+/** sol.py sheet(): bottom sheet over the dimmed screen. */
+export function SolSheet({
+  children,
+  gap = 14,
+  onClose,
+  label,
+}: {
+  children: ReactNode;
+  gap?: number;
+  onClose?: () => void;
+  label?: string;
+}) {
+  return (
+    <>
+      <Backdrop onClose={onClose} />
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+        style={{
+          position: 'fixed',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          maxWidth: 480,
+          margin: '0 auto',
+          padding: '10px 20px calc(28px + env(safe-area-inset-bottom, 0px))',
+          borderRadius: '30px 30px 0px 0px',
+          background: 'var(--bg)',
+          color: 'var(--ink)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap,
+          boxShadow: '0 -12px 40px rgba(29,27,44,.18)',
+          zIndex: 81,
+          maxHeight: '92vh',
+          overflowY: 'auto',
+          boxSizing: 'border-box',
+        }}
+      >
+        <span
+          style={{
+            alignSelf: 'center',
+            width: 40,
+            height: 5,
+            borderRadius: 3,
+            background: 'var(--dashed)',
+          }}
+        />
+        {children}
+      </section>
+    </>
+  );
+}
+
+export type DialogKind = 'bad' | 'ok' | 'amb' | 'ink';
+
+const DIALOG: Record<DialogKind, [string, string]> = {
+  bad: ['var(--bad-bg)', 'var(--bad)'],
+  ok: ['var(--ok-bg)', '#0F8A5F'],
+  amb: ['var(--amb-bg)', 'var(--amb-icon)'],
+  ink: ['var(--soft)', 'var(--ink)'],
+};
+
+/** sol.py dialog(): centered alert dialog. */
+export function SolDialog({
+  icon,
+  kind,
+  title,
+  text,
+  actions,
+  extra,
+  onClose,
+}: {
+  icon: SolIconName;
+  kind: DialogKind;
+  title: ReactNode;
+  text: ReactNode;
+  actions: ReactNode;
+  extra?: ReactNode;
+  onClose?: () => void;
+}) {
+  const [bg, fg] = DIALOG[kind];
+  return (
+    <>
+      <Backdrop onClose={onClose} />
+      <section
+        role="alertdialog"
+        aria-modal="true"
+        style={{
+          position: 'fixed',
+          left: 20,
+          right: 20,
+          top: '50%',
+          transform: 'translateY(-50%)',
+          maxWidth: 420,
+          margin: '0 auto',
+          padding: '24px 20px 20px',
+          borderRadius: 28,
+          background: 'var(--bg)',
+          color: 'var(--ink)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 14,
+          boxShadow: '0 18px 50px rgba(29,27,44,.28)',
+          zIndex: 81,
+        }}
+      >
+        <span
+          style={{
+            width: 52,
+            height: 52,
+            borderRadius: '50%',
+            background: bg,
+            color: fg,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <SolIcon name={icon} size={24} sw={2.2} />
+        </span>
+        <h2
+          style={{
+            margin: 0,
+            ...DISPLAY,
+            fontSize: 24,
+            fontWeight: 800,
+            letterSpacing: -0.6,
+            lineHeight: 1.1,
+          }}
+        >
+          {title}
+        </h2>
+        <p
+          style={{
+            margin: 0,
+            fontSize: 14,
+            fontWeight: 600,
+            lineHeight: 1.5,
+            color: 'var(--ink-2)',
+          }}
+        >
+          {text}
+        </p>
+        {extra}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 4 }}>
+          {actions}
+        </div>
+      </section>
+    </>
+  );
+}
+
+/** Renders `<b>` markers from catalog strings ("Tiene <b>48 guardias</b>…") as bold text. */
+export function Rich({ text }: { text: string }) {
+  const parts = text.split(/(<b>.*?<\/b>)/g);
+  return (
+    <>
+      {parts.map((p, i) =>
+        p.startsWith('<b>') ? <b key={i}>{p.slice(3, -4)}</b> : <span key={i}>{p}</span>,
+      )}
+    </>
+  );
+}

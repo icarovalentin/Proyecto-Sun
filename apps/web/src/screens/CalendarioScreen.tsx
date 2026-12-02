@@ -1,4 +1,4 @@
-import { useMemo, useState, type DragEvent } from 'react';
+import { useEffect, useMemo, useState, type DragEvent } from 'react';
 import {
   crossesMidnight,
   isGuardiaLocked,
@@ -35,6 +35,7 @@ import { useSun } from '../data/SunContext';
 import type { AppRoute } from '../routes';
 import { abbrevName, shortName } from '../ui/names';
 import { useDesktop } from '../ui/useDesktop';
+import { takeUndoDelete } from '../ui/undo';
 import { CalendarioDesktop } from '../calendar/CalendarioDesktop';
 import type { CalendarCell } from '../calendar/calendarModel';
 
@@ -82,6 +83,12 @@ export function CalendarioScreen({
   const [moveTargetDate, setMoveTargetDate] = useState<IsoDate>(today);
   const [lockAlert, setLockAlert] = useState<string | null>(null);
   const [undoState, setUndoState] = useState<{ before: Guardia; after: Guardia } | null>(null);
+  const [deletedUndo, setDeletedUndo] = useState<Guardia | null>(() => takeUndoDelete());
+  useEffect(() => {
+    if (!deletedUndo) return;
+    const id = setTimeout(() => setDeletedUndo(null), 6000);
+    return () => clearTimeout(id);
+  }, [deletedUndo]);
 
   const institutionsById = useMemo(
     () => new Map(institutions.map((i) => [i.id, i])),
@@ -449,6 +456,22 @@ export function CalendarioScreen({
 
   const extras = (
     <>
+      {deletedUndo && !undoState && (
+        <div role="status" aria-live="polite" className="sol-undo-toast">
+          <span>{t.t('guardia.deletedToast')}</span>
+          <button
+            type="button"
+            className="sol-undo-btn"
+            onClick={() => {
+              const g = deletedUndo;
+              setDeletedUndo(null);
+              void store.restoreGuardia(g);
+            }}
+          >
+            {t.t('cal.undo')}
+          </button>
+        </div>
+      )}
       {/* Floating Undo Toast after moving a guardia (F1-2) */}
       {undoState && (
         <div role="status" aria-live="polite" className="sol-undo-toast">

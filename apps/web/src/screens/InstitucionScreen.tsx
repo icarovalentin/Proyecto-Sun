@@ -15,6 +15,8 @@ import { ValidationException } from '../data/store';
 import type { AppRoute } from '../routes';
 import { INSTITUTION_COLORS } from '../theme';
 import { DISPLAY, PATH, Svg, circleBtn, eyebrow } from '../ui/sol';
+import { LockedError } from '@sun/data';
+import { Rich, SolBtn, SolDialog, SolIcon } from '../components/Overlays';
 
 export interface InstitucionScreenProps {
   institutionId?: string | null;
@@ -61,13 +63,18 @@ function toRateText(
  */
 export function InstitucionScreen({ institutionId, onNavigate }: InstitucionScreenProps) {
   const { store, state } = useSun();
-  const { t, country, institutions } = state;
+  const { t, country, institutions, guardias } = state;
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteLocked, setDeleteLocked] = useState(false);
   const currency = COUNTRIES[country].currency;
 
   const existing = useMemo(
     () => (institutionId ? institutions.find((i) => i.id === institutionId) : undefined),
     [institutionId, institutions],
   );
+  const own = existing ? guardias.filter((g) => g.institutionId === existing.id) : [];
+  const ownCount = own.length;
+  const ownTotal = own.reduce((acc, g) => acc + g.amount, 0);
 
   const [name, setName] = useState(existing?.name ?? '');
   const [color, setColor] = useState(existing?.color ?? INSTITUTION_COLORS[0].hex);
@@ -166,8 +173,13 @@ export function InstitucionScreen({ institutionId, onNavigate }: InstitucionScre
 
   const handleDelete = async () => {
     if (!existing) return;
-    await store.removeInstitution(existing.id);
-    onNavigate('perfil');
+    try {
+      await store.removeInstitution(existing.id);
+      onNavigate('perfil');
+    } catch (err) {
+      if (err instanceof LockedError) setDeleteLocked(true);
+      else throw err;
+    }
   };
 
   const rows: ReadonlyArray<{ key: TipoDia; label: string }> = [
@@ -568,7 +580,7 @@ export function InstitucionScreen({ institutionId, onNavigate }: InstitucionScre
       {existing && (
         <button
           type="button"
-          onClick={() => void handleDelete()}
+          onClick={() => setConfirmDelete(true)}
           style={{
             margin: '10px 16px 0px',
             alignSelf: 'center',
@@ -613,6 +625,62 @@ export function InstitucionScreen({ institutionId, onNavigate }: InstitucionScre
           {t.t('inst.save')}
         </button>
       </div>
+      {confirmDelete && existing && (
+        <SolDialog
+          icon="trash"
+          kind="bad"
+          onClose={() => setConfirmDelete(false)}
+          title={t.t('inst.deleteTitle', { name: existing.name })}
+          text={
+            deleteLocked ? (
+              t.t('inst.deleteLocked')
+            ) : ownCount > 0 ? (
+              <Rich text={t.t('inst.deleteText', { count: ownCount, amount: t.money(ownTotal) })} />
+            ) : (
+              t.t('inst.deleteTextEmpty')
+            )
+          }
+          extra={
+            ownCount > 0 && !deleteLocked ? (
+              <button
+                type="button"
+                onClick={() => onNavigate('ajustes')}
+                style={{
+                  margin: 0,
+                  padding: '12px 14px',
+                  borderRadius: 16,
+                  background: 'var(--cell)',
+                  border: '1.5px solid var(--line)',
+                  display: 'flex',
+                  gap: 10,
+                  alignItems: 'center',
+                  fontSize: 13,
+                  fontWeight: 700,
+                  color: 'var(--ink)',
+                  fontFamily: 'inherit',
+                  textAlign: 'left',
+                }}
+              >
+                <SolIcon name="download" size={18} sw={2} color="var(--ink)" />
+                <span style={{ flex: 1 }}>{t.t('inst.deleteBackup')}</span>
+                <SolIcon name="fwd" size={16} sw={2} color="var(--muted)" />
+              </button>
+            ) : undefined
+          }
+          actions={
+            <>
+              {!deleteLocked && (
+                <SolBtn kind="bad" h={54} onClick={() => void handleDelete()}>
+                  {t.t('inst.deleteConfirm', { count: ownCount })}
+                </SolBtn>
+              )}
+              <SolBtn kind="ghost" h={54} onClick={() => setConfirmDelete(false)}>
+                {t.t('common.cancel')}
+              </SolBtn>
+            </>
+          }
+        />
+      )}
     </form>
   );
 }

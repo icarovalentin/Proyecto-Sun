@@ -394,6 +394,37 @@ export const esPY = {
   'pdf.generating': 'Armando el PDF…',
   'pdf.ready': 'Informe listo: {name}',
   'pdf.error': 'No se pudo armar el PDF. Probá de nuevo.',
+  'common.cancel': 'Cancelar',
+  'reg.sameDayTitle': 'Ya tenés una guardia ese día',
+  'reg.sameDayText':
+    '{jornada} en <b>{inst}</b> el {date}, de {start} a {end}. No se superponen: si encadenás 24 h, está bien.',
+  'cobro.sheetTitle': '¿Te pagaron este lote?',
+  'cobro.date': 'FECHA DE COBRO',
+  'cobro.amount': 'MONTO RECIBIDO',
+  'cobro.diffHint': 'Si te pagaron otro monto, cambialo: la diferencia queda anotada.',
+  'cobro.lockNote':
+    '{count, plural, one {La guardia de este lote queda <b>bloqueada</b>} other {Las # guardias de este lote quedan <b>bloqueadas</b>}} para que no cambien tus números. Podés desmarcarlo después.',
+  'cobro.confirm': 'Marcar cobrado',
+  'cobro.unmarkTitle': '¿Desmarcar el cobro?',
+  'cobro.unmarkText':
+    'El lote de <b>{inst} · {month}</b> vuelve a pendiente y {count, plural, one {su guardia se puede editar otra vez} other {sus # guardias se pueden editar otra vez}}. Se borra el registro del cobro del {date}.',
+  'cobro.unmarkConfirm': 'Desmarcar cobro',
+  'cobro.keepPaid': 'Mantener cobrado',
+  'guardia.deleteTitle': '¿Eliminar esta guardia?',
+  'guardia.deleteText':
+    '{jornada} en <b>{inst}</b> el {date} · {amount}. Sale del calendario y de los totales.',
+  'guardia.deleteConfirm': 'Eliminar guardia',
+  'guardia.deleteUndoHint': 'Después vas a tener unos segundos para deshacer.',
+  'guardia.deletedToast': 'Guardia eliminada',
+  'inst.deleteTitle': '¿Eliminar {name}?',
+  'inst.deleteText':
+    'Tiene <b>{count, plural, one {# guardia} other {# guardias}}</b> registradas ({amount}). Si la eliminás, esas guardias también se borran de tu calendario, tus lotes y tu resumen.',
+  'inst.deleteTextEmpty': 'No tiene guardias registradas. Podés volver a crearla cuando quieras.',
+  'inst.deleteConfirm':
+    '{count, plural, =0 {Eliminar institución} one {Eliminar con su guardia} other {Eliminar con sus # guardias}}',
+  'inst.deleteBackup': 'Antes, guardá una copia de seguridad',
+  'inst.deleteLocked':
+    'Tiene guardias en lotes cobrados. Desmarcá esos cobros antes de eliminarla.',
 } as const;
 
 export type MessageKey = keyof typeof esPY;

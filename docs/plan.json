@@ -322,7 +322,7 @@
    "title": "Telas extra 16–51 no app",
    "what": "Desenhadas em docs/visual-reference (16–51): conta (entrar, recuperar, confirmar), onboarding 4–5, ver/editar/bloqueada/toque no dia, aviso âmbar, desfazer, confirmações (cobrado, desmarcar, excluir guardia e instituição, sair), estados vazios, sem internet, falha de sync, carregando, conflito e lixeira, editar perfil, nova instituição, dados do informe, copia de seguridad, borrar cuenta, iPhone, ícone/splash, desktop. Falta implementar no app (só o PDF foi feito).",
    "doneWhen": "cada tela do app idêntica à sua referência 16–51.",
-   "status": "preparacao"
+   "status": "andamento"
   },
   {
    "id": "F2-1",
@@ -968,6 +968,10 @@
   {
    "date": "2026-12-02",
    "text": "Telas extra 16–51 desenhadas (PR #13) e F1-9 concluída: PDF mensal por instituição gerado no app e conferido no build de produção (2 páginas, menos de 1 s). F1-13 criada para implementar as telas 16–51 no app; handoff e docs/prompt-continuacao.md atualizados para a próxima IA."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "F1-13 iniciada: confirmações no app (27 marcar cobrado com data e valor recebido, 28 desmarcar, 29 excluir guardia com desfazer, 30 excluir instituição com contagem) e aviso âmbar do mesmo dia (25). Peças de sol.py portadas em components/Overlays.tsx."
   }
  ]
 }

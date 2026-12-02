@@ -22,6 +22,8 @@ import {
 import type { AppRoute } from '../routes';
 import { shortName } from '../ui/names';
 import { circleBtn, DISPLAY, eyebrow, field, PATH, Svg } from '../ui/sol';
+import { offerUndoDelete } from '../ui/undo';
+import { Rich, SolBanner, SolBtn, SolDialog } from '../components/Overlays';
 
 export interface RegistroScreenProps {
   initialDate?: IsoDate;
@@ -75,6 +77,7 @@ export function RegistroScreen({
   );
   const [note, setNote] = useState<string>(() => templateGuardia?.note ?? '');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   // Extra controls (24 h, other date, times, amount, note) live below the reference's first screen.
   const [showMore, setShowMore] = useState<boolean>(() =>
     Boolean(editingGuardia?.amountIsManual || templateGuardia?.note),
@@ -210,6 +213,7 @@ export function RegistroScreen({
     setErrorMsg(null);
     try {
       await store.removeGuardia(editingGuardia.id);
+      offerUndoDelete(editingGuardia);
       onNavigate('calendario');
     } catch (err) {
       if (err instanceof LockedError) {
@@ -253,7 +257,7 @@ export function RegistroScreen({
       {editingGuardia && !isLocked ? (
         <button
           type="button"
-          onClick={() => void handleDelete()}
+          onClick={() => setConfirmDelete(true)}
           style={{
             height: 44,
             padding: '0px 14px',
@@ -321,6 +325,7 @@ export function RegistroScreen({
   const isOverlap = evaluation.conflicts.level === 'overlap';
   const isSameDay = evaluation.conflicts.level === 'sameDay';
   const overlapFirst: Guardia | undefined = evaluation.conflicts.overlaps[0];
+  const sameDayFirst: Guardia | undefined = evaluation.conflicts.sameDay[0];
   const overlapInst = overlapFirst ? institutionsById.get(overlapFirst.institutionId) : undefined;
   const lbl = (on: boolean) => (on ? '#FFFFFF' : 'var(--muted)');
   const otherJornada = blockMode === 'diurna' ? 'nocturna' : 'diurna';
@@ -527,13 +532,23 @@ export function RegistroScreen({
         )}
 
       {isSameDay &&
-        alertBox(
-          'soft',
-          <span style={{ fontSize: 12.5, lineHeight: 1.4, fontWeight: 600 }}>
-            {t.t('conflict.sameDay')}
-          </span>,
-          'status',
-        )}
+        sameDayFirst &&
+        (() => {
+          const inst = institutionsById.get(sameDayFirst.institutionId);
+          return (
+            <SolBanner kind="amb" icon="info" title={t.t('reg.sameDayTitle')}>
+              <Rich
+                text={t.t('reg.sameDayText', {
+                  jornada: t.t(`jornada.${sameDayFirst.jornada}`),
+                  inst: inst?.name ?? '',
+                  date: t.date(sameDayFirst.date).replace(/[.,]/g, ''),
+                  start: sameDayFirst.start,
+                  end: sameDayFirst.end,
+                })}
+              />
+            </SolBanner>
+          );
+        })()}
 
       {(isLocked || errorMsg) &&
         alertBox(
@@ -921,6 +936,39 @@ export function RegistroScreen({
             </span>
           </button>
         </div>
+      )}
+      {confirmDelete && editingGuardia && (
+        <SolDialog
+          icon="trash"
+          kind="bad"
+          onClose={() => setConfirmDelete(false)}
+          title={t.t('guardia.deleteTitle')}
+          text={
+            <Rich
+              text={t.t('guardia.deleteText', {
+                jornada: t.t(`jornada.${editingGuardia.jornada}`),
+                inst: institutionsById.get(editingGuardia.institutionId)?.name ?? '',
+                date: t.date(editingGuardia.date).replace(/[.,]/g, ''),
+                amount: t.money(editingGuardia.amount),
+              })}
+            />
+          }
+          extra={
+            <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--muted)' }}>
+              {t.t('guardia.deleteUndoHint')}
+            </span>
+          }
+          actions={
+            <>
+              <SolBtn kind="bad" h={54} onClick={() => void handleDelete()}>
+                {t.t('guardia.deleteConfirm')}
+              </SolBtn>
+              <SolBtn kind="ghost" h={54} onClick={() => setConfirmDelete(false)}>
+                {t.t('common.cancel')}
+              </SolBtn>
+            </>
+          }
+        />
       )}
     </div>
   );
