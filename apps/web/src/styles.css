@@ -1901,6 +1901,663 @@ button {
   color: var(--sol-soft);
 }
 
+/* ---------------------------------------------------------------- Perfil (APerfil.dc.html) */
+
+.sol-perf-page {
+  max-width: 560px;
+  gap: 0;
+}
+
+.sol-perf-header {
+  padding: 18px 16px 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sol-perf-hero {
+  margin: 14px 16px 0;
+  padding: 18px;
+  border-radius: 28px;
+  background: var(--hero-bg);
+  color: #f6f1e7;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sol-perf-hero-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.sol-perf-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #ff7a1a;
+  color: #1d1b2c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.sol-perf-hero-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.sol-perf-name {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+}
+
+.sol-perf-sub {
+  font-size: 13px;
+  font-weight: 600;
+  color: #d9d3e6;
+}
+
+.sol-perf-edit-btn {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  background: transparent;
+  color: #f6f1e7;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.sol-perf-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.sol-perf-field-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sol-perf-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sol-perf-field span {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #b9b2c8;
+}
+
+.sol-perf-field input {
+  height: 40px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  padding: 0 12px;
+  font: 700 14px var(--font-body);
+}
+
+.sol-perf-form-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.sol-perf-save-btn {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 17px;
+  border: none;
+  background: #ff7a1a;
+  color: #1d1b2c;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.sol-perf-pills {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sol-perf-pill {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sol-perf-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sol-perf-stat {
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+}
+
+.sol-perf-stat > span:first-child {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.sol-perf-stat > span:last-child {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #d9d3e6;
+}
+
+.sol-perf-inst-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 16px 10px 20px;
+}
+
+.sol-perf-inst-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.sol-perf-add-btn {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 18px;
+  border: none;
+  background: #ff7a1a;
+  color: #1d1b2c;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.sol-perf-inst-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 16px;
+}
+
+.sol-perf-inst-card {
+  width: 100%;
+  min-height: 72px;
+  padding: 12px 12px 12px 14px;
+  border-radius: 22px;
+  border: none;
+  background: var(--card);
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+
+.sol-perf-swatch {
+  width: 42px;
+  height: 46px;
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.sol-perf-swatch > span {
+  flex: 1;
+}
+
+.sol-perf-inst-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sol-perf-inst-body strong {
+  font-size: 15px;
+}
+
+.sol-perf-inst-body span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.sol-perf-settings-row {
+  margin: 12px 16px 0;
+  min-height: 56px;
+  padding: 0 14px;
+  border-radius: 20px;
+  border: 1.5px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* ---------------------------------------------------------------- Institución (AInstitucion.dc.html) */
+
+.sol-inst-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sol-inst-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+  flex: 1;
+}
+
+.sol-inst-input {
+  height: 48px;
+  border-radius: 16px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  padding: 0 14px;
+  font: 700 15px var(--font-body);
+}
+
+.sol-inst-colors {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.sol-inst-color-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: none;
+}
+
+.sol-inst-matrix {
+  padding: 12px;
+  border-radius: 22px;
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sol-inst-matrix-row {
+  display: grid;
+  grid-template-columns: 96px repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  align-items: center;
+}
+
+.sol-inst-col-dia {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--sol-ink);
+}
+
+.sol-inst-col-noche {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.sol-inst-row-lbl {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.sol-inst-rate-cell {
+  height: 42px;
+  border-radius: 12px;
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 10px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.sol-inst-rate-cell.is-empty {
+  background: transparent;
+  border: 1.5px dashed var(--dashed);
+}
+
+.sol-inst-rate-cell input {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  font: 800 14px var(--font-body);
+  color: var(--ink);
+  padding: 0;
+}
+
+.sol-inst-matrix-hint {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.sol-inst-times-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.sol-inst-time-pair {
+  height: 44px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 6px;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.sol-inst-time-pair input {
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font: 800 13px var(--font-body);
+  padding: 0;
+  min-width: 0;
+}
+
+.sol-inst-payday {
+  padding: 8px 8px 8px 14px;
+  border-radius: 18px;
+  background: var(--card);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sol-inst-payday-meta {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.sol-inst-payday-meta strong {
+  font-size: 14px;
+}
+
+.sol-inst-payday-meta span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.sol-inst-step-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  background: var(--soft);
+  font: 800 18px var(--font-body);
+  color: var(--ink);
+}
+
+.sol-inst-payday-val {
+  min-width: 34px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.sol-inst-save-btn {
+  width: 100%;
+  height: 56px;
+  border-radius: 22px;
+  border: none;
+  background: var(--ink);
+  color: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-weight: 800;
+  font-size: 15px;
+}
+
+/* ---------------------------------------------------------------- Ajustes (AAjustes.dc.html) */
+
+.sol-aj-seg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 4px;
+  gap: 4px;
+  border-radius: 20px;
+  background: var(--soft);
+}
+
+.sol-aj-seg-btn {
+  height: 44px;
+  border-radius: 16px;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.sol-aj-seg-btn.is-active {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.sol-aj-group {
+  border-radius: 20px;
+  background: var(--card);
+  overflow: hidden;
+}
+
+.sol-aj-country {
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.sol-aj-country:last-child {
+  border-bottom: none;
+}
+
+.sol-aj-country.is-disabled {
+  opacity: 0.65;
+}
+
+.sol-aj-flag {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.sol-aj-country-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.sol-aj-country-body strong {
+  font-size: 14.5px;
+}
+
+.sol-aj-country-body span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.sol-aj-soon-pill {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--sol-ink-badge);
+  background: var(--sol-bg);
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.sol-aj-row {
+  min-height: 62px;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.sol-aj-row:last-child {
+  border-bottom: none;
+}
+
+.sol-aj-row-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.sol-aj-row-body strong {
+  font-size: 14.5px;
+}
+
+.sol-aj-row-body span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.sol-aj-check-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--ok-bg);
+  color: var(--ok-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sol-aj-action {
+  width: 100%;
+  min-height: 54px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: none;
+  border-top: 1px solid var(--line-soft);
+  background: transparent;
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.sol-aj-action > span {
+  flex: 1;
+}
+
+.sol-switch {
+  width: 52px;
+  height: 32px;
+  border-radius: 16px;
+  border: none;
+  background: var(--dashed);
+  position: relative;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.sol-switch.is-on {
+  background: #0f9d8a;
+}
+
+.sol-switch-knob {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s ease;
+}
+
+.sol-switch.is-on .sol-switch-knob {
+  transform: translateX(20px);
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;

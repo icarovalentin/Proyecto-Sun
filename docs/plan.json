@@ -266,7 +266,7 @@
    "title": "Perfil e instituições",
    "what": "Cartão do usuário, instituições com as 6 tarifas (só a base obrigatória), horários, diaPago 1–28, cor. Backup e importação.",
    "doneWhen": "criar uma instituição só com a base funciona.",
-   "status": "backlog"
+   "status": "concluido"
   },
   {
    "id": "F1-7",
@@ -909,6 +909,10 @@
   {
    "date": "2026-12-02",
    "text": "F1-3 concluída: tela completa de Registro de guardia (ARegistro Solsticio) com mostrador 24h, blocos 12h/24h, conflitos R7 ('Guardar igual'), ajuste/reset de valor e nota."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "F1-6 concluída: Perfil, Editar institución (6 tarifas com herança R5/D16, 8 cores, horários, diaPago 1–28) e Ajustes (tema claro/oscuro/auto, países, backup/importação JSON)."
   }
  ]
 }
