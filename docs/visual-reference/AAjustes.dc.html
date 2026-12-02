@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Sun · Ajustes</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=Manrope:wght@400..800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; box-sizing: border-box; background: #F6F1E7; color: #1D1B2C; font-family: Manrope, system-ui, sans-serif">
+
+  <header style="display: flex; align-items: center; gap: 12px; padding: 16px 16px 0 16px">
+    <a href="APerfil.dc.html" aria-label="Volver" style="width: 44px; height: 44px; border-radius: 50%; background: #ECE4D4; color: #1D1B2C; display: flex; align-items: center; justify-content: center; text-decoration: none">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+    </a>
+    <h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 26px; font-weight: 800; letter-spacing: -0.6px">Ajustes</h1>
+  </header>
+
+  <section style="padding: 16px 16px 0 16px; display: flex; flex-direction: column; gap: 8px">
+    <span style="font-size: 11px; font-weight: 800; letter-spacing: 1.2px; color: #665F73; padding-left: 4px">APARIENCIA</span>
+    <div role="radiogroup" aria-label="Tema" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 4px; gap: 4px; border-radius: 20px; background: #ECE4D4">
+      <sc-for list="{{temas}}" as="o" hint-placeholder-count="3">
+        <button role="radio" aria-checked="{{o.checked}}" onClick="{{o.pick}}" style="height: 44px; border-radius: 16px; border: none; background: {{o.bg}}; color: {{o.ink}}; font: 800 13px Manrope, sans-serif">{{o.label}}</button>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="padding: 14px 16px 0 16px; display: flex; flex-direction: column; gap: 8px">
+    <span style="font-size: 11px; font-weight: 800; letter-spacing: 1.2px; color: #665F73; padding-left: 4px">PAÍS Y MONEDA</span>
+    <div style="padding: 12px 14px; border-radius: 20px; background: #FFFFFF; display: flex; align-items: center; gap: 12px">
+      <span style="width: 40px; height: 40px; border-radius: 12px; background: #1D1B2C; color: #F6F1E7; display: flex; align-items: center; justify-content: center; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 14px">PY</span>
+      <span style="flex: 1; display: flex; flex-direction: column">
+        <b style="font-size: 14.5px">Paraguay</b>
+        <span style="font-size: 12px; font-weight: 600; color: #665F73">Español · Guaraní ₲ · semana desde el lunes</span>
+      </span>
+      <span style="font-size: 11px; font-weight: 800; color: #8A3A00; background: #FFE6D2; height: 24px; padding: 0 8px; border-radius: 12px; display: flex; align-items: center">Más países pronto</span>
+    </div>
+  </section>
+
+  <section style="padding: 14px 16px 0 16px; display: flex; flex-direction: column; gap: 8px">
+    <span style="font-size: 11px; font-weight: 800; letter-spacing: 1.2px; color: #665F73; padding-left: 4px">AVISOS</span>
+    <div style="border-radius: 20px; background: #FFFFFF; overflow: hidden">
+      <sc-for list="{{avisos}}" as="a" hint-placeholder-count="2">
+        <div style="min-height: 62px; padding: 0 14px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #EFE8DA">
+          <span style="flex: 1; display: flex; flex-direction: column">
+            <b style="font-size: 14.5px">{{a.title}}</b>
+            <span style="font-size: 12px; font-weight: 600; color: #665F73">{{a.sub}}</span>
+          </span>
+          <button role="switch" aria-checked="{{a.checked}}" aria-label="{{a.title}}" onClick="{{a.toggle}}" style="width: 52px; height: 32px; border-radius: 16px; border: none; background: {{a.track}}; position: relative; padding: 0">
+            <span style="position: absolute; top: 4px; left: {{a.knobX}}px; width: 24px; height: 24px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,0.25)"></span>
+          </button>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="padding: 14px 16px 0 16px; display: flex; flex-direction: column; gap: 8px">
+    <span style="font-size: 11px; font-weight: 800; letter-spacing: 1.2px; color: #665F73; padding-left: 4px">TUS DATOS</span>
+    <div style="border-radius: 20px; background: #FFFFFF; overflow: hidden">
+      <div style="min-height: 62px; padding: 0 14px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #EFE8DA">
+        <span style="width: 34px; height: 34px; border-radius: 50%; background: #DDF3E9; color: #0B6B4A; display: flex; align-items: center; justify-content: center">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+        </span>
+        <span style="flex: 1; display: flex; flex-direction: column">
+          <b style="font-size: 14.5px">Copia en la nube</b>
+          <span style="font-size: 12px; font-weight: 600; color: #665F73">Al día · sincronizado hace 2 min</span>
+        </span>
+        <button style="height: 34px; padding: 0 12px; border-radius: 17px; border: 1.5px solid #DDD4C2; background: transparent; font: 800 12px Manrope, sans-serif; color: #1D1B2C">Sincronizar</button>
+      </div>
+      <button style="width: 100%; min-height: 54px; padding: 0 14px; display: flex; align-items: center; gap: 12px; border: none; border-bottom: 1px solid #EFE8DA; background: transparent; font: 700 14.5px Manrope, sans-serif; color: #1D1B2C; text-align: left">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"></rect><path d="M8 8h8M8 12h8M8 16h5"></path></svg>
+        <span style="flex: 1">Informe PDF del mes</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#665F73" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+      </button>
+      <button style="width: 100%; min-height: 54px; padding: 0 14px; display: flex; align-items: center; gap: 12px; border: none; background: transparent; font: 700 14.5px Manrope, sans-serif; color: #1D1B2C; text-align: left">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"></path></svg>
+        <span style="flex: 1">Exportar todo (CSV)</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#665F73" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+      </button>
+    </div>
+  </section>
+
+  <section style="padding: 14px 16px 0 16px; display: flex; flex-direction: column; gap: 8px">
+    <span style="font-size: 11px; font-weight: 800; letter-spacing: 1.2px; color: #665F73; padding-left: 4px">CUENTA</span>
+    <div style="padding: 0 8px 0 14px; min-height: 58px; border-radius: 20px; background: #FFFFFF; display: flex; align-items: center; gap: 10px">
+      <span style="flex: 1; display: flex; flex-direction: column">
+        <b style="font-size: 14.5px">Conectada con Google</b>
+        <span style="font-size: 12px; font-weight: 600; color: #665F73">laura.gimenez@correo.com</span>
+      </span>
+      <button style="height: 40px; padding: 0 12px; border-radius: 20px; border: none; background: #FCE3EA; font: 800 12.5px Manrope, sans-serif; color: #A3123F">Cerrar sesión</button>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { tema: 'claro', rec: true, venc: true };
+  }
+  renderVals() {
+    const temas = [['claro', 'Claro'], ['oscuro', 'Oscuro'], ['auto', 'Automático']].map(([id, label]) => {
+      const on = this.state.tema === id;
+      return { label, checked: on ? 'true' : 'false', bg: on ? '#1D1B2C' : 'transparent', ink: on ? '#F6F1E7' : '#1D1B2C', pick: () => this.setState({ tema: id }) };
+    });
+    const sw = (key, title, sub) => {
+      const on = this.state[key];
+      return { title, sub, checked: on ? 'true' : 'false', track: on ? '#0F9D8A' : '#C9BFAB', knobX: on ? 24 : 4, toggle: () => this.setState({ [key]: !on }) };
+    };
+    const avisos = [
+      sw('rec', 'Recordatorio de guardia', '2 horas antes de empezar'),
+      sw('venc', 'Lote vencido', 'Si pasó el día de pago y no marcaste cobrado')
+    ];
+    return { temas, avisos };
+  }
+}
+</script>
+</body>
+</html>

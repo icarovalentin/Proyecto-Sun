@@ -1,0 +1,298 @@
+{
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "x": 0,
+      "y": 260,
+      "w": 390,
+      "h": 844,
+      "title": "Calendario (inicio)",
+      "page": "solsticio",
+      "is_interactive": true,
+      "radius": 36
+    },
+    {
+      "file": "ARegistro.dc.html",
+      "x": 470,
+      "y": 260,
+      "w": 390,
+      "h": 844,
+      "title": "Registro de guardia",
+      "page": "solsticio",
+      "is_interactive": true,
+      "radius": 36
+    },
+    {
+      "file": "AFinanzas.dc.html",
+      "x": 940,
+      "y": 260,
+      "w": 390,
+      "h": 844,
+      "title": "Guardias & Finanzas · Finanzas",
+      "page": "solsticio",
+      "is_interactive": true,
+      "radius": 36
+    },
+    {
+      "file": "AResumen.dc.html",
+      "x": 1410,
+      "y": 260,
+      "w": 390,
+      "h": 844,
+      "title": "Resumen",
+      "page": "solsticio",
+      "is_interactive": true,
+      "radius": 36
+    },
+    {
+      "file": "AOscuro.dc.html",
+      "x": 1880,
+      "y": 260,
+      "w": 390,
+      "h": 844,
+      "title": "Calendario, modo oscuro",
+      "page": "solsticio",
+      "is_interactive": true,
+      "radius": 36
+    },
+    {
+      "file": "AEstilo.dc.html",
+      "x": 2350,
+      "y": 260,
+      "w": 880,
+      "h": 844,
+      "title": "Guía de estilo",
+      "page": "solsticio"
+    },
+    {
+      "file": "APerfil.dc.html",
+      "x": 0,
+      "y": 1564,
+      "w": 390,
+      "h": 844,
+      "title": "Perfil",
+      "page": "solsticio",
+      "is_interactive": true,
+      "radius": 36
+    },
+    {
+      "file": "AInstitucion.dc.html",
+      "x": 470,
+      "y": 1564,
+      "w": 390,
+      "h": 844,
+      "title": "Editar institución",
+      "page": "solsticio",
+      "is_interactive": true,
+      "radius": 36
+    },
+    {
+      "file": "AAjustes.dc.html",
+      "x": 940,
+      "y": 1564,
+      "w": 390,
+      "h": 844,
+      "title": "Ajustes",
+      "page": "solsticio",
+      "is_interactive": true,
+      "radius": 36
+    },
+    {
+      "file": "AEquipos.dc.html",
+      "x": 1410,
+      "y": 1564,
+      "w": 390,
+      "h": 844,
+      "title": "Equipos (próximamente)",
+      "page": "solsticio",
+      "is_interactive": true,
+      "radius": 36
+    },
+    {
+      "file": "AGuardias.dc.html",
+      "x": 1880,
+      "y": 1564,
+      "w": 390,
+      "h": 844,
+      "title": "Guardias & Finanzas · Guardias",
+      "page": "solsticio",
+      "is_interactive": true,
+      "radius": 36
+    },
+    {
+      "file": "ALote.dc.html",
+      "x": 2350,
+      "y": 1564,
+      "w": 390,
+      "h": 844,
+      "title": "Detalle del lote",
+      "page": "solsticio",
+      "is_interactive": true,
+      "radius": 36
+    },
+    {
+      "file": "AOnb1.dc.html",
+      "x": 0,
+      "y": 2868,
+      "w": 390,
+      "h": 844,
+      "title": "Bienvenida 1 · País",
+      "page": "solsticio",
+      "is_interactive": true,
+      "radius": 36
+    },
+    {
+      "file": "AOnb2.dc.html",
+      "x": 470,
+      "y": 2868,
+      "w": 390,
+      "h": 844,
+      "title": "Bienvenida 2 · Cuenta",
+      "page": "solsticio",
+      "is_interactive": true,
+      "radius": 36
+    },
+    {
+      "file": "AOnb3.dc.html",
+      "x": 940,
+      "y": 2868,
+      "w": 390,
+      "h": 844,
+      "title": "Bienvenida 3 · Primera institución",
+      "page": "solsticio",
+      "is_interactive": true,
+      "radius": 36
+    },
+    {
+      "file": "AEscritorio.dc.html",
+      "x": 1410,
+      "y": 2868,
+      "w": 1440,
+      "h": 900,
+      "title": "Escritorio · menú lateral",
+      "expand": "fill",
+      "page": "solsticio",
+      "is_interactive": true
+    },
+    {
+      "file": "BCalendario.dc.html",
+      "x": 0,
+      "y": 260,
+      "w": 390,
+      "h": 844,
+      "title": "B · Calendario (inicio)",
+      "page": "pulso",
+      "is_interactive": true,
+      "radius": 36
+    },
+    {
+      "file": "BRegistro.dc.html",
+      "x": 470,
+      "y": 260,
+      "w": 390,
+      "h": 844,
+      "title": "B · Registro de guardia",
+      "page": "pulso",
+      "is_interactive": true,
+      "radius": 36
+    },
+    {
+      "file": "BFinanzas.dc.html",
+      "x": 940,
+      "y": 260,
+      "w": 390,
+      "h": 844,
+      "title": "B · Guardias & Finanzas",
+      "page": "pulso",
+      "is_interactive": true,
+      "radius": 36
+    },
+    {
+      "file": "BResumen.dc.html",
+      "x": 1410,
+      "y": 260,
+      "w": 390,
+      "h": 844,
+      "title": "B · Resumen",
+      "page": "pulso",
+      "is_interactive": true,
+      "radius": 36
+    },
+    {
+      "file": "BClaro.dc.html",
+      "x": 1880,
+      "y": 260,
+      "w": 390,
+      "h": 844,
+      "title": "B · Calendario, modo claro",
+      "page": "pulso",
+      "is_interactive": true,
+      "radius": 36
+    },
+    {
+      "file": "BEstilo.dc.html",
+      "x": 2350,
+      "y": 260,
+      "w": 880,
+      "h": 844,
+      "title": "B · Guía de estilo",
+      "page": "pulso"
+    }
+  ],
+  "annotations": [
+    {
+      "id": "tituloA",
+      "x": 0,
+      "y": 0,
+      "w": 240,
+      "maxW": 3230,
+      "text": "Solsticio · pantallas principales",
+      "kind": "title1",
+      "page": "solsticio"
+    },
+    {
+      "id": "tituloA2",
+      "x": 0,
+      "y": 1304,
+      "w": 240,
+      "maxW": 2740,
+      "text": "Solsticio · perfil, ajustes, equipos y lotes",
+      "kind": "title1",
+      "page": "solsticio"
+    },
+    {
+      "id": "tituloA3",
+      "x": 0,
+      "y": 2608,
+      "w": 240,
+      "maxW": 2850,
+      "text": "Solsticio · primeros pasos y escritorio",
+      "kind": "title1",
+      "page": "solsticio"
+    },
+    {
+      "id": "tituloB",
+      "x": 0,
+      "y": 0,
+      "w": 240,
+      "maxW": 3230,
+      "text": "B · Pulso — referencia (no elegida)",
+      "kind": "title1",
+      "page": "pulso"
+    }
+  ],
+  "launch": {
+    "view": "canvas",
+    "page": "solsticio"
+  },
+  "pages": [
+    {
+      "id": "solsticio",
+      "name": "Solsticio"
+    },
+    {
+      "id": "pulso",
+      "name": "Pulso · referencia"
+    }
+  ]
+}

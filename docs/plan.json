@@ -216,9 +216,9 @@
    "id": "F1-0",
    "phase": "F1",
    "title": "Direção visual",
-   "what": "Direção escolhida: \"Solsticio\" (quadro \"Sun · Propostas visuais\", https://claude.ai/artifact/XFHM8Rs1msKK1YvtrraPJB, página Solsticio). Telas desenhadas: calendário (dia em quadro dividido dia/noite, largura toda), modo escuro, registro de guardia, finanças, lista de guardias, detalhe do lote, resumo, perfil, editar instituição, ajustes, Equipos bloqueado, boas-vindas em 3 passos e versão desktop com menu lateral. Falta sua revisão final.",
+   "what": "Direção escolhida: \"Solsticio\" (telas HTML salvas em docs/visual-reference/). Inclui guia de estilo (AEstilo), calendário claro e escuro (Main/AOscuro), registro de guardia (ARegistro), guardias e finanças (AGuardias/AFinanzas), detalhe do lote (ALote), resumo (AResumen), perfil/instituição/ajustes (APerfil/AInstitucion/AAjustes), Equipos bloqueado (AEquipos), onboarding em 3 passos (AOnb1-3) e desktop (AEscritorio).",
    "doneWhen": "uma direção visual aprovada por você.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "F1-1",
@@ -889,6 +889,10 @@
   {
    "date": "2026-12-02",
    "text": "Painel de andamento configurado para publicar automaticamente em sunguardias.vercel.app/plano.html lendo plan.json."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "F1-0 concluída: referência visual completa do Solsticio salva em docs/visual-reference/."
   }
  ]
 }
