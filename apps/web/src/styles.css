@@ -1420,6 +1420,487 @@ button {
   }
 }
 
+.sol-chip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  justify-content: flex-end;
+}
+
+/* ---------------------------------------------------------------- Registro (ARegistro.dc.html) */
+
+.sol-reg-page {
+  max-width: 460px;
+  margin-inline: auto;
+  padding: 16px 16px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sol-reg-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sol-reg-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+}
+
+.sol-reg-spacer {
+  width: 44px;
+}
+
+.sol-reg-del-btn {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 18px;
+  border: none;
+  background: var(--bad-bg);
+  color: var(--bad-ink);
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.sol-reg-dial-wrap {
+  display: flex;
+  justify-content: center;
+  padding-top: 4px;
+}
+
+.sol-reg-dial {
+  position: relative;
+  width: 236px;
+  height: 236px;
+}
+
+.sol-reg-dial-conflict-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+.sol-reg-dial-conflict-gap {
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: var(--bg);
+}
+
+.sol-reg-dial-arc {
+  position: absolute;
+  inset: 10px;
+  border-radius: 50%;
+}
+
+.sol-reg-dial-center {
+  position: absolute;
+  inset: 28px;
+  border-radius: 50%;
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 0 10px;
+  text-align: center;
+  box-shadow: 0 6px 18px rgba(29, 27, 44, 0.08);
+}
+
+.sol-reg-dial-fee {
+  font-family: var(--font-display);
+  font-size: 29px;
+  font-weight: 800;
+  letter-spacing: -1px;
+  line-height: 1.05;
+}
+
+.sol-reg-dial-calc {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.sol-dial-lbl {
+  position: absolute;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.sol-dial-lbl.is-on {
+  color: #ffffff;
+}
+
+.sol-dial-lbl--t {
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.sol-dial-lbl--b {
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.sol-dial-lbl--l {
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.sol-dial-lbl--r {
+  right: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.sol-reg-alert {
+  padding: 12px 14px;
+  border-radius: 20px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.sol-reg-alert--overlap {
+  background: var(--bad-bg);
+  color: var(--bad-dark);
+}
+
+.sol-reg-alert--sameday {
+  background: var(--sol-bg);
+  color: var(--sol-ink-badge);
+  font-weight: 700;
+}
+
+.sol-reg-alert-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--bad);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sol-reg-alert-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sol-reg-alert-body strong {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.sol-reg-switch-btn {
+  align-self: flex-start;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 16px;
+  border: none;
+  background: var(--bad-dark);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.sol-reg-free-pill {
+  align-self: center;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 14px;
+  background: var(--ok-bg);
+  color: var(--ok-ink);
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sol-reg-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sol-reg-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sol-reg-date-input {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font: 700 12px var(--font-body);
+}
+
+.sol-reg-inst-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sol-reg-inst-pill {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 19px;
+  border: 1.5px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.sol-reg-inst-pill.is-active {
+  color: #ffffff;
+  font-weight: 800;
+}
+
+.sol-reg-week-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.sol-reg-day-btn {
+  height: 52px;
+  border-radius: 16px;
+  border: none;
+  background: var(--soft);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+}
+
+.sol-reg-day-btn.is-active {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.sol-reg-day-w {
+  font-size: 10px;
+  font-weight: 800;
+  opacity: 0.75;
+}
+
+.sol-reg-day-n {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.sol-reg-blocks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.sol-block-btn {
+  height: 62px;
+  border-radius: 20px;
+  border: 2px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  text-align: left;
+}
+
+.sol-block-btn.is-dia {
+  border-color: var(--sol);
+  background: var(--sol-bg);
+}
+
+.sol-block-btn.is-noche {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.sol-block-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.sol-block-text strong {
+  font-size: 14px;
+}
+
+.sol-block-text span {
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.78;
+}
+
+.sol-reg-24h-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sol-reg-24h-btn {
+  flex: 1;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 16px;
+  border: 1.5px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sol-reg-24h-btn.is-active {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+
+.sol-reg-24h-badge {
+  font-size: 11.5px;
+  color: var(--sol-soft);
+}
+
+.sol-reg-rate-meta {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.sol-reg-extra-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.sol-reg-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sol-reg-field--full {
+  grid-column: span 2;
+}
+
+.sol-reg-field input {
+  height: 46px;
+  border-radius: 16px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  padding: 0 14px;
+  font: 700 15px var(--font-body);
+}
+
+.sol-reg-amount-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sol-reg-reset-btn {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--sol-ink);
+  text-decoration: underline;
+}
+
+.sol-reg-money-input {
+  height: 48px;
+  border-radius: 16px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.sol-reg-money-input input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font: 800 16px var(--font-display);
+  color: var(--ink);
+}
+
+.sol-reg-manual-hint {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sol-ink);
+}
+
+.sol-reg-footer {
+  padding-top: 4px;
+}
+
+.sol-reg-save-btn {
+  width: 100%;
+  height: 58px;
+  border-radius: 22px;
+  border: none;
+  background: var(--ink);
+  color: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 22px;
+  font-weight: 800;
+  font-size: 15px;
+}
+
+.sol-reg-save-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.sol-reg-save-fee {
+  font-family: var(--font-display);
+  color: var(--sol-soft);
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
