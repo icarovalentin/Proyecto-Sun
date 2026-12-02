@@ -1,23 +1,23 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { COUNTRIES } from '@sun/core';
-import { IconBack, IconCheck, IconChevronRight, IconDownload } from '../components/Icons';
 import { useSun } from '../data/SunContext';
 import { ValidationException } from '../data/store';
 import type { AppRoute } from '../routes';
 import type { ThemeMode } from '../theme';
+import { DISPLAY, PATH, Svg, circleBtn, eyebrow } from '../ui/sol';
 
 export interface AjustesScreenProps {
   onNavigate: (route: AppRoute) => void;
 }
 
 /**
- * Solsticio Settings & Backup Screen (AAjustes.dc.html):
- * Theme toggle (Claro / Oscuro / Automático), country table, notification prefs (v1.1),
- * and offline JSON backup export/import.
+ * Solsticio Ajustes, ported 1:1 from docs/visual-reference/html/10-ajustes.html.
+ * Until sync/auth land (F2/F3) the data rows are the JSON backup actions and the
+ * account card states offline mode; the layout and styles stay the reference's.
  */
 export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
   const { store, state } = useSun();
-  const { t, prefs, today, pendingChanges } = state;
+  const { t, prefs, today } = state;
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
@@ -63,26 +63,156 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
     }
   };
 
+  const sec: CSSProperties = {
+    padding: '14px 16px 0px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 8,
+  };
+  const label: CSSProperties = { ...eyebrow, paddingLeft: 4 };
+  const group: CSSProperties = { borderRadius: 20, background: 'var(--cell)', overflow: 'hidden' };
+  const rowBody: CSSProperties = { flex: '1 1 0%', display: 'flex', flexDirection: 'column' };
+  const sub: CSSProperties = { fontSize: 12, fontWeight: 600, color: 'var(--muted)' };
+  const line = '1px solid var(--line-soft)';
+
+  const switchRow = (title: string, subtitle: string, on: boolean, toggle: () => void) => (
+    <div
+      style={{
+        minHeight: 63,
+        padding: '0px 14px',
+        display: 'flex',
+        alignItems: 'center',
+        gap: 12,
+        borderBottom: line,
+      }}
+    >
+      <span style={rowBody}>
+        <b style={{ fontSize: 14.5 }}>{title}</b>
+        <span style={sub}>{subtitle}</span>
+      </span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label={title}
+        onClick={toggle}
+        style={{
+          width: 52,
+          height: 32,
+          borderRadius: 16,
+          border: 'none',
+          background: on ? 'rgb(15, 157, 138)' : 'var(--track)',
+          position: 'relative',
+          padding: 0,
+          flexShrink: 0,
+        }}
+      >
+        <span
+          style={{
+            position: 'absolute',
+            top: 4,
+            left: on ? 24 : 4,
+            width: 24,
+            height: 24,
+            borderRadius: '50%',
+            background: 'var(--cell)',
+            boxShadow: 'rgba(0, 0, 0, 0.25) 0px 1px 3px',
+            transition: 'left 160ms ease',
+          }}
+        />
+      </button>
+    </div>
+  );
+
+  const actionRow = (icon: ReactNode, text: string, onClick: () => void, last: boolean) => (
+    <button
+      type="button"
+      onClick={onClick}
+      style={{
+        width: '100%',
+        minHeight: 54,
+        padding: '0px 14px',
+        display: 'flex',
+        alignItems: 'center',
+        gap: 12,
+        border: 'none',
+        borderBottom: last ? 'none' : line,
+        background: 'transparent',
+        font: '700 14.5px Manrope, sans-serif',
+        color: 'var(--ink)',
+        textAlign: 'left',
+      }}
+    >
+      <Svg size={20}>{icon}</Svg>
+      <span style={{ flex: '1 1 0%' }}>{text}</span>
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="var(--muted)"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M9 6l6 6-6 6" />
+      </svg>
+    </button>
+  );
+
+  const countries = Object.values(COUNTRIES).filter((c) => c.enabled);
+
   return (
-    <div className="sol-reg-page">
-      <header className="sol-inst-header">
+    <div
+      style={{
+        position: 'relative',
+        minHeight: '100dvh',
+        boxSizing: 'border-box',
+        paddingBottom: 22,
+        background: 'var(--bg)',
+        color: 'var(--ink)',
+        fontFamily: 'Manrope, system-ui, sans-serif',
+      }}
+    >
+      <header style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px 0px' }}>
         <button
           type="button"
-          className="sol-circle-btn"
           aria-label={t.t('nav.back')}
           onClick={() => onNavigate('perfil')}
+          style={circleBtn}
         >
-          <IconBack size={20} />
+          <Svg size={20} sw={2.2}>
+            {PATH.back}
+          </Svg>
         </button>
-        <h1 className="sol-inst-title" style={{ fontSize: 26 }}>
+        <h1
+          style={{
+            margin: 0,
+            fontFamily: DISPLAY,
+            fontSize: 26,
+            fontWeight: 800,
+            letterSpacing: -0.6,
+          }}
+        >
           {t.t('ajustes.title')}
         </h1>
       </header>
 
-      {/* Theme Selector (AAjustes.dc.html lines 28-35) */}
-      <section className="sol-reg-sec">
-        <span className="sol-eyebrow">{t.t('ajustes.appearance')}</span>
-        <div role="radiogroup" aria-label={t.t('ajustes.appearance')} className="sol-aj-seg">
+      <section style={{ ...sec, paddingTop: 16 }}>
+        <span style={label}>{t.t('ajustes.appearance')}</span>
+        <div
+          role="radiogroup"
+          aria-label={t.t('ajustes.appearance')}
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(3, minmax(0px, 1fr))',
+            padding: 4,
+            gap: 4,
+            borderRadius: 20,
+            background: 'var(--soft)',
+          }}
+        >
           {themes.map((item) => {
             const on = prefs.theme === item.id;
             return (
@@ -91,8 +221,15 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
                 type="button"
                 role="radio"
                 aria-checked={on}
-                className={`sol-aj-seg-btn ${on ? 'is-active' : ''}`}
                 onClick={() => void store.savePrefs({ theme: item.id })}
+                style={{
+                  height: 44,
+                  borderRadius: 16,
+                  border: 'none',
+                  background: on ? 'var(--ink)' : 'transparent',
+                  color: on ? 'var(--bg)' : 'var(--ink)',
+                  font: '800 13px Manrope, sans-serif',
+                }}
               >
                 {item.label}
               </button>
@@ -101,101 +238,128 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
         </div>
       </section>
 
-      {/* Country & Currency from COUNTRIES (AAjustes.dc.html lines 37-47) */}
-      <section className="sol-reg-sec">
-        <span className="sol-eyebrow">{t.t('ajustes.countrySection')}</span>
-        <div className="sol-aj-group">
-          {Object.values(COUNTRIES).map((c) => (
-            <div key={c.code} className={`sol-aj-country ${c.enabled ? '' : 'is-disabled'}`}>
-              <span className="sol-aj-flag">{c.code}</span>
-              <span className="sol-aj-country-body">
-                <strong>{t.t(c.nameKey)}</strong>
-                <span>
-                  {c.enabled
-                    ? t.t('ajustes.countryMetaPY')
-                    : `${c.currency.symbol} ${c.currency.code}`}
-                </span>
-              </span>
-              <span className="sol-aj-soon-pill">
-                {c.enabled ? t.t('ajustes.moreCountries') : t.t('country.comingSoon')}
-              </span>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Notification Switches (AAjustes.dc.html lines 49-64) */}
-      <section className="sol-reg-sec">
-        <span className="sol-eyebrow">{t.t('ajustes.alertsSection')}</span>
-        <div className="sol-aj-group">
-          <div className="sol-aj-row">
-            <span className="sol-aj-row-body">
-              <strong>{t.t('ajustes.remShift')}</strong>
-              <span>{t.t('ajustes.remShiftSub')}</span>
-            </span>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={prefs.reminderBefore2h}
-              aria-label={t.t('ajustes.remShift')}
-              className={`sol-switch ${prefs.reminderBefore2h ? 'is-on' : ''}`}
-              onClick={() => void store.savePrefs({ reminderBefore2h: !prefs.reminderBefore2h })}
-            >
-              <span className="sol-switch-knob" />
-            </button>
-          </div>
-          <div className="sol-aj-row">
-            <span className="sol-aj-row-body">
-              <strong>{t.t('ajustes.remDue')}</strong>
-              <span>{t.t('ajustes.remDueSub')}</span>
-            </span>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={prefs.reminderOverdue}
-              aria-label={t.t('ajustes.remDue')}
-              className={`sol-switch ${prefs.reminderOverdue ? 'is-on' : ''}`}
-              onClick={() => void store.savePrefs({ reminderOverdue: !prefs.reminderOverdue })}
-            >
-              <span className="sol-switch-knob" />
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* Data & Backup JSON (AAjustes.dc.html lines 66-90) */}
-      <section className="sol-reg-sec">
-        <span className="sol-eyebrow">{t.t('ajustes.dataSection')}</span>
-        <div className="sol-aj-group">
-          <div className="sol-aj-row">
-            <span className="sol-aj-check-icon" aria-hidden="true">
-              <IconCheck size={17} strokeWidth={2.4} />
-            </span>
-            <span className="sol-aj-row-body">
-              <strong>{t.t('ajustes.cloudTitle')}</strong>
-              <span>
-                {pendingChanges > 0
-                  ? t.t('sync.pending', { count: pendingChanges })
-                  : t.t('sync.localOnly')}
-              </span>
-            </span>
-          </div>
-
-          <button type="button" className="sol-aj-action" onClick={() => void handleExportJson()}>
-            <IconDownload size={20} />
-            <span>{t.t('ajustes.exportJson')}</span>
-            <IconChevronRight size={18} style={{ color: 'var(--muted)' }} />
-          </button>
-
-          <button
-            type="button"
-            className="sol-aj-action"
-            onClick={() => fileInputRef.current?.click()}
+      <section style={sec}>
+        <span style={label}>{t.t('ajustes.countrySection')}</span>
+        {countries.map((c) => (
+          <div
+            key={c.code}
+            style={{
+              padding: '12px 14px',
+              borderRadius: 20,
+              background: 'var(--cell)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 12,
+            }}
           >
-            <IconDownload size={20} style={{ transform: 'rotate(180deg)' }} />
-            <span>{t.t('ajustes.importJson')}</span>
-            <IconChevronRight size={18} style={{ color: 'var(--muted)' }} />
-          </button>
+            <span
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: 12,
+                background: 'var(--ink)',
+                color: 'var(--bg)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontFamily: DISPLAY,
+                fontWeight: 800,
+                fontSize: 14,
+                flexShrink: 0,
+              }}
+            >
+              {c.code}
+            </span>
+            <span style={rowBody}>
+              <b style={{ fontSize: 14.5 }}>{t.t(c.nameKey)}</b>
+              <span style={sub}>{t.t('ajustes.countryMetaPY')}</span>
+            </span>
+            <span
+              style={{
+                fontSize: 11,
+                fontWeight: 800,
+                color: 'var(--sol-ink-badge)',
+                background: 'var(--sol-bg)',
+                height: 24,
+                padding: '0px 8px',
+                borderRadius: 12,
+                display: 'flex',
+                alignItems: 'center',
+                flexShrink: 0,
+              }}
+            >
+              {t.t('ajustes.moreCountries')}
+            </span>
+          </div>
+        ))}
+      </section>
+
+      <section style={sec}>
+        <span style={label}>{t.t('ajustes.alertsSection')}</span>
+        <div style={group}>
+          {switchRow(
+            t.t('ajustes.remShift'),
+            t.t('ajustes.remShiftSub'),
+            prefs.reminderBefore2h,
+            () => void store.savePrefs({ reminderBefore2h: !prefs.reminderBefore2h }),
+          )}
+          {switchRow(
+            t.t('ajustes.remDue'),
+            t.t('ajustes.remDueSub'),
+            prefs.reminderOverdue,
+            () => void store.savePrefs({ reminderOverdue: !prefs.reminderOverdue }),
+          )}
+        </div>
+      </section>
+
+      <section style={sec}>
+        <span style={label}>{t.t('ajustes.dataSection')}</span>
+        <div style={group}>
+          <div
+            style={{
+              minHeight: 63,
+              padding: '0px 14px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 12,
+              borderBottom: line,
+            }}
+          >
+            <span
+              aria-hidden="true"
+              style={{
+                width: 34,
+                height: 34,
+                borderRadius: '50%',
+                background: 'var(--ok-bg)',
+                color: 'var(--ok-ink)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              <Svg size={17} sw={2.4}>
+                {PATH.check}
+              </Svg>
+            </span>
+            <span style={rowBody}>
+              <b style={{ fontSize: 14.5 }}>{t.t('ajustes.cloudTitle')}</b>
+              <span style={sub}>{t.t('sync.localOnly')}</span>
+            </span>
+          </div>
+          {actionRow(
+            <path d="M12 3v12M7 10l5 5 5-5M4 19h16" />,
+            t.t('ajustes.exportJson'),
+            () => void handleExportJson(),
+            false,
+          )}
+          {actionRow(
+            <path d="M12 15V3M7 8l5-5 5 5M4 19h16" />,
+            t.t('ajustes.importJson'),
+            () => fileInputRef.current?.click(),
+            true,
+          )}
           <input
             ref={fileInputRef}
             type="file"
@@ -204,32 +368,41 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
             onChange={(e) => void handleImportFile(e)}
           />
         </div>
+        {feedback && (
+          <span
+            role={feedback.kind === 'err' ? 'alert' : 'status'}
+            style={{
+              padding: '12px 14px',
+              borderRadius: 18,
+              background: feedback.kind === 'ok' ? 'var(--ok-bg)' : 'var(--bad-bg)',
+              color: feedback.kind === 'ok' ? 'var(--ok-dark)' : 'var(--bad-dark)',
+              fontSize: 12.5,
+              fontWeight: 700,
+              lineHeight: 1.4,
+            }}
+          >
+            {feedback.text}
+          </span>
+        )}
       </section>
 
-      {feedback && (
-        <section
-          role={feedback.kind === 'err' ? 'alert' : 'status'}
-          className={`sol-reg-alert ${feedback.kind === 'err' ? 'sol-reg-alert--overlap' : ''}`}
-          style={
-            feedback.kind === 'ok'
-              ? { background: 'var(--ok-bg)', color: 'var(--ok-dark)' }
-              : undefined
-          }
+      <section style={sec}>
+        <span style={label}>{t.t('ajustes.accountSection')}</span>
+        <div
+          style={{
+            padding: '0px 8px 0px 14px',
+            minHeight: 58,
+            borderRadius: 20,
+            background: 'var(--cell)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+          }}
         >
-          <span>{feedback.text}</span>
-        </section>
-      )}
-
-      {/* Account Status (AAjustes.dc.html lines 92-101) */}
-      <section className="sol-reg-sec">
-        <span className="sol-eyebrow">{t.t('ajustes.accountSection')}</span>
-        <div className="sol-aj-group">
-          <div className="sol-aj-row">
-            <span className="sol-aj-row-body">
-              <strong>{t.t('ajustes.accountOfflineTitle')}</strong>
-              <span>{t.t('ajustes.accountOfflineSub')}</span>
-            </span>
-          </div>
+          <span style={rowBody}>
+            <b style={{ fontSize: 14.5 }}>{t.t('ajustes.accountOfflineTitle')}</b>
+            <span style={sub}>{t.t('ajustes.accountOfflineSub')}</span>
+          </span>
         </div>
       </section>
     </div>
