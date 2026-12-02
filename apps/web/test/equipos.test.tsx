@@ -19,6 +19,7 @@ describe('EquiposScreen (F1-10)', () => {
     dbs.push(db);
     const store = new SunStore({ db });
     await store.refresh();
+    await store.savePrefs({ onboardingDone: true });
 
     const initialHtml = renderToStaticMarkup(<SunApp initialRoute="equipos" store={store} />);
     expect(initialHtml).toContain('Próximamente · plan pago');
@@ -41,5 +42,21 @@ describe('EquiposScreen (F1-10)', () => {
     const notifiedHtml = renderToStaticMarkup(<SunApp initialRoute="equipos" store={reloaded} />);
     expect(notifiedHtml).toContain('Te vamos a avisar');
     expect(notifiedHtml).toContain('aria-pressed="true"');
+  });
+
+  it('shows the Solsticio onboarding on a fresh device and leaves it once done (F1-7)', async () => {
+    const db = new SunDatabase(`sun-onb-test-${++seq}`);
+    dbs.push(db);
+    const store = new SunStore({ db });
+    await store.refresh();
+
+    const fresh = renderToStaticMarkup(<SunApp store={store} />);
+    expect(fresh).toContain('Tus guardias y lo que te deben, en un solo lugar.');
+    expect(fresh).toContain('Empezar');
+
+    await store.savePrefs({ onboardingDone: true });
+    const after = renderToStaticMarkup(<SunApp initialRoute="equipos" store={store} />);
+    expect(after).not.toContain('Empezar');
+    expect(after).toContain('Avisame cuando esté');
   });
 });

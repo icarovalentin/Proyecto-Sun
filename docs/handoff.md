@@ -2,6 +2,10 @@
 
 Atualizado em 02/12/2026. Leia junto com [AGENTS.md](../AGENTS.md).
 
+## Ordem do trabalho: front primeiro, back depois
+
+Decisão do Icaro (02/12/2026): o **front fica 100% pronto antes do back**. Todas as telas da referência, idênticas, funcionando com os dados no aparelho (IndexedDB), sem login, sem sync e sem servidor. Só depois vem o back: Supabase, login (Google e e-mail), sincronização, backup na nuvem, apagar conta e funções no servidor. Se você é a IA que assumiu depois de mim e o front já está pronto, **trabalhe só no back** e não mude o visual das telas: ligue as telas existentes à lógica nova (ex.: os botões de conta do onboarding e da seção CUENTA de Ajustes, e "Copia en la nube").
+
 ## A regra principal
 
 O Icaro quer as telas **idênticas** às referências em `docs/visual-reference/html/*.html` (e `png/`), não parecidas. Cada tela do app é uma cópia 1:1 do markup e dos estilos da referência:
@@ -42,10 +46,18 @@ O Icaro quer as telas **idênticas** às referências em `docs/visual-reference/
 - Ajustes: sem login e sem sync, a seção TUS DATOS mostra exportar e importar JSON em vez de "Copia en la nube", PDF e CSV; a seção CUENTA mostra o modo sem conexão. Os interruptores de avisos só salvam a preferência (as notificações vêm depois do MVP).
 - Nome da instituição no Resumen: tom escuro (`instInk`) no claro, cor pura no escuro.
 
-## Próximos passos (na ordem do plano)
+## Onboarding (F1-7, pronto)
 
-1. **F1-7 Onboarding:** portar `12-onboarding-1-bienvenida.html`, `13-onboarding-2-cuenta.html` e `14-onboarding-3-institucion.html` 1:1, depois "primeira guardia com cálculo ao vivo" e sucesso.
-2. **F1-8 Funções da v1.0:** notas, duplicar guardia, vista de lista, antiguidade de cobranças.
-3. **F1-9 PDF por instituição** (o botão PDF do Lote já existe).
-4. **F1-12 PWA e iPhone.**
-5. Atualizar `docs/plan.json` e o painel "Plano Sun Shift" (tema claro) só com fatos comprovados, a cada PR.
+`src/screens/OnboardingScreen.tsx` porta as refs 12–14. Aparece quando o aparelho não tem instituições nem guardias e `prefs.onboardingDone` é falso. O passo 2 (conta) é visual: Google e "Crear cuenta" mostram que as contas chegam em breve, e o link de baixo diz "Seguir sin cuenta por ahora" (na referência: "Ya tengo cuenta · Entrar"). No back, ligue esses botões ao Supabase Auth e volte o link para o texto da referência.
+
+## Próximos passos
+
+Front (antes do back):
+
+1. **F1-9 PDF por instituição:** o botão PDF do Lote ainda não faz nada. Não há referência desenhada para o PDF; siga o estilo Solsticio.
+2. **F1-8 Funções da v1.0:** notas, duplicar, vista de lista e antiguidade de cobranças já existem no código; falta conferir no app e marcar no plano.
+3. **F1-12 PWA e iPhone.**
+
+Back (depois do front): 4. **F3** login, sync, backup na nuvem, feriados remotos, apagar conta, importar o protótipo, monitoramento de erros.
+
+Sempre: atualize `docs/plan.json` e o painel "Plano Sun Shift" (tema claro) só com fatos comprovados, a cada PR.
