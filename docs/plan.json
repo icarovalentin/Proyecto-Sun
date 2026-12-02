@@ -288,9 +288,9 @@
    "id": "F1-9",
    "phase": "F1",
    "title": "PDF por instituição",
-   "what": "Resumo mensal para conferência com a tesouraria, com totais e assinatura.",
+   "what": "PDF mensal por instituição, A4 em 2 páginas (referência 44): dados da pessoa e da instituição, KPIs, gráficos (por semana, diurnas x noturnas, calendário do mês, últimos 6 meses), detalhe, total por tarifa, resumo financeiro e assinaturas. Gerado no app com @react-pdf/renderer (botão PDF do Lote).",
    "doneWhen": "o PDF sai pronto para entregar.",
-   "status": "backlog"
+   "status": "concluido"
   },
   {
    "id": "F1-10",
@@ -315,6 +315,14 @@
    "what": "Manifesto, service worker, instalação pelo Safari no iPhone com dica \"Adicionar à Tela de Início\".",
    "doneWhen": "o site instala no Android e no iPhone e abre sem conexão.",
    "status": "andamento"
+  },
+  {
+   "id": "F1-13",
+   "phase": "F1",
+   "title": "Telas extra 16–51 no app",
+   "what": "Desenhadas em docs/visual-reference (16–51): conta (entrar, recuperar, confirmar), onboarding 4–5, ver/editar/bloqueada/toque no dia, aviso âmbar, desfazer, confirmações (cobrado, desmarcar, excluir guardia e instituição, sair), estados vazios, sem internet, falha de sync, carregando, conflito e lixeira, editar perfil, nova instituição, dados do informe, copia de seguridad, borrar cuenta, iPhone, ícone/splash, desktop. Falta implementar no app (só o PDF foi feito).",
+   "doneWhen": "cada tela do app idêntica à sua referência 16–51.",
+   "status": "preparacao"
   },
   {
    "id": "F2-1",
@@ -956,6 +964,10 @@
   {
    "date": "2026-12-02",
    "text": "F1-12 em andamento: ícones PNG (192, 512, maskable, apple-touch), metas de iPhone no index.html e service worker que guarda o app; conferido que abre sem conexão depois da primeira visita. Falta a dica 'Adicionar à Tela de Início' no iPhone (tela nova) e testar a instalação em aparelhos reais."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "Telas extra 16–51 desenhadas (PR #13) e F1-9 concluída: PDF mensal por instituição gerado no app e conferido no build de produção (2 páginas, menos de 1 s). F1-13 criada para implementar as telas 16–51 no app; handoff e docs/prompt-continuacao.md atualizados para a próxima IA."
   }
  ]
 }
