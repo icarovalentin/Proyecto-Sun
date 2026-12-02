@@ -34,6 +34,8 @@ export const en: Catalog = {
   'cal.prevMonth': 'Previous month',
   'cal.nextMonth': 'Next month',
   'cal.summary': '{count} shifts · {hours} h · {amount} projected',
+  'cal.summaryCounts': '{count} shifts · {hours} h ·',
+  'cal.projected': 'projected',
   'cal.legendDay': 'top day {times}',
   'cal.legendNight': 'bottom night {times}',
   'cal.legendHoliday': 'holiday',

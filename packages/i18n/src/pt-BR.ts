@@ -34,6 +34,8 @@ export const ptBR: Catalog = {
   'cal.prevMonth': 'Mês anterior',
   'cal.nextMonth': 'Próximo mês',
   'cal.summary': '{count} plantões · {hours} h · {amount} previstos',
+  'cal.summaryCounts': '{count} plantões · {hours} h ·',
+  'cal.projected': 'previstos',
   'cal.legendDay': 'acima dia {times}',
   'cal.legendNight': 'abaixo noite {times}',
   'cal.legendHoliday': 'feriado',

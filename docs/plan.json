@@ -913,6 +913,10 @@
   {
    "date": "2026-12-02",
    "text": "F1-6 concluída: Perfil, Editar institución (6 tarifas com herança R5/D16, 8 cores, horários, diaPago 1–28) e Ajustes (tema claro/oscuro/auto, países, backup/importação JSON)."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "Ajuste visual Solsticio em F1-2/F1-1: ordem exata do Calendario + card Próxima Guardia (Main.dc.html e AEscritorio.dc.html), resumo com valor em negrito, gaveta do dia sob demanda, cadeado em Equipos e transições suaves."
   }
  ]
 }

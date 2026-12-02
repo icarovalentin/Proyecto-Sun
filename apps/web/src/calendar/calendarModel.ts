@@ -182,3 +182,21 @@ export function capitalize(text: string): string {
   if (!text) return text;
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
+
+/** Formats short uppercase date for the Hero eyebrow without punctuation, e.g. "JUE 3 DIC". */
+export function formatHeroDate(date: IsoDate, locale: string): string {
+  const parts = new Intl.DateTimeFormat(locale, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  }).formatToParts(new Date(`${date}T12:00:00Z`));
+  const weekday = parts.find((p) => p.type === 'weekday')?.value ?? '';
+  const day = parts.find((p) => p.type === 'day')?.value ?? '';
+  const month = parts.find((p) => p.type === 'month')?.value ?? '';
+  return [weekday, day, month]
+    .map((v) => v.replace(/[.,]/g, '').trim())
+    .filter(Boolean)
+    .join(' ')
+    .toUpperCase();
+}

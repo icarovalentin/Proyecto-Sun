@@ -35,6 +35,8 @@ export const esPY = {
   'cal.prevMonth': 'Mes anterior',
   'cal.nextMonth': 'Mes siguiente',
   'cal.summary': '{count} guardias · {hours} h · {amount} previstos',
+  'cal.summaryCounts': '{count} guardias · {hours} h ·',
+  'cal.projected': 'previstos',
   'cal.legendDay': 'arriba día {times}',
   'cal.legendNight': 'abajo noche {times}',
   'cal.legendHoliday': 'feriado',

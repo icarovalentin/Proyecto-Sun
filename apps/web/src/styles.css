@@ -153,6 +153,20 @@ button {
   font-size: 10.5px;
   font-weight: 700;
   position: relative;
+  transition:
+    color 180ms ease,
+    transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sol-nav-icon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sol-nav-item:active {
+  transform: scale(0.95);
 }
 
 .sol-nav-item.is-locked {
@@ -175,6 +189,7 @@ button {
   font-size: 10.5px;
   font-weight: 700;
   margin-top: -34px;
+  transition: color 180ms ease;
 }
 
 .sol-nav-center.is-active {
@@ -192,12 +207,20 @@ button {
   align-items: center;
   justify-content: center;
   box-shadow: 0 0 0 6px var(--bg);
+  transition:
+    transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 180ms ease,
+    filter 180ms ease;
+}
+
+.sol-nav-center:active .sol-nav-center-orb {
+  transform: scale(0.93);
 }
 
 .sol-nav-lock-badge {
   position: absolute;
-  top: 4px;
-  right: 14px;
+  top: -4px;
+  right: -8px;
   width: 16px;
   height: 16px;
   border-radius: 50%;
@@ -211,7 +234,7 @@ button {
 /* Floating "+" FAB — rendered exclusively on Calendario (Main.dc.html) */
 .sol-fab {
   position: fixed;
-  right: max(14px, env(safe-area-inset-right, 0px));
+  right: max(14px, calc(50vw - 226px), env(safe-area-inset-right, 0px));
   bottom: calc(98px + env(safe-area-inset-bottom, 0px));
   width: 58px;
   height: 58px;
@@ -224,6 +247,14 @@ button {
   box-shadow: 0 10px 24px rgba(255, 122, 26, 0.38);
   text-decoration: none;
   z-index: 31;
+  transition:
+    transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 180ms ease;
+}
+
+.sol-fab:active {
+  transform: scale(0.94);
+  box-shadow: 0 6px 16px rgba(255, 122, 26, 0.32);
 }
 
 /* Desktop sidebar — hidden on mobile, visible at >= 960px (AEscritorio.dc.html) */
@@ -276,6 +307,13 @@ button {
     text-decoration: none;
     font-weight: 800;
     font-size: 14.5px;
+    transition:
+      transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      filter 180ms ease;
+  }
+
+  .sol-sidebar-cta:active {
+    transform: scale(0.97);
   }
 
   .sol-sidebar-nav {
@@ -295,6 +333,9 @@ button {
     text-decoration: none;
     font-size: 14px;
     font-weight: 700;
+    transition:
+      background-color 180ms ease,
+      color 180ms ease;
   }
 
   .sol-sidebar-link.is-locked {
@@ -572,6 +613,18 @@ button {
     padding: 0 8px;
   }
 
+  .sol-split--calendar .sol-split-half--top {
+    align-items: flex-end;
+    justify-content: flex-end;
+    padding: 0 8px 6px 0;
+  }
+
+  .sol-split--calendar .sol-split-half--bottom {
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 8px 0 0;
+  }
+
   .sol-split--calendar .sol-split-mid {
     height: 2px;
   }
@@ -722,12 +775,46 @@ button {
 
 /* ---------------------------------------------------------------- Calendario (Main.dc.html + AEscritorio.dc.html) */
 
+@keyframes sol-view-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sol-cal-enter {
+  from {
+    opacity: 0.45;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sol-sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .sol-cal-layout {
-  max-width: 1220px;
+  max-width: 480px;
   margin-inline: auto;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 0;
+  animation: sol-view-enter 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .sol-cal-mobile-top {
@@ -745,6 +832,18 @@ button {
   background: transparent;
   color: var(--ink);
   font: 700 13px var(--font-body);
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sol-hoy-btn:active,
+.sol-arrow-btn:active,
+.sol-cal-day-add:active,
+.sol-cal-day-close:active,
+.sol-mini-btn:active {
+  transform: scale(0.95);
 }
 
 .sol-hoy-btn--desktop {
@@ -754,15 +853,8 @@ button {
   border-radius: 20px;
 }
 
-.sol-cal-main {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-}
-
 .sol-cal-title-wrap {
-  padding: 2px 20px 0;
+  padding: 14px 20px 0;
 }
 
 .sol-cal-title-row {
@@ -793,6 +885,9 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
+  transition:
+    background-color 180ms ease,
+    transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .sol-cal-summary {
@@ -802,150 +897,48 @@ button {
   font-weight: 600;
 }
 
-.sol-cal-legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px;
-  padding: 0 20px;
-  font-size: 11.5px;
-  font-weight: 700;
-  color: var(--muted);
-}
-
-.sol-cal-legend-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.sol-legend-mini {
-  width: 14px;
-  height: 16px;
-  border-radius: 4px;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  gap: 1.5px;
-  border: 1.5px solid var(--muted);
-}
-
-.sol-legend-mini > span {
-  flex: 1;
-}
-
-.sol-legend-mini-fill {
-  background: var(--muted);
-}
-
-.sol-legend-holiday-num {
-  color: var(--sol-ink);
-  font-weight: 800;
-}
-
-/* Full-width 7-column calendar grid */
-.sol-cal-grid-wrap {
-  padding: 0 4px;
-}
-
-.sol-cal-weekdays {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  column-gap: 3px;
-  font-size: 11px;
-  font-weight: 800;
-  color: var(--muted);
-  text-align: center;
-  letter-spacing: 0.6px;
-  padding-bottom: 6px;
-}
-
-.sol-wd-long {
-  display: none;
-}
-
-.sol-cal-grid {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 3px;
-}
-
-.sol-cal-cell-btn {
-  padding: 0;
-  border: none;
-  background: transparent;
-  border-radius: 12px;
-  text-align: left;
-  display: block;
-  width: 100%;
-}
-
-.sol-cal-cell-btn.is-selected .sol-split {
-  box-shadow: 0 0 0 2.5px var(--sol);
-}
-
-.sol-cal-cell-btn.is-drop-target .sol-split {
-  box-shadow: 0 0 0 3px var(--ok);
-}
-
-/* Institution filter chips */
-.sol-cal-filters {
-  display: flex;
-  gap: 8px;
-  padding: 0 12px;
-  flex-wrap: wrap;
-}
-
-.sol-filter-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 12px;
-  border-radius: 15px;
-  border: 1.5px solid var(--line);
-  background: var(--soft);
+.sol-cal-summary-amount {
   color: var(--ink);
-  font-size: 12px;
-  font-weight: 700;
+  font-weight: 800;
 }
 
-.sol-filter-chip.is-active {
-  background: var(--ink);
-  color: var(--bg);
-  border-color: var(--ink);
-}
-
-.sol-inst-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  display: inline-block;
-  flex-shrink: 0;
-}
-
-/* Hero Next Guardia & Rail */
+/* Hero Next Guardia & Desktop Rail (directly under month summary on mobile) */
 .sol-cal-rail {
-  order: -1;
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 0 10px;
+  margin: 12px 10px 0;
 }
 
 .sol-hero-card {
+  width: 100%;
   padding: 12px 16px 12px 12px;
   border-radius: 24px;
+  border: none;
   background: var(--hero-bg);
   color: #f6f1e7;
   display: flex;
   align-items: center;
   gap: 12px;
+  text-align: left;
+  font: inherit;
   cursor: pointer;
+  transition:
+    transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 180ms ease;
 }
 
-.sol-hero-card--empty {
-  cursor: default;
+.sol-hero-card:active {
+  transform: scale(0.985);
+}
+
+.sol-hero-dial {
+  width: 62px;
+  height: 62px;
+}
+
+.sol-hero-dial .sol-dial-core {
+  inset: 8px;
 }
 
 .sol-hero-hours {
@@ -978,6 +971,13 @@ button {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+.sol-hero-title-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .sol-hero-bottom {
@@ -1014,9 +1014,169 @@ button {
   color: #d9d3e6;
 }
 
-/* Selected Day Panel */
+/* Primary calendar body (below Hero on mobile; col 1 row 2 on desktop) */
+.sol-cal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+}
+
+.sol-cal-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 20px 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.sol-cal-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sol-legend-inst-btn {
+  display: none;
+}
+
+.sol-legend-mini {
+  width: 14px;
+  height: 16px;
+  border-radius: 4px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5px;
+  border: 1.5px solid var(--muted);
+}
+
+.sol-legend-mini > span {
+  flex: 1;
+}
+
+.sol-legend-mini-fill {
+  background: var(--muted);
+}
+
+.sol-legend-holiday-num {
+  color: var(--sol-ink);
+  font-weight: 800;
+}
+
+/* Full-width 7-column calendar grid */
+.sol-cal-grid-wrap {
+  padding: 10px 4px 0;
+}
+
+.sol-cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  column-gap: 3px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--muted);
+  text-align: center;
+  letter-spacing: 0.6px;
+  padding: 0;
+}
+
+.sol-wd-long {
+  display: none;
+}
+
+.sol-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  padding: 6px 0 0;
+  animation: sol-cal-enter 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sol-cal-cell-btn {
+  padding: 0;
+  border: none;
+  background: transparent;
+  border-radius: 12px;
+  text-align: left;
+  display: block;
+  width: 100%;
+  transition: transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sol-cal-cell-btn .sol-split {
+  transition:
+    box-shadow 180ms ease,
+    border-color 180ms ease,
+    opacity 180ms ease;
+}
+
+.sol-cal-cell-btn:active {
+  transform: scale(0.96);
+}
+
+.sol-cal-cell-btn.is-selected .sol-split {
+  box-shadow: 0 0 0 2.5px var(--sol);
+}
+
+.sol-cal-cell-btn.is-drop-target .sol-split {
+  box-shadow: 0 0 0 3px var(--ok);
+}
+
+/* Mobile compact institution pills (Main.dc.html lines 104-108) */
+.sol-cal-filters {
+  display: flex;
+  gap: 8px;
+  padding: 8px 6px 0;
+  flex-wrap: wrap;
+}
+
+.sol-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 14px;
+  border: none;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 700;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    opacity 180ms ease,
+    transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sol-filter-chip:active {
+  transform: scale(0.95);
+}
+
+.sol-filter-chip.is-active {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.sol-filter-chip.is-dimmed {
+  opacity: 0.55;
+}
+
+.sol-inst-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+/* Selected Day Drawer */
 .sol-cal-day-card {
-  margin: 0 10px;
+  margin: 14px 10px 0;
   padding: 16px;
   border-radius: 24px;
   background: var(--card);
@@ -1024,6 +1184,7 @@ button {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  animation: sol-sheet-up 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .sol-cal-day-head {
@@ -1032,6 +1193,12 @@ button {
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
+}
+
+.sol-cal-day-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .sol-cal-day-title {
@@ -1064,6 +1231,24 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  transition:
+    background-color 180ms ease,
+    transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sol-cal-day-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 17px;
+  border: none;
+  background: var(--soft);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background-color 180ms ease,
+    transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .sol-cal-day-list {
@@ -1081,6 +1266,7 @@ button {
   align-items: center;
   gap: 12px;
   cursor: grab;
+  transition: background-color 180ms ease;
 }
 
 .sol-guardia-chip.is-locked {
@@ -1141,6 +1327,10 @@ button {
   color: var(--ink);
   font-size: 11.5px;
   font-weight: 800;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .sol-mini-btn--primary {
@@ -1185,7 +1375,7 @@ button {
 }
 
 .sol-cal-alert {
-  margin: 0 10px;
+  margin: 12px 10px 0;
   padding: 12px 14px;
   border-radius: 20px;
   background: var(--bad-bg);
@@ -1195,6 +1385,7 @@ button {
   gap: 10px;
   font-size: 12.5px;
   font-weight: 700;
+  animation: sol-sheet-up 180ms ease-out;
 }
 
 .sol-cal-alert-icon {
@@ -1228,6 +1419,7 @@ button {
   font-weight: 700;
   box-shadow: 0 10px 28px rgba(29, 27, 44, 0.25);
   z-index: 35;
+  animation: sol-sheet-up 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .sol-undo-btn {
@@ -1246,12 +1438,41 @@ button {
   display: none;
 }
 
+/* Subtle desktop hover affordances */
+@media (hover: hover) {
+  .sol-arrow-btn:hover,
+  .sol-cal-day-add:hover,
+  .sol-cal-day-close:hover {
+    background: var(--line);
+  }
+
+  .sol-hoy-btn:hover {
+    background: var(--soft);
+  }
+
+  .sol-cal-cell-btn:hover .sol-split:not(.is-today) {
+    border-color: var(--muted);
+  }
+
+  .sol-hero-card:hover {
+    box-shadow: 0 8px 24px rgba(29, 27, 44, 0.16);
+    transform: translateY(-1px);
+  }
+
+  .sol-rail-batch-row:hover {
+    background: var(--soft);
+  }
+}
+
 /* Desktop Calendario layout (AEscritorio.dc.html) */
 @media (min-width: 960px) {
   .sol-cal-layout {
+    max-width: 1220px;
     display: grid;
     grid-template-columns: minmax(0, 1fr) 316px;
-    gap: 28px;
+    grid-template-rows: auto 1fr;
+    column-gap: 28px;
+    row-gap: 14px;
     align-items: start;
   }
 
@@ -1259,19 +1480,61 @@ button {
     display: none;
   }
 
-  .sol-hoy-btn--desktop {
-    display: inline-flex;
-    align-items: center;
+  .sol-cal-title-wrap {
+    grid-column: 1;
+    grid-row: 1;
+    padding: 0;
   }
 
-  .sol-cal-title-wrap,
-  .sol-cal-legend,
-  .sol-cal-grid-wrap,
-  .sol-cal-filters,
+  .sol-cal-body {
+    grid-column: 1;
+    grid-row: 2;
+    gap: 14px;
+  }
+
+  .sol-cal-legend {
+    padding: 0;
+    gap: 16px;
+    font-size: 12px;
+  }
+
+  .sol-legend-inst-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font: 700 12px var(--font-body);
+    transition:
+      color 180ms ease,
+      opacity 180ms ease;
+  }
+
+  .sol-legend-inst-btn.is-active {
+    color: var(--ink);
+    font-weight: 800;
+  }
+
+  .sol-legend-inst-btn.is-dimmed {
+    opacity: 0.45;
+  }
+
+  .sol-cal-filters {
+    display: none;
+  }
+
+  .sol-cal-grid-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 0;
+  }
+
   .sol-cal-day-card,
   .sol-cal-alert {
-    padding-inline: 0;
-    margin-inline: 0;
+    margin: 0;
   }
 
   .sol-h1-lg {
@@ -1279,10 +1542,27 @@ button {
     letter-spacing: -1.6px;
   }
 
+  .sol-cal-nav-btns {
+    gap: 8px;
+  }
+
+  .sol-hoy-btn--desktop {
+    display: inline-flex;
+    align-items: center;
+    height: 40px;
+    padding: 0 16px;
+    border-radius: 20px;
+  }
+
+  .sol-cal-summary {
+    margin: 6px 0 0;
+    font-size: 14px;
+  }
+
   .sol-cal-weekdays {
     gap: 6px;
     text-align: left;
-    padding: 0 4px 2px;
+    padding: 0 4px;
     font-size: 11.5px;
     letter-spacing: 0.8px;
   }
@@ -1297,6 +1577,7 @@ button {
 
   .sol-cal-grid {
     gap: 6px;
+    padding: 0;
   }
 
   .sol-cal-cell-btn {
@@ -1304,7 +1585,9 @@ button {
   }
 
   .sol-cal-rail {
-    order: 0;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin: 0;
     padding: 0;
     gap: 16px;
   }
@@ -1313,6 +1596,50 @@ button {
     padding: 18px;
     border-radius: 26px;
     gap: 16px;
+  }
+
+  .sol-hero-dial {
+    width: 88px;
+    height: 88px;
+  }
+
+  .sol-hero-dial .sol-dial-core {
+    inset: 10px;
+  }
+
+  .sol-hero-hours {
+    font-size: 19px;
+  }
+
+  .sol-hero-body {
+    gap: 4px;
+  }
+
+  .sol-hero-eyebrow {
+    font-size: 11px;
+  }
+
+  .sol-hero-title {
+    font-size: 21px;
+  }
+
+  .sol-hero-title-icon {
+    display: none;
+  }
+
+  .sol-hero-bottom {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .sol-hero-inst {
+    font-size: 13px;
+    max-width: 100%;
+  }
+
+  .sol-hero-amount {
+    font-size: 19px;
   }
 
   .sol-desktop-only {
@@ -1386,6 +1713,7 @@ button {
     align-items: center;
     gap: 10px;
     text-align: left;
+    transition: background-color 180ms ease;
   }
 
   .sol-rail-batch-text {
@@ -2559,7 +2887,10 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
     transition: none !important;
   }
 }

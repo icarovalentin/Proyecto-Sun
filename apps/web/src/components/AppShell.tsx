@@ -188,12 +188,14 @@ export function AppShell({
                   onNavigate(tab);
                 }}
               >
-                <TabIcon tab={tab} active={active} size={22} />
-                {isEquipos && (
-                  <span className="sol-nav-lock-badge" aria-hidden="true">
-                    <IconLock size={9} strokeWidth={3} />
-                  </span>
-                )}
+                <span className="sol-nav-icon-wrap">
+                  <TabIcon tab={tab} active={active} size={22} />
+                  {isEquipos && (
+                    <span className="sol-nav-lock-badge" aria-hidden="true">
+                      <IconLock size={9} strokeWidth={3} />
+                    </span>
+                  )}
+                </span>
                 <span>{bottomLabel(t, tab)}</span>
               </a>
             );
