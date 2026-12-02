@@ -1,3 +1,4 @@
+/* global self, caches, URL, fetch */
 /* Sun service worker: keeps the app shell and its assets so the PWA opens offline.
    Navigations: network first, cached index as fallback. Same-origin assets and
    Google Fonts: stale-while-revalidate. Supabase and other APIs are never cached. */
