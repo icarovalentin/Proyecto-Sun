@@ -115,9 +115,17 @@
   {
    "id": "P-7",
    "phase": "P",
-   "title": "Confirmar se a conta é pessoal ou de organização",
-   "what": "Os e-mails não dizem o tipo. Como a conta é de 2026, se for pessoal vale a regra de 12 testadores por 14 dias; se for de organização, não. Ver em Play Console → Configurações → Detalhes da conta.",
-   "doneWhen": "tipo da conta confirmado e o plano do teste fechado ajustado.",
+   "title": "Confirmar o tipo da conta",
+   "what": "Conta pessoal, criada em 2026: vale a regra de 12 testadores inscritos por 14 dias seguidos antes da produção.",
+   "doneWhen": "tipo da conta confirmado.",
+   "status": "concluido"
+  },
+  {
+   "id": "P-8",
+   "phase": "P",
+   "title": "Recrutar 12 ou mais testadores",
+   "what": "Colegas que topem instalar o alfa e ficar inscritos por 14 dias. Juntar os e-mails Gmail (ou da conta Google do celular) de cada um. Bom ter 14 ou 15 de folga, caso alguém saia.",
+   "doneWhen": "lista com pelo menos 12 e-mails confirmados antes do alfa subir (tarefa F2-1b).",
    "status": "preparacao"
   },
   {
@@ -660,6 +668,10 @@
   {
    "date": "2026-12-02",
    "text": "Conta do Play Console confirmada (identidade verificada em 05/11/2026). Falta confirmar se é pessoal ou de organização."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "Conta do Play Console é pessoal: o teste fechado com 12 testadores por 14 dias é obrigatório. Recrutamento de testadores adicionado."
   }
  ]
 }
