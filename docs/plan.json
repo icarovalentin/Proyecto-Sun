@@ -107,10 +107,18 @@
   {
    "id": "P-6",
    "phase": "P",
-   "title": "Verificar a conta do Play Console",
-   "what": "Você já tem conta de desenvolvedor Google. Conferir se é do Play Console, se é pessoal ou de organização e quando foi criada: a regra de 12 testadores por 14 dias vale para contas pessoais criadas depois de 13/11/2023.",
-   "doneWhen": "tipo e data da conta confirmados e app criado no Play Console.",
-   "status": "backlog"
+   "title": "Conta do Play Console",
+   "what": "A conta de desenvolvedor existe e a identidade foi verificada em 05/11/2026. É a mesma conta que será usada para outros apps, como o Kodiak.",
+   "doneWhen": "conta ativa e verificada.",
+   "status": "concluido"
+  },
+  {
+   "id": "P-7",
+   "phase": "P",
+   "title": "Confirmar se a conta é pessoal ou de organização",
+   "what": "Os e-mails não dizem o tipo. Como a conta é de 2026, se for pessoal vale a regra de 12 testadores por 14 dias; se for de organização, não. Ver em Play Console → Configurações → Detalhes da conta.",
+   "doneWhen": "tipo da conta confirmado e o plano do teste fechado ajustado.",
+   "status": "preparacao"
   },
   {
    "id": "F0-1",
@@ -648,6 +656,10 @@
   {
    "date": "2026-12-02",
    "text": "Modelo híbrido: Drive grátis no MVP, Nuvem Sun Shift (Supabase) paga depois. Tarefa para verificar o tipo da conta do Play Console."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "Conta do Play Console confirmada (identidade verificada em 05/11/2026). Falta confirmar se é pessoal ou de organização."
   }
  ]
 }
