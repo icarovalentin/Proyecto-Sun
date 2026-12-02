@@ -38,4 +38,4 @@ Os feriados ficam na tabela `holidays`: quando um ano tem linhas lá, o app usa 
 
 ## Vercel
 
-Importar o repositório na Vercel com **Root Directory = `apps/web`**. O `apps/web/vercel.json` já define instalação, build e saída.
+Importar o repositório na Vercel deixando o Root Directory na raiz (`.`). O `vercel.json` da raiz já define instalação (pnpm), build do `apps/web` e a pasta de saída.
