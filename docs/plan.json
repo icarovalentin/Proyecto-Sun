@@ -885,6 +885,10 @@
   {
    "date": "2026-12-02",
    "text": "PRs #1, #2 e #3 mescladas na main. O app está no ar em sunguardias.vercel.app, mostrando o motor de cálculo da F0."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "Painel de andamento configurado para publicar automaticamente em sunguardias.vercel.app/plano.html lendo plan.json."
   }
  ]
 }

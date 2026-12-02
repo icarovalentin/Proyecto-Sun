@@ -1,3 +1,9 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
 <title>Plano Sun Shift</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -13,7 +19,7 @@
   color-scheme:light;
 }
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
 .wrap{max-width:980px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 h1,h2,h3{font-family:var(--f-display);letter-spacing:-.3px;text-wrap:balance;margin:0}
@@ -162,6 +168,8 @@ footer{padding-block:40px 60px;color:var(--ink3);font-size:13px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+</head>
+<body>
 
 <header class="top wrap">
   <div class="eyebrow">Sun Shift · plano do MVP · Paraguai</div>
@@ -403,3 +411,5 @@ $('fPhase').addEventListener('change',()=>{try{localStorage.setItem('ss.fPhase',
 $('fQ').addEventListener('input',()=>{if(D)renderBoard();});
 })();
 </script>
+</body>
+</html>

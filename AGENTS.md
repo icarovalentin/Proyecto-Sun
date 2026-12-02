@@ -70,11 +70,11 @@ O código e os testes em `packages/core` são a fonte de verdade; a lista R1–R
 
 ## Painel de andamento
 
-O painel publicado é a artifact **"Plano Sun Shift"**: https://claude.ai/artifact/DCKpC4YWShZyYwyB4yEGR6 (privada do Icaro). Para atualizar:
+O painel publicado fica na própria Vercel, em tema claro: https://sunguardias.vercel.app/plano.html (lendo `plan.json`). Para atualizar:
 
 1. Edite `docs/plan.json`: status da tarefa (`backlog`, `preparacao`, `andamento`, `concluido`), da regra (`especificada`, `implementada`, `testada`) ou da decisão (`aberta`, `aguardando`, `decidida`), mais uma linha em `log` e o campo `updated`.
-2. Faça commit junto com o código que a mudança descreve.
-3. Republique a artifact com `docs/plano.html` como página e o novo `plan.json` como arquivo publicado em `plan.json`.
+2. Faça commit junto com o código que a mudança descreve e mescle na `main`.
+3. O build de `@sun/web` copia `docs/plano.html` e `docs/plan.json` para `apps/web/dist/`, e a Vercel publica o painel atualizado automaticamente junto com o app.
 
 Detalhes em `docs/README.md`.
 
