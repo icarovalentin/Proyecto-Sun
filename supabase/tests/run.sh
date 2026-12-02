@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Applies the migration and seed on a throwaway Postgres and runs the RLS tests.
+# Usage: PGHOST=... PGPORT=... PGUSER=postgres supabase/tests/run.sh
+set -euo pipefail
+cd "$(dirname "$0")/.."
+DB=sun_test
+psql -v ON_ERROR_STOP=1 -q -d postgres -c "drop database if exists $DB" -c "create database $DB"
+for f in tests/00_stub_supabase.sql migrations/*.sql seed/*.sql tests/10_rls_test.sql; do
+  echo "→ $f"
+  psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$f"
+done
