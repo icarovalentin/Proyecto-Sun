@@ -47,7 +47,7 @@ const MONDAY_WEEK: readonly IsoDate[] = [
 export interface CalendarioScreenProps {
   onNavigate: (
     route: AppRoute,
-    opts?: { date?: IsoDate; editId?: string; duplicateId?: string },
+    opts?: { date?: IsoDate; editId?: string; duplicateId?: string; batchKey?: string },
   ) => void;
   initialPeriod?: Period;
   initialSelectedDate?: IsoDate;
@@ -405,7 +405,7 @@ export function CalendarioScreen({
                   key={b.key}
                   type="button"
                   className="sol-rail-batch-row"
-                  onClick={() => onNavigate('finanzas')}
+                  onClick={() => onNavigate('lote', { batchKey: b.key })}
                 >
                   <span
                     className="sol-inst-dot"
