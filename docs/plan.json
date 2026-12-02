@@ -360,7 +360,7 @@
    "id": "F3-1",
    "phase": "F3",
    "title": "Supabase: banco, RLS e Auth",
-   "what": "Pronto no repositório: tabelas, RLS por usuário (testado: um usuário não lê nem escreve dados de outro), índices, gatilho de última escrita ganha e perfil criado no cadastro. Falta criar o projeto no Supabase, ativar Google e e-mail/senha e as credenciais OAuth do Google.",
+   "what": "Projeto \"sun\" no Supabase (São Paulo) criado, com tabelas, RLS, permissões e feriados aplicados e conferidos de fora (visitante lê só os feriados). URL e chave pública na Vercel. Falta ativar o login Google e e-mail/senha e as credenciais OAuth do Google.",
    "doneWhen": "um usuário nunca lê dados de outro.",
    "status": "andamento"
   },
@@ -877,6 +877,10 @@
   {
    "date": "2026-12-02",
    "text": "Endereço da web definido: sunguardias.vercel.app."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "Supabase no ar (projeto sun, São Paulo): banco aplicado, permissões conferidas e chaves configuradas na Vercel."
   }
  ]
 }
