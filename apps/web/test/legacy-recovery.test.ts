@@ -139,4 +139,12 @@ describe('legacy upgrade recovery', () => {
     expect(backups).toHaveLength(1);
     expect(JSON.parse(backups[0]!.json).legacy.invalidRows).toHaveLength(1);
   });
+
+  it('does not offer empty meta-only guest storage as a migration backup', async () => {
+    const guest = openAccountStore(null);
+    await guest.init();
+    await guest.savePrefs({ theme: 'oscuro' });
+    const backups = await readLegacyBackups(async () => [], true);
+    expect(backups.find((b) => b.source === 'guest')).toBeUndefined();
+  });
 });

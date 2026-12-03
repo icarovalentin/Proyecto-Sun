@@ -18,6 +18,7 @@ import {
   SolNote,
   SolSheet,
 } from '../components/Overlays';
+import { useDirtyForm } from '../pwa/swUpdate';
 
 export interface LoteScreenProps {
   batchKey?: string | null;
@@ -47,6 +48,8 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
   );
   const [confirmUnmark, setConfirmUnmark] = useState(false);
   const { status: pdfStatus, generate: generatePdf } = useInforme();
+
+  useDirtyForm(paySheet !== null);
 
   const batch = useMemo(
     () => batches.find((b) => b.key === batchKey) ?? batches[0] ?? null,
@@ -273,7 +276,9 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
               ? t.t('pdf.generating')
               : pdfStatus.kind === 'done'
                 ? t.t('pdf.ready', { name: pdfStatus.name })
-                : t.t('pdf.error')}
+                : pdfStatus.kind === 'update-required'
+                  ? t.t('pdf.updateRequired')
+                  : t.t('pdf.error')}
           </span>
         </div>
       )}

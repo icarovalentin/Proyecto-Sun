@@ -1,4 +1,12 @@
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { SOL_PATHS, type SolIconName } from './solPaths';
 
 /**
@@ -389,25 +397,101 @@ function Backdrop({ onClose, dim = 0.42 }: { onClose?: () => void; dim?: number 
   );
 }
 
+const managedOverlays: HTMLElement[] = [];
+
+function overlayControls(overlay: HTMLElement) {
+  return Array.from(
+    overlay.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]',
+    ),
+  ).filter((element) => element.tabIndex >= 0 && element.getClientRects().length > 0);
+}
+
+function useManagedOverlayFocus(
+  enabled: boolean,
+  initialFocus: 'container' | 'last-control',
+  onClose?: () => void,
+) {
+  const overlayRef = useRef<HTMLElement>(null);
+
+  useLayoutEffect(() => {
+    const overlay = overlayRef.current;
+    if (!enabled || !overlay) return;
+    const previous = document.activeElement;
+    managedOverlays.push(overlay);
+    const initial = initialFocus === 'last-control' ? overlayControls(overlay).at(-1) : overlay;
+    (initial ?? overlay).focus({ preventScroll: true });
+    const containFocus = (event: FocusEvent) => {
+      if (
+        managedOverlays.at(-1) === overlay &&
+        event.target instanceof Node &&
+        !overlay.contains(event.target)
+      ) {
+        overlay.focus({ preventScroll: true });
+      }
+    };
+    document.addEventListener('focusin', containFocus);
+    return () => {
+      document.removeEventListener('focusin', containFocus);
+      const wasTop = managedOverlays.at(-1) === overlay;
+      managedOverlays.splice(managedOverlays.indexOf(overlay), 1);
+      if (!wasTop) return;
+      const target =
+        previous instanceof HTMLElement && previous.isConnected ? previous : managedOverlays.at(-1);
+      target?.focus({ preventScroll: true });
+    };
+  }, [enabled, initialFocus]);
+
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    const overlay = event.currentTarget;
+    if (managedOverlays.at(-1) !== overlay || event.altKey || event.ctrlKey || event.metaKey)
+      return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      onClose?.();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const controls = overlayControls(overlay);
+    const first = controls[0];
+    const last = controls.at(-1);
+    const active = document.activeElement;
+    if (!first || active === overlay || active === (event.shiftKey ? first : last)) {
+      event.preventDefault();
+      (event.shiftKey ? last : first)?.focus();
+    }
+  };
+
+  return { overlayRef, onKeyDown: enabled ? onKeyDown : undefined };
+}
+
 /** sol.py sheet(): bottom sheet over the dimmed screen. */
 export function SolSheet({
   children,
   gap = 14,
   onClose,
   label,
+  manageFocus = false,
 }: {
   children: ReactNode;
   gap?: number;
   onClose?: () => void;
   label?: string;
+  manageFocus?: boolean;
 }) {
+  const { overlayRef, onKeyDown } = useManagedOverlayFocus(manageFocus, 'container', onClose);
+
   return (
     <>
       <Backdrop onClose={onClose} />
       <section
+        ref={overlayRef}
         role="dialog"
         aria-modal="true"
         aria-label={label}
+        tabIndex={manageFocus ? -1 : undefined}
+        onKeyDown={onKeyDown}
         style={{
           position: 'fixed',
           left: 0,
@@ -462,6 +546,7 @@ export function SolDialog({
   actions,
   extra,
   onClose,
+  manageFocus = false,
 }: {
   icon: SolIconName;
   kind: DialogKind;
@@ -470,14 +555,23 @@ export function SolDialog({
   actions: ReactNode;
   extra?: ReactNode;
   onClose?: () => void;
+  manageFocus?: boolean;
 }) {
   const [bg, fg] = DIALOG[kind];
+  const titleId = useId();
+  const textId = useId();
+  const { overlayRef, onKeyDown } = useManagedOverlayFocus(manageFocus, 'last-control', onClose);
   return (
     <>
       <Backdrop onClose={onClose} />
       <section
+        ref={overlayRef}
         role="alertdialog"
         aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={textId}
+        tabIndex={manageFocus ? -1 : undefined}
+        onKeyDown={onKeyDown}
         style={{
           position: 'fixed',
           left: 20,
@@ -512,6 +606,7 @@ export function SolDialog({
           <SolIcon name={icon} size={24} sw={2.2} />
         </span>
         <h2
+          id={titleId}
           style={{
             margin: 0,
             ...DISPLAY,
@@ -524,6 +619,7 @@ export function SolDialog({
           {title}
         </h2>
         <p
+          id={textId}
           style={{
             margin: 0,
             fontSize: 14,

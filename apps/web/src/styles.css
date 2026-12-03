@@ -1098,10 +1098,15 @@ button {
 
 .sol-cal-grid {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 3px;
   padding: 6px 0 0;
   animation: sol-cal-enter 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sol-cal-grid-row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: inherit;
 }
 
 .sol-cal-cell-btn {

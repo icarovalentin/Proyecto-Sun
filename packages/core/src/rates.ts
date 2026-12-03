@@ -4,13 +4,14 @@ import type {
   BlockTimes,
   HHMM,
   HolidayLookup,
+  HolidayOverride,
   InstitutionTimes,
   IsoDate,
   Jornada,
   Rates,
   TipoDia,
 } from './types';
-import { roundAmount } from './money';
+import { assertAmount, roundAmount } from './money';
 
 const DAY_START = 7 * 60; // 07:00
 const NIGHT_START = 19 * 60; // 19:00
@@ -26,14 +27,18 @@ export interface DayClassification {
   holidayName: string | null;
 }
 
-/** R4: by the start date only, with precedence feriado > finde > semana. */
+/** R4: by the start date only, with precedence feriado > finde > semana (unless overridden). */
 export function dayTypeOf(
   date: IsoDate,
   holidays: HolidayLookup,
   weekendDays: readonly number[] = [0, 6],
+  holidayOverride?: HolidayOverride | null,
 ): DayClassification {
-  const holidayName = holidays(date);
-  if (holidayName) return { tipoDia: 'feriado', holidayName };
+  const officialHoliday = holidays(date);
+  if (holidayOverride === 'feriado') return { tipoDia: 'feriado', holidayName: officialHoliday };
+  if (holidayOverride !== 'no_feriado' && officialHoliday) {
+    return { tipoDia: 'feriado', holidayName: officialHoliday };
+  }
   return { tipoDia: weekendDays.includes(dayOfWeek(date)) ? 'finde' : 'semana', holidayName: null };
 }
 
@@ -65,10 +70,22 @@ export function rateSource(
   return { jornada: 'diurna', tipoDia: 'semana' };
 }
 
+export function normalizeBonificacion(value?: Amount | null): Amount {
+  if (value === undefined || value === null) return 0;
+  assertAmount(value);
+  if (value < 0) {
+    throw new Error(`Bonificacion must be a non-negative integer in minor units, got ${value}`);
+  }
+  return value;
+}
+
 export interface ShiftTimes {
   date: IsoDate;
   start: HHMM;
   end: HHMM;
+  /** Optional bonus added to the suggested amount for this shift (0 when omitted/null). */
+  bonificacion?: Amount | null;
+  holidayOverride?: HolidayOverride | null;
 }
 
 export interface Preview extends DayClassification {
@@ -76,7 +93,11 @@ export interface Preview extends DayClassification {
   rate: Amount;
   minutes: number;
   hours: number;
-  /** R6: rate × hours, whole minor units. */
+  /** Base hours × rate before bonificación, whole minor units. */
+  baseAmount: Amount;
+  /** Normalized bonificación added to baseAmount (0 when disabled). */
+  bonificacion: Amount;
+  /** R6: rate × hours + bonificación, whole minor units. */
   suggestedAmount: Amount;
   /** Ends on the next day: show "+1 día". */
   nextDay: boolean;
@@ -87,20 +108,37 @@ export interface RatingContext {
   weekendDays?: readonly number[];
 }
 
+/** Captures the displayed terms of a shift so a pending submission can verify them at save time. */
+export function shiftPricingKey(
+  { date, start, end }: ShiftTimes,
+  {
+    tipoDia,
+    holidayName,
+    rate,
+    suggestedAmount,
+  }: Pick<Preview, 'tipoDia' | 'holidayName' | 'rate' | 'suggestedAmount'>,
+): string {
+  return JSON.stringify([date, start, end, tipoDia, holidayName, rate, suggestedAmount]);
+}
+
 /** Classifies a shift and computes its suggested amount. */
 export function preview(rates: Rates, shift: ShiftTimes, ctx: RatingContext): Preview {
   const jornada = jornadaOf(shift.start);
-  const day = dayTypeOf(shift.date, ctx.holidays, ctx.weekendDays);
+  const day = dayTypeOf(shift.date, ctx.holidays, ctx.weekendDays, shift.holidayOverride);
   const rate = rateFor(rates, jornada, day.tipoDia);
   const minutes = durationMinutes(shift.start, shift.end);
   const hours = minutes / 60;
+  const bonificacion = normalizeBonificacion(shift.bonificacion);
+  const baseAmount = roundAmount((rate * minutes) / 60);
   return {
     jornada,
     ...day,
     rate,
     minutes,
     hours,
-    suggestedAmount: roundAmount((rate * minutes) / 60),
+    baseAmount,
+    bonificacion,
+    suggestedAmount: baseAmount + bonificacion,
     nextDay: crossesMidnight(shift.start, shift.end),
   };
 }

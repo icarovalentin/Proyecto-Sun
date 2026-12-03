@@ -342,8 +342,30 @@ export function GuardiaDetalleScreen({ guardiaId, onBack, onNavigate }: GuardiaD
           label={t.t('guardia.rowJornada')}
           value={`${t.t(`jornada.${guardia.jornada}`)} · ${t.t('guardia.hours', { hours: guardia.hours })}`}
         />
-        <DetailRow label={t.t('guardia.rowDayType')} value={t.t(`tipoDia.${guardia.tipoDia}`)} />
+        <DetailRow
+          label={t.t('guardia.rowDayType')}
+          value={
+            guardia.holidayOverride ? (
+              <>
+                {t.t(`tipoDia.${guardia.tipoDia}`)}{' '}
+                <span style={{ fontWeight: 700, color: 'var(--muted)' }}>
+                  · {t.t('guardia.manualTag')}
+                </span>
+              </>
+            ) : guardia.holidayName ? (
+              `${t.t(`tipoDia.${guardia.tipoDia}`)} · ${guardia.holidayName}`
+            ) : (
+              t.t(`tipoDia.${guardia.tipoDia}`)
+            )
+          }
+        />
         <DetailRow label={t.t('guardia.rowRate')} value={`${t.money(guardia.rate)}/h`} />
+        {(guardia.bonificacion ?? 0) > 0 && (
+          <DetailRow
+            label={t.t('guardia.bonificacionRow')}
+            value={`+ ${t.money(guardia.bonificacion ?? 0)}`}
+          />
+        )}
         {!locked && (
           <DetailRow
             label={t.t('guardia.rowAmount')}

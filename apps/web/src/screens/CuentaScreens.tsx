@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { useSun } from '../data/SunContext';
 import { DISPLAY, Rich, SolBtn, SolField, SolIcon, SolLink, SolNote } from '../components/Overlays';
+import { useDirtyForm } from '../pwa/swUpdate';
 import { circleBtn } from '../ui/sol';
 
 const pageStyle: CSSProperties = {
@@ -125,13 +126,16 @@ export function CuentaEntrarScreen({
   const { state, auth } = useSun();
   const { t } = state;
 
-  const [email, setEmail] = useState(() => initialEmail || state.prefs.email);
+  const [initialEmailState] = useState(() => initialEmail || state.prefs.email);
+  const [email, setEmail] = useState(initialEmailState);
   const [password, setPassword] = useState('');
   const [showPwd, setShowPwd] = useState(false);
   const [creatingAccount, setCreatingAccount] = useState(initialCreateAccount);
   const [soon, setSoon] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useDirtyForm(email !== initialEmailState || password.length > 0);
 
   useEffect(() => {
     if (auth.user) onBack();
@@ -283,9 +287,12 @@ export function CuentaRecuperarScreen({
   const { state, auth } = useSun();
   const { t } = state;
 
-  const [email, setEmail] = useState(() => initialEmail || state.prefs.email);
+  const [initialEmailState] = useState(() => initialEmail || state.prefs.email);
+  const [email, setEmail] = useState(initialEmailState);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useDirtyForm(email !== initialEmailState);
 
   const handleSend = async () => {
     const clean = email.trim();
@@ -614,6 +621,8 @@ export function CuentaNuevaClaveScreen({
   const [repeat, setRepeat] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+
+  useDirtyForm(password.length > 0 || repeat.length > 0);
 
   async function save() {
     if (busy) return;

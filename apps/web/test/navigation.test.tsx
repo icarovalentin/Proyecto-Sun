@@ -5,6 +5,7 @@ import { ClockDial, SplitDayCell } from '../src/components/SolsticioUI';
 import {
   activeTabFor,
   BOTTOM_TABS,
+  equiposInviteFromHash,
   isFullscreenRoute,
   parseHashRoute,
   showsFloatingAdd,
@@ -50,6 +51,17 @@ describe('Solsticio navigation rules (§8)', () => {
     expect(parseHashRoute('')).toBe('calendario');
     expect(parseHashRoute('#/finanzas')).toBe('finanzas');
     expect(parseHashRoute('#/desconocida')).toBe('calendario');
+  });
+
+  it('identifies valid and malformed invite fragments only on the Equipos route', () => {
+    const token = 'a'.repeat(64);
+    expect(parseHashRoute(`#/equipos?invite=${token}`)).toBe('equipos');
+    expect(equiposInviteFromHash(`#/equipos?invite=${token}`)).toBe(token);
+    expect(equiposInviteFromHash(`#/equipos?invite=${token}c`)).toBe('');
+    expect(equiposInviteFromHash(`#/equipos?invite=${token}&invite=${token}`)).toBe('');
+    expect(equiposInviteFromHash('#/equipos?invite=')).toBe('');
+    expect(equiposInviteFromHash(`#/calendario?invite=${token}`)).toBeNull();
+    expect(equiposInviteFromHash('#/equipos?other=1')).toBeNull();
   });
 
   it('renders "+" FAB on calendario and omits it on every other tab', () => {

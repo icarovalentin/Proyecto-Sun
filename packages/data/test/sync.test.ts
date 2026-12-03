@@ -10,7 +10,15 @@ import {
   type Holiday,
   type Institution,
 } from '@sun/core';
-import { LocalRepository, LockedError, SunDatabase, syncOnce } from '../src';
+import {
+  guardiasBatchCommitKey,
+  guardiasBatchReceiptKey,
+  IncompleteGuardiasReceiptError,
+  LocalRepository,
+  LockedError,
+  SunDatabase,
+  syncOnce,
+} from '../src';
 import { MemoryRemote } from './memory-remote';
 
 const PY = { holidays: holidayLookup('PY') };
@@ -190,6 +198,49 @@ describe('sync with last write wins', () => {
     expect((await syncOnce(d.db, remote, c)).pulled).toBe(1);
     expect(await d.repo.list('holidays')).toHaveLength(2);
   });
+
+  it('syncs manual holidayOverride across devices and reverts back to automatic', async () => {
+    const c = clock('2026-12-02T12:00:00Z');
+    const remote = new MemoryRemote();
+    const phone = device(c);
+    const web = device(c);
+
+    const inst = await phone.repo.save('institutions', ips(c));
+    const g = await phone.repo.saveGuardia(
+      createGuardia(
+        inst,
+        { date: '2026-12-01', start: '07:00', end: '19:00', holidayOverride: 'feriado' },
+        PY,
+        c,
+      ),
+    );
+    await syncOnce(phone.db, remote, c);
+    await syncOnce(web.db, remote, c);
+
+    expect(await web.repo.get('guardias', g.id)).toMatchObject({
+      tipoDia: 'feriado',
+      holidayOverride: 'feriado',
+      amount: 960_000,
+    });
+
+    c.advance(1000);
+    await web.repo.update('guardias', g.id, {
+      holidayOverride: null,
+      tipoDia: 'semana',
+      holidayName: null,
+      rate: 50_000,
+      suggestedAmount: 600_000,
+      amount: 600_000,
+    });
+    await syncOnce(web.db, remote, c);
+    await syncOnce(phone.db, remote, c);
+
+    expect(await phone.repo.get('guardias', g.id)).toMatchObject({
+      tipoDia: 'semana',
+      holidayOverride: null,
+      amount: 600_000,
+    });
+  });
 });
 
 describe('sync regressions', () => {
@@ -341,5 +392,157 @@ describe('late transaction visibility', () => {
       'Earlier transaction',
       'Later transaction',
     ]);
+  });
+});
+
+describe('bonificación & atomic batch save sync', () => {
+  it('fails closed if the commit record is malformed, mismatched, missing or incomplete', async () => {
+    const c = clock('2026-12-02T12:00:00Z');
+    const { db, repo } = device(c);
+    const inst = ips(c);
+    const rows = (['2026-12-01', '2026-12-08'] as const).map((date) =>
+      createGuardia(inst, { date, start: '07:00', end: '19:00' }, PY, c),
+    );
+    const key = 'damaged-receipt';
+    const metaKey = guardiasBatchCommitKey(key);
+    await repo.saveGuardias(rows, key);
+    const initialOutbox = await db.outbox.toArray();
+    const firstId = rows[0]!.id;
+    for (const value of [
+      '',
+      '{',
+      '{}',
+      JSON.stringify({ key: 'another-operation', ids: rows.map((row) => row.id) }),
+      JSON.stringify({ key, ids: [firstId] }),
+      JSON.stringify({ key, ids: [firstId, firstId] }),
+      JSON.stringify({ key, ids: [firstId, 'missing'] }),
+    ]) {
+      await db.meta.put({ key: metaKey, value });
+      await expect(repo.findCommittedGuardiasBatch(key, 2)).rejects.toBeInstanceOf(
+        IncompleteGuardiasReceiptError,
+      );
+      await expect(repo.saveGuardias(rows, key)).rejects.toBeInstanceOf(
+        IncompleteGuardiasReceiptError,
+      );
+      expect((await db.meta.get(metaKey))?.value).toBe(value);
+      expect(await db.guardias.count()).toBe(2);
+      expect(await db.outbox.toArray()).toEqual(initialOutbox);
+    }
+    await db.meta.delete(metaKey);
+    await expect(repo.saveGuardias(rows, key)).rejects.toBeInstanceOf(
+      IncompleteGuardiasReceiptError,
+    );
+    await expect(
+      repo.saveGuardias(rows, 'stale-key', { key: 'registro:pending-batch:v1', value: 'old' }),
+    ).rejects.toThrow('Registro submission changed before commit');
+    expect(await db.outbox.toArray()).toEqual(initialOutbox);
+  });
+
+  it('recovers the original batch if its receipt names existing guardias from another operation', async () => {
+    const c = clock('2026-12-02T12:00:00Z');
+    const { db, repo } = device(c);
+    const inst = ips(c);
+    const shift = { date: '2026-12-01' as const, start: '07:00' as const, end: '19:00' as const };
+    const first = createGuardia(inst, shift, PY, c);
+    const other = createGuardia(inst, shift, PY, c);
+    await repo.saveGuardias([first], 'first-operation');
+    await repo.saveGuardias([other], 'second-operation');
+    const outbox = await db.outbox.toArray();
+    const receiptKey = guardiasBatchReceiptKey('first-operation');
+    await db.meta.put({ key: receiptKey, value: JSON.stringify([other.id]) });
+    const edited = { ...first, note: 'Edited after commit' };
+    await db.guardias.put(edited);
+    expect(await repo.findCommittedGuardiasBatch('first-operation', 1)).toEqual([edited]);
+    await db.meta.delete(receiptKey);
+    expect(await repo.saveGuardias([other], 'first-operation')).toEqual([edited]);
+    expect(await db.guardias.count()).toBe(2);
+    expect(await db.outbox.toArray()).toEqual(outbox);
+  });
+
+  it('syncs bonificación enable, edit and disable (0) across devices without data loss', async () => {
+    const c = clock('2026-12-02T12:00:00Z');
+    const remote = new MemoryRemote();
+    const phone = device(c);
+    const web = device(c);
+
+    const inst = await phone.repo.save('institutions', ips(c));
+    const g = await phone.repo.saveGuardia(
+      createGuardia(
+        inst,
+        { date: '2026-12-01', start: '07:00', end: '19:00', bonificacion: 120_000 },
+        PY,
+        c,
+      ),
+    );
+    await syncOnce(phone.db, remote, c);
+    await syncOnce(web.db, remote, c);
+    expect((await web.repo.get('guardias', g.id))?.bonificacion).toBe(120_000);
+    expect((await web.repo.get('guardias', g.id))?.amount).toBe(720_000);
+
+    // Disable bonificación on web -> sync back to phone
+    c.advance(1000);
+    await web.repo.saveGuardia({
+      ...g,
+      bonificacion: 0,
+      suggestedAmount: 600_000,
+      amount: 600_000,
+      updatedAt: c.now(),
+    });
+    await syncOnce(web.db, remote, c);
+    await syncOnce(phone.db, remote, c);
+    expect((await phone.repo.get('guardias', g.id))?.bonificacion).toBe(0);
+    expect((await phone.repo.get('guardias', g.id))?.amount).toBe(600_000);
+  });
+
+  it('saveGuardias is atomic when any guardia hits a paid batch lock', async () => {
+    const c = clock('2026-12-02T12:00:00Z');
+    const { repo } = device(c);
+    const inst = await repo.save('institutions', ips(c));
+    await repo.save(
+      'cobros',
+      createRecord<Omit<Cobro, keyof import('@sun/core').SyncMeta>>(
+        {
+          institutionId: inst.id,
+          period: '2026-11',
+          paidOn: '2026-12-01',
+          amountReceived: null,
+          note: '',
+        },
+        c,
+      ) as Cobro,
+    );
+
+    const pendingBefore = await repo.pendingChanges();
+    const gOpen = createGuardia(inst, { date: '2026-12-05', start: '07:00', end: '19:00' }, PY, c);
+    const gPaid = createGuardia(inst, { date: '2026-11-20', start: '07:00', end: '19:00' }, PY, c);
+    await expect(repo.saveGuardias([gOpen, gPaid])).rejects.toBeInstanceOf(LockedError);
+    expect(await repo.list('guardias')).toHaveLength(0);
+    expect(await repo.pendingChanges()).toBe(pendingBefore);
+  });
+
+  it('saveGuardias persists idempotency marker in the same transaction and never duplicates on retry', async () => {
+    const c = clock('2026-12-02T12:00:00Z');
+    const { repo } = device(c);
+    const inst = await repo.save('institutions', ips(c));
+    const g1 = createGuardia(
+      inst,
+      { date: '2026-12-05', start: '07:00', end: '19:00', bonificacion: 50_000 },
+      PY,
+      c,
+    );
+    const first = await repo.saveGuardias([g1], 'idem-repo-1');
+    const pendingAfterFirst = await repo.pendingChanges();
+
+    // Retry with new generated IDs under the same idempotencyKey returns original committed records.
+    const dupCandidate = createGuardia(
+      inst,
+      { date: '2026-12-05', start: '07:00', end: '19:00', bonificacion: 50_000 },
+      PY,
+      c,
+    );
+    const second = await repo.saveGuardias([dupCandidate], 'idem-repo-1');
+    expect(second.map((g) => g.id)).toEqual(first.map((g) => g.id));
+    expect(await repo.list('guardias')).toHaveLength(1);
+    expect(await repo.pendingChanges()).toBe(pendingAfterFirst);
   });
 });

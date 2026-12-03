@@ -9,7 +9,13 @@ import {
   type Guardia,
   type IsoDate,
 } from '@sun/core';
-import { ACCOUNT_DELETION_KEY, type EntityMap, type SunDatabase, type UserEntity } from './db';
+import {
+  ACCOUNT_DELETION_KEY,
+  type EntityMap,
+  type MetaItem,
+  type SunDatabase,
+  type UserEntity,
+} from './db';
 
 /** R12: a guardia of a paid batch cannot be changed until the cobro is removed. */
 export class LockedError extends Error {
@@ -18,6 +24,11 @@ export class LockedError extends Error {
     this.name = 'LockedError';
   }
 }
+
+export class IncompleteGuardiasReceiptError extends Error {}
+
+export const guardiasBatchReceiptKey = (key: string) => `idemp:guardias:${key}`;
+export const guardiasBatchCommitKey = (key: string) => `commit:guardias:${key}`;
 
 /**
  * Offline-first repository: every write lands on the device first and is queued in the
@@ -79,6 +90,100 @@ export class LocalRepository {
       throw new LockedError(guardia.id);
     }
     return this.save('guardias', guardia);
+  }
+
+  /** Reads a previously committed batch by idempotency key if present. */
+  async findCommittedGuardiasBatch(
+    idempotencyKey: string,
+    expectedCount: number,
+  ): Promise<Guardia[] | null> {
+    return this.db.transaction('r', [this.db.meta, this.db.guardias], () =>
+      this.readGuardiasReceipt(idempotencyKey, expectedCount),
+    );
+  }
+
+  private async readGuardiasReceipt(idempotencyKey: string, expectedCount: number) {
+    const [receipt, commit] = await this.db.meta.bulkGet([
+      guardiasBatchReceiptKey(idempotencyKey),
+      guardiasBatchCommitKey(idempotencyKey),
+    ]);
+    if (!receipt && !commit) return null;
+    if (!commit) throw new IncompleteGuardiasReceiptError('Missing guardias commit record');
+    let confirmation: { key?: unknown; ids?: unknown } | null;
+    try {
+      confirmation = JSON.parse(commit.value);
+    } catch {
+      throw new IncompleteGuardiasReceiptError('Malformed guardias commit record');
+    }
+    if (confirmation?.key !== idempotencyKey) {
+      throw new IncompleteGuardiasReceiptError(
+        'Guardias commit record belongs to another operation',
+      );
+    }
+    // A receipt can survive on its own, but only the commit record identifies the original rows.
+    const { ids } = confirmation;
+    if (
+      !Array.isArray(ids) ||
+      ids.length === 0 ||
+      ids.length !== expectedCount ||
+      ids.some((id) => typeof id !== 'string' || id.length === 0) ||
+      new Set(ids).size !== ids.length
+    ) {
+      throw new IncompleteGuardiasReceiptError('Invalid guardias receipt IDs');
+    }
+    const rows = await this.db.guardias.bulkGet(ids);
+    return rows.map((row) => {
+      if (!row) throw new IncompleteGuardiasReceiptError('Missing guardia in receipt');
+      return row;
+    });
+  }
+
+  /** Atomically validates paid-batch locks and saves multiple guardias + outbox items + idempotency marker in one transaction. */
+  async saveGuardias(
+    guardias: readonly Guardia[],
+    idempotencyKey?: string,
+    stagedDraft?: MetaItem,
+  ): Promise<Guardia[]> {
+    if (guardias.length === 0) return [];
+    return this.db.transaction(
+      'rw',
+      [this.db.guardias, this.db.cobros, this.db.outbox, this.db.meta],
+      async () => {
+        if (this.db.accountId && (await this.db.meta.get(ACCOUNT_DELETION_KEY))) {
+          throw new Error('account_deleted');
+        }
+        if (idempotencyKey) {
+          const committed = await this.readGuardiasReceipt(idempotencyKey, guardias.length);
+          if (committed) return committed;
+        }
+        if (stagedDraft && (await this.db.meta.get(stagedDraft.key))?.value !== stagedDraft.value) {
+          throw new Error('Registro submission changed before commit');
+        }
+        const cobros = await this.db.cobros.filter((c) => c.deletedAt === null).toArray();
+        for (const guardia of guardias) {
+          const before = await this.db.guardias.get(guardia.id);
+          if ((before && isGuardiaLocked(before, cobros)) || isGuardiaLocked(guardia, cobros)) {
+            throw new LockedError(guardia.id);
+          }
+        }
+        const queuedAt = this.clock.now();
+        for (const guardia of guardias) {
+          await this.db.guardias.put(guardia);
+          await this.db.outbox.add({ entity: 'guardias', id: guardia.id, queuedAt });
+        }
+        if (idempotencyKey) {
+          const ids = guardias.map((g) => g.id);
+          await this.db.meta.bulkPut([
+            { key: guardiasBatchReceiptKey(idempotencyKey), value: JSON.stringify(ids) },
+            {
+              key: guardiasBatchCommitKey(idempotencyKey),
+              value: JSON.stringify({ key: idempotencyKey, ids }),
+            },
+          ]);
+        }
+        return [...guardias];
+      },
+    );
   }
 
   async removeGuardia(id: string): Promise<void> {

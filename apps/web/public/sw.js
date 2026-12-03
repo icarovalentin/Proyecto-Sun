@@ -1,28 +1,83 @@
 /* global self, caches, URL, fetch */
 /* The build injects a versioned list of all JavaScript, CSS and local fonts. */
+const PREVIOUS_GENERATIONS = 2;
 const CACHE_PREFIX = 'sun-shell-';
 const CACHE = CACHE_PREFIX + '__SUN_CACHE_VERSION__';
 const SHELL = /*__SUN_SHELL__*/ [];
 
+function previousGenerations(keys) {
+  const current = keys.indexOf(CACHE);
+  return current < 0 ? [] : keys.slice(0, current).filter((key) => key.startsWith(CACHE_PREFIX));
+}
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)));
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((cache) => cache.addAll(SHELL))
+      // Legacy bundles have no update UI or controllerchange listener. Activate without reloading
+      // them; v2+ clients guard dirty/offline forms before reloading on controllerchange.
+      .then(() => self.skipWaiting()),
+  );
 });
 
-// A waiting update activates after the previous clients close. Keep unrelated caches intact.
+// Explicit activation message only: avoids swapping chunks mid-form until the client triggers update.
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SUN_ACTIVATE_UPDATE') {
+    self.skipWaiting();
+  }
+});
+
+// Keep two prior generations for deferred tabs; remove older Sun caches only.
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) =>
-        Promise.all(
-          keys
-            .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE)
-            .map((key) => caches.delete(key)),
-        ),
-      )
+      .then(async (keys) => {
+        const previous = previousGenerations(keys);
+        const retained = previous[previous.length - 1];
+        if (retained) {
+          // A legacy controller can serve one last navigation before the reload switches workers.
+          // Give it the new HTML, but never rewrite old assets: those stay read-only for lazy imports.
+          const [currentCache, oldCache] = await Promise.all([
+            caches.open(CACHE),
+            caches.open(retained),
+          ]);
+          const currentIndex = await currentCache.match('/index.html');
+          if (currentIndex) await oldCache.put('/index.html', currentIndex.clone());
+        }
+        await Promise.all(
+          previous.slice(0, -PREVIOUS_GENERATIONS).map((key) => caches.delete(key)),
+        );
+      })
       .then(() => self.clients.claim()),
   );
 });
+
+function isHtmlResponse(response) {
+  const contentType = response && response.headers ? response.headers.get('Content-Type') : '';
+  return Boolean(contentType && contentType.toLowerCase().includes('text/html'));
+}
+
+async function serveAsset(request, pathname) {
+  const current = await caches.open(CACHE);
+  const cached = await current.match(pathname);
+  if (cached && !isHtmlResponse(cached)) return cached;
+
+  // Search newest-first without opening caches another activation may have removed.
+  const keys = await caches.keys();
+  const previous = previousGenerations(keys).slice(-PREVIOUS_GENERATIONS).reverse();
+  for (const cacheName of previous) {
+    const oldAsset = await caches.match(pathname, { cacheName });
+    if (oldAsset && !isHtmlResponse(oldAsset)) return oldAsset;
+  }
+
+  const response = await fetch(request);
+  // Vercel's SPA rewrite can return index.html with HTTP 200 for a deleted old chunk.
+  // Never expose or cache that HTML as JavaScript/CSS; let import() fail and show the update hint.
+  if (isHtmlResponse(response)) throw new TypeError(`HTML returned for asset: ${pathname}`);
+  return response;
+}
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
@@ -38,6 +93,11 @@ self.addEventListener('fetch', (event) => {
         .then((cache) => cache.match('/index.html'))
         .then((cached) => cached || fetch(request)),
     );
+    return;
+  }
+
+  if (url.pathname.startsWith('/assets/')) {
+    event.respondWith(serveAsset(request, url.pathname));
     return;
   }
 

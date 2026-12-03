@@ -17,6 +17,7 @@ import { INSTITUTION_COLORS } from '../theme';
 import { DISPLAY, PATH, Svg, circleBtn, eyebrow } from '../ui/sol';
 import { LockedError } from '@sun/data';
 import { Rich, SolBtn, SolDialog, SolIcon } from '../components/Overlays';
+import { useDirtyForm } from '../pwa/swUpdate';
 
 export interface InstitucionScreenProps {
   institutionId?: string | null;
@@ -76,30 +77,47 @@ export function InstitucionScreen({ institutionId, onNavigate }: InstitucionScre
   const ownCount = own.length;
   const ownTotal = own.reduce((acc, g) => acc + g.amount, 0);
 
-  const [name, setName] = useState(existing?.name ?? '');
-  const [color, setColor] = useState(existing?.color ?? INSTITUTION_COLORS[0].hex);
-  const [rateText, setRateText] = useState<RateMatrixText>(() =>
-    toRateText(
+  const [initialSnapshot] = useState(() => ({
+    name: existing?.name ?? '',
+    color: existing?.color ?? INSTITUTION_COLORS[0].hex,
+    rateText: toRateText(
       existing?.rates,
       currency.decimals,
       currency.thousandsSeparator,
       currency.decimalSeparator,
     ),
-  );
-  const [diurnaStart, setDiurnaStart] = useState(
-    existing?.times.diurna.start ?? DEFAULT_TIMES.diurna.start,
-  );
-  const [diurnaEnd, setDiurnaEnd] = useState(
-    existing?.times.diurna.end ?? DEFAULT_TIMES.diurna.end,
-  );
-  const [nocturnaStart, setNocturnaStart] = useState(
-    existing?.times.nocturna.start ?? DEFAULT_TIMES.nocturna.start,
-  );
-  const [nocturnaEnd, setNocturnaEnd] = useState(
-    existing?.times.nocturna.end ?? DEFAULT_TIMES.nocturna.end,
-  );
-  const [diaPago, setDiaPago] = useState(existing?.diaPago ?? 10);
+    diurnaStart: existing?.times.diurna.start ?? DEFAULT_TIMES.diurna.start,
+    diurnaEnd: existing?.times.diurna.end ?? DEFAULT_TIMES.diurna.end,
+    nocturnaStart: existing?.times.nocturna.start ?? DEFAULT_TIMES.nocturna.start,
+    nocturnaEnd: existing?.times.nocturna.end ?? DEFAULT_TIMES.nocturna.end,
+    diaPago: existing?.diaPago ?? 10,
+  }));
+
+  const [name, setName] = useState(initialSnapshot.name);
+  const [color, setColor] = useState(initialSnapshot.color);
+  const [rateText, setRateText] = useState<RateMatrixText>(initialSnapshot.rateText);
+  const [diurnaStart, setDiurnaStart] = useState(initialSnapshot.diurnaStart);
+  const [diurnaEnd, setDiurnaEnd] = useState(initialSnapshot.diurnaEnd);
+  const [nocturnaStart, setNocturnaStart] = useState(initialSnapshot.nocturnaStart);
+  const [nocturnaEnd, setNocturnaEnd] = useState(initialSnapshot.nocturnaEnd);
+  const [diaPago, setDiaPago] = useState(initialSnapshot.diaPago);
   const [errors, setErrors] = useState<string[]>([]);
+
+  useDirtyForm(
+    name !== initialSnapshot.name ||
+      color !== initialSnapshot.color ||
+      diurnaStart !== initialSnapshot.diurnaStart ||
+      diurnaEnd !== initialSnapshot.diurnaEnd ||
+      nocturnaStart !== initialSnapshot.nocturnaStart ||
+      nocturnaEnd !== initialSnapshot.nocturnaEnd ||
+      diaPago !== initialSnapshot.diaPago ||
+      rateText.diurna.semana !== initialSnapshot.rateText.diurna.semana ||
+      rateText.diurna.finde !== initialSnapshot.rateText.diurna.finde ||
+      rateText.diurna.feriado !== initialSnapshot.rateText.diurna.feriado ||
+      rateText.nocturna.semana !== initialSnapshot.rateText.nocturna.semana ||
+      rateText.nocturna.finde !== initialSnapshot.rateText.nocturna.finde ||
+      rateText.nocturna.feriado !== initialSnapshot.rateText.nocturna.feriado,
+  );
 
   const parseField = (raw: string): Amount | null => {
     const trimmed = raw.trim();

@@ -40,6 +40,28 @@ describe('R4 day type by start day', () => {
     // 15/08/2026 is a Saturday
     expect(dayTypeOf('2026-08-15', PY.holidays).tipoDia).toBe('feriado');
   });
+  it('manual holiday override works on weekdays, weekends, and official holidays', () => {
+    // Weekday marked manually as holiday
+    expect(dayTypeOf('2026-12-01', PY.holidays, [0, 6], 'feriado')).toEqual({
+      tipoDia: 'feriado',
+      holidayName: null,
+    });
+    // Official holiday on weekday unmarked manually -> semana
+    expect(dayTypeOf('2026-12-08', PY.holidays, [0, 6], 'no_feriado')).toEqual({
+      tipoDia: 'semana',
+      holidayName: null,
+    });
+    // Official holiday on Saturday unmarked manually -> finde
+    expect(dayTypeOf('2026-08-15', PY.holidays, [0, 6], 'no_feriado')).toEqual({
+      tipoDia: 'finde',
+      holidayName: null,
+    });
+    // Back to auto (null) -> official holiday returns
+    expect(dayTypeOf('2026-12-08', PY.holidays, [0, 6], null)).toEqual({
+      tipoDia: 'feriado',
+      holidayName: 'Virgen de Caacupé',
+    });
+  });
 });
 
 describe('R5 rate fallback (prototype rule)', () => {
@@ -164,5 +186,29 @@ describe('snapshot stays when rates change', () => {
     expect(raised.rates.diurna.semana).toBe(55_000);
     expect(g.rate).toBe(50_000);
     expect(g.amount).toBe(600_000);
+  });
+});
+
+describe('bonificación preview and 24h calculation', () => {
+  it('treats omitted or null bonificación as 0 and adds positive integers per shift', () => {
+    const base = preview(IPS.rates, { date: '2026-12-01', start: '07:00', end: '19:00' }, PY);
+    expect(base).toMatchObject({ baseAmount: 600_000, bonificacion: 0, suggestedAmount: 600_000 });
+
+    const withBonus = preview(
+      IPS.rates,
+      { date: '2026-12-08', start: '07:00', end: '19:00', bonificacion: 75_000 },
+      PY,
+    );
+    expect(withBonus).toMatchObject({
+      baseAmount: 960_000,
+      bonificacion: 75_000,
+      suggestedAmount: 1_035_000,
+    });
+  });
+
+  it('applies bonificación to each guardia of a 24h shift', () => {
+    const [d, n] = create24h(IPS, '2026-12-08', PY, 'diurna', fixedClock(), seqIds(), 50_000);
+    expect([d.bonificacion, n.bonificacion]).toEqual([50_000, 50_000]);
+    expect([d.amount, n.amount]).toEqual([1_010_000, 1_130_000]);
   });
 });

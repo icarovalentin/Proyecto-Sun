@@ -1,8 +1,10 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
-import { DEFAULT_TIMES, type Clock } from '@sun/core';
+import { createRecord, DEFAULT_TIMES, preview, shiftPricingKey, type Clock } from '@sun/core';
 import { LockedError, SunDatabase } from '@sun/data';
+import { evaluateRegistro } from '../src/guardias/registroModel';
 import { SunStore, ValidationException } from '../src/data/store';
+import { MemoryRemote } from '../../../packages/data/test/memory-remote';
 
 let seq = 0;
 const dbs: SunDatabase[] = [];
@@ -184,5 +186,502 @@ describe('SunStore offline persistence (F1-11)', () => {
         diaPago: 31,
       }),
     ).rejects.toBeInstanceOf(ValidationException);
+  });
+
+  it('persists bonificación enable/edit/disable across reloads and validates integers', async () => {
+    const c = fakeClock('2026-12-02T12:00:00Z');
+    const first = makeStore(c);
+    await first.store.refresh();
+
+    const ips = await first.store.saveInstitution({
+      name: 'IPS Ingavi',
+      color: '#0F9D8A',
+      rates: {
+        diurna: { semana: 50_000, finde: 58_000, feriado: 80_000 },
+        nocturna: { semana: 60_000, finde: 68_000, feriado: 90_000 },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: 10,
+    });
+
+    await expect(
+      first.store.saveGuardia(ips.id, {
+        date: '2026-12-01',
+        start: '07:00',
+        end: '19:00',
+        bonificacion: 12.5,
+      }),
+    ).rejects.toBeInstanceOf(ValidationException);
+    await expect(
+      first.store.saveGuardia(ips.id, {
+        date: '2026-12-01',
+        start: '07:00',
+        end: '19:00',
+        bonificacion: -100,
+      }),
+    ).rejects.toBeInstanceOf(ValidationException);
+
+    const created = await first.store.saveGuardia(ips.id, {
+      date: '2026-12-01',
+      start: '07:00',
+      end: '19:00',
+      bonificacion: 120_000,
+    });
+    expect(created.bonificacion).toBe(120_000);
+    expect(created.amount).toBe(720_000);
+    first.db.close();
+
+    const secondDb = new SunDatabase(first.name);
+    dbs.push(secondDb);
+    const reloaded = new SunStore({
+      db: secondDb,
+      clock: c,
+      nowDate: () => new Date('2026-12-02T12:00:00Z'),
+    });
+    await reloaded.refresh();
+    expect(reloaded.getSnapshot().guardias[0]?.bonificacion).toBe(120_000);
+    expect(reloaded.getSnapshot().batches[0]?.total).toBe(720_000);
+
+    // Disable bonificación on edit -> reverts suggested and total cleanly
+    c.advance(1000);
+    const disabled = await reloaded.saveGuardia(
+      ips.id,
+      {
+        date: '2026-12-01',
+        start: '07:00',
+        end: '19:00',
+        bonificacion: 0,
+        resetAmount: true,
+      },
+      created.id,
+    );
+    expect(disabled.bonificacion).toBe(0);
+    expect(disabled.amount).toBe(600_000);
+    expect(reloaded.getSnapshot().batches[0]?.total).toBe(600_000);
+  });
+
+  it('creates multi-date guardias atomically with per-date rates, manual amount, backup and idempotency', async () => {
+    const c = fakeClock('2026-12-02T12:00:00Z');
+    const { store } = makeStore(c);
+    await store.refresh();
+
+    const ips = await store.saveInstitution({
+      name: 'IPS Ingavi',
+      color: '#0F9D8A',
+      rates: {
+        diurna: { semana: 50_000, finde: 58_000, feriado: 80_000 },
+        nocturna: { semana: 60_000, finde: 68_000, feriado: 90_000 },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: 10,
+    });
+
+    // Idempotent batch creation with bonificación across weekday + holiday + weekend
+    const key = 'batch-1';
+    const firstCall = store.saveGuardiasBatch({
+      institutionId: ips.id,
+      dates: ['2026-12-01', '2026-12-08', '2026-12-12'],
+      blockMode: 'diurna',
+      start: '07:00',
+      end: '19:00',
+      bonificacion: 50_000,
+      idempotencyKey: key,
+    });
+    const dupCall = store.saveGuardiasBatch({
+      institutionId: ips.id,
+      dates: ['2026-12-01', '2026-12-08', '2026-12-12'],
+      blockMode: 'diurna',
+      start: '07:00',
+      end: '19:00',
+      bonificacion: 50_000,
+      idempotencyKey: key,
+    });
+    const [r1, r2] = await Promise.all([firstCall, dupCall]);
+    expect(r1).toHaveLength(3);
+    expect(r2.map((g) => g.id)).toEqual(r1.map((g) => g.id));
+    expect(store.getSnapshot().guardias).toHaveLength(3);
+    expect(r1.map((g) => g.amount)).toEqual([650_000, 1_010_000, 746_000]);
+
+    // Sequential retry with same idempotencyKey must not duplicate
+    const retry = await store.saveGuardiasBatch({
+      institutionId: ips.id,
+      dates: ['2026-12-01', '2026-12-08', '2026-12-12'],
+      blockMode: 'diurna',
+      start: '07:00',
+      end: '19:00',
+      bonificacion: 50_000,
+      idempotencyKey: key,
+    });
+    expect(retry).toHaveLength(3);
+    expect(store.getSnapshot().guardias).toHaveLength(3);
+
+    // Individual edit preserves sibling dates
+    await store.saveGuardia(
+      ips.id,
+      { date: '2026-12-08', start: '07:00', end: '19:00', bonificacion: 0, note: 'solo esta' },
+      r1[1]!.id,
+    );
+    expect(store.getSnapshot().guardias.find((g) => g.id === r1[1]!.id)?.amount).toBe(960_000);
+    expect(store.getSnapshot().guardias.find((g) => g.id === r1[0]!.id)?.bonificacion).toBe(50_000);
+
+    // Explicit manual amount applies per guardia across multiple dates (year rollover!)
+    const janBatch = await store.saveGuardiasBatch({
+      institutionId: ips.id,
+      dates: ['2026-12-30', '2027-01-02'],
+      blockMode: 'diurna',
+      start: '07:00',
+      end: '19:00',
+      amount: 550_000,
+    });
+    expect(janBatch.map((g) => g.amount)).toEqual([550_000, 550_000]);
+    expect(janBatch.every((g) => g.amountIsManual)).toBe(true);
+
+    // Atomic validation failure leaves DB untouched
+    await store.markBatchPaid(ips.id, '2026-11', { paidOn: '2026-12-02' });
+    const countBefore = store.getSnapshot().guardias.length;
+    await expect(
+      store.saveGuardiasBatch({
+        institutionId: ips.id,
+        dates: ['2026-12-20', '2026-11-15'],
+        blockMode: 'diurna',
+        start: '07:00',
+        end: '19:00',
+      }),
+    ).rejects.toBeInstanceOf(LockedError);
+    expect(store.getSnapshot().guardias).toHaveLength(countBefore);
+
+    // Backup round-trip keeps bonificación intact and validates malformed backups
+    const json = await store.exportBackupJson();
+    const fresh = makeStore(c);
+    await fresh.store.refresh();
+    await fresh.store.importBackupJson(json, { replace: true });
+    expect(fresh.store.getSnapshot().guardias.find((g) => g.id === r1[0]!.id)?.bonificacion).toBe(
+      50_000,
+    );
+  });
+
+  it('requires explicit review if the displayed rate or holiday changed before the batch committed', async () => {
+    const c = fakeClock('2026-12-02T12:00:00Z');
+    const { db, store } = makeStore(c);
+    await store.refresh();
+    const inst = await store.saveInstitution({
+      name: 'IPS Ingavi',
+      color: '#0F9D8A',
+      rates: {
+        diurna: { semana: 50_000, finde: null, feriado: 80_000 },
+        nocturna: { semana: null, finde: null, feriado: null },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: 10,
+    });
+    const shift = { date: '2026-12-01', start: '07:00', end: '19:00', bonificacion: 50_000 };
+    const pricing = () =>
+      shiftPricingKey(
+        shift,
+        preview(
+          store.getSnapshot().institutions[0]!.rates,
+          shift,
+          store.getSnapshot().ratingContext,
+        ),
+      );
+    const draft = {
+      ...shift,
+      dates: [shift.date],
+      institutionId: inst.id,
+      blockMode: 'diurna' as const,
+      idempotencyKey: 'requires-review',
+    };
+    const beforeRateChange = pricing();
+    await db.institutions.put({
+      ...inst,
+      rates: { ...inst.rates, diurna: { ...inst.rates.diurna, semana: 60_000 } },
+    });
+    await expect(
+      store.saveGuardiasBatch({ ...draft, expectedPricing: [beforeRateChange] }),
+    ).rejects.toMatchObject({ errors: ['reg.pendingPricingChanged'] });
+
+    const beforeHolidayChange = pricing();
+    await db.holidays.put(
+      createRecord(
+        {
+          countryCode: 'PY' as const,
+          date: shift.date,
+          name: 'Feriado QA',
+          kind: 'decree' as const,
+        },
+        c,
+      ),
+    );
+    await expect(
+      store.saveGuardiasBatch({ ...draft, expectedPricing: [beforeHolidayChange] }),
+    ).rejects.toMatchObject({ errors: ['reg.pendingPricingChanged'] });
+    expect(await db.guardias.count()).toBe(0);
+    expect(await db.outbox.filter((row) => row.entity === 'guardias').count()).toBe(0);
+    const [saved] = await store.saveGuardiasBatch({ ...draft, expectedPricing: [pricing()] });
+    expect(saved?.suggestedAmount).toBe(1_010_000);
+  });
+
+  it('does not duplicate committed batch when post-commit refresh fails or app restarts before response', async () => {
+    const c = fakeClock('2026-12-02T12:00:00Z');
+    const first = makeStore(c);
+    await first.store.refresh();
+
+    const ips = await first.store.saveInstitution({
+      name: 'IPS Ingavi',
+      color: '#0F9D8A',
+      rates: {
+        diurna: { semana: 50_000, finde: 58_000, feriado: 80_000 },
+        nocturna: { semana: 60_000, finde: 68_000, feriado: 90_000 },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: 10,
+    });
+
+    // Inject post-commit failure inside refreshAndPersist (repo commit already succeeded).
+    const origRefresh = first.store.refresh.bind(first.store);
+    let injectFailure = true;
+    first.store.refresh = async () => {
+      if (injectFailure) throw new Error('injected post-commit read failure');
+      return origRefresh();
+    };
+
+    const payload = {
+      institutionId: ips.id,
+      dates: ['2026-12-01', '2026-12-08'] as const,
+      blockMode: 'diurna' as const,
+      start: '07:00',
+      end: '19:00',
+      bonificacion: 50_000,
+      idempotencyKey: 'lost-response-key',
+    };
+
+    await expect(first.store.saveGuardiasBatch(payload)).rejects.toThrow(
+      'injected post-commit read failure',
+    );
+    const dbCountAfterFailure = await first.db.guardias.count();
+    const outboxAfterFailure = await first.db.outbox.count();
+    expect(dbCountAfterFailure).toBe(2);
+
+    // Retry on same store after injected failure clears -> no duplicates, returns original IDs.
+    injectFailure = false;
+    const recovered = await first.store.saveGuardiasBatch(payload);
+    expect(recovered).toHaveLength(2);
+    expect(await first.db.guardias.count()).toBe(2);
+    expect(await first.db.outbox.count()).toBe(outboxAfterFailure);
+    first.db.close();
+
+    // Reopen fresh SunStore (simulates reload/restart after lost response) and retry same key.
+    const secondDb = new SunDatabase(first.name);
+    dbs.push(secondDb);
+    const restarted = new SunStore({
+      db: secondDb,
+      clock: c,
+      nowDate: () => new Date('2026-12-02T12:00:00Z'),
+    });
+    await restarted.refresh();
+    const afterRestart = await restarted.saveGuardiasBatch({
+      ...payload,
+      institutionId: 'institution-no-longer-available',
+    });
+    expect(afterRestart.map((g) => g.id)).toEqual(recovered.map((g) => g.id));
+    expect(restarted.getSnapshot().guardias).toHaveLength(2);
+  });
+
+  it('uses the same bonus and holiday terms in a 24 h preview, commit and replay', async () => {
+    const original = makeStore(fakeClock('2026-12-02T12:00:00Z'));
+    await original.store.refresh();
+    const inst = await original.store.saveInstitution({
+      name: 'IPS',
+      color: '#008080',
+      rates: {
+        diurna: { semana: 50_000, finde: 60_000, feriado: 80_000 },
+        nocturna: { semana: 70_000, finde: 75_000, feriado: 95_000 },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: 10,
+    });
+    const draft = {
+      institutionId: inst.id,
+      dates: ['2026-12-01'],
+      blockMode: '24h',
+      start: '19:00',
+      end: '07:00',
+      startWith24: 'nocturna',
+      bonificacion: 50_000,
+      holidayOverride: 'feriado',
+      amount: 735_000,
+      idempotencyKey: 'combined-holiday-bonus',
+    } as const;
+    const evaluation = evaluateRegistro({
+      ...draft,
+      institution: inst,
+      date: draft.dates[0],
+      ctx: original.store.getSnapshot().ratingContext,
+      existingGuardias: [],
+    });
+    const priced = {
+      ...draft,
+      expectedPricing: evaluation.shifts.map((shift, i) =>
+        shiftPricingKey(shift, evaluation.previews[i]!),
+      ),
+    };
+    const records = await original.store.saveGuardiasBatch(priced);
+    expect(records.map(({ holidayOverride, amount }) => [holidayOverride, amount])).toEqual([
+      ['feriado', 1_190_000],
+      [null, 650_000],
+    ]);
+    expect(evaluation.totalSuggested).toBe(1_840_000);
+    const outbox = await original.db.outbox.count();
+    original.db.close();
+
+    const reopened = makeStore(fakeClock('2026-12-02T12:00:00Z'), original.name);
+    expect(await reopened.store.saveGuardiasBatch(priced)).toEqual(records);
+    expect(await reopened.db.outbox.count()).toBe(outbox);
+  });
+
+  it('persists manual holidayOverride across reload, edit, undo move, backup and sync without recomputing untouched rows', async () => {
+    const c = fakeClock('2026-12-02T12:00:00Z');
+    const first = makeStore(c);
+    await first.store.refresh();
+
+    const ips = await first.store.saveInstitution({
+      name: 'IPS Ingavi',
+      color: '#0F9D8A',
+      rates: {
+        diurna: { semana: 50_000, finde: 58_000, feriado: 80_000 },
+        nocturna: { semana: 60_000, finde: 68_000, feriado: 90_000 },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: 10,
+    });
+
+    // Weekday (2026-12-01) marked as manual holiday
+    const manualWeekday = await first.store.saveGuardia(ips.id, {
+      date: '2026-12-01',
+      start: '07:00',
+      end: '19:00',
+      holidayOverride: 'feriado',
+    });
+    expect(manualWeekday).toMatchObject({
+      tipoDia: 'feriado',
+      holidayOverride: 'feriado',
+      amount: 960_000,
+    });
+
+    // Official holiday (2026-12-08) unmarked manually
+    const unmarkedOfficial = await first.store.saveGuardia(ips.id, {
+      date: '2026-12-08',
+      start: '07:00',
+      end: '19:00',
+      holidayOverride: 'no_feriado',
+    });
+    expect(unmarkedOfficial).toMatchObject({
+      tipoDia: 'semana',
+      holidayName: null,
+      holidayOverride: 'no_feriado',
+      amount: 600_000,
+    });
+
+    // Same-date edit preserves holidayOverride
+    c.advance(1000);
+    const edited = await first.store.saveGuardia(
+      ips.id,
+      {
+        date: '2026-12-01',
+        start: '19:00',
+        end: '07:00',
+        note: 'editado',
+      },
+      manualWeekday.id,
+    );
+    expect(edited).toMatchObject({
+      jornada: 'nocturna',
+      tipoDia: 'feriado',
+      holidayOverride: 'feriado',
+      amount: 1_080_000,
+    });
+
+    // Move to another date resets override to auto; restoreGuardia restores override
+    c.advance(1000);
+    const moved = await first.store.moveGuardia(manualWeekday.id, '2026-12-02');
+    expect(moved.after).toMatchObject({
+      tipoDia: 'semana',
+      holidayOverride: null,
+      amount: 720_000,
+    });
+    c.advance(1000);
+    const undone = await first.store.restoreGuardia(moved.before);
+    expect(undone).toMatchObject({
+      date: '2026-12-01',
+      tipoDia: 'feriado',
+      holidayOverride: 'feriado',
+      amount: 1_080_000,
+    });
+
+    // Revert explicitly back to automatic
+    c.advance(1000);
+    const backToAuto = await first.store.saveGuardia(
+      ips.id,
+      {
+        date: '2026-12-08',
+        start: '07:00',
+        end: '19:00',
+        holidayOverride: null,
+      },
+      unmarkedOfficial.id,
+    );
+    expect(backToAuto).toMatchObject({
+      tipoDia: 'feriado',
+      holidayName: 'Virgen de Caacupé',
+      holidayOverride: null,
+      amount: 960_000,
+    });
+
+    // Paid batch blocks editing holidayOverride
+    const nov = await first.store.saveGuardia(ips.id, {
+      date: '2026-11-10',
+      start: '07:00',
+      end: '19:00',
+    });
+    await first.store.markBatchPaid(ips.id, '2026-11', { paidOn: '2026-12-02' });
+    await expect(
+      first.store.saveGuardia(
+        ips.id,
+        { date: '2026-11-10', start: '07:00', end: '19:00', holidayOverride: 'feriado' },
+        nov.id,
+      ),
+    ).rejects.toBeInstanceOf(LockedError);
+
+    // Sync round-trip and backup export/import preserve stored amounts and holidayOverride
+    const remote = new MemoryRemote();
+    await first.store.syncWithRemote(remote);
+    const backupJson = await first.store.exportBackupJson();
+    first.db.close();
+
+    const second = makeStore(c);
+    await second.store.refresh();
+    await second.store.syncWithRemote(remote);
+    expect(
+      second.store.getSnapshot().guardias.find((g) => g.id === manualWeekday.id),
+    ).toMatchObject({
+      tipoDia: 'feriado',
+      holidayOverride: 'feriado',
+      amount: 1_080_000,
+    });
+
+    // Changing institution rates later must NOT recompute imported/stored values
+    const parsedBackup = JSON.parse(backupJson);
+    parsedBackup.institutions[0].rates.nocturna.feriado = 200_000;
+    const third = makeStore(c);
+    await third.store.refresh();
+    await third.store.importBackupJson(JSON.stringify(parsedBackup));
+    expect(third.store.getSnapshot().guardias.find((g) => g.id === manualWeekday.id)).toMatchObject(
+      {
+        tipoDia: 'feriado',
+        holidayOverride: 'feriado',
+        rate: 90_000,
+        amount: 1_080_000,
+      },
+    );
   });
 });

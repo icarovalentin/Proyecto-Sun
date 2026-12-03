@@ -1,4 +1,5 @@
 import type { Translator } from '@sun/i18n';
+import type { SwUpdateState } from '../pwa/swUpdate';
 import { DISPLAY, Rich, SolIcon, SolNote } from './Overlays';
 import { SunMark } from './Icons';
 import { eyebrow } from '../ui/sol';
@@ -307,5 +308,121 @@ export function SyncErrorCard({
         {t.t('syncErr.clockNote')}
       </SolNote>
     </>
+  );
+}
+
+/** Non-intrusive Solsticio prompt for waiting SW updates that protects forms and offline work. */
+export function SwUpdateBanner({
+  state,
+  t,
+  onUpdate,
+  onDismiss,
+}: {
+  state: SwUpdateState;
+  t: Translator;
+  onUpdate: () => void;
+  onDismiss: () => void;
+}) {
+  if (state.phase === 'idle' || state.dismissed) return null;
+  const isActivating = state.phase === 'activating';
+  const showDirtyWarn = state.confirmDirty || state.phase === 'awaiting-safe-reload';
+  const isOffline = state.phase === 'offline-deferred';
+
+  const body = isOffline
+    ? t.t('sw.updateOfflineDeferred')
+    : state.phase === 'awaiting-safe-reload'
+      ? t.t('sw.updateAwaitingReload')
+      : showDirtyWarn
+        ? t.t('sw.updateDirtyWarn')
+        : t.t('sw.updateSub');
+
+  const actionLabel = isActivating
+    ? t.t('sw.updateUpdating')
+    : showDirtyWarn
+      ? t.t('sw.updateDirtyConfirm')
+      : t.t('sw.updateNow');
+
+  return (
+    <div
+      data-testid="sw-update-banner"
+      role="status"
+      aria-live="polite"
+      style={{
+        position: 'fixed',
+        left: 14,
+        right: 14,
+        bottom: 'calc(16px + env(safe-area-inset-bottom, 0px))',
+        maxWidth: 480,
+        marginInline: 'auto',
+        padding: '12px 14px',
+        borderRadius: 20,
+        background: 'var(--ink)',
+        color: 'var(--bg)',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 10,
+        boxSizing: 'border-box',
+        boxShadow: '0 10px 30px rgba(29,27,44,.28)',
+        zIndex: 75,
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+        <SolIcon
+          name={isOffline ? 'wifi_off' : showDirtyWarn ? 'alert' : 'refresh'}
+          size={18}
+          sw={2.4}
+          color={showDirtyWarn ? '#FFB27A' : '#7FD8B4'}
+          style={{ flexShrink: 0, marginTop: 2 }}
+        />
+        <div style={{ flex: '1 1 0%', display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <b style={{ fontSize: 13.5, fontWeight: 800, lineHeight: 1.25 }}>
+            {t.t('sw.updateTitle')}
+          </b>
+          <span style={{ fontSize: 12.5, fontWeight: 600, lineHeight: 1.35, opacity: 0.9 }}>
+            {body}
+          </span>
+        </div>
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+        {!isActivating && (
+          <button
+            type="button"
+            onClick={onDismiss}
+            style={{
+              height: 32,
+              padding: '0 12px',
+              borderRadius: 16,
+              border: '1px solid rgba(255,255,255,0.22)',
+              background: 'transparent',
+              color: 'var(--bg)',
+              font: '700 12px Manrope, sans-serif',
+              cursor: 'pointer',
+            }}
+          >
+            {t.t('sw.updateLater')}
+          </button>
+        )}
+        {!isOffline && (
+          <button
+            type="button"
+            disabled={isActivating}
+            onClick={onUpdate}
+            style={{
+              height: 32,
+              padding: '0 14px',
+              borderRadius: 16,
+              border: 'none',
+              background: showDirtyWarn ? '#FFB27A' : '#7FD8B4',
+              color: '#1D1B2C',
+              font: '800 12px Manrope, sans-serif',
+              cursor: isActivating ? 'default' : 'pointer',
+              opacity: isActivating ? 0.7 : 1,
+            }}
+          >
+            {actionLabel}
+          </button>
+        )}
+      </div>
+    </div>
   );
 }

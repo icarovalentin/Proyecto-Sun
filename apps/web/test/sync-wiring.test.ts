@@ -245,4 +245,58 @@ describe('SunStore syncWithRemote & LWW conflict resolution (F3-3 / F3-4)', () =
     expect(prefs.institutionInfo['inst-1']?.legalName).toBe('Sanatorio Migone S.A.');
     expect(prefs.institutionInfo['inst-1']?.contactName).toBe('RRHH');
   });
+
+  it('syncs multi-date batch guardias with bonificación and propagates disabling to 0', async () => {
+    const db = new SunDatabase(`sun-sync-bonus-${++seq}`);
+    dbs.push(db);
+    let now = '2026-12-03T10:00:00Z';
+    const store = new SunStore({
+      db,
+      clock: { now: () => now },
+      nowDate: () => new Date(now),
+    });
+    await store.refresh();
+
+    const inst = await store.saveInstitution({
+      name: 'IPS Ingavi',
+      color: '#0F9D8A',
+      rates: {
+        diurna: { semana: 50_000, finde: 58_000, feriado: 80_000 },
+        nocturna: { semana: null, finde: null, feriado: null },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: 10,
+    });
+    const created = await store.saveGuardiasBatch({
+      institutionId: inst.id,
+      dates: ['2026-12-01', '2026-12-08'],
+      blockMode: 'diurna',
+      start: '07:00',
+      end: '19:00',
+      bonificacion: 100_000,
+    });
+
+    const remote = new InMemoryRemote();
+    await store.syncWithRemote(remote);
+    const pushed = remote.pushed.guardias as Guardia[];
+    expect(pushed).toHaveLength(2);
+    expect(pushed.map((g) => g.bonificacion)).toEqual([100_000, 100_000]);
+
+    now = '2026-12-03T11:00:00Z';
+    await store.saveGuardia(
+      inst.id,
+      {
+        date: created[0]!.date,
+        start: created[0]!.start,
+        end: created[0]!.end,
+        bonificacion: 0,
+        resetAmount: true,
+      },
+      created[0]!.id,
+    );
+    await store.syncWithRemote(remote);
+    const latestPushed = (remote.pushed.guardias as Guardia[]).at(-1)!;
+    expect(latestPushed.bonificacion).toBe(0);
+    expect(latestPushed.amount).toBe(600_000);
+  });
 });

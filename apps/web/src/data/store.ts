@@ -12,7 +12,9 @@ import {
   preview,
   randomIds,
   rescheduleGuardia,
+  resetGuardiaAmount,
   setGuardiaAmount,
+  shiftPricingKey,
   systemClock,
   todayIn,
   touch,
@@ -24,9 +26,12 @@ import {
   type Clock,
   type Cobro,
   type CountryCode,
+  type Create24hOptions,
   type Guardia,
   type GuardiaInput,
+  type HHMM,
   type Holiday,
+  type HolidayOverride,
   type IdSource,
   type Institution,
   type IsoDate,
@@ -43,6 +48,7 @@ import {
   SunDatabase,
   syncOnce,
   withSyncLock,
+  type MetaItem,
   type RemoteStore,
   type SyncReport,
   type TrashItem,
@@ -238,6 +244,7 @@ export class SunStore {
   private readonly nativeBridge: NativeSqliteBridge | null;
   private state: SunState;
   private listeners = new Set<() => void>();
+  private readonly inFlightBatchKeys = new Map<string, Promise<Guardia[]>>();
 
   constructor(
     opts: {
@@ -459,11 +466,19 @@ export class SunStore {
 
   async saveGuardia(
     institutionId: string,
-    input: GuardiaInput,
+    input: GuardiaInput & { resetAmount?: boolean },
     existingId?: string,
   ): Promise<Guardia> {
     const inst = this.state.institutions.find((i) => i.id === institutionId);
     if (!inst) throw new ValidationException(['error.guardia.institutionRequired']);
+
+    if (
+      input.bonificacion !== undefined &&
+      input.bonificacion !== null &&
+      (!Number.isSafeInteger(input.bonificacion) || input.bonificacion < 0)
+    ) {
+      throw new ValidationException(['error.guardia.bonificacionInvalid']);
+    }
 
     const { ratingContext } = this.state;
     const previewAmount = input.amount ?? preview(inst.rates, input, ratingContext).suggestedAmount;
@@ -473,6 +488,8 @@ export class SunStore {
       start: input.start,
       end: input.end,
       amount: previewAmount,
+      bonificacion: input.bonificacion,
+      holidayOverride: input.holidayOverride,
     });
     if (errors.length) throw new ValidationException(errors);
 
@@ -484,7 +501,22 @@ export class SunStore {
         { institutionId, note: input.note ?? existing.note },
         this.clock,
       );
-      updated = rescheduleGuardia(updated, inst, input, ratingContext, this.clock);
+      if (input.resetAmount) {
+        updated = resetGuardiaAmount(updated, this.clock);
+      }
+      updated = rescheduleGuardia(
+        updated,
+        inst,
+        {
+          date: input.date,
+          start: input.start,
+          end: input.end,
+          bonificacion: input.bonificacion ?? 0,
+          holidayOverride: input.holidayOverride,
+        },
+        ratingContext,
+        this.clock,
+      );
       if (input.amount !== undefined) {
         updated = setGuardiaAmount(updated, input.amount, this.clock);
       }
@@ -502,19 +534,196 @@ export class SunStore {
     institutionId: string,
     date: IsoDate,
     startWith: Jornada = 'diurna',
+    options?: Amount | Create24hOptions | null,
   ): Promise<[Guardia, Guardia]> {
     const inst = this.state.institutions.find((i) => i.id === institutionId);
     if (!inst) throw new ValidationException(['error.guardia.institutionRequired']);
 
-    const pair = create24h(inst, date, this.state.ratingContext, startWith, this.clock, this.ids);
+    const bonus = typeof options === 'object' && options !== null ? options.bonificacion : options;
+    if (bonus !== undefined && bonus !== null && (!Number.isSafeInteger(bonus) || bonus < 0)) {
+      throw new ValidationException(['error.guardia.bonificacionInvalid']);
+    }
+
+    const pair = create24h(
+      inst,
+      date,
+      this.state.ratingContext,
+      startWith,
+      this.clock,
+      this.ids,
+      options,
+    );
     const cobros = await this.repo.list('cobros');
     for (const g of pair) {
       if (isGuardiaLocked(g, cobros)) throw new LockedError(g.id);
     }
-    await this.repo.saveGuardia(pair[0]);
-    await this.repo.saveGuardia(pair[1]);
+    await this.repo.saveGuardias(pair);
     await this.refreshAndPersist();
     return pair;
+  }
+
+  /**
+   * Validates every selected date, creates one guardia per date (or 24h pair per date),
+   * writes them atomically in a single transaction, and deduplicates retries via `idempotencyKey`.
+   */
+  async saveGuardiasBatch(
+    draft: {
+      institutionId: string;
+      dates: readonly IsoDate[];
+      blockMode: 'diurna' | 'nocturna' | '24h';
+      start: HHMM;
+      end: HHMM;
+      startWith24?: Jornada;
+      bonificacion?: Amount | null;
+      amount?: Amount;
+      note?: string;
+      idempotencyKey?: string;
+      expectedPricing?: readonly string[] | null;
+      holidayOverride?: HolidayOverride | null;
+    },
+    stagedDraft?: MetaItem,
+  ): Promise<Guardia[]> {
+    const { idempotencyKey } = draft;
+    if (idempotencyKey) {
+      const inFlight = this.inFlightBatchKeys.get(idempotencyKey);
+      if (inFlight) return inFlight;
+    }
+
+    const write = async () => {
+      const uniqueDates = [...new Set(draft.dates)].sort();
+      if (idempotencyKey) {
+        const expectedCount = uniqueDates.length * (draft.blockMode === '24h' ? 2 : 1);
+        const committedBefore = await this.repo.findCommittedGuardiasBatch(
+          idempotencyKey,
+          expectedCount,
+        );
+        if (committedBefore) {
+          return [...committedBefore];
+        }
+      }
+
+      const [inst, profiles, holidays] = await Promise.all([
+        this.repo.get('institutions', draft.institutionId),
+        this.repo.list('profiles'),
+        this.repo.list('holidays'),
+      ]);
+      if (!inst || inst.deletedAt)
+        throw new ValidationException(['error.guardia.institutionRequired']);
+
+      if (uniqueDates.length === 0) throw new ValidationException(['error.guardia.dateInvalid']);
+
+      if (
+        draft.bonificacion !== undefined &&
+        draft.bonificacion !== null &&
+        (!Number.isSafeInteger(draft.bonificacion) || draft.bonificacion < 0)
+      ) {
+        throw new ValidationException(['error.guardia.bonificacionInvalid']);
+      }
+      if (draft.amount !== undefined && (!Number.isSafeInteger(draft.amount) || draft.amount < 0)) {
+        throw new ValidationException(['error.guardia.amountInvalid']);
+      }
+
+      const bonus = draft.bonificacion ?? 0;
+      const country = profiles[0]?.countryCode ?? DEFAULT_COUNTRY;
+      const ratingContext: RatingContext = {
+        holidays: holidayLookup(country, holidays),
+        weekendDays: COUNTRIES[country].weekendDays,
+      };
+      const records: Guardia[] = [];
+      const holidayOverride = uniqueDates.length === 1 ? draft.holidayOverride : null;
+      for (const date of uniqueDates) {
+        if (draft.blockMode === '24h') {
+          const [a, b] = create24h(
+            inst,
+            date,
+            ratingContext,
+            draft.startWith24 ?? 'diurna',
+            this.clock,
+            this.ids,
+            { bonificacion: bonus, holidayOverride, note: draft.note },
+          );
+          records.push(a, b);
+        } else {
+          records.push(
+            createGuardia(
+              inst,
+              {
+                date,
+                start: draft.start,
+                end: draft.end,
+                bonificacion: bonus,
+                holidayOverride,
+                amount: draft.amount,
+                note: draft.note,
+              },
+              ratingContext,
+              this.clock,
+              this.ids,
+            ),
+          );
+        }
+      }
+
+      if (draft.blockMode === '24h') {
+        const cobros = await this.repo.list('cobros');
+        for (const g of records) {
+          if (isGuardiaLocked(g, cobros)) throw new LockedError(g.id);
+        }
+      }
+      const allErrors = new Set<string>();
+      for (const g of records) {
+        for (const err of validateGuardia(g)) allErrors.add(err);
+      }
+      if (allErrors.size > 0) throw new ValidationException([...allErrors]);
+
+      if (
+        draft.expectedPricing !== undefined &&
+        (draft.expectedPricing?.length !== records.length ||
+          records.some((g, index) => shiftPricingKey(g, g) !== draft.expectedPricing?.[index]))
+      ) {
+        throw new ValidationException(['reg.pendingPricingChanged']);
+      }
+
+      return this.repo.saveGuardias(records, idempotencyKey, stagedDraft);
+    };
+
+    const work = (async () => {
+      let saved: Guardia[];
+      try {
+        saved = await this.db.transaction(
+          'rw',
+          [
+            this.db.institutions,
+            this.db.profiles,
+            this.db.holidays,
+            this.db.guardias,
+            this.db.cobros,
+            this.db.outbox,
+            this.db.meta,
+          ],
+          write,
+        );
+      } catch (err) {
+        if (
+          err instanceof ValidationException &&
+          err.errors.includes('reg.pendingPricingChanged')
+        ) {
+          await this.refresh();
+        }
+        throw err;
+      }
+      await this.refreshAndPersist();
+      return saved;
+    })();
+
+    if (idempotencyKey) {
+      this.inFlightBatchKeys.set(idempotencyKey, work);
+    }
+    try {
+      return await work;
+    } finally {
+      if (idempotencyKey) this.inFlightBatchKeys.delete(idempotencyKey);
+    }
   }
 
   async moveGuardia(
@@ -554,9 +763,11 @@ export class SunStore {
         jornada: snapshot.jornada,
         tipoDia: snapshot.tipoDia,
         holidayName: snapshot.holidayName,
+        holidayOverride: snapshot.holidayOverride ?? null,
         hours: snapshot.hours,
         rate: snapshot.rate,
         suggestedAmount: snapshot.suggestedAmount,
+        bonificacion: snapshot.bonificacion ?? 0,
         amount: snapshot.amount,
         amountIsManual: snapshot.amountIsManual,
         note: snapshot.note,

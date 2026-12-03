@@ -57,6 +57,35 @@ export function nextPeriod(period: Period): Period {
   return m === 12 ? `${y + 1}-01` : `${y}-${pad2(m + 1)}`;
 }
 
+export function defaultDateForPeriod(period: Period, today: IsoDate): IsoDate {
+  return period === periodOf(today) ? today : `${period}-01`;
+}
+
+export function calendarWeeks<Cell>(cells: readonly Cell[]): Cell[][] {
+  const weeks: Cell[][] = [];
+  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
+  return weeks;
+}
+
+export function calendarArrowDate(date: IsoDate, key: string): IsoDate | null {
+  switch (key) {
+    case 'ArrowLeft':
+      return addDays(date, -1);
+    case 'ArrowRight':
+      return addDays(date, 1);
+    case 'ArrowUp':
+      return addDays(date, -7);
+    case 'ArrowDown':
+      return addDays(date, 7);
+    case 'Home':
+      return addDays(date, -dayOfWeek(date));
+    case 'End':
+      return addDays(date, 6 - dayOfWeek(date));
+    default:
+      return null;
+  }
+}
+
 export function daysInMonth(period: Period): number {
   const y = Number(period.slice(0, 4));
   const m = Number(period.slice(5, 7));

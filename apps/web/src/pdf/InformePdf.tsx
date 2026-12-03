@@ -993,6 +993,11 @@ export function InformePdf({
                         {t.t('pdf.manual')}
                       </Text>
                     ) : null}
+                    {(g.bonificacion ?? 0) > 0 ? (
+                      <Text style={{ fontSize: px(8.5), color: C.muted }}>
+                        {t.t('pdf.bonificacionTag', { amount: t.money(g.bonificacion ?? 0) })}
+                      </Text>
+                    ) : null}
                   </View>
                   <Text style={{ ...td, width: px(52), textAlign: 'right' }}>
                     {String(g.hours)}

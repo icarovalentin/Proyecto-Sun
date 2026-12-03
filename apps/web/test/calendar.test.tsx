@@ -6,6 +6,8 @@ import { SunDatabase } from '@sun/data';
 import { SunApp } from '../src/App';
 import {
   buildMonthGrid,
+  calendarArrowDate,
+  defaultDateForPeriod,
   findNextGuardia,
   formatHeroDate,
   monthSummary,
@@ -68,10 +70,26 @@ describe('calendarModel (F1-2)', () => {
     },
   );
 
+  it('moves grid focus by date across weeks and years', () => {
+    expect(calendarArrowDate('2026-12-31', 'ArrowRight')).toBe('2027-01-01');
+    expect(calendarArrowDate('2027-01-01', 'ArrowUp')).toBe('2026-12-25');
+    expect(calendarArrowDate('2027-01-01', 'Home')).toBe('2026-12-27');
+    expect(calendarArrowDate('2027-01-01', 'End')).toBe('2027-01-02');
+    expect(calendarArrowDate('2027-01-01', 'Tab')).toBeNull();
+  });
+
   it('navigates between December and January in both directions', () => {
     const december: Period = '2026-12';
     expect(nextPeriod(december)).toBe('2027-01');
     expect(prevPeriod(nextPeriod(december))).toBe(december);
+  });
+
+  it.each([
+    ['2026-07', '2026-07-01'],
+    ['2026-12', '2026-12-02'],
+    ['2027-01', '2027-01-01'],
+  ] as const)('defaults a new guardia to a valid date in %s', (period, expectedDate) => {
+    expect(defaultDateForPeriod(period, '2026-12-02')).toBe(expectedDate);
   });
 
   it('builds a Sunday-first 35-day grid for Dec 2026 with holidays, split colors and locks', async () => {
@@ -170,6 +188,20 @@ describe('calendarModel (F1-2)', () => {
 });
 
 describe('CalendarioScreen rendering with live SunStore', () => {
+  it('renders a restored period outside the current month', async () => {
+    const { store } = createStore(fakeClock('2026-12-02T12:00:00Z'));
+    await store.refresh();
+
+    const html = renderToStaticMarkup(
+      <SunProvider store={store}>
+        <CalendarioScreen viewPeriod="2026-07" onNavigate={() => {}} />
+      </SunProvider>,
+    );
+    expect(html).toContain('Julio');
+    expect(html).toContain('data-date="2026-07-01"');
+    expect(html).not.toContain('data-date="2026-12-02"');
+  });
+
   it('renders clean Solsticio Main view on initial load without open day drawer or selection ring', async () => {
     const c = fakeClock('2026-12-02T12:00:00Z');
     const { store } = createStore(c);

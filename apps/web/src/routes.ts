@@ -99,3 +99,22 @@ export function parseHashRoute(hash: string): AppRoute {
 export function routeHref(route: AppRoute): string {
   return `#/${route}`;
 }
+
+export const equiposV2Enabled = import.meta.env.VITE_SUN_EQUIPOS_V2 === 'true';
+
+export function equiposInviteFromHash(hash: string): string | null {
+  if (parseHashRoute(hash) !== 'equipos') return null;
+  const queryStart = hash.indexOf('?');
+  if (queryStart < 0) return null;
+  const invites = new URLSearchParams(hash.slice(queryStart + 1)).getAll('invite');
+  if (invites.length === 0) return null;
+  const [token] = invites;
+  return invites.length === 1 && token && /^[0-9a-f]{64}$/.test(token) ? token : '';
+}
+
+/** Empty string signals a malformed invite; null means there was no invite in the route. */
+export function takeEquiposInviteFromUrl(): string | null {
+  const token = equiposInviteFromHash(window.location.hash);
+  if (token !== null) window.history.replaceState(window.history.state, '', routeHref('equipos'));
+  return token;
+}

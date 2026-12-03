@@ -64,6 +64,37 @@ describe('GuardiaDetalleScreen (refs 21–23)', () => {
     expect(html).toContain('Editar');
     expect(html).toContain('Duplicar');
     expect(html).toContain('Eliminar');
+    expect(html).not.toContain('Bonificación');
+  });
+
+  it('displays bonificación row when present and hides it when disabled (0)', async () => {
+    const store = createStore();
+    await store.refresh();
+    const mig = await store.saveInstitution({
+      name: 'Sanatorio Migone',
+      color: '#D6336C',
+      rates: {
+        diurna: { semana: 80_000, finde: null, feriado: null },
+        nocturna: { semana: 90_000, finde: null, feriado: null },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: 25,
+    });
+    const withBonus = await store.saveGuardia(mig.id, {
+      date: '2026-12-04',
+      start: '07:00',
+      end: '19:00',
+      bonificacion: 100_000,
+    });
+
+    const bonusHtml = renderToStaticMarkup(
+      <SunProvider store={store}>
+        <GuardiaDetalleScreen guardiaId={withBonus.id} onBack={() => {}} onNavigate={() => {}} />
+      </SunProvider>,
+    );
+    expect(bonusHtml).toContain('Bonificación');
+    expect(bonusHtml).toContain('+ ₲ 100.000');
+    expect(bonusHtml).toContain('₲ 1.060.000');
   });
 
   it('renders locked shift detail (ref 23) with paid banner and Duplicate on another date CTA', async () => {
@@ -95,5 +126,35 @@ describe('GuardiaDetalleScreen (refs 21–23)', () => {
     expect(html).toContain('Esta guardia está en un lote cobrado');
     expect(html).toContain('Ver lote');
     expect(html).toContain('Duplicar en otra fecha');
+  });
+
+  it('shows manual tag on rowDayType when holidayOverride is set', async () => {
+    const store = createStore();
+    await store.refresh();
+    const ips = await store.saveInstitution({
+      name: 'IPS Ingavi',
+      color: '#0F9D8A',
+      rates: {
+        diurna: { semana: 50_000, finde: 58_000, feriado: 80_000 },
+        nocturna: { semana: 60_000, finde: 68_000, feriado: 90_000 },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: 10,
+    });
+    const g = await store.saveGuardia(ips.id, {
+      date: '2026-12-01',
+      start: '07:00',
+      end: '19:00',
+      holidayOverride: 'feriado',
+    });
+
+    const html = renderToStaticMarkup(
+      <SunProvider store={store}>
+        <GuardiaDetalleScreen guardiaId={g.id} onBack={() => {}} onNavigate={() => {}} />
+      </SunProvider>,
+    );
+    expect(html).toContain('Feriado');
+    expect(html).toContain('manual');
+    expect(html).toContain('₲ 960.000');
   });
 });

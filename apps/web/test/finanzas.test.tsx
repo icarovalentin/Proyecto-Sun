@@ -6,6 +6,7 @@ import { LockedError, SunDatabase } from '@sun/data';
 import { SunApp } from '../src/App';
 import { SunProvider } from '../src/data/SunContext';
 import { SunStore } from '../src/data/store';
+import { buildInforme } from '../src/pdf/informeModel';
 import {
   availablePeriods,
   batchBreakdown,
@@ -223,5 +224,46 @@ describe('Finanzas, Guardias and Lote Solsticio screens (F1-4)', () => {
       gNov.id,
     );
     expect(saved.note).toBe('unlocked edit');
+  });
+
+  it('includes per-guardia bonificación in batches, finance KPI and monthly PDF model', async () => {
+    const { store } = createStore();
+    await store.refresh();
+    const ips = await store.saveInstitution({
+      name: 'IPS Ingavi',
+      color: '#0F9D8A',
+      rates: {
+        diurna: { semana: 50_000, finde: 58_000, feriado: 80_000 },
+        nocturna: { semana: 60_000, finde: 68_000, feriado: 90_000 },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: 10,
+    });
+    await store.saveGuardiasBatch({
+      institutionId: ips.id,
+      dates: ['2026-12-01', '2026-12-08'],
+      blockMode: 'diurna',
+      start: '07:00',
+      end: '19:00',
+      bonificacion: 50_000,
+    });
+    const snap = store.getSnapshot();
+    expect(snap.batches[0]?.total).toBe(1_660_000); // 650k + 1.010k
+
+    const summary = summarizeFinancePeriod(snap.batches, '2026-12');
+    expect(summary.total).toBe(1_660_000);
+    expect(summary.pending).toBe(1_660_000);
+
+    const informe = buildInforme({
+      period: '2026-12',
+      institution: ips,
+      guardias: snap.guardias,
+      batches: snap.batches,
+      prefs: snap.prefs,
+      displayName: null,
+      today: '2026-12-02',
+    });
+    expect(informe.total).toBe(1_660_000);
+    expect(informe.suggested).toBe(1_660_000);
   });
 });

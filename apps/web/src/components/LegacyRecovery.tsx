@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { SolBtn, SolSheet } from './Overlays';
 import { readLegacyBackups, type LegacyBackup } from '../data/legacyRecovery';
 import { useSun } from '../data/SunContext';
+import { useDirtyForm } from '../pwa/swUpdate';
 
 export function LegacyRecovery({
   onClose,
@@ -17,6 +18,7 @@ export function LegacyRecovery({
   const [busy, setBusy] = useState(false);
   const t = state.t;
   const identity = auth.user?.id ?? 'guest';
+  useDirtyForm(busy || selected?.identity === identity);
 
   useEffect(() => {
     let active = true;
@@ -76,7 +78,7 @@ export function LegacyRecovery({
     : null;
 
   return (
-    <SolSheet onClose={busy ? undefined : onClose} label={t.t('legacy.title')}>
+    <SolSheet manageFocus onClose={busy ? undefined : onClose} label={t.t('legacy.title')}>
       <h2>{t.t('legacy.title')}</h2>
       <p>{t.t('legacy.explanation')}</p>
       <p>

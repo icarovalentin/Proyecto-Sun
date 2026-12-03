@@ -1,17 +1,39 @@
-import { useEffect, useState } from 'react';
-import type { IsoDate } from '@sun/core';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { periodOf, type IsoDate, type Period } from '@sun/core';
 import type { Translator } from '@sun/i18n';
+import { defaultDateForPeriod } from './calendar/calendarModel';
 import { AppShell } from './components/AppShell';
 import { LegacyRecovery } from './components/LegacyRecovery';
 import { InstalarIphoneSheet, isIosSafariNotStandalone } from './components/InstalarIphoneSheet';
 import { SolSheet } from './components/Overlays';
-import { LoadingScreen, OfflineBanner, SyncErrorCard } from './components/SyncStates';
+import {
+  LoadingScreen,
+  OfflineBanner,
+  SwUpdateBanner,
+  SyncErrorCard,
+} from './components/SyncStates';
+import { swUpdater, useDirtyForm } from './pwa/swUpdate';
+import { hasMigratableGuestData, requiresAccountEntry } from './data/accessGate';
 import { SunProvider, useSun } from './data/SunContext';
+import {
+  bindPendingInviteUser,
+  clearPendingInvite,
+  markInviteAuthReturn,
+  rememberIncomingInvite,
+  type InviteIntent,
+} from './equipos/inviteSession';
+import { isValidInviteToken } from './equipos/equiposClient';
 import { initialsFrom } from './ui/names';
 import { useDesktop } from './ui/useDesktop';
 import { useOnline } from './ui/useOnline';
 import type { SunStore } from './data/store';
-import { parseHashRoute, routeHref, type AppRoute } from './routes';
+import {
+  equiposV2Enabled,
+  parseHashRoute,
+  routeHref,
+  takeEquiposInviteFromUrl,
+  type AppRoute,
+} from './routes';
 import { AjustesScreen } from './screens/AjustesScreen';
 import { CalendarioScreen } from './screens/CalendarioScreen';
 import {
@@ -48,14 +70,17 @@ interface NavOpts {
   batchKey?: string | null;
   email?: string;
   createAccount?: boolean;
+  recovery?: boolean;
   returnTo?: AppRoute | 'onboarding';
 }
 
 function SunShellRouter({
   initialRoute,
+  initialEquiposInvite,
   t: overrideT,
 }: {
   initialRoute?: AppRoute;
+  initialEquiposInvite?: InviteIntent | null;
   t?: Translator;
 }) {
   const { state, store, auth, sync } = useSun();
@@ -64,19 +89,79 @@ function SunShellRouter({
   const desktop = useDesktop();
   const [iosTipEligible] = useState(() => isIosSafariNotStandalone());
   const [syncErrorOpen, setSyncErrorOpen] = useState(false);
+  const [guestPromptDismissed, setGuestPromptDismissed] = useState(false);
 
   const [route, setRoute] = useState<AppRoute>(() => {
     if (initialRoute) return initialRoute;
     if (typeof window !== 'undefined') return parseHashRoute(window.location.hash);
     return 'calendario';
   });
-  const [navOpts, setNavOpts] = useState<NavOpts>({});
+  const [navOpts, setNavOpts] = useState<NavOpts>(() =>
+    initialEquiposInvite?.token && ['equipos', 'entrar', 'confirmar', 'recuperar'].includes(route)
+      ? { returnTo: 'equipos' }
+      : {},
+  );
+  const [inviteIntent, setInviteIntent] = useState(initialEquiposInvite ?? null);
+  const inviteOwner = inviteIntent?.userId;
+  const authUserId = auth.user?.id ?? null;
+  const authKnown = auth.configured && !auth.loading;
+  const invite =
+    inviteOwner && (!authKnown || inviteOwner !== authUserId)
+      ? null
+      : (inviteIntent?.token ?? null);
+  useDirtyForm(equiposV2Enabled && Boolean(invite));
+  const [calendarPeriod, setCalendarPeriod] = useState<Period | null>(null);
+  const visibleCalendarPeriod = calendarPeriod ?? periodOf(state.today);
 
   useEffect(() => {
-    const onHash = () => setRoute(parseHashRoute(window.location.hash));
+    const onHash = () => {
+      const nextInvite = takeEquiposInviteFromUrl();
+      if (nextInvite !== null) setInviteIntent(rememberIncomingInvite(nextInvite));
+      setRoute(
+        window.location.hash
+          ? parseHashRoute(window.location.hash)
+          : (initialRoute ?? 'calendario'),
+      );
+    };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
-  }, []);
+  }, [initialRoute]);
+
+  useEffect(() => {
+    if (!inviteIntent || !authKnown) return;
+    const { token, userId } = inviteIntent;
+    if (userId && authUserId !== userId) {
+      clearPendingInvite(token);
+      setInviteIntent((current) => (current === inviteIntent ? null : current));
+    } else if (!userId && authUserId && isValidInviteToken(token)) {
+      bindPendingInviteUser(token, authUserId);
+      setInviteIntent((current) =>
+        current === inviteIntent ? { ...current, userId: authUserId } : current,
+      );
+    }
+  }, [authKnown, authUserId, inviteIntent]);
+
+  useEffect(() => {
+    if (!inviteIntent?.token) return;
+    const { token, discardAfter } = inviteIntent;
+    const discardIfExpired = () => {
+      if (Date.now() < discardAfter) return;
+      clearPendingInvite(token, discardAfter);
+      setInviteIntent((current) => (current === inviteIntent ? null : current));
+    };
+    const timer = window.setTimeout(discardIfExpired, Math.max(0, discardAfter - Date.now()));
+    document.addEventListener('visibilitychange', discardIfExpired);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', discardIfExpired);
+    };
+  }, [inviteIntent]);
+
+  useEffect(() => {
+    if (route !== 'calendario' && route !== 'guardia' && route !== 'registro') {
+      setCalendarPeriod(null);
+    }
+  }, [route]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -110,20 +195,33 @@ function SunShellRouter({
           : t.t('sync.localOnly');
 
   const isAccountRoute = route === 'entrar' || route === 'recuperar' || route === 'confirmar';
+  const showingInvite = route === 'equipos' && invite !== null;
+  const accountBack = navOpts.returnTo === 'equipos' ? 'equipos' : 'calendario';
 
-  const needsOnboarding =
-    !auth.user &&
-    !auth.loading &&
-    state.ready &&
-    !state.prefs.onboardingDone &&
-    state.institutions.length === 0 &&
-    state.guardias.length === 0;
+  const needsOnboarding = requiresAccountEntry({
+    user: auth.user,
+    authLoading: auth.loading,
+    ready: state.ready,
+    state,
+  });
+  const showGuestMigrationBanner =
+    !guestPromptDismissed &&
+    hasMigratableGuestData({
+      user: auth.user,
+      authLoading: auth.loading,
+      ready: state.ready,
+      state,
+    }) &&
+    !isAccountRoute;
   const [onboardingFlow, setOnboardingFlow] = useState(false);
   const [deferredSignup, setDeferredSignup] = useState<string | null>(null);
 
   useEffect(() => {
     if (needsOnboarding) setOnboardingFlow(true);
-  }, [needsOnboarding]);
+    else if (auth.user || state.institutions.length > 0 || state.guardias.length > 0) {
+      setOnboardingFlow(false);
+    }
+  }, [needsOnboarding, auth.user, state.institutions.length, state.guardias.length]);
 
   const signupAccount = auth.user?.signupOnboarding ? auth.user.id : null;
   const hasGuardiaHistory = state.guardias.length > 0 || state.deletedGuardias.length > 0;
@@ -136,8 +234,8 @@ function SunShellRouter({
   if (auth.recovering) {
     return (
       <CuentaNuevaClaveScreen
-        onSaved={() => navigate('calendario')}
-        onCanceled={() => navigate('entrar')}
+        onSaved={() => navigate(accountBack)}
+        onCanceled={() => navigate('entrar', { returnTo: navOpts.returnTo })}
       />
     );
   }
@@ -147,7 +245,7 @@ function SunShellRouter({
       <CuentaErrorEnlaceScreen
         onBack={() => {
           auth.dismissCallbackError();
-          if (!isAccountRoute) navigate('entrar');
+          if (!isAccountRoute) navigate(showingInvite ? 'equipos' : 'entrar');
         }}
         onRecover={() => {
           auth.dismissCallbackError();
@@ -170,7 +268,7 @@ function SunShellRouter({
   ) {
     const deferSignup = () => {
       setDeferredSignup(signupAccount);
-      navigate('calendario');
+      navigate(invite !== null ? 'equipos' : 'calendario');
     };
     if (state.signupProgress === null) {
       return (
@@ -188,17 +286,23 @@ function SunShellRouter({
       <OnboardingScreen
         key={signupAccount}
         initialStep={state.institutions.length > 0 ? 4 : 3}
-        onDone={() => navigate('calendario')}
+        onDone={() => navigate(invite !== null ? 'equipos' : 'calendario')}
         onExitSignup={deferSignup}
         onFinishSignup={async () => {
           await store.saveSignupProgress('done');
-          navigate('calendario');
+          navigate(invite !== null ? 'equipos' : 'calendario');
         }}
       />
     );
   }
 
-  if (!auth.user && !auth.loading && (needsOnboarding || onboardingFlow) && !isAccountRoute) {
+  if (
+    !auth.user &&
+    !auth.loading &&
+    (needsOnboarding || onboardingFlow) &&
+    !isAccountRoute &&
+    !showingInvite
+  ) {
     return (
       <OnboardingScreen
         initialStep={1}
@@ -216,13 +320,97 @@ function SunShellRouter({
   return (
     <AppShell
       route={route}
-      onNavigate={(next) => navigate(next)}
+      onNavigate={(next) =>
+        navigate(
+          next,
+          next === 'registro' && route === 'calendario'
+            ? { date: defaultDateForPeriod(visibleCalendarPeriod, state.today) }
+            : undefined,
+        )
+      }
       t={t}
       userName={state.profile?.displayName ?? undefined}
       userInitials={initialsFrom(state.profile?.displayName)}
       syncStatus={syncStatus}
+      equiposAvailable={equiposV2Enabled && auth.configured}
     >
       {!online && <OfflineBanner pendingChanges={state.pendingChanges} t={t} />}
+      {showGuestMigrationBanner && (
+        <section
+          role="region"
+          aria-label={t.t('onb.guestMigrateTitle')}
+          style={{
+            margin: '10px 16px 0px',
+            padding: '12px 14px',
+            borderRadius: 18,
+            background: 'var(--sol-bg)',
+            color: 'var(--ink)',
+            border: '1px solid var(--line-soft)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 8,
+          }}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <b style={{ fontSize: 13.5, fontWeight: 800 }}>{t.t('onb.guestMigrateTitle')}</b>
+            <span
+              style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-2)', lineHeight: 1.4 }}
+            >
+              {t.t('onb.guestMigrateSub')}
+            </span>
+          </div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={() => navigate('entrar', { createAccount: true })}
+              style={{
+                height: 34,
+                padding: '0 14px',
+                borderRadius: 17,
+                border: 'none',
+                background: 'var(--ink)',
+                color: 'var(--bg)',
+                font: '800 12px Manrope, sans-serif',
+                cursor: 'pointer',
+              }}
+            >
+              {t.t('onb.guestMigratePrimary')}
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('entrar')}
+              style={{
+                height: 34,
+                padding: '0 12px',
+                borderRadius: 17,
+                border: '1px solid var(--line)',
+                background: 'transparent',
+                color: 'var(--ink)',
+                font: '700 12px Manrope, sans-serif',
+                cursor: 'pointer',
+              }}
+            >
+              {t.t('onb.guestMigrateSignIn')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setGuestPromptDismissed(true)}
+              style={{
+                height: 34,
+                padding: '0 10px',
+                borderRadius: 17,
+                border: 'none',
+                background: 'transparent',
+                color: 'var(--muted)',
+                font: '700 12px Manrope, sans-serif',
+                cursor: 'pointer',
+              }}
+            >
+              {t.t('onb.guestMigrateLater')}
+            </button>
+          </div>
+        </section>
+      )}
       {online && sync.error && !syncErrorOpen && (
         <div
           role="alert"
@@ -275,14 +463,39 @@ function SunShellRouter({
       {typeof window !== 'undefined' && !state.ready && route === 'calendario' ? (
         <LoadingScreen t={t} />
       ) : (
-        route === 'calendario' && <CalendarioScreen onNavigate={navigate} />
+        route === 'calendario' && (
+          <CalendarioScreen
+            onNavigate={navigate}
+            viewPeriod={visibleCalendarPeriod}
+            onPeriodChange={setCalendarPeriod}
+          />
+        )
       )}
       {route === 'resumen' && <ResumenScreen onNavigate={navigate} />}
       {(route === 'finanzas' || route === 'guardias') && (
         <FinanzasScreen key={route} activeLens={route} onNavigate={navigate} />
       )}
       {route === 'lote' && <LoteScreen batchKey={navOpts.batchKey} onNavigate={navigate} />}
-      {route === 'equipos' && <EquiposScreen />}
+      {route === 'equipos' && (
+        <EquiposScreen
+          key={auth.user?.id ?? 'guest'}
+          previewOnly={!showingInvite && (!equiposV2Enabled || !auth.configured)}
+          inviteUnavailable={!equiposV2Enabled || (!auth.configured && !auth.loading)}
+          inviteToken={invite}
+          onOpenAccount={
+            equiposV2Enabled && auth.configured && !auth.loading
+              ? () => {
+                  if (invite) markInviteAuthReturn(invite);
+                  navigate('entrar', { returnTo: 'equipos' });
+                }
+              : undefined
+          }
+          onInviteHandled={() => {
+            if (invite !== null) clearPendingInvite(invite);
+            setInviteIntent((current) => (current === inviteIntent ? null : current));
+          }}
+        />
+      )}
       {route === 'perfil' && <PerfilScreen onNavigate={navigate} />}
       {route === 'institucion' && (
         <InstitucionScreen
@@ -310,7 +523,13 @@ function SunShellRouter({
         <CuentaEntrarScreen
           initialEmail={navOpts.email}
           initialCreateAccount={navOpts.createAccount}
-          onBack={() => navigate(navOpts.returnTo === 'onboarding' ? 'calendario' : 'ajustes')}
+          onBack={() =>
+            navigate(
+              navOpts.returnTo === 'onboarding' || navOpts.returnTo === 'equipos'
+                ? accountBack
+                : 'ajustes',
+            )
+          }
           onForgot={(email) => navigate('recuperar', { email, returnTo: navOpts.returnTo })}
           onConfirmationRequired={(email) =>
             navigate('confirmar', { email, returnTo: navOpts.returnTo, createAccount: true })
@@ -321,20 +540,28 @@ function SunShellRouter({
         <CuentaRecuperarScreen
           initialEmail={navOpts.email}
           onBack={() => navigate('entrar', { email: navOpts.email, returnTo: navOpts.returnTo })}
-          onSent={(email) => navigate('confirmar', { email, returnTo: 'recuperar' })}
+          onSent={(email) =>
+            navigate('confirmar', {
+              email,
+              returnTo: navOpts.returnTo ?? 'recuperar',
+              recovery: true,
+            })
+          }
         />
       )}
       {route === 'confirmar' && (
         <CuentaConfirmarScreen
           email={navOpts.email}
-          recovery={navOpts.returnTo === 'recuperar'}
+          recovery={navOpts.recovery || navOpts.returnTo === 'recuperar'}
           onBack={() => {
-            if (navOpts.returnTo === 'recuperar') {
-              navigate('recuperar', { email: navOpts.email });
+            if (navOpts.recovery || navOpts.returnTo === 'recuperar') {
+              navigate('recuperar', { email: navOpts.email, returnTo: navOpts.returnTo });
             } else if (navOpts.returnTo === 'onboarding') {
               navigate('calendario');
+            } else if (navOpts.returnTo === 'equipos') {
+              navigate('equipos');
             } else {
-              navigate('entrar', { email: navOpts.email });
+              navigate('entrar', { email: navOpts.email, returnTo: navOpts.returnTo });
             }
           }}
           onChangeEmail={() => {
@@ -344,20 +571,27 @@ function SunShellRouter({
                 returnTo: navOpts.returnTo,
                 createAccount: true,
               });
-            } else if (navOpts.returnTo === 'recuperar') {
-              navigate('recuperar', { email: navOpts.email });
+            } else if (navOpts.recovery || navOpts.returnTo === 'recuperar') {
+              navigate('recuperar', { email: navOpts.email, returnTo: navOpts.returnTo });
             } else if (navOpts.returnTo === 'onboarding') {
               navigate('calendario');
             } else {
-              navigate('entrar', { email: navOpts.email });
+              navigate('entrar', { email: navOpts.email, returnTo: navOpts.returnTo });
             }
           }}
         />
       )}
       {route === 'registro' && (
         <>
-          {desktop && <CalendarioScreen onNavigate={navigate} />}
+          {desktop && (
+            <CalendarioScreen
+              onNavigate={navigate}
+              viewPeriod={visibleCalendarPeriod}
+              onPeriodChange={setCalendarPeriod}
+            />
+          )}
           <RegistroScreen
+            key={`${store.db.name}:${navOpts.editId ?? ''}:${navOpts.duplicateId ?? ''}`}
             initialDate={navOpts.date}
             editGuardiaId={navOpts.editId}
             duplicateFromId={navOpts.duplicateId}
@@ -400,23 +634,54 @@ function RecoveryGateForAccount() {
   return open ? <LegacyRecovery onClose={() => setOpen(false)} /> : null;
 }
 
+function SwUpdateGate({ t: overrideT }: { t?: Translator }) {
+  const { state } = useSun();
+  const swState = useSyncExternalStore(
+    swUpdater.subscribe,
+    swUpdater.getSnapshot,
+    swUpdater.getSnapshot,
+  );
+  return (
+    <SwUpdateBanner
+      state={swState}
+      t={overrideT ?? state.t}
+      onUpdate={() => {
+        swUpdater.applyUpdate();
+      }}
+      onDismiss={() => {
+        swUpdater.dismiss();
+      }}
+    />
+  );
+}
+
 export function SunApp({
   initialRoute,
+  initialEquiposInvite,
   t,
   store,
 }: {
   initialRoute?: AppRoute;
+  initialEquiposInvite?: InviteIntent | null;
   t?: Translator;
   store?: SunStore;
 }) {
   return (
     <SunProvider store={store}>
-      <SunShellRouter initialRoute={initialRoute} t={t} />
+      <SunShellRouter
+        initialRoute={initialRoute}
+        initialEquiposInvite={initialEquiposInvite}
+        t={t}
+      />
       <RecoveryGate />
+      <SwUpdateGate t={t} />
     </SunProvider>
   );
 }
 
-export function App() {
-  return <SunApp />;
+export function App(props: {
+  initialRoute?: AppRoute;
+  initialEquiposInvite?: InviteIntent | null;
+}) {
+  return <SunApp {...props} />;
 }

@@ -1,0 +1,1464 @@
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import {
+  COUNTRIES,
+  isHHMM,
+  isIsoDate,
+  periodOf,
+  type HHMM,
+  type IsoDate,
+  type Period,
+} from '@sun/core';
+import type { Translator } from '@sun/i18n';
+import {
+  Rich,
+  SolBanner,
+  SolBtn,
+  SolDialog,
+  SolIcon,
+  SolLabel,
+  SolSheet,
+} from '../components/Overlays';
+import { SplitDayCell } from '../components/SolsticioUI';
+import {
+  calendarArrowDate,
+  calendarWeeks,
+  capitalize,
+  prevPeriod,
+  nextPeriod,
+} from '../calendar/calendarModel';
+import { useDirtyForm } from '../pwa/swUpdate';
+import { parseWholeAmount, weekStripFor } from '../guardias/registroModel';
+import { DISPLAY, eyebrow } from '../ui/sol';
+import {
+  asuncionDateOf,
+  asuncionTimeOf,
+  isTeamAmount,
+  memberColor,
+  memberLabel,
+  pendingSwapsForMonth,
+  shiftsForMonth,
+  shiftRangeIso,
+  type InviteExpiryDays,
+  type TeamCalendarCell,
+} from './equiposModel';
+import {
+  buildInviteUrl,
+  extractInviteToken,
+  type TeamClosing,
+  type TeamInvite,
+  type TeamMember,
+  type TeamPaymentOrder,
+  type TeamShift,
+  type TeamSwap,
+} from './equiposClient';
+
+const WEEKDAY_DATES = weekStripFor('2026-12-01');
+const PY_CURRENCY = COUNTRIES.PY.currency;
+
+export const eqField: CSSProperties = {
+  height: 50,
+  borderRadius: 16,
+  border: '1.5px solid var(--line)',
+  background: 'var(--cell)',
+  color: 'var(--ink)',
+  padding: '0px 14px',
+  font: '700 16px Manrope, sans-serif',
+  boxSizing: 'border-box',
+  width: '100%',
+  minWidth: 0,
+};
+
+export const eqCard: CSSProperties = {
+  padding: 16,
+  borderRadius: 24,
+  background: 'var(--cell)',
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 12,
+};
+
+export const eqControlBtn: CSSProperties = {
+  touchAction: 'manipulation',
+  userSelect: 'none',
+  WebkitUserSelect: 'none',
+};
+
+export function MonthNavBar({
+  t,
+  period,
+  isClosed,
+  onChange,
+}: {
+  t: Translator;
+  period: Period;
+  isClosed: boolean;
+  onChange: (p: Period) => void;
+}) {
+  const monthName = capitalize(t.date(`${period}-01`, { month: 'long' }));
+  const yearLabel = period.slice(0, 4);
+  return (
+    <div
+      style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <button
+          type="button"
+          aria-label={t.t('cal.prevMonth')}
+          onClick={() => onChange(prevPeriod(period))}
+          style={{
+            ...eqControlBtn,
+            width: 44,
+            height: 44,
+            borderRadius: '50%',
+            border: 'none',
+            background: 'var(--soft)',
+            color: 'var(--ink)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <SolIcon name="back" size={18} sw={2.2} />
+        </button>
+        <strong style={{ fontFamily: DISPLAY, fontSize: 18, fontWeight: 800 }}>
+          {`${monthName} ${yearLabel}`}
+        </strong>
+        <button
+          type="button"
+          aria-label={t.t('cal.nextMonth')}
+          onClick={() => onChange(nextPeriod(period))}
+          style={{
+            ...eqControlBtn,
+            width: 44,
+            height: 44,
+            borderRadius: '50%',
+            border: 'none',
+            background: 'var(--soft)',
+            color: 'var(--ink)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <SolIcon name="fwd" size={18} sw={2.2} />
+        </button>
+      </div>
+      <span className={`sol-pill ${isClosed ? 'sol-pill--cobrado' : 'sol-pill--pendiente'}`}>
+        {isClosed && <SolIcon name="lock" size={11} sw={2.5} />}
+        {t.t(isClosed ? 'equipos.monthClosedPill' : 'equipos.monthOpenPill')}
+      </span>
+    </div>
+  );
+}
+
+const calendarRow: CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
+  gap: 4,
+};
+
+export function TeamCalendarPanel({
+  t,
+  period,
+  selectedDate,
+  cells,
+  shifts,
+  swaps,
+  members,
+  closings,
+  myMember,
+  isAdmin,
+  busy,
+  onSelectDate,
+  onChangePeriod,
+  onOpenAssign,
+  onOpenSwap,
+}: {
+  t: Translator;
+  period: Period;
+  selectedDate: IsoDate;
+  cells: TeamCalendarCell[];
+  shifts: readonly TeamShift[];
+  swaps: readonly TeamSwap[];
+  members: readonly TeamMember[];
+  closings: readonly TeamClosing[];
+  myMember: TeamMember | null;
+  isAdmin: boolean;
+  busy: boolean;
+  onSelectDate: (d: IsoDate) => void;
+  onChangePeriod: (p: Period) => void;
+  onOpenAssign: (d: IsoDate) => void;
+  onOpenSwap: (s: TeamShift) => void;
+}) {
+  const activeDayRef = useRef<HTMLButtonElement>(null);
+  const shouldFocusDay = useRef(false);
+  const activeDate = periodOf(selectedDate) === period ? selectedDate : `${period}-01`;
+
+  useLayoutEffect(() => {
+    if (shouldFocusDay.current) {
+      shouldFocusDay.current = false;
+      activeDayRef.current?.focus();
+    }
+  }, [activeDate]);
+
+  const chooseDate = (date: IsoDate) => {
+    onSelectDate(date);
+    if (periodOf(date) !== period) {
+      shouldFocusDay.current = true;
+      onChangePeriod(periodOf(date));
+    }
+  };
+
+  const isClosed = closings.some((c) => c.month === period);
+  const dayShifts = shifts.filter((s) => asuncionDateOf(s.startsAt) === selectedDate);
+  const pendingSwapShiftIds = new Set(
+    swaps.filter((sw) => sw.status === 'pending').map((sw) => sw.shiftId),
+  );
+  const selectedDayLabel = capitalize(
+    t.date(selectedDate, { weekday: 'long', day: 'numeric', month: 'short' }).replace(/\./g, ''),
+  );
+  const currentUserId = myMember?.userId ?? null;
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <MonthNavBar
+        t={t}
+        period={period}
+        isClosed={isClosed}
+        onChange={(next) => {
+          onSelectDate(next + '-01');
+          onChangePeriod(next);
+        }}
+      />
+
+      <div
+        role="grid"
+        aria-label={t.date(period + '-01', { month: 'long', year: 'numeric' })}
+        style={{ display: 'grid', gap: 4 }}
+      >
+        <div role="row" style={calendarRow}>
+          {WEEKDAY_DATES.map((d) => (
+            <span
+              key={d}
+              role="columnheader"
+              aria-label={t.date(d, { weekday: 'long' })}
+              style={{
+                textAlign: 'center',
+                fontSize: 10,
+                fontWeight: 800,
+                letterSpacing: 0.8,
+                color: 'var(--muted)',
+                paddingBottom: 2,
+              }}
+            >
+              {t.date(d, { weekday: 'short' }).replace('.', '').slice(0, 2).toUpperCase()}
+            </span>
+          ))}
+        </div>
+        {calendarWeeks(cells).map((week) => (
+          <div role="row" key={week[0]?.date} style={calendarRow}>
+            {week.map((c) => {
+              const selected = c.date === activeDate;
+              return (
+                <div key={c.date} role="gridcell" aria-selected={selected} style={{ minWidth: 0 }}>
+                  <button
+                    ref={selected ? activeDayRef : undefined}
+                    type="button"
+                    tabIndex={selected ? 0 : -1}
+                    aria-current={c.isToday ? 'date' : undefined}
+                    aria-label={t.date(c.date)}
+                    onClick={() => chooseDate(c.date)}
+                    onKeyDown={(event) => {
+                      const date = calendarArrowDate(c.date, event.key);
+                      if (date === null) return;
+                      event.preventDefault();
+                      if (date === activeDate) return;
+                      shouldFocusDay.current = true;
+                      chooseDate(date);
+                    }}
+                    style={{
+                      width: '100%',
+                      ...eqControlBtn,
+                      padding: 0,
+                      border: selected ? '2px solid var(--ink)' : '1px solid transparent',
+                      borderRadius: 13,
+                      background: 'transparent',
+                      minHeight: 52,
+                    }}
+                  >
+                    <SplitDayCell
+                      size="calendar"
+                      dayNumber={c.dayNumber}
+                      isToday={c.isToday}
+                      isOutsideMonth={c.isOutsideMonth}
+                      topColor={c.topColor}
+                      bottomColor={c.bottomColor}
+                      topLabel={c.topLabel}
+                      bottomLabel={c.bottomLabel}
+                      locked={c.locked}
+                      showIcons={false}
+                    />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+
+      <section style={eqCard}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 8,
+            flexWrap: 'wrap',
+          }}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <span style={eyebrow}>{t.t('equipos.dayShiftsTitle').toUpperCase()}</span>
+            <strong style={{ fontFamily: DISPLAY, fontSize: 19, fontWeight: 800 }}>
+              {selectedDayLabel}
+            </strong>
+          </div>
+          {isAdmin && !isClosed && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => onOpenAssign(selectedDate)}
+              style={{
+                ...eqControlBtn,
+                height: 40,
+                padding: '0px 14px',
+                borderRadius: 16,
+                border: 'none',
+                background: 'var(--ink)',
+                color: 'var(--bg)',
+                font: '800 13px Manrope, sans-serif',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+              }}
+            >
+              <SolIcon name="plus" size={16} sw={2.4} />
+              {t.t('equipos.assignShift')}
+            </button>
+          )}
+        </div>
+
+        {dayShifts.length === 0 ? (
+          <p style={{ margin: 0, fontSize: 13.5, fontWeight: 600, color: 'var(--muted)' }}>
+            {t.t('equipos.dayEmpty')}
+          </p>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {dayShifts.map((sh) => {
+              const isMine = myMember?.id === sh.memberId;
+              const pendingSwap = pendingSwapShiftIds.has(sh.id);
+              const shiftClosed = closings.some(
+                (c) => c.month === asuncionDateOf(sh.startsAt).slice(0, 7),
+              );
+              const color = memberColor(sh.memberId, members);
+              return (
+                <div
+                  key={sh.id}
+                  style={{
+                    padding: '12px 14px',
+                    borderRadius: 18,
+                    background: 'var(--soft)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 10,
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        width: 10,
+                        height: 36,
+                        borderRadius: 5,
+                        background: color,
+                        flexShrink: 0,
+                      }}
+                    />
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+                      <strong
+                        style={{
+                          fontSize: 14,
+                          fontWeight: 800,
+                          overflowWrap: 'anywhere',
+                        }}
+                      >
+                        {`${memberLabel(sh.memberId, members, currentUserId, t)} · ${sh.role}`}
+                      </strong>
+                      <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--muted)' }}>
+                        {`${asuncionTimeOf(sh.startsAt)} → ${asuncionTimeOf(sh.endsAt)} · `}
+                        {isTeamAmount(sh.amount)
+                          ? t.money(sh.amount)
+                          : t.t(
+                              sh.amount === null
+                                ? 'equipos.otherAmountHidden'
+                                : 'equipos.amountUnavailable',
+                            )}
+                      </span>
+                    </div>
+                  </div>
+                  {isMine && !shiftClosed && !pendingSwap && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onOpenSwap(sh)}
+                      style={{
+                        ...eqControlBtn,
+                        height: 38,
+                        padding: '0px 12px',
+                        borderRadius: 14,
+                        border: '1.5px solid var(--ink)',
+                        background: 'transparent',
+                        color: 'var(--ink)',
+                        font: '800 12.5px Manrope, sans-serif',
+                      }}
+                    >
+                      {t.t('equipos.requestSwap')}
+                    </button>
+                  )}
+                  {pendingSwap && (
+                    <span className="sol-pill sol-pill--pendiente">
+                      {t.t('equipos.swapPendingTag')}
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+export function SwapsPanel({
+  t,
+  swaps,
+  shifts,
+  members,
+  closings,
+  myMember,
+  busy,
+  onResolve,
+}: {
+  t: Translator;
+  swaps: readonly TeamSwap[];
+  shifts: readonly TeamShift[];
+  members: readonly TeamMember[];
+  closings: readonly TeamClosing[];
+  myMember: TeamMember | null;
+  busy: boolean;
+  onResolve: (swapId: string, accept: boolean) => void;
+}) {
+  const shiftMap = new Map(shifts.map((s) => [s.id, s]));
+  const closedMonths = new Set(closings.map((c) => c.month));
+  const currentUserId = myMember?.userId ?? null;
+
+  const incoming = swaps.filter(
+    (sw) => sw.status === 'pending' && myMember && sw.targetMemberId === myMember.id,
+  );
+  const others = swaps.filter((sw) => !incoming.includes(sw));
+
+  if (swaps.length === 0) {
+    return (
+      <section style={eqCard}>
+        <p style={{ margin: 0, fontSize: 13.5, fontWeight: 600, color: 'var(--muted)' }}>
+          {t.t('equipos.swapsEmpty')}
+        </p>
+      </section>
+    );
+  }
+
+  const renderCard = (sw: TeamSwap, actionable: boolean) => {
+    const sh = shiftMap.get(sw.shiftId);
+    const shiftDate = sh ? asuncionDateOf(sh.startsAt) : '';
+    const isClosed = shiftDate ? closedMonths.has(shiftDate.slice(0, 7)) : false;
+    const fromName = memberLabel(sw.fromMemberId, members, currentUserId, t);
+    const toName = memberLabel(sw.targetMemberId, members, currentUserId, t);
+    const pillClass =
+      sw.status === 'accepted'
+        ? 'sol-pill--cobrado'
+        : sw.status === 'pending'
+          ? 'sol-pill--pendiente'
+          : 'sol-pill--atrasado';
+    return (
+      <div
+        key={sw.id}
+        style={{
+          padding: 14,
+          borderRadius: 18,
+          background: 'var(--soft)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 10,
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 8,
+            flexWrap: 'wrap',
+          }}
+        >
+          <strong style={{ fontSize: 14, fontWeight: 800 }}>
+            {t.t('equipos.swapLine', { from: fromName, target: toName })}
+          </strong>
+          <span className={`sol-pill ${pillClass}`}>{t.t(`equipos.swapStatus.${sw.status}`)}</span>
+        </div>
+        {sh && (
+          <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--muted)' }}>
+            {`${t.date(shiftDate).replace(/[.,]/g, '')} · ${asuncionTimeOf(sh.startsAt)} → ${asuncionTimeOf(sh.endsAt)} · ${sh.role}`}
+          </span>
+        )}
+        {actionable && !isClosed && (
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => onResolve(sw.id, true)}
+              style={{
+                ...eqControlBtn,
+                flex: 1,
+                minWidth: 120,
+                height: 42,
+                borderRadius: 14,
+                border: 'none',
+                background: 'var(--ink)',
+                color: 'var(--bg)',
+                font: '800 13px Manrope, sans-serif',
+              }}
+            >
+              {t.t('equipos.swapAccept')}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => onResolve(sw.id, false)}
+              style={{
+                ...eqControlBtn,
+                flex: 1,
+                minWidth: 100,
+                height: 42,
+                borderRadius: 14,
+                border: '1.5px solid var(--bad)',
+                background: 'transparent',
+                color: 'var(--bad-ink)',
+                font: '800 13px Manrope, sans-serif',
+              }}
+            >
+              {t.t('equipos.swapReject')}
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {incoming.length > 0 && (
+        <section style={eqCard}>
+          <span style={eyebrow}>{t.t('equipos.swapsIncoming')}</span>
+          {incoming.map((sw) => renderCard(sw, true))}
+        </section>
+      )}
+      {others.length > 0 && (
+        <section style={eqCard}>
+          <span style={eyebrow}>{t.t('equipos.swapsOutgoing')}</span>
+          {others.map((sw) => renderCard(sw, false))}
+        </section>
+      )}
+    </div>
+  );
+}
+
+export function InviteRecoveryLink({
+  t,
+  token,
+  unavailable = false,
+}: {
+  t: Translator;
+  token: string;
+  unavailable?: boolean;
+}) {
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const [showLink, setShowLink] = useState(false);
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(buildInviteUrl(token));
+      setCopyStatus('copied');
+      setShowLink(false);
+    } catch {
+      setCopyStatus('failed');
+    }
+  };
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: 'var(--ink-2)' }}>
+        {!unavailable && `${t.t('equipos.inviteRecoverHint')} `}
+        {t.t('equipos.invitePrivateHint')}
+      </p>
+      <SolBtn kind="ghost" h={44} onClick={() => void copyLink()}>
+        {t.t('equipos.inviteCopy')}
+      </SolBtn>
+      <div role="status">
+        {copyStatus === 'copied' && t.t('equipos.inviteCopied')}
+        {copyStatus === 'failed' && t.t('equipos.inviteClipboardUnavailable')}
+      </div>
+      {copyStatus === 'failed' && (
+        <SolBtn kind="ghost" h={44} onClick={() => setShowLink((current) => !current)}>
+          {t.t(showLink ? 'equipos.inviteHideLink' : 'equipos.inviteShowLink')}
+        </SolBtn>
+      )}
+      {copyStatus === 'failed' && showLink && (
+        <input
+          type="text"
+          readOnly
+          autoComplete="off"
+          spellCheck={false}
+          aria-label={t.t('equipos.joinInviteLabel')}
+          value={buildInviteUrl(token)}
+          style={eqField}
+          onFocus={(event) => event.currentTarget.select()}
+        />
+      )}
+    </div>
+  );
+}
+
+export function TeamManagementPanel({
+  t,
+  members,
+  invites,
+  myMember,
+  isAdmin,
+  busy,
+  expiryDays,
+  onExpiryDaysChange,
+  lastCreatedInvite,
+  onDismissInvite,
+  onCreateInvite,
+  onRevokeInvite,
+  onTransferAdmin,
+}: {
+  t: Translator;
+  members: readonly TeamMember[];
+  invites: readonly TeamInvite[];
+  myMember: TeamMember | null;
+  isAdmin: boolean;
+  busy: boolean;
+  expiryDays: InviteExpiryDays;
+  onExpiryDaysChange: (days: InviteExpiryDays) => void;
+  lastCreatedInvite: { inviteId: string; token: string; expiresAt: string } | null;
+  onDismissInvite: () => void;
+  onCreateInvite: (days: InviteExpiryDays) => void;
+  onRevokeInvite: (inviteId: string) => void;
+  onTransferAdmin: (member: TeamMember) => void;
+}) {
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const [transferCandidate, setTransferCandidate] = useState<TeamMember | null>(null);
+  const createInviteControl = useRef<HTMLDivElement>(null);
+  const expiryControls = useRef<HTMLDivElement>(null);
+  const currentUserId = myMember?.userId ?? null;
+
+  const inviteUrl = lastCreatedInvite ? buildInviteUrl(lastCreatedInvite.token) : null;
+
+  const handleCopy = async () => {
+    if (!inviteUrl) return;
+    try {
+      await navigator.clipboard.writeText(inviteUrl);
+      setCopyStatus('copied');
+    } catch {
+      setCopyStatus('failed');
+    }
+  };
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <section style={eqCard}>
+        <span style={eyebrow}>{t.t('equipos.membersHeading', { count: members.length })}</span>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {members.map((m) => {
+            const label = memberLabel(m.id, members, currentUserId, t);
+            const canTransfer = isAdmin && m.userId !== null && m.id !== myMember?.id;
+            return (
+              <div
+                key={m.id}
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: 16,
+                  background: 'var(--soft)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 10,
+                  flexWrap: 'wrap',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      width: 10,
+                      height: 10,
+                      borderRadius: '50%',
+                      background: memberColor(m.id, members),
+                    }}
+                  />
+                  <strong style={{ fontSize: 14, fontWeight: 800 }}>{label}</strong>
+                  <span
+                    className={`sol-pill ${
+                      m.role === 'admin' ? 'sol-pill--pendiente' : 'sol-pill--cobrado'
+                    }`}
+                  >
+                    {t.t(m.role === 'admin' ? 'equipos.roleAdmin' : 'equipos.roleMember')}
+                  </span>
+                </div>
+                {canTransfer && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setTransferCandidate(m)}
+                    style={{
+                      ...eqControlBtn,
+                      height: 36,
+                      padding: '0px 12px',
+                      borderRadius: 12,
+                      border: '1.5px solid var(--line)',
+                      background: 'var(--cell)',
+                      color: 'var(--ink)',
+                      font: '800 12px Manrope, sans-serif',
+                    }}
+                  >
+                    {t.t('equipos.transferAdmin')}
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {isAdmin && (
+        <section style={eqCard}>
+          <span style={eyebrow}>{t.t('equipos.invitesHeading')}</span>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <SolLabel>{t.t('equipos.inviteExpiryLabel')}</SolLabel>
+            <div
+              ref={expiryControls}
+              role="radiogroup"
+              aria-label={t.t('equipos.inviteExpiryLabel')}
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                padding: 4,
+                gap: 4,
+                borderRadius: 18,
+                background: 'var(--soft)',
+              }}
+            >
+              {([1, 7, 30] as const).map((days) => {
+                const on = expiryDays === days;
+                return (
+                  <button
+                    key={days}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => onExpiryDaysChange(days)}
+                    style={{
+                      ...eqControlBtn,
+                      height: 38,
+                      borderRadius: 14,
+                      border: 'none',
+                      background: on ? 'var(--ink)' : 'transparent',
+                      color: on ? 'var(--bg)' : 'var(--ink)',
+                      font: '800 12.5px Manrope, sans-serif',
+                    }}
+                  >
+                    {days === 1 ? t.t('equipos.inviteDayOne') : t.t('equipos.inviteDays', { days })}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div ref={createInviteControl}>
+            <SolBtn
+              kind="sun"
+              h={48}
+              icon="plus"
+              disabled={busy}
+              onClick={() => {
+                setCopyStatus('idle');
+                onCreateInvite(expiryDays);
+              }}
+            >
+              {t.t('equipos.inviteCreate')}
+            </SolBtn>
+          </div>
+
+          {inviteUrl && (
+            <div
+              style={{
+                padding: 12,
+                borderRadius: 16,
+                background: 'var(--amb-bg)',
+                color: 'var(--amb-ink)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 8,
+              }}
+            >
+              <span style={{ fontSize: 12.5, fontWeight: 700, lineHeight: 1.4 }}>
+                {t.t('equipos.inviteCreatedOnce')}
+              </span>
+              <input
+                type="text"
+                readOnly
+                aria-label={t.t('equipos.inviteCopy')}
+                value={inviteUrl}
+                style={{ ...eqField, height: 44, fontSize: 13 }}
+                onFocus={(e) => e.currentTarget.select()}
+              />
+              <button
+                type="button"
+                onClick={() => void handleCopy()}
+                style={{
+                  ...eqControlBtn,
+                  height: 40,
+                  borderRadius: 14,
+                  border: 'none',
+                  background: 'var(--ink)',
+                  color: 'var(--bg)',
+                  font: '800 13px Manrope, sans-serif',
+                }}
+              >
+                {copyStatus === 'copied' ? t.t('equipos.inviteCopied') : t.t('equipos.inviteCopy')}
+              </button>
+              <SolBtn
+                kind="ghost"
+                h={44}
+                onClick={() => {
+                  setCopyStatus('idle');
+                  const createButton = createInviteControl.current?.querySelector('button');
+                  const selectedExpiry = expiryControls.current?.querySelector<HTMLButtonElement>(
+                    '[role="radio"][aria-checked="true"]',
+                  );
+                  (createButton && !createButton.disabled ? createButton : selectedExpiry)?.focus();
+                  onDismissInvite();
+                }}
+              >
+                {t.t('equipos.inviteSaved')}
+              </SolBtn>
+              {copyStatus === 'failed' && (
+                <span style={{ fontSize: 12, fontWeight: 700 }}>
+                  {t.t('equipos.inviteCopyFailed')}
+                </span>
+              )}
+            </div>
+          )}
+
+          {invites.length === 0 ? (
+            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--muted)' }}>
+              {t.t('equipos.invitesEmpty')}
+            </span>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {invites.map((inv) => (
+                <div
+                  key={inv.id}
+                  style={{
+                    padding: '10px 12px',
+                    borderRadius: 16,
+                    background: 'var(--soft)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 8,
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <span style={{ fontSize: 12.5, fontWeight: 700 }}>
+                    {t.t('equipos.inviteExpiresOn', {
+                      date: t.date(inv.expiresAt.slice(0, 10)).replace(/[.,]/g, ''),
+                    })}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => onRevokeInvite(inv.id)}
+                    style={{
+                      ...eqControlBtn,
+                      height: 36,
+                      padding: '0px 12px',
+                      borderRadius: 12,
+                      border: '1.5px solid var(--bad)',
+                      background: 'transparent',
+                      color: 'var(--bad-ink)',
+                      font: '800 12px Manrope, sans-serif',
+                    }}
+                  >
+                    {t.t('equipos.inviteRevoke')}
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {transferCandidate && (
+        <SolDialog
+          manageFocus
+          icon="user"
+          kind="amb"
+          onClose={() => setTransferCandidate(null)}
+          title={t.t('equipos.transferTitle')}
+          text={
+            <Rich
+              text={t.t('equipos.transferText', {
+                member: memberLabel(transferCandidate.id, members, currentUserId, t),
+              })}
+            />
+          }
+          actions={
+            <>
+              <SolBtn
+                kind="ink"
+                h={50}
+                onClick={() => {
+                  const chosen = transferCandidate;
+                  setTransferCandidate(null);
+                  onTransferAdmin(chosen);
+                }}
+              >
+                {t.t('equipos.transferConfirm')}
+              </SolBtn>
+              <SolBtn kind="ghost" h={48} onClick={() => setTransferCandidate(null)}>
+                {t.t('common.cancel')}
+              </SolBtn>
+            </>
+          }
+        />
+      )}
+    </div>
+  );
+}
+
+export function ClosingOrdersPanel({
+  t,
+  period,
+  shifts,
+  swaps,
+  closings,
+  paymentOrders,
+  members,
+  myMember,
+  isAdmin,
+  busy,
+  onChangePeriod,
+  onCloseMonth,
+}: {
+  t: Translator;
+  period: Period;
+  shifts: readonly TeamShift[];
+  swaps: readonly TeamSwap[];
+  closings: readonly TeamClosing[];
+  paymentOrders: readonly TeamPaymentOrder[];
+  members: readonly TeamMember[];
+  myMember: TeamMember | null;
+  isAdmin: boolean;
+  busy: boolean;
+  onChangePeriod: (p: Period) => void;
+  onCloseMonth: (month: Period) => void;
+}) {
+  const [confirmClose, setConfirmClose] = useState(false);
+  const currentUserId = myMember?.userId ?? null;
+  const monthClosed = closings.some((c) => c.month === period);
+  const monthShifts = shiftsForMonth(shifts, period);
+  const pendingSwaps = pendingSwapsForMonth(swaps, shifts, period);
+  const visibleShifts = isAdmin
+    ? monthShifts
+    : monthShifts.filter((s) => s.memberId === myMember?.id);
+  const amounts = visibleShifts.map((s) => s.amount);
+  const total = amounts.every(isTeamAmount)
+    ? amounts.reduce((sum, amount) => sum + amount, 0)
+    : null;
+  const monthLabel = capitalize(t.date(`${period}-01`, { month: 'long', year: 'numeric' }));
+  const closingById = new Map(closings.map((c) => [c.id, c]));
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <MonthNavBar t={t} period={period} isClosed={monthClosed} onChange={onChangePeriod} />
+
+      <section style={eqCard}>
+        <span style={eyebrow}>
+          {t.t('equipos.closingHeading', { month: monthLabel.toUpperCase() })}
+        </span>
+        <strong style={{ fontFamily: DISPLAY, fontSize: 20, fontWeight: 800 }}>
+          {t.t(isAdmin ? 'equipos.closingStats' : 'equipos.closingOwnStats', {
+            shifts: visibleShifts.length,
+            amount: isTeamAmount(total) ? t.money(total) : t.t('equipos.amountUnavailable'),
+          })}
+        </strong>
+
+        {!isAdmin && <span>{t.t('equipos.closingTeamCount', { shifts: monthShifts.length })}</span>}
+
+        {pendingSwaps.length > 0 && !monthClosed && (
+          <SolBanner kind="amb" icon="alert" margin="0px">
+            {t.t('equipos.closingPendingWarn', { count: pendingSwaps.length })}
+          </SolBanner>
+        )}
+
+        {isAdmin && !monthClosed && (
+          <SolBtn
+            kind="ink"
+            h={50}
+            icon="lock"
+            disabled={busy || pendingSwaps.length > 0}
+            onClick={() => setConfirmClose(true)}
+          >
+            {t.t('equipos.closeMonthBtn')}
+          </SolBtn>
+        )}
+      </section>
+
+      <section style={eqCard}>
+        <span style={eyebrow}>{t.t('equipos.ordersHeading')}</span>
+        <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)' }}>
+          {t.t('equipos.ordersNote')}
+        </span>
+        {paymentOrders.length === 0 ? (
+          <p style={{ margin: 0, fontSize: 13.5, fontWeight: 600, color: 'var(--muted)' }}>
+            {t.t('equipos.ordersEmpty')}
+          </p>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {paymentOrders.map((o) => {
+              const closing = closingById.get(o.closingId);
+              return (
+                <div
+                  key={o.id}
+                  style={{
+                    padding: '12px 14px',
+                    borderRadius: 16,
+                    background: 'var(--soft)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 10,
+                  }}
+                >
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <strong style={{ fontSize: 14, fontWeight: 800 }}>
+                      {memberLabel(o.memberId, members, currentUserId, t)}
+                    </strong>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)' }}>
+                      {t.t('equipos.orderMeta', { month: closing?.month ?? '' })}
+                    </span>
+                  </div>
+                  <strong style={{ fontFamily: DISPLAY, fontSize: 16, fontWeight: 800 }}>
+                    {isTeamAmount(o.amount) ? t.money(o.amount) : t.t('equipos.amountUnavailable')}
+                  </strong>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {confirmClose && (
+        <SolDialog
+          manageFocus
+          icon="lock"
+          kind="amb"
+          onClose={() => setConfirmClose(false)}
+          title={t.t('equipos.closeMonthTitle', { month: monthLabel })}
+          text={t.t('equipos.closeMonthText', { month: monthLabel })}
+          actions={
+            <>
+              <SolBtn
+                kind="ink"
+                h={50}
+                onClick={() => {
+                  setConfirmClose(false);
+                  onCloseMonth(period);
+                }}
+              >
+                {t.t('equipos.closeMonthConfirm')}
+              </SolBtn>
+              <SolBtn kind="ghost" h={48} onClick={() => setConfirmClose(false)}>
+                {t.t('common.cancel')}
+              </SolBtn>
+            </>
+          }
+        />
+      )}
+    </div>
+  );
+}
+
+export function CreateTeamSheet({
+  t,
+  busy,
+  error,
+  onSubmit,
+  onClose,
+}: {
+  t: Translator;
+  busy: boolean;
+  error: string | null;
+  onSubmit: (name: string) => void;
+  onClose: () => void;
+}) {
+  const [name, setName] = useState('');
+  useDirtyForm(name !== '');
+  const [localError, setLocalError] = useState<string | null>(null);
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = name.trim();
+    if (clean.length < 1 || clean.length > 120) {
+      setLocalError(t.t('equipos.teamNameInvalid'));
+      return;
+    }
+    setLocalError(null);
+    onSubmit(clean);
+  };
+
+  return (
+    <SolSheet
+      manageFocus
+      onClose={busy ? undefined : onClose}
+      label={t.t('equipos.createTeamTitle')}
+    >
+      <h2 style={{ margin: '4px 0 0', fontFamily: DISPLAY, fontSize: 24, fontWeight: 800 }}>
+        {t.t('equipos.createTeamTitle')}
+      </h2>
+      <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <SolLabel>{t.t('equipos.teamNameLabel')}</SolLabel>
+          <input
+            type="text"
+            value={name}
+            maxLength={120}
+            placeholder={t.t('equipos.teamNamePh')}
+            onChange={(e) => setName(e.target.value)}
+            style={eqField}
+          />
+        </label>
+        {(localError || error) && (
+          <SolBanner kind="bad" icon="alert" margin="0px">
+            {localError ?? error}
+          </SolBanner>
+        )}
+        <SolBtn type="submit" kind="sun" h={54} disabled={busy}>
+          {t.t('equipos.createTeamCta')}
+        </SolBtn>
+        <SolBtn kind="ghost" h={48} onClick={onClose}>
+          {t.t('common.cancel')}
+        </SolBtn>
+      </form>
+    </SolSheet>
+  );
+}
+
+export function JoinInviteSheet({
+  t,
+  busy,
+  error,
+  onSubmit,
+  onClose,
+}: {
+  t: Translator;
+  busy: boolean;
+  error: string | null;
+  onSubmit: (token: string) => void;
+  onClose: () => void;
+}) {
+  const [raw, setRaw] = useState('');
+  useDirtyForm(raw !== '');
+  const [localError, setLocalError] = useState<string | null>(null);
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const token = extractInviteToken(raw);
+    if (!token) {
+      setLocalError(t.t('equipos.inviteFormatError'));
+      return;
+    }
+    setLocalError(null);
+    onSubmit(token);
+  };
+
+  return (
+    <SolSheet manageFocus onClose={busy ? undefined : onClose} label={t.t('equipos.joinInviteCta')}>
+      <h2 style={{ margin: '4px 0 0', fontFamily: DISPLAY, fontSize: 24, fontWeight: 800 }}>
+        {t.t('equipos.joinInviteCta')}
+      </h2>
+      <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <SolLabel>{t.t('equipos.joinInviteLabel')}</SolLabel>
+          <input
+            type="text"
+            value={raw}
+            placeholder={t.t('equipos.joinInvitePh')}
+            onChange={(e) => setRaw(e.target.value)}
+            style={eqField}
+          />
+          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)' }}>
+            {t.t('equipos.joinInviteHint')}
+          </span>
+        </label>
+        {(localError || error) && (
+          <SolBanner kind="bad" icon="alert" margin="0px">
+            {localError ?? error}
+          </SolBanner>
+        )}
+        <SolBtn type="submit" kind="sun" h={54} disabled={busy}>
+          {t.t('equipos.inviteAcceptCta')}
+        </SolBtn>
+        <SolBtn kind="ghost" h={48} onClick={onClose}>
+          {t.t('common.cancel')}
+        </SolBtn>
+      </form>
+    </SolSheet>
+  );
+}
+
+export function AssignShiftSheet({
+  t,
+  initialDate,
+  members,
+  currentUserId,
+  busy,
+  error,
+  onSubmit,
+  onClose,
+}: {
+  t: Translator;
+  initialDate: IsoDate;
+  members: readonly TeamMember[];
+  currentUserId: string | null;
+  busy: boolean;
+  error: string | null;
+  onSubmit: (payload: {
+    memberId: string;
+    role: string;
+    startsAt: string;
+    endsAt: string;
+    amount: number;
+  }) => void;
+  onClose: () => void;
+}) {
+  const activeMembers = members.filter((m) => m.userId !== null);
+  const [memberId, setMemberId] = useState(activeMembers[0]?.id ?? '');
+  const [role, setRole] = useState('');
+  const [date, setDate] = useState<IsoDate>(initialDate);
+  const [start, setStart] = useState<HHMM>('07:00');
+  const [end, setEnd] = useState<HHMM>('19:00');
+  const [amountText, setAmountText] = useState('600000');
+  useDirtyForm(
+    memberId !== (activeMembers[0]?.id ?? '') ||
+      role !== '' ||
+      date !== initialDate ||
+      start !== '07:00' ||
+      end !== '19:00' ||
+      amountText !== '600000',
+  );
+  const [localError, setLocalError] = useState<string | null>(null);
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanRole = role.trim();
+    const amount = parseWholeAmount(amountText, PY_CURRENCY);
+    if (amount === null) {
+      setLocalError(t.t('equipos.amountInvalid'));
+      return;
+    }
+    if (
+      !memberId ||
+      cleanRole.length < 1 ||
+      cleanRole.length > 120 ||
+      !isIsoDate(date) ||
+      !isHHMM(start) ||
+      !isHHMM(end)
+    ) {
+      setLocalError(t.t('equipos.assignValidation'));
+      return;
+    }
+    setLocalError(null);
+    const { startsAt, endsAt } = shiftRangeIso(date, start, end);
+    onSubmit({ memberId, role: cleanRole, startsAt, endsAt, amount });
+  };
+
+  return (
+    <SolSheet manageFocus onClose={busy ? undefined : onClose} label={t.t('equipos.assignShift')}>
+      <h2 style={{ margin: '4px 0 0', fontFamily: DISPLAY, fontSize: 24, fontWeight: 800 }}>
+        {t.t('equipos.assignShift')}
+      </h2>
+      <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <SolLabel>{t.t('equipos.assignMemberLabel')}</SolLabel>
+          <select value={memberId} onChange={(e) => setMemberId(e.target.value)} style={eqField}>
+            {activeMembers.map((m) => (
+              <option key={m.id} value={m.id}>
+                {memberLabel(m.id, members, currentUserId, t)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <SolLabel>{t.t('equipos.assignRoleLabel')}</SolLabel>
+          <input
+            type="text"
+            value={role}
+            maxLength={120}
+            placeholder={t.t('equipos.assignRolePh')}
+            onChange={(e) => setRole(e.target.value)}
+            style={eqField}
+          />
+        </label>
+        <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <SolLabel>{t.t('equipos.assignDateLabel')}</SolLabel>
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            style={eqField}
+          />
+        </label>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <SolLabel>{t.t('reg.startTime').toUpperCase()}</SolLabel>
+            <input
+              type="time"
+              value={start}
+              onChange={(e) => setStart(e.target.value)}
+              style={eqField}
+            />
+          </label>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <SolLabel>{t.t('reg.endTime').toUpperCase()}</SolLabel>
+            <input
+              type="time"
+              value={end}
+              onChange={(e) => setEnd(e.target.value)}
+              style={eqField}
+            />
+          </label>
+        </div>
+        <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <SolLabel>{t.t('equipos.assignAmountLabel')}</SolLabel>
+          <input
+            type="text"
+            inputMode="numeric"
+            value={amountText}
+            onChange={(e) => setAmountText(e.target.value)}
+            style={eqField}
+          />
+        </label>
+        {(localError || error) && (
+          <SolBanner kind="bad" icon="alert" margin="0px">
+            {localError ?? error}
+          </SolBanner>
+        )}
+        <SolBtn type="submit" kind="sun" h={54} disabled={busy}>
+          {t.t('equipos.assignSave')}
+        </SolBtn>
+        <SolBtn kind="ghost" h={48} onClick={onClose}>
+          {t.t('common.cancel')}
+        </SolBtn>
+      </form>
+    </SolSheet>
+  );
+}
+
+export function RequestSwapSheet({
+  t,
+  shift,
+  members,
+  myMemberId,
+  currentUserId,
+  busy,
+  error,
+  onSubmit,
+  onClose,
+}: {
+  t: Translator;
+  shift: TeamShift;
+  members: readonly TeamMember[];
+  myMemberId: string;
+  currentUserId: string | null;
+  busy: boolean;
+  error: string | null;
+  onSubmit: (targetMemberId: string) => void;
+  onClose: () => void;
+}) {
+  const targets = members.filter((m) => m.userId !== null && m.id !== myMemberId);
+  const [targetId, setTargetId] = useState(targets[0]?.id ?? '');
+  const validTarget = targets.some((target) => target.id === targetId);
+  useDirtyForm(targetId !== (targets[0]?.id ?? ''));
+
+  return (
+    <SolSheet manageFocus onClose={busy ? undefined : onClose} label={t.t('equipos.requestSwap')}>
+      <h2 style={{ margin: '4px 0 0', fontFamily: DISPLAY, fontSize: 24, fontWeight: 800 }}>
+        {t.t('equipos.requestSwap')}
+      </h2>
+      <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--muted)' }}>
+        {`${t.date(asuncionDateOf(shift.startsAt)).replace(/[.,]/g, '')} · ${asuncionTimeOf(shift.startsAt)} → ${asuncionTimeOf(shift.endsAt)} · ${shift.role}`}
+      </span>
+      <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <SolLabel>{t.t('equipos.swapTargetLabel')}</SolLabel>
+        <select
+          disabled={targets.length === 0 || busy}
+          value={targetId}
+          onChange={(e) => setTargetId(e.target.value)}
+          style={eqField}
+        >
+          {targets.map((m) => (
+            <option key={m.id} value={m.id}>
+              {memberLabel(m.id, members, currentUserId, t)}
+            </option>
+          ))}
+        </select>
+      </label>
+      {targets.length === 0 && (
+        <SolBanner kind="amb" icon="alert" margin="0px">
+          {t.t('equipos.swapNoTargets')}
+        </SolBanner>
+      )}
+      {error && (
+        <SolBanner kind="bad" icon="alert" margin="0px">
+          {error}
+        </SolBanner>
+      )}
+      <SolBtn
+        kind="sun"
+        h={54}
+        disabled={busy || !validTarget}
+        onClick={() => validTarget && onSubmit(targetId)}
+      >
+        {t.t('equipos.swapSend')}
+      </SolBtn>
+      <SolBtn kind="ghost" h={48} onClick={onClose}>
+        {t.t('common.cancel')}
+      </SolBtn>
+    </SolSheet>
+  );
+}

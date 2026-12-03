@@ -553,8 +553,8 @@
    "phase": "V2",
    "title": "Equipos para instituições",
    "what": "Função paga desde o início: admin cria e convida por link, calendário institucional, troca de guardias, fechamento do mês. Construída junto com outras funções que possam ser cobradas.",
-   "doneWhen": "definido quando a v2 começar.",
-   "status": "backlog"
+   "doneWhen": "Validar integração autenticada, acesso comercial e migrações em ambiente isolado antes da liberação.",
+   "status": "andamento"
   },
   {
    "id": "V2-2",
@@ -809,6 +809,54 @@
   }
  ],
  "log": [
+  {
+   "date": "2026-12-03",
+   "text": "Registro em revisão local: após limpar datas ou restaurar o valor sugerido, o foco volta ao controle que permite continuar a edição."
+  },
+  {
+   "date": "2026-12-03",
+   "text": "Equipos v2 em revisão local: foco entra nas confirmações em Cancelar, permanece no diálogo e volta ao acionador ao fechar."
+  },
+  {
+   "date": "2026-12-03",
+   "text": "Registro em revisão local: aviso de feriado some ao limpar as datas, e valor manual inválido mantém o bônus apenas na sugestão."
+  },
+  {
+   "date": "2026-12-03",
+   "text": "Equipos v2 em revisão local: prazo de convite em edição preservado ao trocar de aba e restrito à equipe selecionada."
+  },
+  {
+   "date": "2026-12-03",
+   "text": "Equipos v2 em revisão local: convite expira também quando a aba fica aberta, com rechecagem ao voltar à aba."
+  },
+  {
+   "date": "2026-12-03",
+   "text": "Registro em revisão local: aviso ao limpar feriado manual na seleção múltipla e indicação de que o bônus entra apenas no valor sugerido quando há valor manual."
+  },
+  {
+   "date": "2026-12-03",
+   "text": "Equipos v2 em revisão local: atalhos modificados preservados e foco direto para os controles de calendário e fechamento."
+  },
+  {
+   "date": "2026-12-03",
+   "text": "Equipos v2 em revisão local: convite pendente vinculado à conta e revelação manual do link sob ação explícita."
+  },
+  {
+   "date": "2026-12-03",
+   "text": "Equipos v2 em revisão local: navegação pelas abas com setas, Home e End e rótulos completos em telas estreitas."
+  },
+  {
+   "date": "2026-12-03",
+   "text": "Equipos v2 em revisão local: convite recuperável por cópia explícita entre abas e retido ao recarregar com a flag desligada."
+  },
+  {
+   "date": "2026-12-03",
+   "text": "Revisão local de Equipos v2: retomada de convite na mesma aba, limites de montos, privacidade de totais, teclado e proteção de rascunhos. Mantida a avaliação sem liberação."
+  },
+  {
+   "date": "2026-12-03",
+   "text": "Equipos v2 em avaliação local com navegação e convite autenticado por contrato simulado. Migração, acesso comercial e liberação permanecem pendentes."
+  },
   {
    "date": "2026-12-02",
    "text": "Protótipo do Qwen avaliado: recomeçar numa stack nova, reaproveitando regras e telas."
@@ -1076,6 +1124,50 @@
   {
    "date": "2026-12-03",
    "text": "A tela inicial passou a organizar o símbolo e os textos em fluxo responsivo, evitando sobreposição em telas pequenas e ampliações; validação em dispositivo físico permanece pendente."
+  },
+  {
+   "date": "2026-12-03",
+   "text": "Candidata isolada de Registro preserva o envio de múltiplas datas e a chave de retomada no banco local; revisão independente pendente."
+  },
+  {
+   "date": "2026-12-03",
+   "text": "Revisão isolada de Registro validou retomada de envio, preservação do rascunho e conferência de tarifa antes de gravar."
+  },
+  {
+   "date": "2026-12-03",
+   "text": "Candidata isolada de Registro recupera o lote original quando um recibo foi alterado, preservando rascunho e fila sem comprovação do commit."
+  },
+  {
+   "date": "2026-12-03",
+   "text": "Candidata isolada de feriado manual validou seleção por teclado e atualização da prévia."
+  },
+  {
+   "date": "2026-12-03",
+   "text": "Candidata isolada de Registro restaura o valor manual no formulário ao voltar de 24 h para 12 h."
+  },
+  {
+   "date": "2026-12-03",
+   "text": "Candidata isolada de Registro indica quando o valor manual ficará reservado para 12 h."
+  },
+  {
+   "date": "2026-12-03",
+   "text": "Candidata isolada mantém o aviso de valor de 24 h junto ao seletor e visível na ativação por teclado."
+  },
+  {
+   "date": "2026-12-03",
+   "text": "O calendário retém mês e ano enquanto a pessoa registra ou edita guardias na mesma visita. Ao entrar em outra seção ou recarregar a página, volta ao mês atual. O botão geral de nova guardia sugere uma data do mês visível."
+  },
+  {
+   "date": "2026-12-03",
+   "text": "Candidata isolada da atualização PWA cobre reconexão após troca de worker e módulos da versão anterior."
+  },
+  {
+   "date": "2026-12-03",
+   "text": "Candidata isolada da PWA mantém módulos das duas gerações anteriores sem recarregar abas com rascunho."
+  },
+  {
+   "date": "2026-12-03",
+   "text": "A candidata isolada reúne Registro, feriado manual, acesso por conta, calendário e atualização PWA. Teclado percorre a grade e retorna ao controle após fechar a recuperação. Revisão da integração pendente."
   }
  ]
 }

@@ -29,6 +29,7 @@ export interface AppShellProps {
   userName?: string;
   userInitials?: string;
   syncStatus?: string;
+  equiposAvailable?: boolean;
   children: ReactNode;
 }
 
@@ -70,6 +71,7 @@ export function AppShell({
   userName,
   userInitials = '☀',
   syncStatus,
+  equiposAvailable = false,
   children,
 }: AppShellProps) {
   const desktop = useDesktop();
@@ -110,7 +112,7 @@ export function AppShell({
           <nav className="sol-sidebar-nav" aria-label={t.t('nav.mainLabel')}>
             {SIDEBAR_TABS.map((tab) => {
               const active = activeTab === tab;
-              const isEquipos = tab === 'equipos';
+              const isEquipos = tab === 'equipos' && !equiposAvailable;
               return (
                 <a
                   key={tab}
@@ -198,7 +200,7 @@ export function AppShell({
                 </a>
               );
             }
-            const isEquipos = tab === 'equipos';
+            const isEquipos = tab === 'equipos' && !equiposAvailable;
             return (
               <a
                 key={tab}

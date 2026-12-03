@@ -74,12 +74,34 @@ describe('validation returns message keys', () => {
         start: '7:00',
         end: '19:00',
         amount: 1.5,
+        bonificacion: -1,
       }),
     ).toEqual([
       'error.guardia.dateInvalid',
       'error.guardia.timesInvalid',
       'error.guardia.amountInvalid',
+      'error.guardia.bonificacionInvalid',
     ]);
+    expect(
+      validateGuardia({
+        institutionId: 'x',
+        date: '2026-12-01',
+        start: '07:00',
+        end: '19:00',
+        amount: 600_000,
+        bonificacion: 12.5,
+      }),
+    ).toEqual(['error.guardia.bonificacionInvalid']);
+    expect(
+      validateGuardia({
+        institutionId: 'x',
+        date: '2026-12-01',
+        start: '07:00',
+        end: '19:00',
+        amount: 600_000,
+        holidayOverride: 'invalid' as never,
+      }),
+    ).toEqual(['error.guardia.holidayOverrideInvalid']);
     expect(
       validateCobro({
         institutionId: 'x',

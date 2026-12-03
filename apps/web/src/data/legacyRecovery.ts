@@ -74,6 +74,15 @@ function backup(
   };
 }
 
+function hasGuestUserRecords(rows: Rows): boolean {
+  return (
+    rows.profiles.length > 0 ||
+    rows.institutions.length > 0 ||
+    rows.guardias.length > 0 ||
+    rows.cobros.length > 0
+  );
+}
+
 /** Read both historical stores independently. Neither source identifies an account owner. */
 export async function readLegacyBackups(
   readNative: () => Promise<NativeKvRow[]> = readLegacyNativeRows,
@@ -103,7 +112,7 @@ export async function readLegacyBackups(
         for (const table of TABLES) result[table] = await db[table].toArray();
         return result;
       });
-      if (TABLES.some((table) => rows[table].length)) results.push(backup('guest', rows));
+      if (hasGuestUserRecords(rows)) results.push(backup('guest', rows));
     } finally {
       db.close();
     }
@@ -152,7 +161,8 @@ export async function readLegacyBackups(
           invalidRows.push(row);
         }
       }
-      results.push(backup('guest-sqlite', rows, invalidRows));
+      if (hasGuestUserRecords(rows) || invalidRows.length)
+        results.push(backup('guest-sqlite', rows, invalidRows));
     }
   }
   if (nativeError) {

@@ -16,6 +16,8 @@ export type Amount = number;
 export type Jornada = 'diurna' | 'nocturna';
 /** R4: precedence feriado > finde > semana, always by the start day. */
 export type TipoDia = 'semana' | 'finde' | 'feriado';
+/** Manual holiday override per guardia: null/undefined uses automatic calendar/country rules. */
+export type HolidayOverride = 'feriado' | 'no_feriado';
 
 export const JORNADAS: readonly Jornada[] = ['diurna', 'nocturna'];
 export const TIPOS_DIA: readonly TipoDia[] = ['semana', 'finde', 'feriado'];

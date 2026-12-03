@@ -4,6 +4,7 @@ import { isHHMM, isIsoDate, isPeriod } from './time';
 import type {
   Amount,
   HHMM,
+  HolidayOverride,
   InstitutionTimes,
   IsoDate,
   Jornada,
@@ -53,9 +54,13 @@ export interface Guardia extends SyncMeta {
   jornada: Jornada;
   tipoDia: TipoDia;
   holidayName: string | null;
+  /** Manual holiday override; null/omitted means automatic by date & official calendar. */
+  holidayOverride?: HolidayOverride | null;
   hours: number;
   rate: Amount;
   suggestedAmount: Amount;
+  /** Optional integer bonus in minor units added on top of the rate suggestion (0 when disabled). */
+  bonificacion?: Amount;
   /** The amount that counts. Feeds every total. */
   amount: Amount;
   /** True when the user typed `amount` instead of accepting the suggestion. */
@@ -236,13 +241,29 @@ export function validateInstitution(
 }
 
 export function validateGuardia(
-  g: Pick<Guardia, 'institutionId' | 'date' | 'start' | 'end' | 'amount'>,
+  g: Pick<Guardia, 'institutionId' | 'date' | 'start' | 'end' | 'amount'> &
+    Partial<Pick<Guardia, 'holidayOverride'>> & { bonificacion?: Amount | null },
 ): ValidationError[] {
   const errors: ValidationError[] = [];
   if (!g.institutionId) errors.push('error.guardia.institutionRequired');
   if (!isIsoDate(g.date)) errors.push('error.guardia.dateInvalid');
   if (!isHHMM(g.start) || !isHHMM(g.end)) errors.push('error.guardia.timesInvalid');
   if (!Number.isSafeInteger(g.amount) || g.amount < 0) errors.push('error.guardia.amountInvalid');
+  if (
+    g.bonificacion !== undefined &&
+    g.bonificacion !== null &&
+    (!Number.isSafeInteger(g.bonificacion) || g.bonificacion < 0)
+  ) {
+    errors.push('error.guardia.bonificacionInvalid');
+  }
+  if (
+    g.holidayOverride !== undefined &&
+    g.holidayOverride !== null &&
+    g.holidayOverride !== 'feriado' &&
+    g.holidayOverride !== 'no_feriado'
+  ) {
+    errors.push('error.guardia.holidayOverrideInvalid');
+  }
   return errors;
 }
 

@@ -11,6 +11,7 @@ import {
   type Jornada,
 } from '@sun/core';
 import { Rich, SolBtn, SolIcon, SolLink } from '../components/Overlays';
+import { useDirtyForm } from '../pwa/swUpdate';
 import { useSun } from '../data/SunContext';
 import { ValidationException } from '../data/store';
 import { weekStripFor } from '../guardias/registroModel';
@@ -67,6 +68,15 @@ export function OnboardingScreen({
   const [savedGuardia, setSavedGuardia] = useState<Guardia | null>(null);
   const [selectedDate, setSelectedDate] = useState<IsoDate>(() => addDays(today, 1));
   const [jornada, setJornada] = useState<Jornada>('diurna');
+
+  useDirtyForm(
+    (step === 2 && (email.length > 0 || password.length > 0)) ||
+      (step === 3 &&
+        (name.length > 0 ||
+          rate.length > 0 ||
+          payDay !== '10' ||
+          color !== INSTITUTION_COLORS[0].hex)),
+  );
 
   const base = rate.trim() ? parseMoney(rate.trim(), currency) : null;
   const example = t.money(base && base > 0 ? base * 12 : 900_000);
@@ -582,23 +592,6 @@ export function OnboardingScreen({
                 {t.t('onb.existingAccount')}
               </SolLink>
             )}
-            <button
-              type="button"
-              onClick={() => setStep(3)}
-              style={{
-                alignSelf: 'center',
-                minHeight: 44,
-                display: 'flex',
-                alignItems: 'center',
-                border: 'none',
-                background: 'transparent',
-                font: '700 14px Manrope, sans-serif',
-                color: 'var(--ink)',
-                textDecoration: 'underline',
-              }}
-            >
-              {t.t('onb.skipAccount')}
-            </button>
           </>,
         )}
       </div>

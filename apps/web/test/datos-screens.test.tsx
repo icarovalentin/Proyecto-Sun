@@ -4,6 +4,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { DEFAULT_TIMES, type Clock } from '@sun/core';
 import { SunDatabase } from '@sun/data';
 import { SunApp } from '../src/App';
+import { SunProvider } from '../src/data/SunContext';
+import { EditarPerfilScreen } from '../src/screens/DatosScreens';
 import { SunStore } from '../src/data/store';
 import { isFullscreenRoute, parseHashRoute, type AppRoute } from '../src/routes';
 
@@ -72,6 +74,23 @@ describe('Data management screens 40–43', () => {
     expect(borrarHtml).toContain('Esto no se puede deshacer');
     expect(borrarHtml).toContain('ESCRIBÍ BORRAR PARA CONFIRMAR');
     expect(borrarHtml).toContain('Borrar mi cuenta para siempre');
+  });
+
+  it.each([
+    ['es-PY', 'Volver'],
+    ['es-AR', 'Volver'],
+    ['pt-BR', 'Voltar'],
+    ['en', 'Back'],
+  ] as const)('localizes the edit profile back button for %s', async (locale, label) => {
+    const store = createStore();
+    await store.refresh();
+    await store.saveProfile({ displayName: 'QA', locale });
+    const html = renderToStaticMarkup(
+      <SunProvider store={store}>
+        <EditarPerfilScreen onBack={() => {}} />
+      </SunProvider>,
+    );
+    expect(html).toContain('aria-label="' + label + '"');
   });
 
   it('wipes all local tables via wipeLocalData', async () => {

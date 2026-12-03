@@ -13,7 +13,7 @@ describe('Onboarding', () => {
     expect(html).toContain('Paso 1 de 5');
   });
 
-  it('offers email registration, email sign-in and use without an account in step 2', () => {
+  it('requires email registration or sign-in in step 2 and removes guest skip option', () => {
     const html = renderToStaticMarkup(
       <SunProvider>
         <OnboardingScreen initialStep={2} onDone={() => {}} onOpenAccount={() => {}} />
@@ -23,7 +23,7 @@ describe('Onboarding', () => {
     expect(html).toMatch(/autocomplete="new-password"/i);
     expect(html).toContain('Crear cuenta');
     expect(html).toContain('Ya tengo cuenta · Entrar');
-    expect(html).toContain('Seguir sin cuenta por ahora');
+    expect(html).not.toContain('Seguir sin cuenta por ahora');
     expect(html).not.toContain('Google');
   });
 

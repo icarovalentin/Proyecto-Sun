@@ -1,4 +1,12 @@
-import { useEffect, useMemo, useState, type DragEvent } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type DragEvent,
+  type KeyboardEvent,
+} from 'react';
 import {
   crossesMidnight,
   isGuardiaLocked,
@@ -12,7 +20,10 @@ import {
 import { LockedError } from '@sun/data';
 import {
   buildMonthGrid,
+  calendarArrowDate,
+  calendarWeeks,
   capitalize,
+  defaultDateForPeriod,
   findNextGuardia,
   formatHeroDate,
   monthSummary,
@@ -54,6 +65,8 @@ export interface CalendarioScreenProps {
     },
   ) => void;
   initialPeriod?: Period;
+  viewPeriod?: Period;
+  onPeriodChange?: (period: Period) => void;
   initialSelectedDate?: IsoDate;
 }
 
@@ -65,16 +78,23 @@ export interface CalendarioScreenProps {
 export function CalendarioScreen({
   onNavigate,
   initialPeriod,
+  viewPeriod,
+  onPeriodChange,
   initialSelectedDate,
 }: CalendarioScreenProps) {
   const { store, state } = useSun();
   const { t, today, institutions, guardias, cobros, batches, ratingContext } = state;
   const isDesktop = useDesktop();
 
-  const [period, setPeriod] = useState<Period>(() => initialPeriod ?? periodOf(today));
+  const [localPeriod, setLocalPeriod] = useState<Period>(() => initialPeriod ?? periodOf(today));
+  const period = viewPeriod ?? localPeriod;
+  const setPeriod = onPeriodChange ?? setLocalPeriod;
   const [selectedDate, setSelectedDate] = useState<IsoDate | null>(
     () => initialSelectedDate ?? null,
   );
+  const gridRef = useRef<HTMLDivElement>(null);
+  const [keyboardDate, setKeyboardDate] = useState<IsoDate | null>(null);
+  const [focusRequest, setFocusRequest] = useState<IsoDate | null>(null);
   const [filterInstitutionId, setFilterInstitutionId] = useState<string | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dragTargetDate, setDragTargetDate] = useState<IsoDate | null>(null);
@@ -113,6 +133,28 @@ export function CalendarioScreen({
       filterInstitutionId,
     ],
   );
+
+  const preferredEntry = keyboardDate ?? selectedDate;
+  const entryDate = cells.some((c) => c.date === preferredEntry)
+    ? preferredEntry
+    : defaultDateForPeriod(period, today);
+
+  useLayoutEffect(() => {
+    if (!focusRequest) return;
+    const grid = gridRef.current;
+    const target = grid?.querySelector<HTMLButtonElement>(`button[data-date="${focusRequest}"]`);
+    (target ?? grid?.querySelector<HTMLButtonElement>('button[tabindex="0"], button'))?.focus();
+    setFocusRequest(null);
+  }, [focusRequest, period]);
+
+  const handleCellKey = (event: KeyboardEvent<HTMLButtonElement>, c: CalendarCell) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const next = calendarArrowDate(c.date, event.key);
+    if (!next) return;
+    event.preventDefault();
+    if (!cells.some((cell) => cell.date === next)) setPeriod(periodOf(next));
+    setFocusRequest(next);
+  };
 
   const summary = useMemo(
     () => monthSummary(period, guardias, filterInstitutionId),
@@ -256,6 +298,10 @@ export function CalendarioScreen({
       .filter(Boolean)
       .join(' · '),
     'aria-selected': c.date === selectedDate,
+    'aria-current': c.isToday ? ('date' as const) : undefined,
+    tabIndex: c.date === entryDate ? 0 : -1,
+    onFocus: () => setKeyboardDate(c.date),
+    onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => handleCellKey(event, c),
     title: c.holidayName ?? undefined,
     'data-date': c.date,
     onDragOver: (e: DragEvent) => {
@@ -333,7 +379,15 @@ export function CalendarioScreen({
   const extras = (
     <>
       {selectedDate && (
-        <SolSheet gap={12} onClose={() => setSelectedDate(null)}>
+        <SolSheet
+          gap={12}
+          label={daySheetTitle}
+          manageFocus
+          onClose={() => {
+            setFocusRequest(selectedDate);
+            setSelectedDate(null);
+          }}
+        >
           {selectedDayGuardias.length > 0 ? (
             <>
               <div
@@ -736,10 +790,11 @@ export function CalendarioScreen({
           filterInstitutionId={filterInstitutionId}
           onFilter={setFilterInstitutionId}
           onToday={goToToday}
-          onPrev={() => setPeriod((p) => prevPeriod(p))}
-          onNext={() => setPeriod((p) => nextPeriod(p))}
+          onPrev={() => setPeriod(prevPeriod(period))}
+          onNext={() => setPeriod(nextPeriod(period))}
           onCell={onCellClick}
           cellProps={cellProps}
+          gridRef={gridRef}
           nextShift={nextShift}
           nextEyebrow={nextShift ? nextEyebrow(nextShift.kind, nextShift.guardia.date) : ''}
           onNextShift={() => {
@@ -754,7 +809,7 @@ export function CalendarioScreen({
           emptyNext={{
             title: t.t('cal.noUpcoming'),
             sub: t.t('cal.noUpcomingSub'),
-            onClick: () => onNavigate('registro', { date: today }),
+            onClick: () => onNavigate('registro', { date: defaultDateForPeriod(period, today) }),
           }}
           noDebts={t.t('cal.noDebts')}
         >
@@ -765,7 +820,36 @@ export function CalendarioScreen({
     );
   }
 
-  if (!isDesktop && guardias.length === 0) {
+  const titleRow = (
+    <div className="sol-cal-title-row">
+      <h1 className="sol-h1 sol-h1-lg">
+        {monthName} <span className="sol-cal-year">{yearLabel}</span>
+      </h1>
+      <div className="sol-cal-nav-btns">
+        <button type="button" className="sol-hoy-btn sol-hoy-btn--desktop" onClick={goToToday}>
+          {t.t('cal.hoy')}
+        </button>
+        <button
+          type="button"
+          className="sol-arrow-btn"
+          aria-label={t.t('cal.prevMonth')}
+          onClick={() => setPeriod(prevPeriod(period))}
+        >
+          <IconChevronLeft size={18} />
+        </button>
+        <button
+          type="button"
+          className="sol-arrow-btn"
+          aria-label={t.t('cal.nextMonth')}
+          onClick={() => setPeriod(nextPeriod(period))}
+        >
+          <IconChevronRight size={18} />
+        </button>
+      </div>
+    </div>
+  );
+
+  if (guardias.length === 0 && period === periodOf(today)) {
     const emptyWeek = weekStripFor(today);
     return (
       <div className="sol-cal-layout">
@@ -780,9 +864,7 @@ export function CalendarioScreen({
         </header>
 
         <section style={{ padding: '14px 20px 0px' }}>
-          <h1 className="sol-h1 sol-h1-lg">
-            {monthName} <span className="sol-cal-year">{yearLabel}</span>
-          </h1>
+          {titleRow}
           <p
             style={{
               margin: '8px 0px 0px',
@@ -798,6 +880,9 @@ export function CalendarioScreen({
         <SolEmptyState
           art={
             <div
+              ref={gridRef}
+              role="group"
+              aria-label={`${monthName} ${yearLabel}`}
               style={{
                 width: 250,
                 padding: 14,
@@ -813,9 +898,15 @@ export function CalendarioScreen({
                 const isTodayCell = iso === today;
                 const dNum = Number.parseInt(iso.slice(8, 10), 10);
                 return (
-                  <span
+                  <button
                     key={iso}
+                    type="button"
+                    data-date={iso}
+                    aria-label={t.date(iso)}
+                    aria-current={isTodayCell ? 'date' : undefined}
+                    onClick={() => onNavigate('registro', { date: iso })}
                     style={{
+                      padding: 0,
                       position: 'relative',
                       height: 54,
                       borderRadius: 10,
@@ -851,7 +942,7 @@ export function CalendarioScreen({
                     >
                       {dNum}
                     </span>
-                  </span>
+                  </button>
                 );
               })}
             </div>
@@ -859,7 +950,7 @@ export function CalendarioScreen({
           title={t.t('empty.calTitle')}
           body={t.t('empty.calBody')}
           action={t.t('empty.loadGuardia')}
-          onAction={() => onNavigate('registro', { date: today })}
+          onAction={() => onNavigate('registro', { date: defaultDateForPeriod(period, today) })}
         />
         {extras}
       </div>
@@ -881,32 +972,7 @@ export function CalendarioScreen({
 
       {/* Title row (row 1 col 1 on desktop; right below Sun/Hoy header on mobile) */}
       <section className="sol-cal-title-wrap">
-        <div className="sol-cal-title-row">
-          <h1 className="sol-h1 sol-h1-lg">
-            {monthName} <span className="sol-cal-year">{yearLabel}</span>
-          </h1>
-          <div className="sol-cal-nav-btns">
-            <button type="button" className="sol-hoy-btn sol-hoy-btn--desktop" onClick={goToToday}>
-              {t.t('cal.hoy')}
-            </button>
-            <button
-              type="button"
-              className="sol-arrow-btn"
-              aria-label={t.t('cal.prevMonth')}
-              onClick={() => setPeriod((p) => prevPeriod(p))}
-            >
-              <IconChevronLeft size={18} />
-            </button>
-            <button
-              type="button"
-              className="sol-arrow-btn"
-              aria-label={t.t('cal.nextMonth')}
-              onClick={() => setPeriod((p) => nextPeriod(p))}
-            >
-              <IconChevronRight size={18} />
-            </button>
-          </div>
-        </div>
+        {titleRow}
         <p className="sol-cal-summary">
           {t.t('cal.summaryCounts', { count: summary.count, hours: summary.hours })}{' '}
           <strong className="sol-cal-summary-amount">{t.money(summary.total)}</strong>{' '}
@@ -969,7 +1035,7 @@ export function CalendarioScreen({
           <button
             type="button"
             className="sol-hero-card sol-hero-card--empty"
-            onClick={() => onNavigate('registro', { date: today })}
+            onClick={() => onNavigate('registro', { date: defaultDateForPeriod(period, today) })}
           >
             <ClockDial
               className="sol-hero-dial"
@@ -1111,75 +1177,49 @@ export function CalendarioScreen({
 
           <div
             key={period}
+            ref={gridRef}
             className="sol-cal-grid"
             role="grid"
             aria-label={`${monthName} ${yearLabel}`}
           >
-            {cells.map((c) => {
-              const selected = c.date === selectedDate;
-              const dropTarget = c.date === dragTargetDate;
-              const labelParts = [
-                t.date(c.date),
-                c.holidayName ?? '',
-                c.diurnas.length ? `${c.diurnas.length} ${t.t('jornada.diurna')}` : '',
-                c.nocturnas.length ? `${c.nocturnas.length} ${t.t('jornada.nocturna')}` : '',
-              ]
-                .filter(Boolean)
-                .join(' · ');
-
-              return (
-                <button
-                  key={c.date}
-                  type="button"
-                  role="gridcell"
-                  aria-label={labelParts}
-                  aria-selected={selected}
-                  title={c.holidayName ?? undefined}
-                  data-date={c.date}
-                  className={[
-                    'sol-cal-cell-btn',
-                    selected ? 'is-selected' : '',
-                    dropTarget ? 'is-drop-target' : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                  onClick={() => {
-                    setLockAlert(null);
-                    setSelectedDate((curr) => (curr === c.date ? null : c.date));
-                    if (c.isOutsideMonth) setPeriod(periodOf(c.date));
-                  }}
-                  onDragOver={(e) => {
-                    if (!draggingId) return;
-                    e.preventDefault();
-                    if (dragTargetDate !== c.date) setDragTargetDate(c.date);
-                  }}
-                  onDragLeave={() => {
-                    if (dragTargetDate === c.date) setDragTargetDate(null);
-                  }}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    const id = e.dataTransfer.getData('text/plain') || draggingId;
-                    setDraggingId(null);
-                    setDragTargetDate(null);
-                    if (id) void handleMove(id, c.date);
-                  }}
-                >
-                  <SplitDayCell
-                    size="calendar"
-                    showIcons
-                    topColor={c.topColor}
-                    bottomColor={c.bottomColor}
-                    topLabel={c.topLabel}
-                    bottomLabel={c.bottomLabel}
-                    dayNumber={c.dayNumber}
-                    isToday={c.isToday}
-                    isHoliday={!c.isOutsideMonth && Boolean(c.holidayName)}
-                    isOutsideMonth={c.isOutsideMonth}
-                    locked={c.locked}
-                  />
-                </button>
-              );
-            })}
+            {calendarWeeks(cells).map((week) => (
+              <div key={week[0]!.date} role="row" className="sol-cal-grid-row">
+                {week.map((c) => {
+                  const selected = c.date === selectedDate;
+                  const dropTarget = c.date === dragTargetDate;
+                  return (
+                    <button
+                      key={c.date}
+                      type="button"
+                      role="gridcell"
+                      {...cellProps(c)}
+                      className={[
+                        'sol-cal-cell-btn',
+                        selected ? 'is-selected' : '',
+                        dropTarget ? 'is-drop-target' : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
+                      onClick={() => onCellClick(c)}
+                    >
+                      <SplitDayCell
+                        size="calendar"
+                        showIcons
+                        topColor={c.topColor}
+                        bottomColor={c.bottomColor}
+                        topLabel={c.topLabel}
+                        bottomLabel={c.bottomLabel}
+                        dayNumber={c.dayNumber}
+                        isToday={c.isToday}
+                        isHoliday={!c.isOutsideMonth && Boolean(c.holidayName)}
+                        isOutsideMonth={c.isOutsideMonth}
+                        locked={c.locked}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
           </div>
         </div>
 

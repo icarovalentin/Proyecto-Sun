@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode, Ref } from 'react';
 import type { Amount, Batch, Institution } from '@sun/core';
 import type { Translator } from '@sun/i18n';
-import type { CalendarCell, NextGuardiaInfo } from './calendarModel';
+import { calendarWeeks, type CalendarCell, type NextGuardiaInfo } from './calendarModel';
 
 /**
  * Desktop calendar, ported 1:1 from docs/visual-reference/html/15-escritorio.html
@@ -36,7 +36,8 @@ export interface CalendarioDesktopProps {
   onPrev: () => void;
   onNext: () => void;
   onCell: (cell: CalendarCell) => void;
-  cellProps: (cell: CalendarCell) => Record<string, unknown>;
+  gridRef: Ref<HTMLDivElement>;
+  cellProps: (cell: CalendarCell) => ComponentProps<'button'>;
   nextShift: NextGuardiaInfo | null;
   nextEyebrow: string;
   onNextShift: () => void;
@@ -251,157 +252,166 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
         </div>
 
         <div
+          ref={p.gridRef}
           role="grid"
           aria-label={`${p.monthName} ${p.yearLabel}`}
-          style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0px, 1fr))', gap: 6 }}
+          style={{ display: 'grid', gap: 6 }}
         >
-          {p.cells.map((c) => {
-            const hasD = Boolean(c.topColor);
-            const hasN = Boolean(c.bottomColor);
-            const holiday = !c.isOutsideMonth && Boolean(c.holidayName);
-            return (
-              <button
-                key={c.date}
-                type="button"
-                role="gridcell"
-                onClick={() => p.onCell(c)}
-                {...p.cellProps(c)}
-                style={{
-                  position: 'relative',
-                  height: 104,
-                  borderRadius: 16,
-                  overflow: 'hidden',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  boxSizing: 'border-box',
-                  border: c.isToday ? '2px solid var(--ink)' : '1.5px solid var(--line)',
-                  background: 'var(--cell)',
-                  opacity: c.isOutsideMonth ? 0.35 : 1,
-                  padding: 0,
-                  font: 'inherit',
-                  textAlign: 'left',
-                  width: '100%',
-                }}
-              >
-                <div
-                  style={{
-                    flex: 1,
-                    width: '100%',
-                    background: c.topColor ?? 'transparent',
-                    display: 'flex',
-                    alignItems: 'flex-end',
-                    justifyContent: 'flex-end',
-                    padding: '0px 8px 6px 0px',
-                    boxSizing: 'border-box',
-                  }}
-                >
-                  {hasD && c.topLabel && (
-                    <span style={pill}>
-                      <svg
-                        width="11"
-                        height="11"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="#B54A00"
-                        strokeWidth="2.8"
-                        strokeLinecap="round"
-                        aria-hidden="true"
-                      >
-                        <circle cx="12" cy="12" r="4" />
-                        <path d="M12 2v2M12 20v2M2 12h2M20 12h2" />
-                      </svg>
-                      {c.topLabel}
-                    </span>
-                  )}
-                </div>
-                <div
-                  style={{
-                    height: 2,
-                    width: '100%',
-                    background: hasD || hasN ? 'var(--cell)' : 'var(--line)',
-                  }}
-                />
-                <div
-                  style={{
-                    flex: 1,
-                    width: '100%',
-                    background: c.bottomColor ?? 'transparent',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'flex-end',
-                    padding: '0px 8px 0px 0px',
-                    boxSizing: 'border-box',
-                  }}
-                >
-                  {hasN && c.bottomLabel && (
-                    <span style={pill}>
-                      <svg
-                        width="10"
-                        height="10"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="#1D1B2C"
-                        strokeWidth="2.8"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />
-                      </svg>
-                      {c.bottomLabel}
-                    </span>
-                  )}
-                </div>
-                <span
-                  style={{
-                    position: 'absolute',
-                    top: 7,
-                    left: 7,
-                    minWidth: 26,
-                    height: 26,
-                    padding: '0px 6px',
-                    boxSizing: 'border-box',
-                    borderRadius: 13,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: 14,
-                    fontWeight: c.isToday || holiday ? 800 : 700,
-                    color: c.isToday ? 'var(--bg)' : holiday ? 'var(--sol-ink)' : 'var(--ink)',
-                    background: c.isToday ? 'var(--ink)' : 'var(--cell)',
-                  }}
-                >
-                  {c.dayNumber}
-                </span>
-                {c.locked && (
-                  <span
-                    aria-hidden="true"
+          {calendarWeeks(p.cells).map((week) => (
+            <div
+              key={week[0]!.date}
+              role="row"
+              style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 6 }}
+            >
+              {week.map((c) => {
+                const hasD = Boolean(c.topColor);
+                const hasN = Boolean(c.bottomColor);
+                const holiday = !c.isOutsideMonth && Boolean(c.holidayName);
+                return (
+                  <button
+                    key={c.date}
+                    type="button"
+                    role="gridcell"
+                    onClick={() => p.onCell(c)}
+                    {...p.cellProps(c)}
                     style={{
-                      position: 'absolute',
-                      bottom: 6,
-                      left: 8,
-                      color: 'var(--cell)',
+                      position: 'relative',
+                      height: 104,
+                      borderRadius: 16,
+                      overflow: 'hidden',
                       display: 'flex',
+                      flexDirection: 'column',
+                      boxSizing: 'border-box',
+                      border: c.isToday ? '2px solid var(--ink)' : '1.5px solid var(--line)',
+                      background: 'var(--cell)',
+                      opacity: c.isOutsideMonth ? 0.35 : 1,
+                      padding: 0,
+                      font: 'inherit',
+                      textAlign: 'left',
+                      width: '100%',
                     }}
                   >
-                    <svg
-                      width="11"
-                      height="11"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.6"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
+                    <div
+                      style={{
+                        flex: 1,
+                        width: '100%',
+                        background: c.topColor ?? 'transparent',
+                        display: 'flex',
+                        alignItems: 'flex-end',
+                        justifyContent: 'flex-end',
+                        padding: '0px 8px 6px 0px',
+                        boxSizing: 'border-box',
+                      }}
                     >
-                      <rect x="5" y="11" width="14" height="10" rx="2" />
-                      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-                    </svg>
-                  </span>
-                )}
-              </button>
-            );
-          })}
+                      {hasD && c.topLabel && (
+                        <span style={pill}>
+                          <svg
+                            width="11"
+                            height="11"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="#B54A00"
+                            strokeWidth="2.8"
+                            strokeLinecap="round"
+                            aria-hidden="true"
+                          >
+                            <circle cx="12" cy="12" r="4" />
+                            <path d="M12 2v2M12 20v2M2 12h2M20 12h2" />
+                          </svg>
+                          {c.topLabel}
+                        </span>
+                      )}
+                    </div>
+                    <div
+                      style={{
+                        height: 2,
+                        width: '100%',
+                        background: hasD || hasN ? 'var(--cell)' : 'var(--line)',
+                      }}
+                    />
+                    <div
+                      style={{
+                        flex: 1,
+                        width: '100%',
+                        background: c.bottomColor ?? 'transparent',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'flex-end',
+                        padding: '0px 8px 0px 0px',
+                        boxSizing: 'border-box',
+                      }}
+                    >
+                      {hasN && c.bottomLabel && (
+                        <span style={pill}>
+                          <svg
+                            width="10"
+                            height="10"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="#1D1B2C"
+                            strokeWidth="2.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />
+                          </svg>
+                          {c.bottomLabel}
+                        </span>
+                      )}
+                    </div>
+                    <span
+                      style={{
+                        position: 'absolute',
+                        top: 7,
+                        left: 7,
+                        minWidth: 26,
+                        height: 26,
+                        padding: '0px 6px',
+                        boxSizing: 'border-box',
+                        borderRadius: 13,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: 14,
+                        fontWeight: c.isToday || holiday ? 800 : 700,
+                        color: c.isToday ? 'var(--bg)' : holiday ? 'var(--sol-ink)' : 'var(--ink)',
+                        background: c.isToday ? 'var(--ink)' : 'var(--cell)',
+                      }}
+                    >
+                      {c.dayNumber}
+                    </span>
+                    {c.locked && (
+                      <span
+                        aria-hidden="true"
+                        style={{
+                          position: 'absolute',
+                          bottom: 6,
+                          left: 8,
+                          color: 'var(--cell)',
+                          display: 'flex',
+                        }}
+                      >
+                        <svg
+                          width="11"
+                          height="11"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.6"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <rect x="5" y="11" width="14" height="10" rx="2" />
+                          <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+                        </svg>
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
         </div>
         {p.children}
       </section>

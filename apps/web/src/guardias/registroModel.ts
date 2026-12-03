@@ -4,14 +4,17 @@ import {
   crossesMidnight,
   dayOfWeek,
   isHHMM,
+  parseMoney,
   preview,
   rateSource,
   split24,
   toMinutes,
   type Amount,
   type ConflictReport,
+  type CurrencyFormat,
   type Guardia,
   type HHMM,
+  type HolidayOverride,
   type Institution,
   type IsoDate,
   type Jornada,
@@ -35,6 +38,101 @@ export interface RegistroEvaluation {
 export function weekStripFor(date: IsoDate): IsoDate[] {
   const sunday = addDays(date, -dayOfWeek(date));
   return Array.from({ length: 7 }, (_, i) => addDays(sunday, i));
+}
+
+export function shiftWeek(anchorDate: IsoDate, deltaWeeks: number): IsoDate {
+  return addDays(anchorDate, deltaWeeks * 7);
+}
+
+/** Resolves a horizontal pointer/touch swipe (-1 previous week, 1 next week, 0 no swipe). */
+export function resolveWeekSwipe(dx: number, dy: number, threshold = 40): -1 | 0 | 1 {
+  if (Math.abs(dx) < threshold || Math.abs(dx) <= Math.abs(dy)) return 0;
+  return dx < 0 ? 1 : -1;
+}
+
+/** Computes next focused date and week delta (-1/0/1) for ArrowLeft/ArrowRight navigation. */
+export function arrowStepInWeek(
+  date: IsoDate,
+  indexInWeek: number,
+  key: 'ArrowLeft' | 'ArrowRight',
+): { nextDate: IsoDate; weekDelta: -1 | 0 | 1 } {
+  const delta = key === 'ArrowLeft' ? -1 : 1;
+  const nextIndex = indexInWeek + delta;
+  return {
+    nextDate: addDays(date, delta),
+    weekDelta: nextIndex < 0 ? -1 : nextIndex > 6 ? 1 : 0,
+  };
+}
+
+/** Parses whole non-negative minor-unit integers, rejecting decimal or negative entries. */
+export function parseWholeAmount(input: string, currency: CurrencyFormat): Amount | null {
+  const trimmed = input.trim().replace(currency.symbol, '').replace(/\s/g, '');
+  if (!trimmed || trimmed.startsWith('-')) return null;
+  if (currency.decimals === 0) {
+    const sep = currency.thousandsSeparator;
+    if (trimmed.includes(sep)) {
+      const groups = trimmed.split(sep);
+      if (
+        groups.length < 2 ||
+        !/^\d{1,3}$/.test(groups[0] ?? '') ||
+        groups.slice(1).some((g) => !/^\d{3}$/.test(g))
+      ) {
+        return null;
+      }
+    }
+  }
+  const parsed = parseMoney(input, currency);
+  if (parsed === null || parsed < 0 || !Number.isSafeInteger(parsed)) return null;
+  if (currency.decimals > 0 && parsed % 10 ** currency.decimals !== 0) return null;
+  return parsed;
+}
+
+export function toggleDateSelection(selected: readonly IsoDate[], date: IsoDate): IsoDate[] {
+  const next = new Set(selected);
+  if (next.has(date)) next.delete(date);
+  else next.add(date);
+  return [...next].sort();
+}
+
+export function registroManualAmount(
+  mode: BlockMode,
+  text: string | null,
+  currency: CurrencyFormat,
+): { status: 'automatic' | 'invalid'; amount: null } | { status: 'manual'; amount: Amount } {
+  if (mode === '24h' || text === null) return { status: 'automatic', amount: null };
+  const amount = parseWholeAmount(text, currency);
+  return amount === null ? { status: 'invalid', amount: null } : { status: 'manual', amount };
+}
+
+export function holidayResetNoticeForSelection(
+  wasVisible: boolean,
+  dateCount: number,
+  holidayOverride: HolidayOverride | null,
+): boolean {
+  return dateCount > 0 && (wasVisible || (dateCount > 1 && holidayOverride !== null));
+}
+
+export function weekHeadingFor(
+  weekDates: readonly IsoDate[],
+  referenceDate: IsoDate,
+  formatPart: (date: IsoDate, opts: Intl.DateTimeFormatOptions) => string,
+): string {
+  const first = weekDates[0];
+  const last = weekDates[weekDates.length - 1];
+  if (!first || !last) return '';
+  const firstYear = first.slice(0, 4);
+  const lastYear = last.slice(0, 4);
+  const refYear = referenceDate.slice(0, 4);
+  if (first.slice(0, 7) === last.slice(0, 7)) {
+    const m = formatPart(first, { month: 'long' }).replace('.', '');
+    return (firstYear === refYear ? m : `${m} ${firstYear}`).toUpperCase();
+  }
+  const m1 = formatPart(first, { month: 'short' }).replace('.', '');
+  const m2 = formatPart(last, { month: 'short' }).replace('.', '');
+  if (firstYear !== lastYear) {
+    return `${m1} ${firstYear} – ${m2} ${lastYear}`.toUpperCase();
+  }
+  return (firstYear === refYear ? `${m1} – ${m2}` : `${m1} – ${m2} ${firstYear}`).toUpperCase();
 }
 
 export function dialGradient(
@@ -95,32 +193,64 @@ function mergeConflicts(reports: ConflictReport<Guardia>[]): ConflictReport<Guar
 export function evaluateRegistro({
   institution,
   date,
+  dates,
   blockMode,
   start,
   end,
   startWith24,
+  bonificacion,
+  holidayOverride,
   ctx,
   existingGuardias,
   editingId,
 }: {
   institution: Institution;
   date: IsoDate;
+  dates?: readonly IsoDate[];
   blockMode: BlockMode;
   start: HHMM;
   end: HHMM;
   startWith24: Jornada;
+  bonificacion?: Amount | null;
+  holidayOverride?: HolidayOverride | null;
   ctx: RatingContext;
   existingGuardias: readonly Guardia[];
   editingId?: string;
 }): RegistroEvaluation {
+  const activeDates = dates !== undefined ? [...new Set(dates)].sort() : [date];
+  const safeBonus =
+    bonificacion !== undefined &&
+    bonificacion !== null &&
+    Number.isSafeInteger(bonificacion) &&
+    bonificacion >= 0
+      ? bonificacion
+      : 0;
+
+  if (activeDates.length === 0) {
+    return {
+      validTimes: blockMode === '24h' || (isHHMM(start) && isHHMM(end)),
+      shifts: [],
+      previews: [],
+      totalSuggested: 0,
+      conflicts: { level: 'free', overlaps: [], sameDay: [] },
+      inheritsFrom: null,
+    };
+  }
+
   if (blockMode === '24h') {
-    const pair = split24(date, institution.times, startWith24);
-    const previews = pair.map((s) => preview(institution.rates, s, ctx));
+    const shifts = activeDates.flatMap((d) =>
+      split24(d, institution.times, startWith24).map((s) => ({
+        ...s,
+        bonificacion: safeBonus,
+        holidayOverride: activeDates.length === 1 && s.date === d ? holidayOverride : null,
+      })),
+    );
+    const previews = shifts.map((s) => preview(institution.rates, s, ctx));
     const totalSuggested = previews.reduce((sum, p) => sum + p.suggestedAmount, 0);
-    const reports = pair.map((s) => conflictsFor({ id: editingId, ...s }, existingGuardias));
+    const reports = shifts.map((s) => conflictsFor({ id: editingId, ...s }, existingGuardias));
     return {
       validTimes: true,
-      shifts: pair,
+      shifts,
       previews,
       totalSuggested,
       conflicts: mergeConflicts(reports),
@@ -139,17 +269,30 @@ export function evaluateRegistro({
     };
   }
 
-  const shift: ShiftTimes = { date, start, end };
-  const p = preview(institution.rates, shift, ctx);
-  const src = rateSource(institution.rates, p.jornada, p.tipoDia);
-  const inheritsFrom = src.jornada !== p.jornada || src.tipoDia !== p.tipoDia ? src : null;
+  const shifts: ShiftTimes[] = activeDates.map((d) => ({
+    date: d,
+    start,
+    end,
+    bonificacion: safeBonus,
+    holidayOverride: activeDates.length === 1 ? holidayOverride : null,
+  }));
+  const previews = shifts.map((s) => preview(institution.rates, s, ctx));
+  const totalSuggested = previews.reduce((sum, p) => sum + p.suggestedAmount, 0);
+  const reports = shifts.map((s) => conflictsFor({ id: editingId, ...s }, existingGuardias));
+  const firstPreview = previews[0]!;
+  const src = rateSource(institution.rates, firstPreview.jornada, firstPreview.tipoDia);
+  const inheritsFrom =
+    previews.length === 1 &&
+    (src.jornada !== firstPreview.jornada || src.tipoDia !== firstPreview.tipoDia)
+      ? src
+      : null;
 
   return {
     validTimes: true,
-    shifts: [shift],
-    previews: [p],
-    totalSuggested: p.suggestedAmount,
-    conflicts: conflictsFor({ id: editingId, ...shift }, existingGuardias),
+    shifts,
+    previews,
+    totalSuggested,
+    conflicts: mergeConflicts(reports),
     inheritsFrom,
   };
 }

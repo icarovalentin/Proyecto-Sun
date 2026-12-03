@@ -3,6 +3,7 @@ import { LegacyRecovery } from '../components/LegacyRecovery';
 import { EMPTY_REPORT_INFO, ValidationException } from '../data/store';
 import { useSun } from '../data/SunContext';
 import { DISPLAY, Rich, SolBtn, SolField, SolIcon } from '../components/Overlays';
+import { useDirtyForm } from '../pwa/swUpdate';
 import { initialsFrom } from '../ui/names';
 import { circleBtn, eyebrow } from '../ui/sol';
 
@@ -28,9 +29,12 @@ const bottomFooterStyle: CSSProperties = {
 };
 
 function DatosHeader({ title, onBack }: { title: string; onBack: () => void }) {
+  const {
+    state: { t },
+  } = useSun();
   return (
     <header style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px 0px' }}>
-      <button type="button" aria-label="Volver" onClick={onBack} style={circleBtn}>
+      <button type="button" aria-label={t.t('nav.back')} onClick={onBack} style={circleBtn}>
         <SolIcon name="back" size={20} sw={2.2} />
       </button>
       <h1
@@ -59,15 +63,32 @@ export function EditarPerfilScreen({
   const { store, state, auth } = useSun();
   const { t, profile, prefs } = state;
 
-  const [displayName, setDisplayName] = useState(profile?.displayName ?? '');
-  const [profession, setProfession] = useState(prefs.profession);
-  const [city, setCity] = useState(prefs.city);
-  const [regProf, setRegProf] = useState(prefs.regProf);
-  const [ci, setCi] = useState(prefs.ci);
-  const [phone, setPhone] = useState(prefs.phone);
+  const [initial] = useState(() => ({
+    displayName: profile?.displayName ?? '',
+    profession: prefs.profession,
+    city: prefs.city,
+    regProf: prefs.regProf,
+    ci: prefs.ci,
+    phone: prefs.phone,
+  }));
+  const [displayName, setDisplayName] = useState(initial.displayName);
+  const [profession, setProfession] = useState(initial.profession);
+  const [city, setCity] = useState(initial.city);
+  const [regProf, setRegProf] = useState(initial.regProf);
+  const [ci, setCi] = useState(initial.ci);
+  const [phone, setPhone] = useState(initial.phone);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const saveInFlight = useRef(false);
+
+  useDirtyForm(
+    displayName !== initial.displayName ||
+      profession !== initial.profession ||
+      city !== initial.city ||
+      regProf !== initial.regProf ||
+      ci !== initial.ci ||
+      phone !== initial.phone,
+  );
 
   const handleSave = async () => {
     if (saveInFlight.current) return;
@@ -207,13 +228,24 @@ export function InstitucionInformeScreen({
     (institutionId ? institutions.find((i) => i.id === institutionId) : institutions[0]) ?? null;
   const current = inst ? (prefs.institutionInfo[inst.id] ?? EMPTY_REPORT_INFO) : EMPTY_REPORT_INFO;
 
-  const [legalName, setLegalName] = useState(current.legalName);
-  const [sector, setSector] = useState(current.sector);
-  const [contactName, setContactName] = useState(current.contactName);
-  const [contactRole, setContactRole] = useState(current.contactRole);
-  const [contact, setContact] = useState(current.contact);
-  const [address, setAddress] = useState(current.address);
-  const [ruc, setRuc] = useState(current.ruc);
+  const [initial] = useState(() => current);
+  const [legalName, setLegalName] = useState(initial.legalName);
+  const [sector, setSector] = useState(initial.sector);
+  const [contactName, setContactName] = useState(initial.contactName);
+  const [contactRole, setContactRole] = useState(initial.contactRole);
+  const [contact, setContact] = useState(initial.contact);
+  const [address, setAddress] = useState(initial.address);
+  const [ruc, setRuc] = useState(initial.ruc);
+
+  useDirtyForm(
+    legalName !== initial.legalName ||
+      sector !== initial.sector ||
+      contactName !== initial.contactName ||
+      contactRole !== initial.contactRole ||
+      contact !== initial.contact ||
+      address !== initial.address ||
+      ruc !== initial.ruc,
+  );
 
   const handleSave = async () => {
     if (!inst) {
@@ -617,6 +649,8 @@ export function BorrarCuentaScreen({
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useDirtyForm(confirm.length > 0);
 
   const canDelete = confirm.trim().toUpperCase() === 'BORRAR' && !busy;
 

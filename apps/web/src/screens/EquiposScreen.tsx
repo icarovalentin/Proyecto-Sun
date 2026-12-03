@@ -1,10 +1,72 @@
-import type { CSSProperties } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
+import { periodOf, type IsoDate, type Period } from '@sun/core';
+import { SolBanner, SolBtn, SolLink } from '../components/Overlays';
+import type { AuthUser } from '../data/auth';
 import { useSun } from '../data/SunContext';
+import {
+  classifyEquiposError,
+  createSupabaseEquiposApi,
+  generateInviteToken,
+  isValidInviteToken,
+  newRequestId,
+  type EquiposApi,
+  type EquiposErrorCode,
+  type TeamActionName,
+  type TeamActionPayloads,
+  type TeamActionResults,
+  type TeamMember,
+  type TeamShift,
+  type TeamSnapshot,
+} from '../equipos/equiposClient';
+import {
+  buildTeamMonthGrid,
+  equiposErrorMessageKey,
+  equiposTabIndexForKey,
+  myMemberInSnapshot,
+  type InviteExpiryDays,
+} from '../equipos/equiposModel';
+import {
+  AssignShiftSheet,
+  ClosingOrdersPanel,
+  CreateTeamSheet,
+  eqControlBtn,
+  InviteRecoveryLink,
+  JoinInviteSheet,
+  RequestSwapSheet,
+  SwapsPanel,
+  TeamCalendarPanel,
+  TeamManagementPanel,
+} from '../equipos/EquiposPanels';
+import { useDirtyForm } from '../pwa/swUpdate';
 import { DISPLAY, PATH, Svg } from '../ui/sol';
+import { useOnline } from '../ui/useOnline';
+
+export interface EquiposScreenProps {
+  previewOnly?: boolean;
+  inviteUnavailable?: boolean;
+  inviteToken?: string | null;
+  onOpenAccount?: () => void;
+  onInviteHandled?: () => void;
+  /** Optional API client for tests/harnesses; defaults to authenticated SupabaseClient. */
+  api?: EquiposApi | null;
+  /** Optional preloaded snapshot for SSR/tests; live mounts always refresh from `api`. */
+  initialSnapshot?: TeamSnapshot | null;
+  /** Optional preloaded user for SSR/tests when SunProvider has not resolved async getUser yet. */
+  initialUser?: AuthUser | null;
+}
+
+type EquiposTab = 'calendario' | 'swaps' | 'team' | 'closing';
 
 const AVATAR: CSSProperties = {
   position: 'absolute',
-  // 46 px content + 4 px border on each side (the reference is content-box).
   width: 54,
   height: 54,
   boxSizing: 'border-box',
@@ -36,16 +98,13 @@ const LOCK = (
   </>
 );
 
-/**
- * Solsticio Equipos, ported 1:1 from docs/visual-reference/html/11-equipos-bloqueado.html
- * (paid v2 preview). The "Avisame cuando esté" interest toggle persists in prefs and
- * follows AEquipos.dc.html for its pressed state.
- */
-export function EquiposScreen() {
-  const { store, state } = useSun();
-  const { t, prefs } = state;
-  const notified = prefs.equiposNotify;
-
+function EquiposHero({
+  t,
+  pillText,
+}: {
+  t: ReturnType<typeof useSun>['state']['t'];
+  pillText?: string;
+}) {
   const featureIcon = (children: React.ReactNode) => (
     <span
       aria-hidden="true"
@@ -73,18 +132,7 @@ export function EquiposScreen() {
   };
 
   return (
-    <div
-      style={{
-        minHeight:
-          'calc(100dvh - 112px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))',
-        boxSizing: 'border-box',
-        background: 'var(--bg)',
-        color: 'var(--ink)',
-        fontFamily: 'Manrope, system-ui, sans-serif',
-        display: 'flex',
-        flexDirection: 'column',
-      }}
-    >
+    <>
       <section
         aria-hidden="true"
         style={{
@@ -152,26 +200,28 @@ export function EquiposScreen() {
       <section
         style={{ padding: '20px 22px 0px', display: 'flex', flexDirection: 'column', gap: 10 }}
       >
-        <span
-          style={{
-            alignSelf: 'flex-start',
-            height: 26,
-            padding: '0px 10px',
-            borderRadius: 13,
-            background: 'var(--sol-bg)',
-            color: 'var(--sol-ink-badge)',
-            fontSize: 11.5,
-            fontWeight: 800,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-          }}
-        >
-          <Svg size={12} sw={2.8}>
-            {LOCK}
-          </Svg>
-          {t.t('equipos.pill')}
-        </span>
+        {pillText && (
+          <span
+            style={{
+              alignSelf: 'flex-start',
+              height: 26,
+              padding: '0px 10px',
+              borderRadius: 13,
+              background: 'var(--sol-bg)',
+              color: 'var(--sol-ink-badge)',
+              fontSize: 11.5,
+              fontWeight: 800,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+            }}
+          >
+            <Svg size={12} sw={2.8}>
+              {LOCK}
+            </Svg>
+            {pillText}
+          </span>
+        )}
         <h1
           style={{
             margin: 0,
@@ -230,35 +280,978 @@ export function EquiposScreen() {
           {t.t('equipos.featSync')}
         </li>
       </ul>
+    </>
+  );
+}
 
-      {/* Reference: absolute, 104 px from the bottom (18 px above the 86 px nav). */}
-      <div style={{ marginTop: 'auto', padding: '22px 16px 0px', marginBottom: -8 }}>
-        <button
-          type="button"
-          aria-pressed={notified}
-          onClick={() => void store.savePrefs({ equiposNotify: !notified })}
+/**
+ * Solsticio Equipos (v2 contract: sun_team_snapshot / sun_team_action).
+ * Keeps the v1 preview card when auth is unconfigured in offline-only builds,
+ * and serves the full team workspace when signed in or handling an invitation.
+ */
+export function EquiposScreen({
+  previewOnly = false,
+  inviteUnavailable = false,
+  inviteToken = null,
+  onOpenAccount,
+  onInviteHandled,
+  api: providedApi,
+  initialSnapshot = null,
+  initialUser = null,
+}: EquiposScreenProps = {}) {
+  const { store, state, auth } = useSun();
+  const { t, prefs, today } = state;
+  const online = useOnline();
+  const notified = prefs.equiposNotify;
+  const currentUser =
+    previewOnly || (inviteUnavailable && inviteToken !== null) ? null : (auth.user ?? initialUser);
+
+  const api = useMemo<EquiposApi | null>(() => {
+    if (providedApi !== undefined) return providedApi;
+    return auth.client ? createSupabaseEquiposApi(auth.client) : null;
+  }, [providedApi, auth.client]);
+
+  const [snapshot, setSnapshot] = useState<TeamSnapshot | null>(initialSnapshot);
+  const [selectedTeamId, setSelectedTeamId] = useState<string | null>(
+    initialSnapshot?.team?.id ?? null,
+  );
+  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [errorCode, setErrorCode] = useState<EquiposErrorCode | null>(null);
+  const [sheetError, setSheetError] = useState<string | null>(null);
+  const [statusBanner, setStatusBanner] = useState<string | null>(null);
+  const [tab, setTab] = useState<EquiposTab>('calendario');
+  const [inviteExpiryByTeam, setInviteExpiryByTeam] = useState<Record<string, InviteExpiryDays>>(
+    {},
+  );
+  const tabGroupId = useId();
+  const [period, setPeriod] = useState<Period>(() => periodOf(today));
+  const [selectedDate, setSelectedDate] = useState<IsoDate>(today);
+
+  const [createOpen, setCreateOpen] = useState(false);
+  const [joinOpen, setJoinOpen] = useState(false);
+  const [assignDate, setAssignDate] = useState<IsoDate | null>(null);
+  const [swapShift, setSwapShift] = useState<TeamShift | null>(null);
+
+  // Kept strictly in memory for one-time link display and idempotent retries.
+  const [lastCreatedInvite, setLastCreatedInvite] = useState<{
+    inviteId: string;
+    token: string;
+    expiresAt: string;
+  } | null>(null);
+  const intentRequests = useRef(new Map<string, string>());
+  const pendingInviteDraft = useRef<{
+    key: string;
+    requestId: string;
+    token: string;
+    expiresAt: string;
+  } | null>(null);
+
+  useDirtyForm(busy || lastCreatedInvite !== null || pendingInviteDraft.current !== null);
+
+  const pageShellStyle: CSSProperties = {
+    minHeight:
+      'calc(100dvh - 112px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))',
+    boxSizing: 'border-box',
+    background: 'var(--bg)',
+    color: 'var(--ink)',
+    fontFamily: 'Manrope, system-ui, sans-serif',
+    display: 'flex',
+    flexDirection: 'column',
+  };
+
+  const loadSnapshot = useCallback(
+    async (targetTeamId: string | null) => {
+      if (!api || !currentUser) return;
+      setLoading(true);
+      setErrorCode(null);
+      try {
+        const snap = await api.snapshot(targetTeamId);
+        if (targetTeamId === null && snap.teams.length > 0) {
+          const firstId = snap.teams[0]!.id;
+          const full = await api.snapshot(firstId);
+          setSnapshot(full);
+          setSelectedTeamId(firstId);
+        } else {
+          setSnapshot(snap);
+          setSelectedTeamId(snap.team?.id ?? null);
+        }
+      } catch (err) {
+        const classified = classifyEquiposError(err);
+        if (classified.code === 'NOT_FOUND' && targetTeamId !== null) {
+          try {
+            const root = await api.snapshot(null);
+            const fallbackId = root.teams[0]?.id ?? null;
+            if (fallbackId) {
+              const full = await api.snapshot(fallbackId);
+              setSnapshot(full);
+              setSelectedTeamId(fallbackId);
+              return;
+            }
+            setSnapshot(root);
+            setSelectedTeamId(null);
+            return;
+          } catch (retryErr) {
+            setErrorCode(classifyEquiposError(retryErr).code);
+            return;
+          }
+        }
+        setErrorCode(classified.code);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [api, currentUser],
+  );
+
+  useEffect(() => {
+    intentRequests.current.clear();
+    pendingInviteDraft.current = null;
+    if (!currentUser || !api) {
+      setSnapshot(null);
+      setSelectedTeamId(null);
+      setLastCreatedInvite(null);
+      return;
+    }
+    void loadSnapshot(selectedTeamId);
+    // Load when signed-in user or API instance changes; explicit switches call loadSnapshot directly.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser?.id, api]);
+
+  function getOrCreateRequestId(intentKey: string): string {
+    const existing = intentRequests.current.get(intentKey);
+    if (existing) return existing;
+    const rid = newRequestId();
+    intentRequests.current.set(intentKey, rid);
+    return rid;
+  }
+
+  async function runAction<A extends TeamActionName>(
+    intentKey: string,
+    action: A,
+    buildPayload: (requestId: string) => TeamActionPayloads[A],
+    opts: { keepRequestIdOnRetryableError?: boolean } = {},
+  ): Promise<TeamActionResults[A] | null> {
+    if (!api) return null;
+    setBusy(true);
+    setErrorCode(null);
+    setSheetError(null);
+    const requestId = getOrCreateRequestId(intentKey);
+    try {
+      const result = await api.action(action, buildPayload(requestId));
+      intentRequests.current.delete(intentKey);
+      return result;
+    } catch (err) {
+      const classified = classifyEquiposError(err);
+      if (
+        !opts.keepRequestIdOnRetryableError &&
+        classified.code !== 'OFFLINE' &&
+        classified.code !== 'UNKNOWN'
+      ) {
+        intentRequests.current.delete(intentKey);
+      }
+      setErrorCode(classified.code);
+      setSheetError(t.t(equiposErrorMessageKey(classified.code)));
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const showUnconfiguredPreview =
+    previewOnly ||
+    (!currentUser &&
+      !auth.configured &&
+      inviteToken === null &&
+      providedApi === undefined &&
+      !onOpenAccount);
+
+  if (showUnconfiguredPreview) {
+    return (
+      <div style={pageShellStyle}>
+        <EquiposHero t={t} pillText={t.t('equipos.pill')} />
+        <div style={{ marginTop: 'auto', padding: '22px 16px 0px', marginBottom: -8 }}>
+          <button
+            type="button"
+            aria-pressed={notified}
+            onClick={() => void store.savePrefs({ equiposNotify: !notified })}
+            style={{
+              ...eqControlBtn,
+              width: '100%',
+              height: 56,
+              borderRadius: 22,
+              border: notified ? '2px solid #12805C' : 'none',
+              background: notified ? 'transparent' : 'rgb(255, 122, 26)',
+              color: notified ? 'var(--ok-ink)' : '#1D1B2C',
+              font: '800 15px Manrope, sans-serif',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 8,
+            }}
+          >
+            {notified && (
+              <Svg size={18} sw={2.6}>
+                {PATH.check}
+              </Svg>
+            )}
+            {notified ? t.t('equipos.notified') : t.t('equipos.notify')}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!currentUser) {
+    const hasInvite = inviteToken !== null;
+
+    return (
+      <div style={pageShellStyle}>
+        {hasInvite ? (
+          <section
+            style={{
+              margin: '20px 16px 0px',
+              padding: 20,
+              borderRadius: 28,
+              background: 'var(--cell)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 12,
+            }}
+          >
+            <h1 style={{ margin: 0, fontFamily: DISPLAY, fontSize: 26, fontWeight: 800 }}>
+              {t.t('equipos.invitePendingTitle')}
+            </h1>
+            {inviteToken && isValidInviteToken(inviteToken) ? (
+              <>
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: 14,
+                    fontWeight: 600,
+                    lineHeight: 1.5,
+                    color: 'var(--ink-2)',
+                  }}
+                >
+                  {t.t(
+                    inviteUnavailable ? 'equipos.inviteUnavailable' : 'equipos.invitePendingBody',
+                  )}
+                </p>
+                {!inviteUnavailable && onOpenAccount && (
+                  <SolBtn kind="sun" h={54} onClick={onOpenAccount}>
+                    {t.t('equipos.accountCta')}
+                  </SolBtn>
+                )}
+                <InviteRecoveryLink
+                  key={inviteToken}
+                  t={t}
+                  token={inviteToken}
+                  unavailable={inviteUnavailable}
+                />
+              </>
+            ) : (
+              <SolBanner kind="bad" icon="alert" margin="0px">
+                {t.t('equipos.inviteFormatError')}
+              </SolBanner>
+            )}
+            {onInviteHandled && (
+              <SolLink onClick={onInviteHandled}>{t.t('equipos.inviteDiscard')}</SolLink>
+            )}
+          </section>
+        ) : (
+          <>
+            <EquiposHero t={t} />
+            <section
+              style={{
+                margin: '18px 16px 0px',
+                padding: 18,
+                borderRadius: 24,
+                background: 'var(--cell)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 10,
+              }}
+            >
+              <strong style={{ fontFamily: DISPLAY, fontSize: 18, fontWeight: 800 }}>
+                {t.t('equipos.accountTitle')}
+              </strong>
+              <span
+                style={{ fontSize: 13.5, fontWeight: 600, lineHeight: 1.45, color: 'var(--muted)' }}
+              >
+                {t.t('equipos.accountSub')}
+              </span>
+              {!online && (
+                <SolBanner kind="amb" icon="wifi_off" margin="0px">
+                  {t.t('equipos.err.offline')}
+                </SolBanner>
+              )}
+              {onOpenAccount && (
+                <SolBtn kind="sun" h={54} onClick={onOpenAccount}>
+                  {t.t('equipos.accountCta')}
+                </SolBtn>
+              )}
+            </section>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  const activeTeam = snapshot?.team ?? null;
+  const activeSummary = snapshot?.teams.find((tm) => tm.id === activeTeam?.id) ?? null;
+  const isAdmin = activeSummary?.role === 'admin';
+  const myMember: TeamMember | null = myMemberInSnapshot(snapshot, currentUser.id);
+  const incomingPendingCount = snapshot
+    ? snapshot.swaps.filter((sw) => sw.status === 'pending' && sw.targetMemberId === myMember?.id)
+        .length
+    : 0;
+
+  const cells = snapshot
+    ? buildTeamMonthGrid({
+        period,
+        shifts: snapshot.shifts,
+        members: snapshot.members,
+        closings: snapshot.closings,
+        today,
+      })
+    : [];
+
+  const handleAcceptToken = async (token: string, fromBanner = false) => {
+    const res = await runAction(
+      `accept_invite:${token}`,
+      'accept_invite',
+      (requestId) => ({ requestId, token }),
+      { keepRequestIdOnRetryableError: true },
+    );
+    if (!res) return;
+    setJoinOpen(false);
+    setStatusBanner(t.t('equipos.inviteAcceptedToast'));
+    if (fromBanner) onInviteHandled?.();
+    await loadSnapshot(res.teamId);
+  };
+
+  const handleCreateTeam = async (name: string) => {
+    const res = await runAction(
+      `create_team:${name}`,
+      'create_team',
+      (requestId) => ({ requestId, name }),
+      { keepRequestIdOnRetryableError: true },
+    );
+    if (!res) return;
+    setCreateOpen(false);
+    await loadSnapshot(res.teamId);
+  };
+
+  const handleCreateInvite = async (days: InviteExpiryDays) => {
+    if (!activeTeam) return;
+    const key = `create_invite:${activeTeam.id}:${days}`;
+    if (!pendingInviteDraft.current || pendingInviteDraft.current.key !== key) {
+      pendingInviteDraft.current = {
+        key,
+        requestId: newRequestId(),
+        token: generateInviteToken(),
+        expiresAt: new Date(Date.now() + days * 86_400_000).toISOString(),
+      };
+    }
+    const draft = pendingInviteDraft.current;
+    if (!api) return;
+    setBusy(true);
+    setErrorCode(null);
+    try {
+      const res = await api.action('create_invite', {
+        requestId: draft.requestId,
+        teamId: activeTeam.id,
+        expiresAt: draft.expiresAt,
+        token: draft.token,
+      });
+      setLastCreatedInvite({
+        inviteId: res.inviteId,
+        token: draft.token,
+        expiresAt: res.expiresAt,
+      });
+      pendingInviteDraft.current = null;
+      await loadSnapshot(activeTeam.id);
+    } catch (err) {
+      const classified = classifyEquiposError(err);
+      if (classified.code !== 'OFFLINE' && classified.code !== 'UNKNOWN') {
+        pendingInviteDraft.current = null;
+      }
+      setErrorCode(classified.code);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRevokeInvite = async (inviteId: string) => {
+    if (!activeTeam) return;
+    const res = await runAction(
+      `revoke_invite:${activeTeam.id}:${inviteId}`,
+      'revoke_invite',
+      (requestId) => ({
+        requestId,
+        teamId: activeTeam.id,
+        inviteId,
+      }),
+    );
+    if (!res) return;
+    if (lastCreatedInvite?.inviteId === inviteId) setLastCreatedInvite(null);
+    await loadSnapshot(activeTeam.id);
+  };
+
+  const handleTransferAdmin = async (member: TeamMember) => {
+    if (!activeTeam) return;
+    const res = await runAction(
+      `transfer_admin:${activeTeam.id}:${member.id}`,
+      'transfer_admin',
+      (requestId) => ({
+        requestId,
+        teamId: activeTeam.id,
+        memberId: member.id,
+      }),
+    );
+    if (!res) return;
+    await loadSnapshot(activeTeam.id);
+  };
+
+  const handleAssignShift = async (payload: {
+    memberId: string;
+    role: string;
+    startsAt: string;
+    endsAt: string;
+    amount: number;
+  }) => {
+    if (!activeTeam) return;
+    const key = `assign_shift:${activeTeam.id}:${payload.memberId}:${payload.startsAt}:${payload.endsAt}:${payload.role}:${payload.amount}`;
+    const res = await runAction(
+      key,
+      'assign_shift',
+      (requestId) => ({ requestId, teamId: activeTeam.id, ...payload }),
+      { keepRequestIdOnRetryableError: true },
+    );
+    if (!res) return;
+    setAssignDate(null);
+    await loadSnapshot(activeTeam.id);
+  };
+
+  const handleRequestSwap = async (targetMemberId: string) => {
+    if (!activeTeam || !swapShift) return;
+    const key = `request_swap:${activeTeam.id}:${swapShift.id}:${targetMemberId}`;
+    const res = await runAction(
+      key,
+      'request_swap',
+      (requestId) => ({
+        requestId,
+        teamId: activeTeam.id,
+        shiftId: swapShift.id,
+        targetMemberId,
+      }),
+      { keepRequestIdOnRetryableError: true },
+    );
+    if (!res) return;
+    setSwapShift(null);
+    await loadSnapshot(activeTeam.id);
+  };
+
+  const handleResolveSwap = async (swapId: string, accept: boolean) => {
+    if (!activeTeam) return;
+    const res = await runAction(
+      `resolve_swap:${activeTeam.id}:${swapId}:${accept}`,
+      'resolve_swap',
+      (requestId) => ({ requestId, teamId: activeTeam.id, swapId, accept }),
+      { keepRequestIdOnRetryableError: true },
+    );
+    if (!res) return;
+    await loadSnapshot(activeTeam.id);
+  };
+
+  const handleCloseMonth = async (month: Period) => {
+    if (!activeTeam) return;
+    const res = await runAction(
+      `close_month:${activeTeam.id}:${month}`,
+      'close_month',
+      (requestId) => ({ requestId, teamId: activeTeam.id, month }),
+      { keepRequestIdOnRetryableError: true },
+    );
+    if (!res) return;
+    await loadSnapshot(activeTeam.id);
+  };
+
+  return (
+    <div style={{ ...pageShellStyle, padding: '16px 16px 24px', gap: 14 }}>
+      <header
+        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}
+      >
+        <h1 style={{ margin: 0, fontFamily: DISPLAY, fontSize: 30, fontWeight: 800 }}>
+          {t.t('equipos.heading')}
+        </h1>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button
+            type="button"
+            disabled={loading || busy}
+            onClick={() => void loadSnapshot(selectedTeamId)}
+            aria-label={t.t('equipos.refresh')}
+            style={{
+              ...eqControlBtn,
+              width: 44,
+              height: 44,
+              borderRadius: '50%',
+              border: 'none',
+              background: 'var(--soft)',
+              color: 'var(--ink)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Svg size={18} sw={2.2}>
+              <path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5M20 20v-4h-4" />
+            </Svg>
+          </button>
+        </div>
+      </header>
+
+      {!online && (
+        <SolBanner kind="amb" icon="wifi_off" margin="0px">
+          {t.t('equipos.err.offline')}
+        </SolBanner>
+      )}
+
+      {statusBanner && (
+        <SolBanner kind="ok" icon="check" margin="0px">
+          {statusBanner}
+        </SolBanner>
+      )}
+
+      {errorCode && (
+        <SolBanner
+          kind="bad"
+          icon="alert"
+          margin="0px"
+          action={
+            errorCode === 'OFFLINE' || errorCode === 'UNKNOWN' ? t.t('equipos.retry') : undefined
+          }
+          onAction={
+            errorCode === 'OFFLINE' || errorCode === 'UNKNOWN'
+              ? () => void loadSnapshot(selectedTeamId)
+              : undefined
+          }
+        >
+          {t.t(equiposErrorMessageKey(errorCode))}
+        </SolBanner>
+      )}
+
+      {inviteToken !== null && (
+        <section
           style={{
-            width: '100%',
-            height: 56,
-            borderRadius: 22,
-            border: notified ? '2px solid #12805C' : 'none',
-            background: notified ? 'transparent' : 'rgb(255, 122, 26)',
-            color: notified ? 'var(--ok-ink)' : '#1D1B2C',
-            font: '800 15px Manrope, sans-serif',
+            padding: 16,
+            borderRadius: 24,
+            background: 'var(--cell)',
+            border: '1.5px solid var(--sol)',
             display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 8,
+            flexDirection: 'column',
+            gap: 10,
           }}
         >
-          {notified && (
-            <Svg size={18} sw={2.6}>
-              {PATH.check}
-            </Svg>
+          <strong style={{ fontFamily: DISPLAY, fontSize: 19, fontWeight: 800 }}>
+            {t.t('equipos.inviteAcceptTitle')}
+          </strong>
+          {isValidInviteToken(inviteToken) ? (
+            <>
+              <span
+                style={{ fontSize: 13.5, fontWeight: 600, lineHeight: 1.45, color: 'var(--ink-2)' }}
+              >
+                {t.t('equipos.inviteAcceptBody')}
+                {currentUser.email && (
+                  <>
+                    <br />
+                    {t.t('equipos.inviteAcceptAccount', { email: currentUser.email })}
+                  </>
+                )}
+              </span>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <div style={{ flex: '1 1 180px' }}>
+                  <SolBtn
+                    kind="sun"
+                    h={48}
+                    disabled={busy}
+                    onClick={() => void handleAcceptToken(inviteToken, true)}
+                  >
+                    {t.t('equipos.inviteAcceptCta')}
+                  </SolBtn>
+                </div>
+                {onInviteHandled && (
+                  <div style={{ flex: '1 1 150px' }}>
+                    <SolBtn kind="ghost" h={48} disabled={busy} onClick={onInviteHandled}>
+                      {t.t('equipos.inviteDiscard')}
+                    </SolBtn>
+                  </div>
+                )}
+              </div>
+              <InviteRecoveryLink key={inviteToken} t={t} token={inviteToken} />
+            </>
+          ) : (
+            <>
+              <SolBanner kind="bad" icon="alert" margin="0px">
+                {t.t('equipos.inviteFormatError')}
+              </SolBanner>
+              {onInviteHandled && (
+                <SolBtn kind="ghost" h={46} onClick={onInviteHandled}>
+                  {t.t('equipos.inviteDiscard')}
+                </SolBtn>
+              )}
+            </>
           )}
-          {notified ? t.t('equipos.notified') : t.t('equipos.notify')}
-        </button>
-      </div>
+        </section>
+      )}
+
+      {loading && !snapshot && (
+        <section
+          role="status"
+          style={{ padding: 20, borderRadius: 24, background: 'var(--cell)', fontWeight: 700 }}
+        >
+          {t.t('equipos.loading')}
+        </section>
+      )}
+
+      {snapshot && snapshot.teams.length === 0 && (
+        <section
+          style={{
+            padding: 20,
+            borderRadius: 28,
+            background: 'var(--cell)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 12,
+          }}
+        >
+          <h2 style={{ margin: 0, fontFamily: DISPLAY, fontSize: 22, fontWeight: 800 }}>
+            {t.t('equipos.emptyTitle')}
+          </h2>
+          <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: 'var(--muted)' }}>
+            {t.t('equipos.emptyBody')}
+          </p>
+          <SolBtn
+            kind="sun"
+            h={54}
+            icon="plus"
+            onClick={() => {
+              setSheetError(null);
+              setCreateOpen(true);
+            }}
+          >
+            {t.t('equipos.createTeamCta')}
+          </SolBtn>
+          <SolBtn
+            kind="outline"
+            h={52}
+            onClick={() => {
+              setSheetError(null);
+              setJoinOpen(true);
+            }}
+          >
+            {t.t('equipos.joinInviteCta')}
+          </SolBtn>
+        </section>
+      )}
+
+      {snapshot && activeTeam && (
+        <>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            {snapshot.teams.map((tm) => {
+              const on = tm.id === activeTeam.id;
+              return (
+                <button
+                  key={tm.id}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => {
+                    setLastCreatedInvite(null);
+                    void loadSnapshot(tm.id);
+                  }}
+                  style={{
+                    ...eqControlBtn,
+                    height: 38,
+                    padding: '0px 14px',
+                    borderRadius: 19,
+                    border: on ? 'none' : '1.5px solid var(--line)',
+                    background: on ? 'var(--ink)' : 'var(--cell)',
+                    color: on ? 'var(--bg)' : 'var(--ink)',
+                    font: '800 13px Manrope, sans-serif',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                  }}
+                >
+                  <span>{tm.name}</span>
+                  <span style={{ opacity: 0.75, fontSize: 11 }}>
+                    {t.t(tm.role === 'admin' ? 'equipos.roleAdmin' : 'equipos.roleMember')}
+                  </span>
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => {
+                setSheetError(null);
+                setCreateOpen(true);
+              }}
+              style={{
+                ...eqControlBtn,
+                height: 38,
+                padding: '0px 12px',
+                borderRadius: 19,
+                border: '1.5px dashed var(--line)',
+                background: 'transparent',
+                color: 'var(--ink)',
+                font: '700 12.5px Manrope, sans-serif',
+              }}
+            >
+              + {t.t('equipos.createTeamCta')}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSheetError(null);
+                setJoinOpen(true);
+              }}
+              style={{
+                ...eqControlBtn,
+                height: 38,
+                padding: '0px 12px',
+                borderRadius: 19,
+                border: '1.5px solid var(--line)',
+                background: 'transparent',
+                color: 'var(--ink)',
+                font: '700 12.5px Manrope, sans-serif',
+              }}
+            >
+              {t.t('equipos.joinInviteCta')}
+            </button>
+          </div>
+
+          <div
+            role="tablist"
+            aria-label={t.t('equipos.heading')}
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(4, minmax(max-content, 1fr))',
+              minWidth: 0,
+              overflowX: 'auto',
+              padding: 4,
+              gap: 4,
+              borderRadius: 18,
+              background: 'var(--soft)',
+            }}
+          >
+            {(
+              [
+                { id: 'calendario', label: t.t('equipos.tabCalendario') },
+                {
+                  id: 'swaps',
+                  label:
+                    incomingPendingCount > 0
+                      ? `${t.t('equipos.tabSwaps')} (${incomingPendingCount})`
+                      : t.t('equipos.tabSwaps'),
+                },
+                { id: 'team', label: t.t('equipos.tabTeam') },
+                { id: 'closing', label: t.t('equipos.tabClosing') },
+              ] as const
+            ).map((item, index, items) => {
+              const on = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  id={`${tabGroupId}-${item.id}-tab`}
+                  aria-controls={`${tabGroupId}-${item.id}-panel`}
+                  aria-selected={on}
+                  tabIndex={on ? 0 : -1}
+                  onClick={() => setTab(item.id)}
+                  onKeyDown={(event) => {
+                    const nextIndex = equiposTabIndexForKey(event, index, items.length);
+                    if (nextIndex === null) return;
+                    const next = items[nextIndex];
+                    if (!next) return;
+                    event.preventDefault();
+                    setTab(next.id);
+                    event.currentTarget.ownerDocument
+                      .getElementById(`${tabGroupId}-${next.id}-tab`)
+                      ?.focus();
+                  }}
+                  style={{
+                    ...eqControlBtn,
+                    minHeight: 44,
+                    padding: '0px 8px',
+                    borderRadius: 14,
+                    border: 'none',
+                    background: on ? 'var(--ink)' : 'transparent',
+                    color: on ? 'var(--bg)' : 'var(--ink)',
+                    font: `${on ? 800 : 700} 12px Manrope, sans-serif`,
+                    whiteSpace: 'nowrap',
+                    outlineOffset: -3,
+                  }}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            role="tabpanel"
+            id={`${tabGroupId}-calendario-panel`}
+            aria-labelledby={`${tabGroupId}-calendario-tab`}
+            hidden={tab !== 'calendario'}
+          >
+            {tab === 'calendario' && (
+              <TeamCalendarPanel
+                t={t}
+                period={period}
+                selectedDate={selectedDate}
+                cells={cells}
+                shifts={snapshot.shifts}
+                swaps={snapshot.swaps}
+                members={snapshot.members}
+                closings={snapshot.closings}
+                myMember={myMember}
+                isAdmin={isAdmin}
+                busy={busy}
+                onSelectDate={setSelectedDate}
+                onChangePeriod={setPeriod}
+                onOpenAssign={(d) => {
+                  setSheetError(null);
+                  setAssignDate(d);
+                }}
+                onOpenSwap={(sh) => {
+                  setSheetError(null);
+                  setSwapShift(sh);
+                }}
+              />
+            )}
+          </div>
+
+          <div
+            role="tabpanel"
+            id={`${tabGroupId}-swaps-panel`}
+            aria-labelledby={`${tabGroupId}-swaps-tab`}
+            hidden={tab !== 'swaps'}
+            tabIndex={0}
+          >
+            {tab === 'swaps' && (
+              <SwapsPanel
+                t={t}
+                swaps={snapshot.swaps}
+                shifts={snapshot.shifts}
+                members={snapshot.members}
+                closings={snapshot.closings}
+                myMember={myMember}
+                busy={busy}
+                onResolve={(swapId, accept) => void handleResolveSwap(swapId, accept)}
+              />
+            )}
+          </div>
+
+          <div
+            role="tabpanel"
+            id={`${tabGroupId}-team-panel`}
+            aria-labelledby={`${tabGroupId}-team-tab`}
+            hidden={tab !== 'team'}
+            tabIndex={0}
+          >
+            {tab === 'team' && (
+              <TeamManagementPanel
+                t={t}
+                members={snapshot.members}
+                invites={snapshot.invites}
+                myMember={myMember}
+                isAdmin={isAdmin}
+                busy={busy}
+                expiryDays={inviteExpiryByTeam[activeTeam.id] ?? 7}
+                onExpiryDaysChange={(days) =>
+                  setInviteExpiryByTeam((current) => ({ ...current, [activeTeam.id]: days }))
+                }
+                lastCreatedInvite={lastCreatedInvite}
+                onDismissInvite={() => setLastCreatedInvite(null)}
+                onCreateInvite={(days) => void handleCreateInvite(days)}
+                onRevokeInvite={(inviteId) => void handleRevokeInvite(inviteId)}
+                onTransferAdmin={(m) => void handleTransferAdmin(m)}
+              />
+            )}
+          </div>
+
+          <div
+            role="tabpanel"
+            id={`${tabGroupId}-closing-panel`}
+            aria-labelledby={`${tabGroupId}-closing-tab`}
+            hidden={tab !== 'closing'}
+          >
+            {tab === 'closing' && (
+              <ClosingOrdersPanel
+                t={t}
+                period={period}
+                shifts={snapshot.shifts}
+                swaps={snapshot.swaps}
+                closings={snapshot.closings}
+                paymentOrders={snapshot.paymentOrders}
+                members={snapshot.members}
+                myMember={myMember}
+                isAdmin={isAdmin}
+                busy={busy}
+                onChangePeriod={setPeriod}
+                onCloseMonth={(m) => void handleCloseMonth(m)}
+              />
+            )}
+          </div>
+        </>
+      )}
+
+      {createOpen && (
+        <CreateTeamSheet
+          t={t}
+          busy={busy}
+          error={sheetError}
+          onSubmit={(name) => void handleCreateTeam(name)}
+          onClose={() => setCreateOpen(false)}
+        />
+      )}
+
+      {joinOpen && (
+        <JoinInviteSheet
+          t={t}
+          busy={busy}
+          error={sheetError}
+          onSubmit={(token) => void handleAcceptToken(token)}
+          onClose={() => setJoinOpen(false)}
+        />
+      )}
+
+      {assignDate && snapshot && (
+        <AssignShiftSheet
+          t={t}
+          initialDate={assignDate}
+          members={snapshot.members}
+          currentUserId={currentUser.id}
+          busy={busy}
+          error={sheetError}
+          onSubmit={(payload) => void handleAssignShift(payload)}
+          onClose={() => setAssignDate(null)}
+        />
+      )}
+
+      {swapShift && snapshot && myMember && (
+        <RequestSwapSheet
+          t={t}
+          shift={swapShift}
+          members={snapshot.members}
+          myMemberId={myMember.id}
+          currentUserId={currentUser.id}
+          busy={busy}
+          error={sheetError}
+          onSubmit={(targetId) => void handleRequestSwap(targetId)}
+          onClose={() => setSwapShift(null)}
+        />
+      )}
     </div>
   );
 }

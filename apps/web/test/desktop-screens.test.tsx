@@ -165,6 +165,30 @@ describe('Solsticio desktop layouts 47–51', () => {
     expect(html).toContain('Papelera y conflictos');
   });
 
+  it.each([
+    ['es-PY', 'Editar perfil'],
+    ['es-AR', 'Editar perfil'],
+    ['pt-BR', 'Editar perfil'],
+    ['en', 'Edit profile'],
+  ] as const)('renders the profile edit button in %s', (locale, label) => {
+    const html = renderToStaticMarkup(
+      <PerfilDesktop
+        t={createTranslator('PY', locale)}
+        displayName="QA"
+        prefs={BASE_PREFS}
+        institutions={[]}
+        pendingChanges={0}
+        minRate={() => 0}
+        onNavigate={() => {}}
+        onSelectTheme={() => {}}
+        onConfirmLogout={() => {}}
+      />,
+    );
+
+    expect(html).toContain(`>${label}</button>`);
+    expect(html).not.toContain('perfil.editProfile');
+  });
+
   it('renders LoteDesktop (ref 51) with actions, rate breakdown and month comparison', () => {
     const { rateLines, ratesSummary } = summarizeBatchRates(batch.guardias, t);
     const html = renderToStaticMarkup(

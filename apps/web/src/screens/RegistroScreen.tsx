@@ -1,30 +1,61 @@
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from 'react';
 import {
   COUNTRIES,
+  dayTypeOf,
   formatNumber,
   isGuardiaLocked,
   jornadaOf,
-  parseMoney,
+  randomIds,
+  shiftPricingKey,
   type Guardia,
   type HHMM,
+  type HolidayOverride,
   type IsoDate,
   type Jornada,
 } from '@sun/core';
-import { LockedError } from '@sun/data';
+import { IncompleteGuardiasReceiptError, LockedError } from '@sun/data';
 import { useSun } from '../data/SunContext';
 import { ValidationException } from '../data/store';
 import {
+  arrowStepInWeek,
   dialGradient,
   evaluateRegistro,
+  holidayResetNoticeForSelection,
+  parseWholeAmount,
+  registroManualAmount,
+  resolveWeekSwipe,
+  shiftWeek,
+  toggleDateSelection,
+  weekHeadingFor,
   weekStripFor,
   type BlockMode,
 } from '../guardias/registroModel';
+import {
+  clearRegistroSubmission,
+  loadRegistroSubmission,
+  markRegistroForReview,
+  registroSubmissionClaim,
+  stageRegistroSubmission,
+  type PendingRegistroSubmission,
+} from '../guardias/registroRecovery';
 import type { AppRoute } from '../routes';
 import { shortName } from '../ui/names';
 import { circleBtn, DISPLAY, eyebrow, field, PATH, Svg } from '../ui/sol';
 import { offerUndoDelete } from '../ui/undo';
 import { useDesktop } from '../ui/useDesktop';
 import { Rich, SolBanner, SolBtn, SolDialog } from '../components/Overlays';
+import { useDirtyForm } from '../pwa/swUpdate';
 
 export interface RegistroScreenProps {
   initialDate?: IsoDate;
@@ -36,7 +67,7 @@ export interface RegistroScreenProps {
 
 /**
  * Full-screen Solsticio shift registration & editing (ARegistro.dc.html).
- * Institution -> Date -> 12h/24h block -> Auto times & preview -> Conflicts (informs, never blocks) -> Save.
+ * Institution -> Dates & week swipe -> 12h/24h block -> Auto times & preview -> Conflicts (informs, never blocks) -> Save.
  */
 export function RegistroScreen({
   initialDate,
@@ -103,7 +134,10 @@ export function RegistroScreen({
   const [institutionId, setInstitutionId] = useState<string>(
     () => templateGuardia?.institutionId ?? institutions[0]?.id ?? '',
   );
-  const [date, setDate] = useState<IsoDate>(() => templateGuardia?.date ?? initialDate ?? today);
+  const initialSelectedDate = templateGuardia?.date ?? initialDate ?? today;
+  const [selectedDates, setSelectedDates] = useState<IsoDate[]>(() => [initialSelectedDate]);
+  const [anchorDate, setAnchorDate] = useState<IsoDate>(() => initialSelectedDate);
+  const primaryDate = selectedDates[0] ?? anchorDate;
   const [blockMode, setBlockMode] = useState<BlockMode>(
     () => templateGuardia?.jornada ?? initialBlockMode ?? 'diurna',
   );
@@ -123,13 +157,68 @@ export function RegistroScreen({
   const [manualAmountText, setManualAmountText] = useState<string | null>(() =>
     editingGuardia?.amountIsManual ? formatNumber(editingGuardia.amount, currency) : null,
   );
+  const manualAmountErrorId = useId();
+  const initialBonificacion = templateGuardia?.bonificacion ?? 0;
+  const [bonificacionEnabled, setBonificacionEnabled] = useState<boolean>(
+    () => initialBonificacion > 0,
+  );
+  const [bonificacionText, setBonificacionText] = useState<string>(() =>
+    initialBonificacion > 0 ? formatNumber(initialBonificacion, currency) : '',
+  );
   const [note, setNote] = useState<string>(() => templateGuardia?.note ?? '');
+  const [holidayOverride, setHolidayOverride] = useState<HolidayOverride | null>(
+    () => editingGuardia?.holidayOverride ?? null,
+  );
+  const [holidayResetForMultipleDates, setHolidayResetForMultipleDates] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  // Extra controls (24 h, other date, times, amount, note) live below the reference's first screen.
+  const [isSaving, setIsSaving] = useState(false);
+  const [pendingSubmission, setPendingSubmission] = useState<PendingRegistroSubmission>();
+  const [revisingKey, setRevisingKey] = useState<string>();
+  const recoveryHeading = useRef<HTMLHeadingElement>(null);
+  const manualAmountInput = useRef<HTMLInputElement>(null);
+  const bonusInput = useRef<HTMLInputElement>(null);
+  const bonusAddButton = useRef<HTMLButtonElement>(null);
+  const restoreBonusFocus = useRef(false);
+  const [dragOffsetX, setDragOffsetX] = useState(0);
+  const [stripAnnouncement, setStripAnnouncement] = useState('');
+  const [focusDatePending, setFocusDatePending] = useState<IsoDate | null>(null);
+  const savingRef = useRef(false);
+  const dayRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const lastFocusedDate = useRef<IsoDate | null>(null);
+  const dragStateRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    horizontal: boolean;
+    swiped: boolean;
+  } | null>(null);
+  // Extra controls (24 h, other date, times, bonificación, final amount and note) live below the reference's first screen.
   const [showMore, setShowMore] = useState<boolean>(() =>
-    Boolean(editingGuardia?.amountIsManual || templateGuardia?.note),
+    Boolean(editingGuardia?.amountIsManual || templateGuardia?.note || initialBonificacion > 0),
   );
+  const [initialSnapshot, setInitialSnapshot] = useState(() => ({
+    institutionId: templateGuardia?.institutionId ?? institutions[0]?.id ?? '',
+    date: templateGuardia?.date ?? initialDate ?? today,
+    blockMode: (templateGuardia?.jornada ?? initialBlockMode ?? 'diurna') as BlockMode,
+    start: templateGuardia
+      ? templateGuardia.start
+      : initialBlockMode === 'nocturna'
+        ? (institutions[0]?.times.nocturna.start ?? '19:00')
+        : (institutions[0]?.times.diurna.start ?? '07:00'),
+    end: templateGuardia
+      ? templateGuardia.end
+      : initialBlockMode === 'nocturna'
+        ? (institutions[0]?.times.nocturna.end ?? '07:00')
+        : (institutions[0]?.times.diurna.end ?? '19:00'),
+    manualAmountText: editingGuardia?.amountIsManual
+      ? formatNumber(editingGuardia.amount, currency)
+      : null,
+    note: templateGuardia?.note ?? '',
+    holidayOverride: editingGuardia?.holidayOverride ?? null,
+    bonificacionEnabled: initialBonificacion > 0,
+    bonificacionText: initialBonificacion > 0 ? formatNumber(initialBonificacion, currency) : '',
+  }));
 
   // Sync default institution once IndexedDB finishes loading on cold start
   useEffect(() => {
@@ -139,9 +228,33 @@ export function RegistroScreen({
       if (!templateGuardia) {
         setStart(first.times.diurna.start);
         setEnd(first.times.diurna.end);
+        setInitialSnapshot((prev) => ({
+          ...prev,
+          institutionId: first.id,
+          start: first.times.diurna.start,
+          end: first.times.diurna.end,
+        }));
       }
     }
   }, [institutionId, institutions, templateGuardia]);
+
+  useDirtyForm(
+    institutionId !== initialSnapshot.institutionId ||
+      selectedDates.length !== 1 ||
+      selectedDates[0] !== initialSnapshot.date ||
+      startWith24 !== 'diurna' ||
+      holidayOverride !== initialSnapshot.holidayOverride ||
+      bonificacionEnabled !== initialSnapshot.bonificacionEnabled ||
+      bonificacionText !== initialSnapshot.bonificacionText ||
+      isSaving ||
+      pendingSubmission !== undefined ||
+      revisingKey !== undefined ||
+      blockMode !== initialSnapshot.blockMode ||
+      start !== initialSnapshot.start ||
+      end !== initialSnapshot.end ||
+      manualAmountText !== initialSnapshot.manualAmountText ||
+      note !== initialSnapshot.note,
+  );
 
   const institution = useMemo(
     () => institutions.find((i) => i.id === institutionId) ?? institutions[0],
@@ -155,39 +268,100 @@ export function RegistroScreen({
 
   const isLocked = editingGuardia ? isGuardiaLocked(editingGuardia, cobros) : false;
 
+  const parsedBonificacion = useMemo(() => {
+    if (!bonificacionEnabled) return 0;
+    if (!bonificacionText.trim()) return 0;
+    return parseWholeAmount(bonificacionText, currency);
+  }, [bonificacionEnabled, bonificacionText, currency]);
+
+  const effectiveBonificacion = parsedBonificacion ?? 0;
+
   const evaluation = useMemo(() => {
     if (!institution) return null;
     return evaluateRegistro({
       institution,
-      date,
+      date: primaryDate,
+      dates: selectedDates,
       blockMode,
       start,
       end,
       startWith24,
+      bonificacion: effectiveBonificacion,
+      holidayOverride,
       ctx: ratingContext,
       existingGuardias: guardias,
       editingId: editingGuardia?.id,
     });
   }, [
     institution,
-    date,
+    primaryDate,
+    selectedDates,
     blockMode,
     start,
     end,
     startWith24,
+    effectiveBonificacion,
+    holidayOverride,
     ratingContext,
     guardias,
     editingGuardia?.id,
   ]);
 
-  const parsedManualAmount =
-    manualAmountText !== null && blockMode !== '24h'
-      ? parseMoney(manualAmountText, currency)
-      : null;
+  const manualAmountNoticeId = useId();
+  const showManualAmountNotice = blockMode === '24h' && Boolean(manualAmountText?.trim());
+  const blockOptionsRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const options = blockOptionsRef.current;
+    if (options?.contains(document.activeElement)) {
+      options.scrollIntoView({ block: 'nearest' });
+    }
+  }, [blockMode]);
+
+  const manualAmountNotice = (
+    <div
+      id={manualAmountNoticeId}
+      role="status"
+      style={
+        showManualAmountNotice
+          ? {
+              padding: showMore ? '8px 0 0' : '8px 16px 0',
+              fontSize: 13,
+              color: 'var(--ink)',
+              lineHeight: 1.4,
+            }
+          : undefined
+      }
+    >
+      {showManualAmountNotice && t.t('reg.manualAmountHeldFor12h')}
+    </div>
+  );
+
+  const { status: manualAmountStatus, amount: parsedManualAmount } = registroManualAmount(
+    blockMode,
+    manualAmountText,
+    currency,
+  );
+  const bonusRateLabel =
+    effectiveBonificacion > 0
+      ? t.t(
+          manualAmountStatus === 'automatic'
+            ? 'reg.bonificacionPerGuardia'
+            : 'reg.bonificacionSuggestedOnly',
+          { amount: t.money(effectiveBonificacion) },
+        )
+      : '';
+
+  const shiftCount =
+    selectedDates.length === 0
+      ? 0
+      : blockMode === '24h' && !editingGuardia
+        ? selectedDates.length * 2
+        : selectedDates.length;
 
   const effectiveAmount =
     blockMode !== '24h' && manualAmountText !== null && parsedManualAmount !== null
-      ? parsedManualAmount
+      ? parsedManualAmount * selectedDates.length
       : (evaluation?.totalSuggested ?? 0);
 
   const isManualOverride =
@@ -195,7 +369,40 @@ export function RegistroScreen({
     manualAmountText !== null &&
     parsedManualAmount !== null &&
     evaluation !== null &&
-    parsedManualAmount !== evaluation.totalSuggested;
+    selectedDates.length > 0 &&
+    parsedManualAmount * selectedDates.length !== evaluation.totalSuggested;
+
+  useEffect(() => {
+    if (editGuardiaId || !state.ready) return;
+    let active = true;
+    void loadRegistroSubmission(store.db).then(
+      (submission) => {
+        if (active && !savingRef.current) setPendingSubmission(submission);
+      },
+      () => {
+        if (active && !savingRef.current) setErrorMsg(t.t('reg.pendingError'));
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [editGuardiaId, state.ready, store, t]);
+
+  useEffect(() => {
+    if (pendingSubmission) recoveryHeading.current?.focus();
+  }, [pendingSubmission]);
+
+  useEffect(() => {
+    if (!restoreBonusFocus.current) return;
+    restoreBonusFocus.current = false;
+    (bonificacionEnabled ? bonusInput.current : bonusAddButton.current)?.focus();
+  }, [bonificacionEnabled]);
+
+  useEffect(() => {
+    if (!focusDatePending) return;
+    dayRefs.current[focusDatePending]?.focus();
+    setFocusDatePending(null);
+  }, [focusDatePending, anchorDate]);
 
   const selectBlock = (mode: BlockMode) => {
     setErrorMsg(null);
@@ -204,9 +411,22 @@ export function RegistroScreen({
       setStart(institution.times[mode].start);
       setEnd(institution.times[mode].end);
     }
-    if (mode === '24h') {
-      setManualAmountText(null);
+  };
+
+  const selectDates = (dates: IsoDate[]) => {
+    setErrorMsg(null);
+    setHolidayResetForMultipleDates((visible) =>
+      holidayResetNoticeForSelection(visible, dates.length, holidayOverride),
+    );
+    if (dates.length !== 1 || selectedDates.length !== 1 || dates[0] !== selectedDates[0]) {
+      setHolidayOverride(null);
     }
+    setSelectedDates(dates);
+  };
+
+  const selectHolidayOverride = (value: HolidayOverride | null) => {
+    setHolidayResetForMultipleDates(false);
+    setHolidayOverride(value);
   };
 
   const selectInstitution = (id: string) => {
@@ -219,30 +439,113 @@ export function RegistroScreen({
     }
   };
 
+  const reviewSubmission = (submission: PendingRegistroSubmission) => {
+    setRevisingKey(submission.idempotencyKey);
+    setPendingSubmission(undefined);
+    setInstitutionId(submission.institutionId);
+    setSelectedDates(submission.dates);
+    setAnchorDate(submission.anchorDate);
+    selectHolidayOverride(submission.holidayOverride ?? null);
+    setBlockMode(submission.blockMode);
+    setStart(submission.start);
+    setEnd(submission.end);
+    setStartWith24(submission.startWith24);
+    setBonificacionEnabled(submission.bonificacion > 0);
+    setBonificacionText(formatNumber(submission.bonificacion, currency));
+    setManualAmountText(
+      submission.amount === undefined ? null : formatNumber(submission.amount, currency),
+    );
+    setNote(submission.note);
+    setShowMore(true);
+    setErrorMsg(submission.reviewErrors?.map((key) => t.t(key)).join(' ') ?? null);
+  };
+
+  const finishSubmission = async (submission: PendingRegistroSubmission) => {
+    try {
+      await store.saveGuardiasBatch(
+        { ...submission, expectedPricing: submission.expectedPricing ?? null },
+        registroSubmissionClaim(submission),
+      );
+    } catch (err) {
+      if (!(err instanceof LockedError || err instanceof ValidationException)) throw err;
+      const reasons = err instanceof LockedError ? ['cal.lockedHint'] : err.errors;
+      setPendingSubmission(await markRegistroForReview(store.db, submission, reasons));
+      throw err;
+    }
+    await clearRegistroSubmission(store.db, submission.idempotencyKey);
+  };
+
   const handleSave = async () => {
-    if (!institution) return;
+    if (savingRef.current || (!pendingSubmission && !institution)) return;
     setErrorMsg(null);
 
-    if (blockMode !== '24h' && manualAmountText !== null && parsedManualAmount === null) {
+    if (!pendingSubmission && selectedDates.length === 0) {
+      setErrorMsg(t.t('error.guardia.dateInvalid'));
+      return;
+    }
+
+    if (
+      !pendingSubmission &&
+      bonificacionEnabled &&
+      bonificacionText.trim() !== '' &&
+      parsedBonificacion === null
+    ) {
+      setErrorMsg(t.t('error.guardia.bonificacionInvalid'));
+      return;
+    }
+
+    if (!pendingSubmission && manualAmountStatus === 'invalid') {
       setErrorMsg(t.t('error.guardia.amountInvalid'));
       return;
     }
 
+    savingRef.current = true;
+    setIsSaving(true);
     try {
-      if (blockMode === '24h' && !editingGuardia) {
-        await store.save24hGuardia(institution.id, date, startWith24);
-      } else {
+      if (pendingSubmission) {
+        await finishSubmission(pendingSubmission);
+      } else if (institution && editingGuardia) {
         await store.saveGuardia(
           institution.id,
           {
-            date,
+            date: primaryDate,
             start,
             end,
+            bonificacion: effectiveBonificacion,
+            holidayOverride,
             note: note.trim(),
             amount: parsedManualAmount ?? undefined,
+            resetAmount: manualAmountText === null,
           },
-          editingGuardia?.id,
+          editingGuardia.id,
         );
+      } else if (institution && evaluation) {
+        const idempotencyKey = randomIds.newId();
+        const submission = await stageRegistroSubmission(
+          store.db,
+          {
+            idempotencyKey,
+            institutionId: institution.id,
+            dates: selectedDates,
+            anchorDate,
+            blockMode,
+            start,
+            end,
+            startWith24,
+            bonificacion: effectiveBonificacion,
+            holidayOverride,
+            amount: parsedManualAmount ?? undefined,
+            note: note.trim(),
+            expectedPricing: evaluation.shifts.map((shift, index) =>
+              shiftPricingKey(shift, evaluation.previews[index]!),
+            ),
+          },
+          revisingKey,
+        );
+        setRevisingKey(undefined);
+        setPendingSubmission(submission);
+        if (submission.idempotencyKey !== idempotencyKey) return;
+        await finishSubmission(submission);
       }
       onNavigate('calendario');
     } catch (err) {
@@ -250,9 +553,16 @@ export function RegistroScreen({
         setErrorMsg(t.t('cal.lockedHint'));
       } else if (err instanceof ValidationException) {
         setErrorMsg(err.errors.map((k) => t.t(k)).join(' '));
-      } else {
+      } else if (editingGuardia) {
         throw err;
+      } else if (err instanceof IncompleteGuardiasReceiptError) {
+        setErrorMsg(t.t('reg.pendingReceiptInvalid'));
+      } else {
+        setErrorMsg(t.t('reg.pendingError'));
       }
+    } finally {
+      savingRef.current = false;
+      setIsSaving(false);
     }
   };
 
@@ -324,6 +634,45 @@ export function RegistroScreen({
     </header>
   );
 
+  if (pendingSubmission) {
+    const draft = pendingSubmission;
+    return wrapDesktop(
+      <div style={pageStyle}>
+        {header}
+        <section style={{ padding: 16 }}>
+          <h2 ref={recoveryHeading} tabIndex={-1} style={{ fontFamily: DISPLAY, fontSize: 20 }}>
+            {t.t('reg.pendingTitle')}
+          </h2>
+          <p>{t.t(draft.reviewErrors ? 'reg.pendingReviewBody' : 'reg.pendingBody')}</p>
+          <p>{institutionsById.get(draft.institutionId)?.name}</p>
+          <p>{draft.dates.map((date) => t.date(date)).join(', ')}</p>
+          <p>{draft.blockMode === '24h' ? '24 h' : `${draft.start} – ${draft.end}`}</p>
+          {draft.bonificacion > 0 && (
+            <p>
+              {t.t(
+                draft.amount === undefined
+                  ? 'reg.bonificacionPerGuardia'
+                  : 'reg.bonificacionSuggestedOnly',
+                { amount: t.money(draft.bonificacion) },
+              )}
+            </p>
+          )}
+          {draft.amount !== undefined && <p>{t.money(draft.amount)}</p>}
+          {draft.note && <p style={{ overflowWrap: 'anywhere' }}>{draft.note}</p>}
+          {(errorMsg || draft.reviewErrors) && (
+            <p role="alert">{errorMsg ?? draft.reviewErrors?.map((key) => t.t(key)).join(' ')}</p>
+          )}
+          <SolBtn
+            disabled={isSaving}
+            onClick={() => (draft.reviewErrors ? reviewSubmission(draft) : void handleSave())}
+          >
+            {t.t(draft.reviewErrors ? 'reg.pendingReview' : 'reg.pendingRetry')}
+          </SolBtn>
+        </section>
+      </div>,
+    );
+  }
+
   if (!institution || !evaluation) {
     return wrapDesktop(
       <div style={pageStyle}>
@@ -359,8 +708,84 @@ export function RegistroScreen({
     );
   }
 
-  const weekDates = weekStripFor(date);
-  const monthHeading = t.date(date, { month: 'long' }).toUpperCase();
+  const weekDates = weekStripFor(anchorDate);
+  const monthHeading = weekHeadingFor(weekDates, today, (d, opts) => t.date(d, opts));
+  const weekSet = new Set(weekDates);
+  const offWeekCount = selectedDates.filter((d) => !weekSet.has(d)).length;
+  const moveWeek = (deltaWeeks: number) => {
+    const nextAnchor = shiftWeek(anchorDate, deltaWeeks);
+    setAnchorDate(nextAnchor);
+    const nextStrip = weekStripFor(nextAnchor);
+    const from = t.date(nextStrip[0]!, { day: 'numeric', month: 'short' }).replace('.', '');
+    const to = t.date(nextStrip[6]!, { day: 'numeric', month: 'short' }).replace('.', '');
+    const selLabel = t.t('reg.selectedCount', { count: selectedDates.length });
+    setStripAnnouncement(t.t('reg.weekRangeAnnouncement', { from, to, selected: selLabel }));
+  };
+  const handleDayToggle = (d: IsoDate) => {
+    setErrorMsg(null);
+    selectDates(editingGuardia ? [d] : toggleDateSelection(selectedDates, d));
+  };
+  const handleDayKeyDown = (
+    d: IsoDate,
+    index: number,
+    e: ReactKeyboardEvent<HTMLButtonElement>,
+  ) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const { nextDate, weekDelta } = arrowStepInWeek(d, index, e.key);
+    if (weekDelta !== 0) {
+      moveWeek(weekDelta);
+      setFocusDatePending(nextDate);
+    } else {
+      dayRefs.current[nextDate]?.focus();
+    }
+  };
+  const handleStripPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    dragStateRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      horizontal: false,
+      swiped: false,
+    };
+  };
+  const handleStripPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragStateRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    const dx = e.clientX - drag.startX;
+    const dy = e.clientY - drag.startY;
+    if (!drag.horizontal) {
+      if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy)) {
+        drag.horizontal = true;
+      } else {
+        return;
+      }
+    }
+    setDragOffsetX(Math.max(-56, Math.min(56, dx)));
+  };
+  const handleStripPointerEnd = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragStateRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    const weekDelta = resolveWeekSwipe(e.clientX - drag.startX, e.clientY - drag.startY);
+    if (drag.horizontal && weekDelta !== 0) {
+      drag.swiped = true;
+      moveWeek(weekDelta);
+    }
+    setDragOffsetX(0);
+    window.setTimeout(() => {
+      if (dragStateRef.current?.pointerId === e.pointerId) {
+        dragStateRef.current = null;
+      }
+    }, 0);
+  };
+  const handleStripPointerCancel = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragStateRef.current;
+    if (drag && drag.pointerId === e.pointerId) {
+      dragStateRef.current = null;
+    }
+    setDragOffsetX(0);
+  };
   const { gradient, activeAngles } = dialGradient(
     blockMode,
     start,
@@ -480,18 +905,46 @@ export function RegistroScreen({
               {t.money(effectiveAmount)}
             </span>
             <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)' }}>
-              {blockMode === '24h' && firstPreview && secondPreview
-                ? t.t('reg.calc24h', {
-                    first: t.money(firstPreview.suggestedAmount),
-                    second: t.money(secondPreview.suggestedAmount),
-                  })
-                : firstPreview
-                  ? t.t('reg.calcLine', {
-                      hours: firstPreview.hours,
-                      rate: t.money(firstPreview.rate),
-                    })
-                  : '—'}
+              {selectedDates.length === 0
+                ? t.t('reg.pickDateHint')
+                : selectedDates.length > 1
+                  ? isManualOverride && parsedManualAmount !== null
+                    ? t.t('reg.calcManualMulti', {
+                        count: shiftCount,
+                        perShift: t.money(parsedManualAmount),
+                      })
+                    : t.t('reg.calcMulti', {
+                        count: shiftCount,
+                        hours: evaluation.previews.reduce((s, p) => s + p.hours, 0),
+                      })
+                  : blockMode === '24h' && firstPreview && secondPreview
+                    ? t.t('reg.calc24h', {
+                        first: t.money(firstPreview.suggestedAmount),
+                        second: t.money(secondPreview.suggestedAmount),
+                      })
+                    : firstPreview
+                      ? t.t('reg.calcLine', {
+                          hours: firstPreview.hours,
+                          rate: t.money(firstPreview.rate),
+                        })
+                      : '—'}
             </span>
+            {effectiveBonificacion > 0 &&
+              selectedDates.length > 0 &&
+              manualAmountStatus === 'automatic' && (
+                <span
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 800,
+                    color: institution.color,
+                    background: 'var(--soft)',
+                    borderRadius: 999,
+                    padding: '2px 8px',
+                  }}
+                >
+                  {t.t('reg.bonificacionChip', { amount: t.money(effectiveBonificacion) })}
+                </span>
+              )}
           </div>
           <span
             style={{
@@ -651,23 +1104,156 @@ export function RegistroScreen({
       <section
         style={{ padding: '14px 16px 0px', display: 'flex', flexDirection: 'column', gap: 8 }}
       >
-        <span style={eyebrow}>{t.t('reg.dateMonth', { month: monthHeading })}</span>
         <div
-          style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0px, 1fr))', gap: 6 }}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 8,
+          }}
         >
-          {weekDates.map((d) => {
-            const active = d === date;
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <span style={eyebrow}>{t.t('reg.dateMonth', { month: monthHeading })}</span>
+            {!editingGuardia && selectedDates.length > 0 && (
+              <span
+                data-testid="selected-dates-count"
+                style={{
+                  fontSize: 11,
+                  fontWeight: 800,
+                  color: offWeekCount > 0 || selectedDates.length > 1 ? 'var(--bg)' : 'var(--ink)',
+                  background:
+                    offWeekCount > 0 || selectedDates.length > 1 ? 'var(--ink)' : 'var(--soft)',
+                  borderRadius: 999,
+                  padding: '2px 8px',
+                }}
+              >
+                {t.t('reg.selectedDatesBadge', { count: selectedDates.length })}
+              </span>
+            )}
+            {!editingGuardia && selectedDates.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  selectDates([]);
+                  const previous = lastFocusedDate.current;
+                  setFocusDatePending(
+                    previous && weekSet.has(previous) ? previous : (weekDates[0] ?? anchorDate),
+                  );
+                }}
+                style={{
+                  border: 'none',
+                  background: 'transparent',
+                  color: 'var(--muted)',
+                  font: '800 11px Manrope, sans-serif',
+                  padding: '2px 4px',
+                  cursor: 'pointer',
+                }}
+              >
+                {t.t('reg.clearDates')}
+              </button>
+            )}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+            <button
+              type="button"
+              aria-label={t.t('reg.prevWeek')}
+              onClick={() => moveWeek(-1)}
+              style={{
+                width: 30,
+                height: 30,
+                borderRadius: '50%',
+                border: 'none',
+                background: 'var(--soft)',
+                color: 'var(--ink)',
+                font: '800 15px Manrope, sans-serif',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+              }}
+            >
+              ‹
+            </button>
+            <button
+              type="button"
+              aria-label={t.t('reg.nextWeek')}
+              onClick={() => moveWeek(1)}
+              style={{
+                width: 30,
+                height: 30,
+                borderRadius: '50%',
+                border: 'none',
+                background: 'var(--soft)',
+                color: 'var(--ink)',
+                font: '800 15px Manrope, sans-serif',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+              }}
+            >
+              ›
+            </button>
+          </div>
+        </div>
+        <div
+          role="group"
+          aria-label={t.t('reg.dateMonth', { month: monthHeading })}
+          data-testid="week-strip"
+          onPointerDown={handleStripPointerDown}
+          onPointerMove={handleStripPointerMove}
+          onPointerUp={handleStripPointerEnd}
+          onPointerCancel={handleStripPointerCancel}
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(7, minmax(0px, 1fr))',
+            gap: 6,
+            touchAction: 'pan-y',
+            transform: dragOffsetX !== 0 ? `translateX(${dragOffsetX}px)` : undefined,
+            transition:
+              dragOffsetX === 0 ? 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)' : undefined,
+          }}
+        >
+          {weekDates.map((d, index) => {
+            const active = selectedDates.includes(d);
             const wd = t.date(d, { weekday: 'short' }).replace('.', '').slice(0, 2).toUpperCase();
+            const dayClassification = dayTypeOf(
+              d,
+              ratingContext.holidays,
+              ratingContext.weekendDays,
+            );
+            const isHolidayDay = dayClassification.tipoDia === 'feriado';
+            const fullDateText = t.date(d, {
+              weekday: 'long',
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric',
+            });
+            const fullAria = dayClassification.holidayName
+              ? `${fullDateText} · ${dayClassification.holidayName}`
+              : fullDateText;
             return (
               <button
                 key={d}
+                ref={(el) => {
+                  dayRefs.current[d] = el;
+                }}
                 type="button"
                 aria-pressed={active}
-                onClick={() => setDate(d)}
+                aria-label={fullAria}
+                data-date={d}
+                onFocus={() => {
+                  lastFocusedDate.current = d;
+                }}
+                onClick={() => {
+                  if (dragStateRef.current?.swiped) return;
+                  handleDayToggle(d);
+                }}
+                onKeyDown={(e) => handleDayKeyDown(d, index, e)}
                 style={{
                   height: 52,
                   borderRadius: 16,
-                  border: 'none',
+                  border: !active && isHolidayDay ? '1.5px solid var(--sun-soft, #D97706)' : 'none',
                   background: active ? 'var(--ink)' : 'var(--soft)',
                   color: active ? 'var(--bg)' : 'var(--ink)',
                   fontFamily: 'Manrope, sans-serif',
@@ -677,6 +1263,8 @@ export function RegistroScreen({
                   justifyContent: 'center',
                   gap: 1,
                   padding: 0,
+                  cursor: 'pointer',
+                  position: 'relative',
                 }}
               >
                 <span style={{ fontSize: 10, fontWeight: 800, opacity: 0.75 }}>{wd}</span>
@@ -685,6 +1273,53 @@ export function RegistroScreen({
             );
           })}
         </div>
+        <span
+          aria-live="polite"
+          style={{
+            position: 'absolute',
+            width: 1,
+            height: 1,
+            overflow: 'hidden',
+            clipPath: 'inset(50%)',
+          }}
+        >
+          {stripAnnouncement}
+        </span>
+        <span
+          aria-live="polite"
+          style={
+            selectedDates.length > 1
+              ? { fontSize: 12, fontWeight: 700, color: 'var(--muted)' }
+              : {
+                  position: 'absolute',
+                  width: 1,
+                  height: 1,
+                  overflow: 'hidden',
+                  clipPath: 'inset(50%)',
+                }
+          }
+        >
+          {t.t('reg.selectionAnnouncement', {
+            count: selectedDates.length,
+            total: t.money(effectiveAmount),
+          })}
+        </span>
+        <span
+          role="status"
+          style={
+            holidayResetForMultipleDates
+              ? { fontSize: 12, fontWeight: 700, color: 'var(--ink-2)' }
+              : {
+                  position: 'absolute',
+                  width: 1,
+                  height: 1,
+                  overflow: 'hidden',
+                  clipPath: 'inset(50%)',
+                }
+          }
+        >
+          {holidayResetForMultipleDates && t.t('reg.holidayManualClearedForMultipleDates')}
+        </span>
       </section>
 
       <section
@@ -740,33 +1375,149 @@ export function RegistroScreen({
             );
           })}
         </div>
-        {firstPreview && (
+        {selectedDates.length > 1 && evaluation.previews.length > 0 && (
           <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)' }}>
-            {t.t('reg.autoRate', {
-              weekday: t.date(date, { weekday: 'long' }),
-              dayType:
-                firstPreview.holidayName ?? t.t(`tipoDia.${firstPreview.tipoDia}`).toLowerCase(),
+            {t.t('reg.autoRateMulti', {
+              types: [
+                ...new Set(
+                  evaluation.previews.map((p) =>
+                    (p.holidayName ?? t.t(`tipoDia.${p.tipoDia}`)).toLowerCase(),
+                  ),
+                ),
+              ].join(', '),
               inst: institution.name,
             })}
+            {bonusRateLabel && ` · ${bonusRateLabel}`}
+          </span>
+        )}
+        {selectedDates.length === 1 && firstPreview && (
+          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)' }}>
+            {t.t(
+              holidayOverride === 'feriado'
+                ? 'reg.manualHolidayRate'
+                : holidayOverride === 'no_feriado'
+                  ? 'reg.manualNoHolidayRate'
+                  : 'reg.autoRate',
+              {
+                weekday: t.date(primaryDate, { weekday: 'long' }),
+                dayType:
+                  firstPreview.holidayName ?? t.t(`tipoDia.${firstPreview.tipoDia}`).toLowerCase(),
+                inst: institution.name,
+              },
+            )}
             {evaluation.inheritsFrom &&
               ` · ${t.t('rate.inherits', {
                 source: `${t.t(`jornada.${evaluation.inheritsFrom.jornada}`).toLowerCase()} ${t
                   .t(`tipoDia.${evaluation.inheritsFrom.tipoDia}`)
                   .toLowerCase()}`,
               })}`}
+            {bonusRateLabel && ` · ${bonusRateLabel}`}
           </span>
         )}
       </section>
 
+      {selectedDates.length === 1 && (
+        <section
+          style={{ padding: '14px 16px 0px', display: 'flex', flexDirection: 'column', gap: 8 }}
+        >
+          <span style={eyebrow}>{t.t('reg.holidayLabel')}</span>
+          <div
+            role="radiogroup"
+            aria-label={t.t('reg.holidayLabel')}
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(3, minmax(0px, 1fr))',
+              padding: 4,
+              gap: 4,
+              borderRadius: 18,
+              background: 'var(--soft)',
+            }}
+          >
+            {(
+              [
+                { id: null, label: t.t('reg.holidayAuto') },
+                { id: 'feriado', label: t.t('reg.holidayMark') },
+                { id: 'no_feriado', label: t.t('reg.holidayUnmark') },
+              ] as const
+            ).map((opt, index, options) => {
+              const on = holidayOverride === opt.id;
+              return (
+                <button
+                  key={opt.id ?? 'auto'}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  tabIndex={on ? 0 : -1}
+                  disabled={isLocked}
+                  onClick={() => selectHolidayOverride(opt.id)}
+                  onKeyDown={(event) => {
+                    const direction = ['ArrowRight', 'ArrowDown'].includes(event.key)
+                      ? 1
+                      : ['ArrowLeft', 'ArrowUp'].includes(event.key)
+                        ? -1
+                        : 0;
+                    if (!direction) return;
+                    event.preventDefault();
+                    const next = (index + direction + options.length) % options.length;
+                    selectHolidayOverride(options[next]!.id);
+                    event.currentTarget.parentElement?.querySelectorAll('button')[next]?.focus();
+                  }}
+                  style={{
+                    height: 38,
+                    padding: '0px 8px',
+                    borderRadius: 14,
+                    border: 'none',
+                    background: on
+                      ? opt.id === 'feriado'
+                        ? 'var(--sol)'
+                        : 'var(--ink)'
+                      : 'transparent',
+                    color: on ? (opt.id === 'feriado' ? '#1D1B2C' : 'var(--bg)') : 'var(--ink)',
+                    font: `${on ? 800 : 700} 12.5px Manrope, sans-serif`,
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    touchAction: 'manipulation',
+                    userSelect: 'none',
+                    WebkitUserSelect: 'none',
+                    cursor: isLocked ? 'default' : 'pointer',
+                    opacity: isLocked ? 0.6 : 1,
+                  }}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {!showMore && manualAmountNotice}
+
       {!showMore && (
-        <div style={footer}>
+        <div style={formFooter}>
           <button
             type="button"
-            disabled={isLocked || !evaluation.validTimes}
+            disabled={isLocked || isSaving || !evaluation.validTimes || selectedDates.length === 0}
+            aria-describedby={showManualAmountNotice ? manualAmountNoticeId : undefined}
             onClick={() => void handleSave()}
-            style={{ ...saveBtn, opacity: isLocked || !evaluation.validTimes ? 0.5 : 1 }}
+            style={{
+              ...saveBtn,
+              opacity:
+                isLocked || isSaving || !evaluation.validTimes || selectedDates.length === 0
+                  ? 0.5
+                  : 1,
+            }}
           >
-            <span>{isOverlap ? t.t('conflict.overlap.action') : t.t('reg.save')}</span>
+            <span>
+              {shiftCount > 1
+                ? isOverlap
+                  ? t.t('reg.saveAnywayMany', { count: shiftCount })
+                  : t.t('reg.saveMany', { count: shiftCount })
+                : isOverlap
+                  ? t.t('conflict.overlap.action')
+                  : t.t('reg.save')}
+            </span>
             <span style={{ fontFamily: DISPLAY, color: '#FFB27A' }}>
               {t.money(effectiveAmount)}
             </span>
@@ -802,40 +1553,45 @@ export function RegistroScreen({
         {showMore && (
           <>
             {!editingGuardia && (
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                <button
-                  type="button"
-                  aria-pressed={blockMode === '24h'}
-                  onClick={() => selectBlock(blockMode === '24h' ? 'diurna' : '24h')}
-                  style={{
-                    height: 38,
-                    padding: '0px 14px',
-                    borderRadius: 19,
-                    border: blockMode === '24h' ? 'none' : '1.5px solid var(--line)',
-                    background: blockMode === '24h' ? 'var(--ink)' : 'transparent',
-                    color: blockMode === '24h' ? 'var(--bg)' : 'var(--ink)',
-                    font: '700 13px Manrope, sans-serif',
-                  }}
-                >
-                  {t.t('reg.full24h')}
-                </button>
-                {blockMode === '24h' && (
+              <div ref={blockOptionsRef} style={{ scrollMarginBlock: 12 }}>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                   <button
                     type="button"
-                    onClick={() => setStartWith24((s) => (s === 'diurna' ? 'nocturna' : 'diurna'))}
+                    aria-pressed={blockMode === '24h'}
+                    onClick={() => selectBlock(blockMode === '24h' ? 'diurna' : '24h')}
                     style={{
                       height: 38,
                       padding: '0px 14px',
                       borderRadius: 19,
-                      border: '1.5px solid var(--line)',
-                      background: 'transparent',
-                      color: 'var(--ink)',
+                      border: blockMode === '24h' ? 'none' : '1.5px solid var(--line)',
+                      background: blockMode === '24h' ? 'var(--ink)' : 'transparent',
+                      color: blockMode === '24h' ? 'var(--bg)' : 'var(--ink)',
                       font: '700 13px Manrope, sans-serif',
                     }}
                   >
-                    {t.t('reg.startWith')}: {t.t(`jornada.${startWith24}`)}
+                    {t.t('reg.full24h')}
                   </button>
-                )}
+                  {blockMode === '24h' && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setStartWith24((s) => (s === 'diurna' ? 'nocturna' : 'diurna'))
+                      }
+                      style={{
+                        height: 38,
+                        padding: '0px 14px',
+                        borderRadius: 19,
+                        border: '1.5px solid var(--line)',
+                        background: 'transparent',
+                        color: 'var(--ink)',
+                        font: '700 13px Manrope, sans-serif',
+                      }}
+                    >
+                      {t.t('reg.startWith')}: {t.t(`jornada.${startWith24}`)}
+                    </button>
+                  )}
+                </div>
+                {manualAmountNotice}
               </div>
             )}
             <div
@@ -851,13 +1607,114 @@ export function RegistroScreen({
                 <span style={eyebrow}>{t.t('reg.otherDate')}</span>
                 <input
                   type="date"
-                  value={date}
+                  value={primaryDate}
                   onChange={(e) => {
-                    if (e.target.value) setDate(e.target.value);
+                    const picked = e.target.value;
+                    if (!picked) return;
+                    setAnchorDate(picked);
+                    if (editingGuardia) {
+                      selectDates([picked]);
+                    } else if (!selectedDates.includes(picked)) {
+                      const next = toggleDateSelection(selectedDates, picked);
+                      selectDates(next);
+                    }
                   }}
                   style={field}
                 />
               </label>
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 6,
+                  gridColumn: '1 / -1',
+                }}
+              >
+                <span
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                  }}
+                >
+                  <span style={eyebrow}>{t.t('reg.bonificacionLabel')}</span>
+                  {bonificacionEnabled && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        restoreBonusFocus.current = true;
+                        setBonificacionEnabled(false);
+                        setBonificacionText('');
+                        setErrorMsg(null);
+                      }}
+                      style={{
+                        border: 'none',
+                        background: 'transparent',
+                        color: 'var(--sol-ink)',
+                        font: '800 12px Manrope, sans-serif',
+                        padding: 0,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {t.t('reg.bonificacionDisable')}
+                    </button>
+                  )}
+                </span>
+                {!bonificacionEnabled ? (
+                  <button
+                    ref={bonusAddButton}
+                    type="button"
+                    onClick={() => {
+                      restoreBonusFocus.current = true;
+                      setBonificacionEnabled(true);
+                    }}
+                    style={{
+                      height: 40,
+                      padding: '0px 14px',
+                      borderRadius: 12,
+                      border: '1.5px solid var(--line)',
+                      background: 'transparent',
+                      color: 'var(--ink)',
+                      font: '700 13px Manrope, sans-serif',
+                      textAlign: 'left',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    + {t.t('reg.bonificacionToggle')}
+                  </button>
+                ) : (
+                  <>
+                    <span style={{ ...field, display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <span style={{ color: 'var(--muted)' }}>+ {currency.symbol}</span>
+                      <input
+                        ref={bonusInput}
+                        type="text"
+                        inputMode="numeric"
+                        aria-label={t.t('reg.bonificacionAmountLabel')}
+                        placeholder={t.t('reg.bonificacionPlaceholder')}
+                        value={bonificacionText}
+                        onChange={(e) => {
+                          setErrorMsg(null);
+                          setBonificacionText(e.target.value);
+                        }}
+                        style={{
+                          border: 'none',
+                          outline: 'none',
+                          background: 'transparent',
+                          color: 'inherit',
+                          font: 'inherit',
+                          flex: 1,
+                          minWidth: 0,
+                          padding: 0,
+                        }}
+                      />
+                    </span>
+                    <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)' }}>
+                      {t.t('reg.bonificacionHint')}
+                    </span>
+                  </>
+                )}
+              </div>
               {blockMode !== '24h' && (
                 <>
                   <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -902,10 +1759,13 @@ export function RegistroScreen({
                       }}
                     >
                       <span style={eyebrow}>{t.t('reg.amountLabel')}</span>
-                      {isManualOverride && (
+                      {manualAmountStatus !== 'automatic' && (
                         <button
                           type="button"
-                          onClick={() => setManualAmountText(null)}
+                          onClick={() => {
+                            setManualAmountText(null);
+                            manualAmountInput.current?.focus();
+                          }}
                           style={{
                             border: 'none',
                             background: 'transparent',
@@ -921,11 +1781,22 @@ export function RegistroScreen({
                     <span style={{ ...field, display: 'flex', alignItems: 'center', gap: 6 }}>
                       <span style={{ color: 'var(--muted)' }}>{currency.symbol}</span>
                       <input
+                        ref={manualAmountInput}
                         type="text"
                         inputMode="numeric"
                         aria-label={t.t('reg.amountLabel')}
+                        aria-invalid={manualAmountStatus === 'invalid' || undefined}
+                        aria-describedby={
+                          manualAmountStatus === 'invalid' ? manualAmountErrorId : undefined
+                        }
                         value={
-                          manualAmountText ?? formatNumber(evaluation.totalSuggested, currency)
+                          manualAmountText ??
+                          formatNumber(
+                            selectedDates.length > 1 && evaluation.previews[0]
+                              ? evaluation.previews[0].suggestedAmount
+                              : evaluation.totalSuggested,
+                            currency,
+                          )
                         }
                         onChange={(e) => setManualAmountText(e.target.value)}
                         style={{
@@ -940,9 +1811,26 @@ export function RegistroScreen({
                         }}
                       />
                     </span>
+                    {manualAmountStatus === 'invalid' && (
+                      <span
+                        id={manualAmountErrorId}
+                        style={{ fontSize: 12, color: 'var(--bad-ink)' }}
+                      >
+                        {t.t('error.guardia.amountInvalid')}
+                      </span>
+                    )}
                     {isManualOverride && (
                       <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)' }}>
-                        {t.t('reg.amountManual', { suggested: t.money(evaluation.totalSuggested) })}
+                        {selectedDates.length > 1
+                          ? t.t('reg.manualPerGuardia', { count: selectedDates.length })
+                          : t.t('reg.amountManual', {
+                              suggested: t.money(evaluation.totalSuggested),
+                            })}
+                        {effectiveBonificacion > 0 &&
+                          ` · ${t.t('reg.bonificacionManualNote', {
+                            manual: t.money(effectiveAmount),
+                            suggested: t.money(evaluation.totalSuggested),
+                          })}`}
                       </span>
                     )}
                   </label>
@@ -971,14 +1859,29 @@ export function RegistroScreen({
       </section>
 
       {showMore && (
-        <div style={footer}>
+        <div style={formFooter}>
           <button
             type="button"
-            disabled={isLocked || !evaluation.validTimes}
+            disabled={isLocked || isSaving || !evaluation.validTimes || selectedDates.length === 0}
+            aria-describedby={showManualAmountNotice ? manualAmountNoticeId : undefined}
             onClick={() => void handleSave()}
-            style={{ ...saveBtn, opacity: isLocked || !evaluation.validTimes ? 0.5 : 1 }}
+            style={{
+              ...saveBtn,
+              opacity:
+                isLocked || isSaving || !evaluation.validTimes || selectedDates.length === 0
+                  ? 0.5
+                  : 1,
+            }}
           >
-            <span>{isOverlap ? t.t('conflict.overlap.action') : t.t('reg.save')}</span>
+            <span>
+              {shiftCount > 1
+                ? isOverlap
+                  ? t.t('reg.saveAnywayMany', { count: shiftCount })
+                  : t.t('reg.saveMany', { count: shiftCount })
+                : isOverlap
+                  ? t.t('conflict.overlap.action')
+                  : t.t('reg.save')}
+            </span>
             <span style={{ fontFamily: DISPLAY, color: '#FFB27A' }}>
               {t.money(effectiveAmount)}
             </span>
@@ -1033,12 +1936,16 @@ const page: CSSProperties = {
   flexDirection: 'column',
 };
 
-/** The reference pins the CTA 22 px above the bottom edge; sticky keeps that on long pages. */
-const footer: CSSProperties = {
-  position: 'sticky',
-  bottom: 22,
+const formFooter: CSSProperties = {
   margin: 'auto 16px 22px',
   paddingTop: 28,
+};
+
+/** The reference pins the CTA 22 px above the bottom edge; sticky keeps that on long pages. */
+const footer: CSSProperties = {
+  ...formFooter,
+  position: 'sticky',
+  bottom: 22,
   zIndex: 2,
 };
 
