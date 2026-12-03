@@ -520,6 +520,35 @@ export const esPY = {
   'empty.perfilTitle': 'Sumá dónde trabajás',
   'empty.perfilBody':
     'Cargá cada institución con su color, sus tarifas y su día de pago. Así Sun sabe cuánto vale cada guardia.',
+  'state.offlinePill': 'Sin conexión',
+  'state.offlineToast':
+    'Sin internet. Seguís trabajando: <b>{count, plural, one {# cambio} other {# cambios}}</b> se suben solos cuando vuelva la conexión.',
+  'state.offlineToastZero':
+    'Sin internet. Seguís trabajando: tus cambios se guardan en este dispositivo.',
+  'state.loading': 'Cargando tus guardias…',
+  'syncErr.title': 'No se pudo sincronizar',
+  'syncErr.sub':
+    'Último intento {when} · {count, plural, one {# cambio} other {# cambios}} sin subir',
+  'syncErr.body':
+    'Tus guardias están a salvo en este dispositivo. Sun vuelve a intentar solo cada vez que hay conexión.',
+  'syncErr.retry': 'Reintentar ahora',
+  'syncErr.detail': 'Ver detalle',
+  'syncErr.pendingHeading': 'CAMBIOS SIN SUBIR',
+  'syncErr.clockNote': 'Si el error sigue, revisá que la fecha y la hora del celular estén bien.',
+  'trash.title': 'Papelera',
+  'trash.rowAjustes': 'Papelera y versiones',
+  'trash.conflictTitle': 'Editaste esta guardia en dos dispositivos',
+  'trash.conflictBody':
+    'Quedó la versión más nueva. La otra está guardada abajo por si la necesitás.',
+  'trash.keptHeading': 'QUEDÓ ESTA',
+  'trash.lostHeading': 'VERSIÓN GUARDADA EN LA PAPELERA',
+  'trash.useVersion': 'Usar esta versión',
+  'trash.discard': 'Descartar',
+  'trash.deletedHeading': 'ELIMINADAS (30 DÍAS)',
+  'trash.deletedMeta': '{jornada} · eliminada el {date}',
+  'trash.restore': 'Restaurar',
+  'trash.empty':
+    'La papelera está vacía. Las guardias eliminadas quedan acá por si querés recuperarlas.',
 } as const;
 
 export type MessageKey = keyof typeof esPY;

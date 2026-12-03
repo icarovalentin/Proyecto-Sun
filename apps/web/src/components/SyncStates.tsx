@@ -1,0 +1,311 @@
+import type { Translator } from '@sun/i18n';
+import { DISPLAY, Rich, SolIcon, SolNote } from './Overlays';
+import { SunMark } from './Icons';
+import { eyebrow } from '../ui/sol';
+
+const SKELETON_CELLS = Array.from({ length: 35 }, (_, i) => i);
+
+/** Ref 36 (`36-sin-conexion.html`): top offline pill + bottom status toast. */
+export function OfflineBanner({ pendingChanges, t }: { pendingChanges: number; t: Translator }) {
+  return (
+    <>
+      <span
+        style={{
+          position: 'fixed',
+          left: '50%',
+          transform: 'translateX(-50%)',
+          top: 22,
+          height: 28,
+          padding: '0 10px',
+          borderRadius: 14,
+          background: 'var(--ink)',
+          color: '#FFB27A',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 6,
+          fontSize: 11.5,
+          fontWeight: 800,
+          zIndex: 60,
+          whiteSpace: 'nowrap',
+        }}
+      >
+        <SolIcon name="wifi_off" size={14} sw={2.4} />
+        {t.t('state.offlinePill')}
+      </span>
+      <div
+        role="status"
+        aria-live="polite"
+        style={{
+          position: 'fixed',
+          left: 14,
+          right: 14,
+          bottom: 102,
+          maxWidth: 480,
+          marginInline: 'auto',
+          minHeight: 52,
+          padding: '8px 14px',
+          borderRadius: 20,
+          background: 'var(--ink)',
+          color: 'var(--bg)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 10,
+          boxSizing: 'border-box',
+          boxShadow: '0 10px 30px rgba(29,27,44,.25)',
+          zIndex: 60,
+        }}
+      >
+        <SolIcon name="cloud_off" size={18} sw={2.4} color="#7FD8B4" style={{ flexShrink: 0 }} />
+        <span style={{ flex: '1 1 0%', fontSize: 13, fontWeight: 700, lineHeight: 1.35 }}>
+          <Rich
+            text={
+              pendingChanges > 0
+                ? t.t('state.offlineToast', { count: pendingChanges })
+                : t.t('state.offlineToastZero')
+            }
+          />
+        </span>
+      </div>
+    </>
+  );
+}
+
+/** Ref 38 (`38-cargando.html`): initial loading skeleton while local DB initializes. */
+export function LoadingScreen({ t }: { t: Translator }) {
+  return (
+    <div style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--ink)' }}>
+      <header
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          padding: '18px 20px 0px',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <SunMark size={30} label={t.t('app.name')} />
+          <span style={{ ...DISPLAY, fontWeight: 800, fontSize: 22, letterSpacing: -0.5 }}>
+            {t.t('app.name')}
+          </span>
+        </div>
+        <span
+          role="status"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+            fontSize: 12,
+            fontWeight: 800,
+            color: 'var(--muted)',
+          }}
+        >
+          <SolIcon name="refresh" size={14} sw={2.4} />
+          {t.t('state.loading')}
+        </span>
+      </header>
+
+      <section style={{ padding: '18px 20px 0px' }}>
+        <span
+          style={{
+            display: 'block',
+            width: '62%',
+            height: 36,
+            borderRadius: 10,
+            background: 'var(--soft)',
+          }}
+        />
+        <span
+          style={{
+            display: 'block',
+            width: '40%',
+            height: 14,
+            borderRadius: 7,
+            background: 'var(--soft)',
+            marginTop: 12,
+          }}
+        />
+      </section>
+
+      <div
+        style={{
+          margin: '16px 10px 0',
+          height: 88,
+          borderRadius: 26,
+          background: 'var(--soft)',
+        }}
+      />
+
+      <div
+        aria-hidden="true"
+        style={{
+          margin: '18px 4px 0',
+          display: 'grid',
+          gridTemplateColumns: 'repeat(7, 1fr)',
+          gap: 3,
+        }}
+      >
+        {SKELETON_CELLS.map((i) => (
+          <span
+            key={i}
+            style={{
+              height: 64,
+              borderRadius: 12,
+              background: i % 3 === 0 ? 'var(--soft)' : 'var(--cell)',
+              border: '1.5px solid var(--line-soft)',
+              boxSizing: 'border-box',
+            }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Ref 37 (`37-error-sincronizacion.html`): sync error summary & unsynced queue (wired in F3). */
+export function SyncErrorCard({
+  lastAttempt,
+  pendingCount,
+  items,
+  onRetry,
+  onDetail,
+  t,
+}: {
+  lastAttempt: string;
+  pendingCount: number;
+  items: ReadonlyArray<{ title: string; meta: string }>;
+  onRetry: () => void;
+  onDetail?: () => void;
+  t: Translator;
+}) {
+  return (
+    <>
+      <div
+        style={{
+          margin: '0px 16px',
+          borderRadius: 22,
+          background: 'var(--cell)',
+          overflow: 'hidden',
+        }}
+      >
+        <div
+          style={{
+            padding: '14px 16px',
+            display: 'flex',
+            gap: 14,
+            alignItems: 'center',
+            borderBottom: '1px solid var(--line-soft)',
+          }}
+        >
+          <span
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: '50%',
+              background: 'var(--bad-bg)',
+              color: 'var(--bad)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <SolIcon name="cloud_off" size={18} sw={2.2} />
+          </span>
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <span style={{ fontSize: 15, fontWeight: 700 }}>{t.t('syncErr.title')}</span>
+            <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
+              {t.t('syncErr.sub', { when: lastAttempt, count: pendingCount })}
+            </span>
+          </div>
+        </div>
+        <div
+          style={{ padding: '12px 16px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}
+        >
+          <span style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.45, color: 'var(--ink-2)' }}>
+            {t.t('syncErr.body')}
+          </span>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button
+              type="button"
+              onClick={onRetry}
+              style={{
+                height: 40,
+                padding: '0 16px',
+                borderRadius: 20,
+                border: 'none',
+                background: 'var(--ink)',
+                color: 'var(--bg)',
+                font: '800 13px Manrope, sans-serif',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+              }}
+            >
+              <SolIcon name="refresh" size={16} sw={2.4} />
+              {t.t('syncErr.retry')}
+            </button>
+            {onDetail && (
+              <button
+                type="button"
+                onClick={onDetail}
+                style={{
+                  height: 40,
+                  padding: '0 16px',
+                  borderRadius: 20,
+                  border: '1.5px solid var(--line)',
+                  background: 'transparent',
+                  color: 'var(--ink)',
+                  font: '800 13px Manrope, sans-serif',
+                }}
+              >
+                {t.t('syncErr.detail')}
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {items.length > 0 && (
+        <>
+          <h2 style={{ ...eyebrow, margin: '16px 20px 8px' }}>{t.t('syncErr.pendingHeading')}</h2>
+          <div
+            style={{
+              margin: '0px 16px',
+              borderRadius: 22,
+              background: 'var(--cell)',
+              overflow: 'hidden',
+            }}
+          >
+            {items.map((item, idx) => (
+              <div
+                key={`${item.title}-${idx}`}
+                style={{
+                  minHeight: 58,
+                  padding: '10px 16px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 14,
+                  borderBottom: idx === items.length - 1 ? 'none' : '1px solid var(--line-soft)',
+                  boxSizing: 'border-box',
+                }}
+              >
+                <div style={{ flex: '1 1 0%', display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink)' }}>
+                    {item.title}
+                  </span>
+                  <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
+                    {item.meta}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      <SolNote icon="info" margin="14px 16px 0px">
+        {t.t('syncErr.clockNote')}
+      </SolNote>
+    </>
+  );
+}

@@ -1,0 +1,287 @@
+import { useMemo, useState, type CSSProperties } from 'react';
+import type { Guardia } from '@sun/core';
+import { DISPLAY, SolBanner, SolIcon } from '../components/Overlays';
+import { useSun } from '../data/SunContext';
+import { shortName } from '../ui/names';
+import { circleBtn, eyebrow } from '../ui/sol';
+
+export interface ConflictVersionPair {
+  kept: Guardia;
+  keptSource: string;
+  lost: Guardia;
+  lostSource: string;
+}
+
+const pageStyle: CSSProperties = {
+  position: 'relative',
+  minHeight: '100dvh',
+  boxSizing: 'border-box',
+  paddingBottom: 28,
+  background: 'var(--bg)',
+  color: 'var(--ink)',
+  fontFamily: 'Manrope, system-ui, sans-serif',
+  display: 'flex',
+  flexDirection: 'column',
+  maxWidth: 540,
+  margin: '0 auto',
+};
+
+function cleanDate(text: string): string {
+  return text.replace(/[.,]/g, '').trim();
+}
+
+function SplitBadge({ jornada, color }: { jornada: Guardia['jornada']; color: string }) {
+  return (
+    <span
+      style={{
+        width: 34,
+        height: 42,
+        borderRadius: 9,
+        overflow: 'hidden',
+        display: 'flex',
+        flexDirection: 'column',
+        border: '1.5px solid var(--line)',
+        boxSizing: 'border-box',
+        flexShrink: 0,
+      }}
+    >
+      <span
+        style={{
+          flex: '1 1 0%',
+          background: jornada === 'diurna' ? color : 'transparent',
+        }}
+      />
+      <span style={{ height: 1.5, background: 'var(--cell)' }} />
+      <span
+        style={{
+          flex: '1 1 0%',
+          background: jornada === 'nocturna' ? color : 'transparent',
+        }}
+      />
+    </span>
+  );
+}
+
+/**
+ * Ref 39 (`39-conflicto-papelera.html`): Trash & sync-conflict versions.
+ * Lists soft-deleted guardias from local DB (`deletedGuardias`) with working Restore.
+ */
+export function PapeleraScreen({
+  onBack,
+  conflict: initialConflict = null,
+}: {
+  onBack: () => void;
+  conflict?: ConflictVersionPair | null;
+}) {
+  const { store, state } = useSun();
+  const { t, institutions, deletedGuardias } = state;
+  const [conflict, setConflict] = useState<ConflictVersionPair | null>(initialConflict);
+
+  const instById = useMemo(() => new Map(institutions.map((i) => [i.id, i])), [institutions]);
+
+  const handleUseLost = async () => {
+    if (!conflict) return;
+    await store.restoreGuardia(conflict.lost);
+    setConflict(null);
+  };
+
+  return (
+    <div style={pageStyle}>
+      <header
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          padding: '16px 16px 0px',
+        }}
+      >
+        <button type="button" aria-label={t.t('nav.back')} onClick={onBack} style={circleBtn}>
+          <SolIcon name="back" size={20} sw={2.2} />
+        </button>
+        <h1 style={{ margin: 0, ...DISPLAY, fontSize: 20, fontWeight: 800 }}>
+          {t.t('trash.title')}
+        </h1>
+        <span style={{ width: 44 }} />
+      </header>
+
+      {conflict && (
+        <>
+          <SolBanner kind="amb" icon="refresh" title={t.t('trash.conflictTitle')}>
+            {t.t('trash.conflictBody')}
+          </SolBanner>
+
+          <h2 style={{ ...eyebrow, margin: '16px 20px 8px' }}>{t.t('trash.keptHeading')}</h2>
+          <div
+            style={{
+              margin: '0px 16px',
+              borderRadius: 22,
+              background: 'var(--cell)',
+              overflow: 'hidden',
+            }}
+          >
+            <div style={{ padding: 14, display: 'flex', gap: 12, alignItems: 'center' }}>
+              <SplitBadge
+                jornada={conflict.kept.jornada}
+                color={instById.get(conflict.kept.institutionId)?.color ?? '#3E3A4D'}
+              />
+              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <span style={{ fontSize: 14.5, fontWeight: 800 }}>
+                  {shortName(
+                    instById.get(conflict.kept.institutionId)?.name ?? conflict.kept.institutionId,
+                  )}{' '}
+                  · {cleanDate(t.date(conflict.kept.date))}
+                </span>
+                <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
+                  {`${t.t(`jornada.${conflict.kept.jornada}`)} · ${conflict.keptSource}`}
+                </span>
+              </div>
+              <b style={{ ...DISPLAY, fontSize: 15 }}>{t.money(conflict.kept.amount)}</b>
+            </div>
+          </div>
+
+          <h2 style={{ ...eyebrow, margin: '16px 20px 8px' }}>{t.t('trash.lostHeading')}</h2>
+          <div
+            style={{
+              margin: '0px 16px',
+              borderRadius: 22,
+              background: 'var(--cell)',
+              overflow: 'hidden',
+            }}
+          >
+            <div
+              style={{
+                padding: 14,
+                display: 'flex',
+                gap: 12,
+                alignItems: 'center',
+                borderBottom: '1px solid var(--line-soft)',
+              }}
+            >
+              <SplitBadge
+                jornada={conflict.lost.jornada}
+                color={instById.get(conflict.lost.institutionId)?.color ?? '#3E3A4D'}
+              />
+              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <span style={{ fontSize: 14.5, fontWeight: 800 }}>
+                  {shortName(
+                    instById.get(conflict.lost.institutionId)?.name ?? conflict.lost.institutionId,
+                  )}{' '}
+                  · {cleanDate(t.date(conflict.lost.date))}
+                </span>
+                <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
+                  {`${t.t(`jornada.${conflict.lost.jornada}`)} · ${conflict.lostSource}`}
+                </span>
+              </div>
+              <b style={{ ...DISPLAY, fontSize: 15, color: 'var(--muted)' }}>
+                {t.money(conflict.lost.amount)}
+              </b>
+            </div>
+            <div style={{ padding: '10px 14px', display: 'flex', gap: 8 }}>
+              <button
+                type="button"
+                onClick={() => void handleUseLost()}
+                style={{
+                  flex: 1,
+                  height: 42,
+                  borderRadius: 18,
+                  border: 'none',
+                  background: 'var(--ink)',
+                  color: 'var(--bg)',
+                  font: '800 13px Manrope, sans-serif',
+                }}
+              >
+                {t.t('trash.useVersion')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setConflict(null)}
+                style={{
+                  flex: 1,
+                  height: 42,
+                  borderRadius: 18,
+                  border: '1.5px solid var(--line)',
+                  background: 'transparent',
+                  color: 'var(--ink)',
+                  font: '800 13px Manrope, sans-serif',
+                }}
+              >
+                {t.t('trash.discard')}
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+
+      <h2 style={{ ...eyebrow, margin: '16px 20px 8px' }}>{t.t('trash.deletedHeading')}</h2>
+      <div
+        style={{
+          margin: '0px 16px',
+          borderRadius: 22,
+          background: 'var(--cell)',
+          overflow: 'hidden',
+        }}
+      >
+        {deletedGuardias.length === 0 ? (
+          <div
+            style={{
+              padding: 16,
+              fontSize: 13,
+              fontWeight: 600,
+              lineHeight: 1.45,
+              color: 'var(--muted)',
+            }}
+          >
+            {t.t('trash.empty')}
+          </div>
+        ) : (
+          deletedGuardias.map((g, idx) => {
+            const inst = instById.get(g.institutionId);
+            const delDay = g.deletedAt ? g.deletedAt.slice(0, 10) : g.date;
+            return (
+              <div
+                key={g.id}
+                style={{
+                  padding: '12px 14px',
+                  display: 'flex',
+                  gap: 12,
+                  alignItems: 'center',
+                  borderBottom:
+                    idx === deletedGuardias.length - 1 ? 'none' : '1px solid var(--line-soft)',
+                }}
+              >
+                <SplitBadge jornada={g.jornada} color={inst?.color ?? '#3E3A4D'} />
+                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <span style={{ fontSize: 14.5, fontWeight: 800 }}>
+                    {shortName(inst?.name ?? g.institutionId)} · {cleanDate(t.date(g.date))}
+                  </span>
+                  <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
+                    {t.t('trash.deletedMeta', {
+                      jornada: t.t(`jornada.${g.jornada}`),
+                      date: cleanDate(t.date(delDay)),
+                    })}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void store.restoreGuardia(g)}
+                  style={{
+                    height: 36,
+                    padding: '0 14px',
+                    borderRadius: 18,
+                    border: '1.5px solid var(--line)',
+                    background: 'transparent',
+                    color: 'var(--ink)',
+                    font: '800 12.5px Manrope, sans-serif',
+                    flexShrink: 0,
+                  }}
+                >
+                  {t.t('trash.restore')}
+                </button>
+              </div>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
+}

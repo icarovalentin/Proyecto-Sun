@@ -126,6 +126,7 @@ export interface SunState {
   ratingContext: RatingContext;
   institutions: Institution[];
   guardias: Guardia[];
+  deletedGuardias: Guardia[];
   cobros: Cobro[];
   holidays: Holiday[];
   batches: Batch[];
@@ -157,6 +158,7 @@ function buildInitialState(nowDate: () => Date): SunState {
     },
     institutions: [],
     guardias: [],
+    deletedGuardias: [],
     cobros: [],
     holidays: [],
     batches: [],
@@ -207,16 +209,21 @@ export class SunStore {
   }
 
   async refresh(): Promise<SunState> {
-    const [profiles, institutions, guardias, cobros, holidays, pendingChanges, prefsItem] =
+    const [profiles, institutions, allGuardias, cobros, holidays, pendingChanges, prefsItem] =
       await Promise.all([
         this.repo.list('profiles'),
         this.repo.list('institutions'),
-        this.repo.list('guardias'),
+        this.repo.list('guardias', { includeDeleted: true }),
         this.repo.list('cobros'),
         this.repo.list('holidays'),
         this.repo.pendingChanges(),
         this.db.meta.get(PREFS_KEY),
       ]);
+
+    const guardias = allGuardias.filter((g) => !g.deletedAt);
+    const deletedGuardias = allGuardias
+      .filter((g) => Boolean(g.deletedAt))
+      .sort((a, b) => (b.deletedAt ?? '').localeCompare(a.deletedAt ?? ''));
 
     let parsedPrefs: Partial<DevicePrefs> = {};
     if (prefsItem?.value) {
@@ -263,6 +270,7 @@ export class SunStore {
       ratingContext,
       institutions: sortedInstitutions,
       guardias: sortedGuardias,
+      deletedGuardias,
       cobros,
       holidays,
       batches,
@@ -404,7 +412,7 @@ export class SunStore {
   /** Restores a previous guardia snapshot (e.g. Undo move) while bumping updatedAt for LWW sync. */
   async restoreGuardia(snapshot: Guardia): Promise<Guardia> {
     const restored = touch(
-      snapshot,
+      { ...snapshot, deletedAt: null },
       {
         institutionId: snapshot.institutionId,
         date: snapshot.date,

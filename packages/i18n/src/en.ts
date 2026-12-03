@@ -510,4 +510,31 @@ export const en: Catalog = {
   'empty.perfilTitle': 'Add where you work',
   'empty.perfilBody':
     'Add each institution with its color, rates and pay day so Sun knows what each shift pays.',
+  'state.offlinePill': 'Offline',
+  'state.offlineToast':
+    'No internet. Keep working: <b>{count, plural, one {# change} other {# changes}}</b> will sync automatically when back online.',
+  'state.offlineToastZero': 'No internet. Keep working: your changes are saved on this device.',
+  'state.loading': 'Loading your shifts…',
+  'syncErr.title': 'Could not sync',
+  'syncErr.sub':
+    'Last attempt {when} · {count, plural, one {# unsynced change} other {# unsynced changes}}',
+  'syncErr.body':
+    'Your shifts are safe on this device. Sun retries automatically whenever there is a connection.',
+  'syncErr.retry': 'Retry now',
+  'syncErr.detail': 'View details',
+  'syncErr.pendingHeading': 'UNSYNCED CHANGES',
+  'syncErr.clockNote': 'If the error persists, check that your phone date and time are accurate.',
+  'trash.title': 'Trash',
+  'trash.rowAjustes': 'Trash & versions',
+  'trash.conflictTitle': 'You edited this shift on two devices',
+  'trash.conflictBody':
+    'The newest version was kept. The other one is saved below in case you need it.',
+  'trash.keptHeading': 'KEPT VERSION',
+  'trash.lostHeading': 'SAVED IN TRASH',
+  'trash.useVersion': 'Use this version',
+  'trash.discard': 'Discard',
+  'trash.deletedHeading': 'DELETED (30 DAYS)',
+  'trash.deletedMeta': '{jornada} · deleted {date}',
+  'trash.restore': 'Restore',
+  'trash.empty': 'Trash is empty. Deleted shifts stay here in case you want to restore them.',
 };

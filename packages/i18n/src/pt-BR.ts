@@ -518,4 +518,31 @@ export const ptBR: Catalog = {
   'empty.perfilTitle': 'Adicione onde você trabalha',
   'empty.perfilBody':
     'Cadastre cada instituição com sua cor, suas tarifas e seu dia de pagamento. Assim o Sun sabe quanto vale cada plantão.',
+  'state.offlinePill': 'Sem conexão',
+  'state.offlineToast':
+    'Sem internet. Você segue trabalhando: <b>{count, plural, one {# alteração} other {# alterações}}</b> sobem sozinhas quando a conexão voltar.',
+  'state.offlineToastZero':
+    'Sem internet. Você segue trabalhando: suas alterações ficam salvas neste dispositivo.',
+  'state.loading': 'Carregando seus plantões…',
+  'syncErr.title': 'Não foi possível sincronizar',
+  'syncErr.sub':
+    'Última tentativa {when} · {count, plural, one {# alteração} other {# alterações}} sem enviar',
+  'syncErr.body':
+    'Seus plantões estão seguros neste dispositivo. O Sun tenta de novo sozinho sempre que houver conexão.',
+  'syncErr.retry': 'Tentar agora',
+  'syncErr.detail': 'Ver detalhe',
+  'syncErr.pendingHeading': 'ALTERAÇÕES SEM ENVIAR',
+  'syncErr.clockNote': 'Se o erro continuar, confira se a data e a hora do celular estão corretas.',
+  'trash.title': 'Lixeira',
+  'trash.rowAjustes': 'Lixeira e versões',
+  'trash.conflictTitle': 'Você editou este plantão em dois dispositivos',
+  'trash.conflictBody': 'Ficou a versão mais nova. A outra está salva abaixo caso você precise.',
+  'trash.keptHeading': 'FICOU ESTA',
+  'trash.lostHeading': 'VERSÃO SALVA NA LIXEIRA',
+  'trash.useVersion': 'Usar esta versão',
+  'trash.discard': 'Descartar',
+  'trash.deletedHeading': 'EXCLUÍDOS (30 DIAS)',
+  'trash.deletedMeta': '{jornada} · excluído em {date}',
+  'trash.restore': 'Restaurar',
+  'trash.empty': 'A lixeira está vazia. Os plantões excluídos ficam aqui caso queira recuperá-los.',
 };
