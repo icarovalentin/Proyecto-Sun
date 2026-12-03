@@ -1063,7 +1063,11 @@
   },
   {
    "date": "2026-12-03",
-   "text": "Etapa 2: migrações de perfil e sincronização aplicadas no Supabase de produção. Regras de acesso, cobranças e exclusão validadas em transação revertida. Retornos de autenticação e domínio público configurados. Google, entrega de e-mail e monitoramento aguardam configuração e homologação."
+   "text": "Etapa 2: migrações de perfil e sincronização aplicadas no Supabase de produção. Regras de acesso, cobranças e exclusão validadas em transação revertida. Retornos de autenticação e domínio público configurados."
+  },
+  {
+   "date": "2026-12-03",
+   "text": "Por decisão de Icaro, o calendário do Sun começa no domingo no web e no Android. A ordem também se aplica ao seletor semanal, aos agrupamentos de guardias e ao calendário e semanas do PDF."
   },
   {
    "date": "2026-12-03",
