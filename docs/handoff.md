@@ -95,8 +95,8 @@ address, ruc }`, `installTipDismissed`. Quando ligar o Supabase, crie colunas/ta
 
 ## Próximos passos (ações manuais que exigem conta / SDK local)
 
-1. **Etapa 1:** abrir PR e aguardar os checks do GitHub. O merge em `main` publica a versão web na Vercel.
-2. **Etapa 2:** aplicar as migrações `20261203000000` e `20261203010000` no Supabase `jmwykvyumdgeebaefmkx`, ativar Google OAuth e validar cadastro com confirmação por e-mail, retorno de login, sync entre clientes e exclusão. A produção depende dessas migrações para campos adicionais, exclusão de conta e reconciliação concorrente de cobranças. Configurar `VITE_SENTRY_DSN` na Vercel. Preview e Development compartilham esse banco de produção, então os ensaios usam base local isolada.
+1. **Etapa 1 concluída:** PR #32 integrado e publicação web confirmada na Vercel.
+2. **Etapa 2 em andamento:** migrações `20261203000000` e `20261203010000` aplicadas no Supabase `jmwykvyumdgeebaefmkx`. As regras de acesso, a conciliação de cobranças e a exclusão em cascata passaram no banco publicado com dados sintéticos em transação revertida. O domínio público e os retornos do app estão configurados no Supabase. Próximos passos: ativar Google OAuth no projeto Google Cloud do Sun, configurar o envio de e-mail, habilitar `VITE_SENTRY_DSN` e homologar cadastro, recuperação, sync entre clientes e exclusão com sessões reais. Preview e Development compartilham o banco de produção. Ensaios com dados persistentes de desenvolvimento devem usar base local isolada.
 3. **Instalação real:** validar PWA em Android e iPhone reais, incluindo reabrir offline e atualizar sem perder dados.
 4. **Android e Google Play:** após a validação funcional do app, instalar SDK, preparar a assinatura e gerar os pacotes Android. O teste fechado da Play exige 12+ testadores por 14 dias seguidos.
 

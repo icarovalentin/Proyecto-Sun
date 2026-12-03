@@ -94,11 +94,11 @@ PGHOST=... PGUSER=postgres supabase/tests/run.sh   # testes do banco
 - **Deploy:** cada push na `main` publica sozinho em sunguardias.vercel.app; cada PR ganha uma prévia. Variáveis na Vercel: `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`.
 - **Banco:** mudanças no esquema entram como um novo arquivo em `supabase/migrations` (nunca editar um já aplicado) e são aplicadas no SQL Editor do Supabase. Projetos novos do Supabase não dão permissão nas tabelas sozinhos, por isso as permissões ficam numa migração.
 
-## Situação em 02/12/2026
+## Situação em 03/12/2026
 
 - **Planejamento:** concluído, exceto recrutar 12+ testadores para o teste fechado (P-8).
 - **F0 Fundações:** concluída e no ar (inclusive `F0-7` nomes por idioma no manifesto web e `strings.xml` Android).
-- **F3 (Etapa 1 validada localmente):** callbacks de conta, armazenamento isolado e sync offline-first com confirmação de gravação e releitura paginada. A Etapa 2 inclui as migrações `20261203000000_profile_report_fields.sql` e `20261203010000_sync_confirmation.sql` no Supabase `jmwykvyumdgeebaefmkx`, Google OAuth e validação dos fluxos reais. Veja `docs/handoff.md` para dependências e ordem.
+- **F3 (Etapa 2 em andamento):** Etapa 1 publicada e migrações de perfil e sincronização aplicadas no Supabase `jmwykvyumdgeebaefmkx`. Faltam a configuração de Google OAuth, a entrega de e-mail, o monitoramento e a homologação dos fluxos reais. Veja `docs/handoff.md` para dependências e ordem.
 - **F1 Telas:** **concluída no web (F1-0 a F1-13).** Navegação, todas as telas 00–45 e desktop 47–51 estão implementadas no app com base em `docs/visual-reference/html/`, incluindo PWA offline + dica Safari iPhone (`InstalarIphoneSheet`, ref 45), **PDF mensal por instituição (F1-9, `apps/web/src/pdf/`)** e funções v1.0 (`F1-8`).
 - **F2 Android & Google Play:** projeto Capacitor `com.kodaapps.sun` criado em `apps/web/android` com ícone adaptativo + monocromo (`46b`), splash (`46`) e páginas `/privacidad` e `/borrar`. O empacotamento Android aguarda a validação funcional do app.
 - **Continuação:** o prompt para a próxima IA está em `docs/prompt-continuacao.md`.
