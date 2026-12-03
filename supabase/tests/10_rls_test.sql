@@ -45,6 +45,13 @@ do $$ begin
   assert (select amount from public.guardias) = 1000000, 'newer update applies';
 end $$;
 
+-- Identical timestamps preserve the canonical server copy.
+update public.guardias set amount = 2, updated_at = '2026-12-02T00:00:00Z'
+  where id = '22222222-2222-4222-8222-222222222222';
+do $$ begin
+  assert (select amount from public.guardias) = 1000000, 'server wins ties';
+end $$;
+
 -- Bruno cannot see or touch Ana's data
 set request.jwt.claim.sub = 'bbbbbbbb-0000-4000-8000-000000000002';
 do $$ begin
@@ -97,6 +104,63 @@ begin
   end;
 end $$;
 
+
+-- Distinct offline payment IDs for one batch converge without breaking retries.
+do $$
+declare
+  first_id uuid := '44444444-4444-4444-8444-444444444444';
+  rejected_id uuid := '55555555-5555-4555-8555-555555555555';
+  winner_id uuid := '66666666-6666-4666-8666-666666666666';
+  input jsonb := jsonb_build_object(
+    'institution_id', '11111111-1111-4111-8111-111111111111',
+    'period', '2027-01', 'paid_on', '2027-02-05',
+    'created_at', '2027-01-01T00:00:00Z', 'updated_at', '2027-01-01T00:00:00Z'
+  );
+  result public.cobros;
+begin
+  result := public.sync_cobro(input || jsonb_build_object('id', first_id));
+  assert result.deleted_at is null, 'first payment is active';
+  result := public.sync_cobro(input || jsonb_build_object('id', rejected_id));
+  assert result.id = rejected_id and result.deleted_at is not null, 'server wins a tie across IDs';
+  input := input || jsonb_build_object('id', winner_id, 'updated_at', '2027-01-02T00:00:00Z');
+  result := public.sync_cobro(input);
+  assert result.id = winner_id and result.deleted_at is null, 'newer payment wins';
+  assert (select deleted_at is not null from public.cobros where id = first_id),
+    'previous payment becomes a tombstone';
+  assert (select count(*) from public.cobros where period = '2027-01' and deleted_at is null) = 1,
+    'there is exactly one live payment';
+  assert (public.sync_cobro(input)).server_updated_at = result.server_updated_at,
+    'an acknowledgement retry changes nothing';
+  result := public.sync_cobro(input || jsonb_build_object(
+    'id', first_id, 'updated_at', '2027-01-04T00:00:00Z', 'deleted_at', '2027-01-04T00:00:00Z'
+  ));
+  assert result.deleted_at is not null, 'unmark is acknowledged under the submitted ID';
+  assert (select count(*) from public.cobros where period = '2027-01' and deleted_at is null) = 0,
+    'a newer unmark also clears the other active ID';
+  result := public.sync_cobro(input || jsonb_build_object(
+    'id', '66666666-6666-4666-8666-666666666667', 'updated_at', '2027-01-03T00:00:00Z'
+  ));
+  assert result.deleted_at is not null, 'a delayed offline mark cannot resurrect the batch';
+  result := public.sync_cobro(input || jsonb_build_object(
+    'id', '66666666-6666-4666-8666-666666666668', 'updated_at', '2027-01-05T00:00:00Z'
+  ));
+  assert result.deleted_at is null, 'a newer explicit mark is allowed';
+
+end $$;
+
+reset role;
+set role authenticated;
+set request.jwt.claim.sub = 'bbbbbbbb-0000-4000-8000-000000000002';
+do $$
+begin
+  perform public.sync_cobro(jsonb_build_object(
+    'id', gen_random_uuid(), 'user_id', 'aaaaaaaa-0000-4000-8000-000000000001',
+    'institution_id', '11111111-1111-4111-8111-111111111111'
+  ));
+  raise exception 'must reject payments for another account';
+exception when insufficient_privilege then null;
+end $$;
+
 reset role;
 
 -- Anonymous visitors read holidays and nothing else
@@ -114,6 +178,11 @@ begin
     raise exception 'anon must not delete accounts';
   exception when insufficient_privilege then null;
   end;
+  begin
+    perform public.sync_cobro('{}'::jsonb);
+    raise exception 'anon must not sync payments';
+  exception when insufficient_privilege then null;
+  end;
 end $$;
 reset role;
 
@@ -124,11 +193,37 @@ update public.profiles
   set profession = 'Médico', reg_prof = '12.345', ci = '3.456.789',
       updated_at = '2026-12-03T00:00:00Z'
   where id = 'bbbbbbbb-0000-4000-8000-000000000002';
+insert into public.institutions (id, name, color, rates, times, dia_pago, created_at, updated_at)
+values ('33333333-3333-4333-8333-333333333333', 'Bruno example', '#0D9488',
+  '{"diurna":{"semana":1}}', '{}', 5, now(), now());
+insert into public.guardias (id, institution_id, date, start_time, end_time, jornada, tipo_dia,
+  hours, rate, suggested_amount, amount, created_at, updated_at, deleted_at)
+values (gen_random_uuid(), '33333333-3333-4333-8333-333333333333',
+  '2026-12-09', '07:00', '19:00', 'diurna', 'semana', 12, 1, 12, 12, now(), now(), now());
+insert into public.cobros (id, institution_id, period, paid_on, created_at, updated_at)
+values (gen_random_uuid(), '33333333-3333-4333-8333-333333333333', '2026-12', '2027-01-05', now(), now());
+
 select public.delete_my_account();
+select public.delete_my_account(); -- retry after a lost response
+do $$ begin
+  assert (select count(*) from public.institutions) = 0, 'deleted account has no institutions';
+  assert (select count(*) from public.guardias) = 0, 'deleted account has no guardias or tombstones';
+  assert (select count(*) from public.cobros) = 0, 'deleted account has no cobros';
+  begin
+    insert into public.institutions (id, name, color, rates, times, dia_pago, created_at, updated_at)
+    values (gen_random_uuid(), 'No account', '#0D9488', '{"diurna":{"semana":1}}', '{}', 5, now(), now());
+    raise exception 'stale JWT cannot recreate account data';
+  exception when foreign_key_violation then null;
+  end;
+end $$;
 reset role;
 
 do $$ begin
   assert (select count(*) from public.profiles) = 1, 'only Ana profile remains after Bruno deletes account';
+  assert (select count(*) from auth.users) = 1, 'only Ana account remains';
+  assert (select count(*) from public.institutions) = 1, 'Ana institution remains';
+  assert (select count(*) from public.guardias) = 1, 'Ana guardia remains';
+  assert (select count(*) from public.cobros) = 6, 'Ana payments and tombstones remain';
   assert (select id from public.profiles limit 1) = 'aaaaaaaa-0000-4000-8000-000000000001', 'Ana stays intact';
 end $$;
 \echo 'RLS tests passed'

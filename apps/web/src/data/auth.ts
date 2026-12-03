@@ -1,4 +1,12 @@
-import { createSupabaseClient, type SupabaseClient } from '@sun/data';
+import { createClient, type AuthChangeEvent, type SupabaseClient } from '@supabase/supabase-js';
+import {
+  ANDROID_AUTH_REDIRECT,
+  SunAuth,
+  androidCallback,
+  clearWebAuthCallback,
+  isAndroidApp,
+  webAuthCallback,
+} from './authCallback';
 
 export interface AuthUser {
   id: string;
@@ -12,7 +20,11 @@ export interface AuthController {
   readonly configured: boolean;
   readonly client: SupabaseClient | null;
   getUser(): Promise<AuthUser | null>;
-  subscribe(listener: (user: AuthUser | null) => void): () => void;
+  subscribe(listener: (user: AuthUser | null, event: AuthChangeEvent) => void): () => void;
+  watchCallbacks(onError: () => void): () => void;
+  isRecovering(userId: string): boolean;
+  updatePassword(password: string): Promise<AuthResult>;
+  cancelRecovery(): Promise<AuthResult>;
   signInWithGoogle(): Promise<AuthResult>;
   signUpWithEmail(email: string, password: string): Promise<AuthResult>;
   signInWithEmail(email: string, password: string): Promise<AuthResult>;
@@ -47,14 +59,66 @@ export function createBrowserSupabaseClient(
   const cleanUrl = url?.trim();
   const cleanKey = anonKey?.trim();
   if (!cleanUrl || !cleanKey) return null;
-  return createSupabaseClient(cleanUrl, cleanKey);
+  const native = isAndroidApp();
+  return createClient(cleanUrl, cleanKey, {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: !native,
+      flowType: native ? 'pkce' : 'implicit',
+    },
+  });
 }
 
 /**
  * Wraps Supabase Auth + self-service account deletion RPC behind a uniform interface.
  */
-export function createAuthController(client: SupabaseClient | null): AuthController {
-  const origin = () => (typeof window !== 'undefined' ? window.location.origin : '');
+export function createAuthController(
+  client: SupabaseClient | null,
+  { native = isAndroidApp(), bridge = SunAuth }: { native?: boolean; bridge?: typeof SunAuth } = {},
+): AuthController {
+  const webCallback =
+    !native && typeof window !== 'undefined'
+      ? webAuthCallback(new URL(window.location.href))
+      : null;
+  let webCallbackPending = !!webCallback;
+  let webCallbackFailed = false;
+  let recoveryInMemory: string | null = null;
+  const recoveryKey = 'sun:password-recovery-user';
+  const redirectTo = () =>
+    native ? ANDROID_AUTH_REDIRECT : typeof window !== 'undefined' ? window.location.origin : '';
+  const attemptedCodes = new Set<string>();
+  let rejectedCallback = false;
+  let webInitialization: Promise<void> | undefined;
+
+  function setRecovery(userId: string | null) {
+    recoveryInMemory = userId;
+    try {
+      if (userId) window.localStorage.setItem(recoveryKey, userId);
+      else window.localStorage.removeItem(recoveryKey);
+    } catch {
+      // Session recovery still works without persistent storage while the app is open.
+    }
+  }
+
+  function isRecovering(userId: string) {
+    try {
+      return recoveryInMemory === userId || window.localStorage.getItem(recoveryKey) === userId;
+    } catch {
+      return recoveryInMemory === userId;
+    }
+  }
+
+  async function finishWebCallback() {
+    if (!client || !webCallback) return;
+    const { error } = await client.auth.initialize();
+    webCallbackFailed = !!error || webCallback.hasError;
+    const url = new URL(window.location.href);
+    if (webAuthCallback(url))
+      window.history.replaceState(window.history.state, '', clearWebAuthCallback(url));
+  }
+
+  const finishWeb = () => (webInitialization ??= finishWebCallback());
 
   return {
     configured: client !== null,
@@ -62,25 +126,120 @@ export function createAuthController(client: SupabaseClient | null): AuthControl
 
     async getUser() {
       if (!client) return null;
+      await finishWeb();
       const { data } = await client.auth.getSession();
-      return mapSupabaseUser(data.session?.user ?? null);
+      const user = mapSupabaseUser(data.session?.user ?? null);
+      if (webCallbackPending && webCallback?.recovery && !webCallbackFailed && user) {
+        setRecovery(user.id);
+      }
+      webCallbackPending = false;
+      return user;
     },
 
     subscribe(listener) {
       if (!client) return () => {};
-      const { data } = client.auth.onAuthStateChange((_event, session) => {
-        listener(mapSupabaseUser(session?.user ?? null));
+      const { data } = client.auth.onAuthStateChange((event, session) => {
+        const user = mapSupabaseUser(session?.user ?? null);
+        if (event === 'PASSWORD_RECOVERY' && user) {
+          setRecovery(user.id);
+          webCallbackPending = false;
+        }
+        if (event === 'SIGNED_OUT') setRecovery(null);
+        if (webCallbackPending && webCallback?.recovery && event !== 'PASSWORD_RECOVERY') return;
+        listener(user, event);
       });
       return () => data.subscription.unsubscribe();
     },
 
+    watchCallbacks(onError) {
+      if (!client) return () => {};
+      let active = true;
+      if (!native) {
+        void finishWeb()
+          .then(() => {
+            if (active && webCallbackFailed) onError();
+          })
+          .catch(() => {
+            if (active) onError();
+          });
+        return () => {
+          active = false;
+        };
+      }
+      const receive = async ({ url }: { url?: string }) => {
+        if (!active || !url) return;
+        const callback = androidCallback(url);
+        if (!callback) return;
+        if ('invalid' in callback) {
+          if (!rejectedCallback) onError();
+          rejectedCallback = true;
+          return;
+        }
+        rejectedCallback = false;
+        if (attemptedCodes.has(callback.code)) return;
+        const oldestCode = attemptedCodes.values().next().value;
+        if (attemptedCodes.size >= 16 && oldestCode) attemptedCodes.delete(oldestCode);
+        attemptedCodes.add(callback.code);
+        try {
+          const { error } = await client.auth.exchangeCodeForSession(callback.code);
+          if (error && active) onError();
+        } catch {
+          if (active) onError();
+        }
+      };
+      const handle = bridge.addListener('callback', (event) => {
+        void receive(event);
+      });
+      void handle
+        .then(() => (active ? bridge.getCallback().then(receive) : undefined))
+        .catch(() => {
+          if (active) onError();
+        });
+      return () => {
+        active = false;
+        void handle.then((listener) => listener.remove()).catch(() => {});
+      };
+    },
+
+    isRecovering,
+
+    async updatePassword(password) {
+      if (!client) return { ok: false, message: 'not_configured' };
+      const { data } = await client.auth.getSession();
+      if (!data.session || !isRecovering(data.session.user.id))
+        return { ok: false, message: 'recovery_session' };
+      const { error } = await client.auth.updateUser({ password });
+      if (error) return { ok: false, message: error.message };
+      setRecovery(null);
+      return { ok: true };
+    },
+
+    async cancelRecovery() {
+      if (!client) return { ok: true };
+      const { error } = await client.auth.signOut({ scope: 'local' });
+      if (error) return { ok: false, message: error.message };
+      setRecovery(null);
+      return { ok: true };
+    },
+
     async signInWithGoogle() {
       if (!client) return { ok: false, message: 'not_configured' };
-      const { error } = await client.auth.signInWithOAuth({
+      const { data, error } = await client.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: origin() },
+        options: native
+          ? { redirectTo: redirectTo(), skipBrowserRedirect: true }
+          : { redirectTo: redirectTo() },
       });
-      return error ? { ok: false, message: error.message } : { ok: true };
+      if (error) return { ok: false, message: error.message };
+      if (native) {
+        if (!data.url) return { ok: false, message: 'external_browser' };
+        try {
+          await bridge.openBrowser({ url: data.url });
+        } catch {
+          return { ok: false, message: 'external_browser' };
+        }
+      }
+      return { ok: true };
     },
 
     async signUpWithEmail(email, password) {
@@ -88,7 +247,7 @@ export function createAuthController(client: SupabaseClient | null): AuthControl
       const { data, error } = await client.auth.signUp({
         email: email.trim(),
         password,
-        options: { emailRedirectTo: origin() },
+        options: { emailRedirectTo: redirectTo() },
       });
       if (error) return { ok: false, message: error.message };
       return { ok: true, needsConfirmation: !data.session };
@@ -106,7 +265,7 @@ export function createAuthController(client: SupabaseClient | null): AuthControl
     async resetPassword(email) {
       if (!client) return { ok: false, message: 'not_configured' };
       const { error } = await client.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: `${origin()}/#/entrar`,
+        redirectTo: redirectTo(),
       });
       return error ? { ok: false, message: error.message } : { ok: true };
     },
@@ -116,6 +275,7 @@ export function createAuthController(client: SupabaseClient | null): AuthControl
       const { error } = await client.auth.resend({
         type: 'signup',
         email: email.trim(),
+        options: { emailRedirectTo: redirectTo() },
       });
       return error ? { ok: false, message: error.message } : { ok: true };
     },
@@ -123,6 +283,7 @@ export function createAuthController(client: SupabaseClient | null): AuthControl
     async signOut() {
       if (!client) return { ok: true };
       const { error } = await client.auth.signOut();
+      if (!error) setRecovery(null);
       return error ? { ok: false, message: error.message } : { ok: true };
     },
 

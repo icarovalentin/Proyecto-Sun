@@ -1,6 +1,13 @@
-import { resolveLww, systemClock, type Clock } from '@sun/core';
-import { ALL_ENTITIES, USER_ENTITIES, type Entity, type EntityMap, type SunDatabase } from './db';
-import type { RemoteStore } from './remote';
+import { resolveLww, sameRecord, systemClock, type Clock } from '@sun/core';
+import {
+  ACCOUNT_DELETION_KEY,
+  ALL_ENTITIES,
+  USER_ENTITIES,
+  type Entity,
+  type EntityMap,
+  type SunDatabase,
+} from './db';
+import type { PullPage, RemoteStore } from './remote';
 
 export interface SyncReport {
   pushed: number;
@@ -10,67 +17,121 @@ export interface SyncReport {
 }
 
 const PAGE = 500;
-const cursorKey = (e: Entity) => `cursor:${e}`;
+const cursorKey = (entity: Entity) => `cursor:${entity}`;
+const locks = new Map<string, Promise<unknown>>();
 
-/**
- * One sync round: push the outbox, then pull everything changed on the server since the last
- * cursor and merge by last write wins (R: updatedAt; tie → server).
- */
-export async function syncOnce(
+function pendingRecord(db: SunDatabase, entity: Entity, id: string) {
+  return db.outbox.where('[entity+id]').equals([entity, id]);
+}
+
+/** Compare record contents, ignoring timestamps used only for versioning and nullable defaults. */
+function content(record: object) {
+  return Object.fromEntries(
+    Object.entries(record).filter(
+      ([key, value]) => key !== 'updatedAt' && key !== 'createdAt' && value != null,
+    ),
+  );
+}
+
+/** Serializes sync and local account erasure, across tabs when Web Locks is available. */
+export async function withSyncLock<T>(db: SunDatabase, work: () => Promise<T>): Promise<T> {
+  const name = `sun-sync:${db.name}`;
+  if (globalThis.navigator?.locks) return navigator.locks.request(name, work);
+  const previous = locks.get(name);
+  const next = (previous?.catch(() => undefined) ?? Promise.resolve()).then(work);
+  locks.set(name, next);
+  try {
+    return await next;
+  } finally {
+    if (locks.get(name) === next) locks.delete(name);
+  }
+}
+
+export function syncOnce(
   db: SunDatabase,
   remote: RemoteStore,
   clock: Clock = systemClock,
 ): Promise<SyncReport> {
-  const report: SyncReport = { pushed: 0, pulled: 0, lost: 0 };
+  return withSyncLock(db, () => runSync(db, remote, clock));
+}
 
-  // 1. push, parents before children
+async function runSync(db: SunDatabase, remote: RemoteStore, clock: Clock): Promise<SyncReport> {
+  if (await db.meta.get(ACCOUNT_DELETION_KEY)) throw new Error('account_deleted');
+  const report: SyncReport = { pushed: 0, pulled: 0, lost: 0 };
+  const pushesWithoutConfirmation = new Map<Entity, Set<string>>();
+
+  async function archive<E extends Entity>(entity: E, local: EntityMap[E], row: EntityMap[E]) {
+    if (sameRecord(content(local), content(row))) return;
+    await db.trash.add({ entity, record: local, lostAt: clock.now() });
+    report.lost++;
+  }
+
   for (const entity of USER_ENTITIES) {
-    const items = await db.outbox
-      .where('[entity+id]')
-      .between([entity, ''], [entity, '￿'])
-      .toArray();
+    const table = db.entityTable(entity);
+    const { items, ids, rows } = await db.transaction('r', [table, db.outbox], async () => {
+      const items = await db.outbox
+        .where('[entity+id]')
+        .between([entity, ''], [entity, '\uffff'])
+        .toArray();
+      const ids = [...new Set(items.map((item) => item.id))];
+      return { items, ids, rows: await table.bulkGet(ids) };
+    });
     if (!items.length) continue;
-    const ids = [...new Set(items.map((i) => i.id))];
-    const rows = (await db.entityTable(entity).bulkGet(ids)).filter(
-      (r): r is EntityMap[typeof entity] => r !== undefined,
-    );
-    if (rows.length) await remote.push(entity, rows);
-    await db.outbox.bulkDelete(items.map((i) => i.seq!));
+    if (!rows.every((row) => row !== undefined))
+      throw new Error(`push ${entity}: missing queued row`);
+    const canonical = await remote.push(entity, rows);
+    if (canonical) {
+      const confirmed = new Set(canonical.map((row) => row.id));
+      if (
+        canonical.length !== ids.length ||
+        confirmed.size !== ids.length ||
+        ids.some((id) => !confirmed.has(id))
+      ) {
+        throw new Error(`push ${entity}: incomplete server confirmation`);
+      }
+    } else if (db.accountId) {
+      throw new Error(`push ${entity}: missing server confirmation`);
+    } else {
+      pushesWithoutConfirmation.set(entity, new Set(ids));
+    }
+    await db.transaction('rw', [table, db.outbox, db.trash], async () => {
+      await db.outbox.bulkDelete(items.map((item) => item.seq!));
+      for (const row of canonical ?? []) {
+        if (await pendingRecord(db, entity, row.id).count()) continue;
+        const local = await table.get(row.id);
+        if (local) await archive(entity, local, row);
+        await table.put(row);
+      }
+    });
     report.pushed += rows.length;
   }
 
-  // 2. pull
   for (const entity of ALL_ENTITIES) {
-    let since = (await db.meta.get(cursorKey(entity)))?.value ?? null;
+    // A transaction may commit after a later timestamp was already read.
+    // Replay the complete ordered stream each round so it is eventually visible.
+    let since: string | null = null;
     for (;;) {
-      const page = await remote.pull(entity, since, PAGE);
+      const page: PullPage<typeof entity> = await remote.pull(entity, since, PAGE);
       if (!page.rows.length) break;
-      await db.transaction(
-        'rw',
-        [db.entityTable(entity), db.outbox, db.trash, db.meta],
-        async () => {
-          const table = db.entityTable(entity);
-          for (const r of page.rows) {
-            const local = await table.get(r.id);
-            if (!local) {
-              await table.put(r);
-              continue;
-            }
-            const res = resolveLww(local, r);
-            if (res.winner === 'local') continue; // still in the outbox, goes up next round
-            await table.put(res.value);
-            await db.outbox.where('[entity+id]').equals([entity, r.id]).delete();
-            if (res.discarded) {
-              await db.trash.add({ entity, record: res.discarded, lostAt: clock.now() });
-              report.lost++;
-            }
+      const cursor = page.cursor;
+      if (!cursor || cursor === since) throw new Error(`pull ${entity}: cursor did not advance`);
+      const table = db.entityTable(entity);
+      await db.transaction('rw', [table, db.outbox, db.trash, db.meta], async () => {
+        for (const row of page.rows) {
+          // An edit queued during this round gets its own server acknowledgement next round.
+          if (await pendingRecord(db, entity, row.id).count()) continue;
+          const local = await table.get(row.id);
+          if (local && (sameRecord(local, row) || resolveLww(local, row).winner === 'local'))
+            continue;
+          if (local && pushesWithoutConfirmation.get(entity)?.delete(row.id)) {
+            await archive(entity, local, row);
           }
-          if (page.cursor) await db.meta.put({ key: cursorKey(entity), value: page.cursor });
-        },
-      );
-      report.pulled += page.rows.length;
-      since = page.cursor;
-      if (page.rows.length < PAGE) break;
+          await table.put(row);
+          report.pulled++;
+        }
+        await db.meta.put({ key: cursorKey(entity), value: cursor });
+      });
+      since = cursor;
     }
   }
   return report;

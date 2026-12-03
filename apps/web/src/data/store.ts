@@ -42,6 +42,7 @@ import {
   LockedError,
   SunDatabase,
   syncOnce,
+  withSyncLock,
   type RemoteStore,
   type SyncReport,
   type TrashItem,
@@ -727,38 +728,88 @@ export class SunStore {
       if (validateCobro(c).length) throw new ValidationException(['ajustes.importError']);
     }
 
-    if (opts?.replace) {
-      await this.db.transaction(
-        'rw',
-        [this.db.profiles, this.db.institutions, this.db.guardias, this.db.cobros, this.db.outbox],
-        async () => {
-          await Promise.all([
-            this.db.profiles.clear(),
-            this.db.institutions.clear(),
-            this.db.guardias.clear(),
-            this.db.cobros.clear(),
-            this.db.outbox.clear(),
-          ]);
-        },
-      );
+    const validRecord = (record: { id: string; createdAt: string; updatedAt: string }) =>
+      typeof record?.id === 'string' &&
+      record.id.length > 0 &&
+      Number.isFinite(Date.parse(record.createdAt)) &&
+      Number.isFinite(Date.parse(record.updatedAt));
+    const groups = [
+      ['profiles', backup.profile ? [backup.profile] : []],
+      ['institutions', backup.institutions],
+      ['guardias', backup.guardias],
+      ['cobros', backup.cobros],
+    ] as const;
+    for (const [, records] of groups) {
+      if (records.some((record) => !validRecord(record))) {
+        throw new ValidationException(['ajustes.importError']);
+      }
+      if (new Set(records.map((record) => record.id)).size !== records.length) {
+        throw new ValidationException(['ajustes.importError']);
+      }
     }
 
-    if (backup.profile) {
-      await this.repo.save('profiles', backup.profile);
-    }
-    for (const inst of backup.institutions) {
-      await this.repo.save('institutions', inst);
-    }
-    for (const g of backup.guardias) {
-      await this.repo.save('guardias', g);
-    }
-    for (const c of backup.cobros) {
-      await this.repo.save('cobros', c);
-    }
-    if (backup.prefs) {
-      const merged = { ...this.state.prefs, ...backup.prefs };
-      await this.db.meta.put({ key: PREFS_KEY, value: JSON.stringify(merged) });
-    }
+    await withSyncLock(this.db, () =>
+      this.db.transaction('rw', this.db.tables, async () => {
+        const institutionIds = new Set([
+          ...(await this.db.institutions.toArray()).map((record) => record.id),
+          ...backup.institutions.map((record) => record.id),
+        ]);
+        if (
+          [...backup.guardias, ...backup.cobros].some(
+            (record) => !institutionIds.has(record.institutionId),
+          )
+        ) {
+          throw new ValidationException(['ajustes.importError']);
+        }
+        for (const [entity, records] of groups) {
+          const table = this.db.entityTable(entity);
+          const incomingIds = new Set(
+            records.map((record) =>
+              entity === 'profiles' && this.db.accountId ? this.db.accountId : record.id,
+            ),
+          );
+          if (opts?.replace) {
+            for (const previous of await table.toArray()) {
+              if (incomingIds.has(previous.id) || previous.deletedAt) continue;
+              const now = this.clock.now();
+              const updatedAt = new Date(
+                Math.max(Date.parse(now), Date.parse(previous.updatedAt) + 1),
+              ).toISOString();
+              await this.db.trash.add({ entity, record: previous, lostAt: now });
+              await this.repo.save(entity, {
+                ...previous,
+                updatedAt,
+                deletedAt: updatedAt,
+              } as never);
+            }
+          }
+          for (const record of records) {
+            const id = entity === 'profiles' && this.db.accountId ? this.db.accountId : record.id;
+            const previous = await table.get(id);
+            let next = record;
+            if (previous && JSON.stringify(previous) !== JSON.stringify(record)) {
+              const now = this.clock.now();
+              await this.db.trash.add({ entity, record: previous, lostAt: now });
+              next = {
+                ...record,
+                updatedAt: new Date(
+                  Math.max(
+                    Date.parse(now),
+                    Date.parse(previous.updatedAt) + 1,
+                    Date.parse(record.updatedAt),
+                  ),
+                ).toISOString(),
+              };
+            }
+            await this.repo.save(entity, next as never);
+          }
+        }
+        if (backup.prefs) {
+          const merged = { ...this.state.prefs, ...backup.prefs };
+          await this.db.meta.put({ key: PREFS_KEY, value: JSON.stringify(merged) });
+        }
+      }),
+    );
     await this.refreshAndPersist();
     return {
       institutions: backup.institutions.filter((i) => !i.deletedAt).length,

@@ -2,10 +2,12 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import * as Sentry from '@sentry/react';
 import { App } from './App';
+import { webAuthCallback } from './data/authCallback';
 import './styles.css';
 
 const sentryDsn = (import.meta.env.VITE_SENTRY_DSN as string | undefined)?.trim();
-if (sentryDsn) {
+// The auth SDK consumes the callback URL before the app resumes normal navigation.
+if (sentryDsn && !webAuthCallback(new URL(window.location.href))) {
   Sentry.init({
     dsn: sentryDsn,
     environment: import.meta.env.MODE,

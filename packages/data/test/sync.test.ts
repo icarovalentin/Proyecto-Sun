@@ -191,3 +191,155 @@ describe('sync with last write wins', () => {
     expect(await d.repo.list('holidays')).toHaveLength(2);
   });
 });
+
+describe('sync regressions', () => {
+  it('keeps the server version on ties, including after the pull cursor moved past it', async () => {
+    const c = clock('2026-12-02T12:00:00Z');
+    const remote = new MemoryRemote();
+    const { db, repo } = device(c);
+    const server = ips(c);
+    remote.seed('institutions', server);
+    await syncOnce(db, remote, c);
+
+    await repo.update('institutions', server.id, { name: 'Offline edit at the same instant' });
+    const report = await syncOnce(db, remote, c);
+    expect(report.lost).toBe(1);
+    expect(await repo.get('institutions', server.id)).toEqual(server);
+    expect(await repo.pendingChanges()).toBe(0);
+    expect((await db.trash.toArray())[0]?.record).toMatchObject({
+      name: 'Offline edit at the same instant',
+    });
+  });
+
+  it('reconciles an older push even when it yields no changes after the cursor', async () => {
+    const c = clock('2026-12-02T12:00:00Z');
+    const remote = new MemoryRemote();
+    const { db, repo } = device(c);
+    const server = ips(c);
+    remote.seed('institutions', server);
+    await syncOnce(db, remote, c);
+    c.advance(-1000);
+    await repo.update('institutions', server.id, { name: 'Slower device clock' });
+
+    expect((await syncOnce(db, remote, c)).lost).toBe(1);
+    expect(await repo.get('institutions', server.id)).toEqual(server);
+    expect(await repo.pendingChanges()).toBe(0);
+  });
+
+  it('scopes the profile ID, records, and queue to the local account', async () => {
+    const c = clock('2026-12-02T12:00:00Z');
+    const first = SunDatabase.forAccount('aaaaaaaa-0000-4000-8000-000000000001');
+    const second = SunDatabase.forAccount('bbbbbbbb-0000-4000-8000-000000000002');
+    dbs.push(first, second);
+
+    const a = new LocalRepository(first, c);
+    const b = new LocalRepository(second, c);
+    const profile = await a.save(
+      'profiles',
+      createRecord({ displayName: 'Ana', countryCode: 'PY', locale: 'es-PY' }, c),
+    );
+    await a.save('institutions', ips(c));
+    expect(profile.id).toBe(first.accountId);
+    expect(await b.list('profiles')).toEqual([]);
+    expect(await b.list('institutions')).toEqual([]);
+    expect(await b.pendingChanges()).toBe(0);
+  });
+
+  it('fails a nonadvancing remote page without consuming it', async () => {
+    const c = clock('2026-12-02T12:00:00Z');
+    const { repo, db } = device(c);
+    const remote = new MemoryRemote();
+    remote.seed('institutions', ips(c));
+    const pull = remote.pull.bind(remote);
+    remote.pull = async (entity, since, limit) => {
+      const result = await pull(entity, since, limit);
+      return { ...result, cursor: null };
+    };
+
+    await expect(syncOnce(db, remote, c)).rejects.toThrow('cursor');
+    expect(await repo.list('institutions')).toEqual([]);
+  });
+});
+
+describe('account sync confirmation', () => {
+  it('retains queued changes when the account push is not confirmed', async () => {
+    const c = clock('2026-12-02T12:00:00Z');
+    const db = SunDatabase.forAccount('cccccccc-0000-4000-8000-000000000003');
+    dbs.push(db);
+    const repo = new LocalRepository(db, c);
+    const remote = new MemoryRemote();
+    const row = await repo.save('institutions', ips(c));
+    remote.push = async () => [];
+    await expect(syncOnce(db, remote, c)).rejects.toThrow('confirmation');
+    expect(await repo.pendingChanges()).toBe(1);
+    expect(await repo.get('institutions', row.id)).toEqual(row);
+  });
+
+  it('keeps a new edit queued when it arrives during the acknowledgement request', async () => {
+    const c = clock('2026-12-02T12:00:00Z');
+    const { db, repo } = device(c);
+    const remote = new MemoryRemote();
+    const initial = await repo.save('institutions', ips(c));
+    const originalPush = remote.push.bind(remote);
+    remote.push = async (entity, rows) => {
+      const result = await originalPush(entity, rows);
+      c.advance(1000);
+      await repo.update('institutions', initial.id, { name: 'Second edit' });
+      return result;
+    };
+
+    await syncOnce(db, remote, c);
+    expect((await repo.get('institutions', initial.id))?.name).toBe('Second edit');
+    expect(await repo.pendingChanges()).toBe(1);
+    expect(await db.trash.count()).toBe(0);
+
+    remote.push = originalPush;
+    await syncOnce(db, remote, c);
+    expect(remote.all('institutions')[0]?.name).toBe('Second edit');
+    expect(await repo.pendingChanges()).toBe(0);
+  });
+
+  it('updates a clean cached row without inventing a conflict', async () => {
+    const c = clock('2026-12-02T12:00:00Z');
+    const { db, repo } = device(c);
+    const remote = new MemoryRemote();
+    const row = ips(c);
+    remote.seed('institutions', row);
+    await syncOnce(db, remote, c);
+    c.advance(1000);
+    remote.seed('institutions', { ...row, updatedAt: c.now(), name: 'Changed elsewhere' });
+
+    await expect(syncOnce(db, remote, c)).resolves.toMatchObject({ lost: 0 });
+    expect((await repo.get('institutions', row.id))?.name).toBe('Changed elsewhere');
+    expect(await db.trash.count()).toBe(0);
+  });
+});
+describe('late transaction visibility', () => {
+  it('finds an earlier server timestamp that becomes visible after the last sync', async () => {
+    const c = clock('2026-12-02T12:00:00Z');
+    const { db, repo } = device(c);
+    const earlier = { ...ips(c), name: 'Earlier transaction' };
+    const later = { ...ips(c), name: 'Later transaction' };
+    let committed = false;
+    const remote = new MemoryRemote();
+    const originalPull = remote.pull.bind(remote);
+    remote.pull = async (entity, since, limit) => {
+      if (entity !== 'institutions') return originalPull(entity, since, limit);
+      const rows = committed ? [earlier, later] : [later];
+      const selected = rows
+        .filter((row) => !since || (row.id === earlier.id ? '1' : '2') > since)
+        .slice(0, limit);
+      return {
+        rows: selected as never[],
+        cursor: selected.length ? (selected.at(-1)!.id === earlier.id ? '1' : '2') : since,
+      };
+    };
+    await syncOnce(db, remote, c);
+    committed = true;
+    await syncOnce(db, remote, c);
+    expect((await repo.list('institutions')).map((row) => row.name).sort()).toEqual([
+      'Earlier transaction',
+      'Later transaction',
+    ]);
+  });
+});

@@ -9,7 +9,7 @@ import {
   type Guardia,
   type IsoDate,
 } from '@sun/core';
-import type { EntityMap, SunDatabase, UserEntity } from './db';
+import { ACCOUNT_DELETION_KEY, type EntityMap, type SunDatabase, type UserEntity } from './db';
 
 /** R12: a guardia of a paid batch cannot be changed until the cobro is removed. */
 export class LockedError extends Error {
@@ -48,11 +48,20 @@ export class LocalRepository {
 
   /** Saves a record as given (callers build it with the core factories) and queues it. */
   async save<E extends UserEntity>(entity: E, record: EntityMap[E]): Promise<EntityMap[E]> {
-    await this.db.transaction('rw', [this.db.entityTable(entity), this.db.outbox], async () => {
-      await this.db.entityTable(entity).put(record);
-      await this.db.outbox.add({ entity, id: record.id, queuedAt: this.clock.now() });
-    });
-    return record;
+    const saved =
+      entity === 'profiles' && this.db.accountId ? { ...record, id: this.db.accountId } : record;
+    await this.db.transaction(
+      'rw',
+      [this.db.entityTable(entity), this.db.outbox, this.db.meta],
+      async () => {
+        if (this.db.accountId && (await this.db.meta.get(ACCOUNT_DELETION_KEY))) {
+          throw new Error('account_deleted');
+        }
+        await this.db.entityTable(entity).put(saved);
+        await this.db.outbox.add({ entity, id: saved.id, queuedAt: this.clock.now() });
+      },
+    );
+    return saved;
   }
 
   /** Soft delete: the deletion syncs like any other change. */

@@ -1,61 +1,51 @@
 /* global self, caches, URL, fetch */
-/* Sun service worker: keeps the app shell and its assets so the PWA opens offline.
-   Navigations: network first, cached index as fallback. Same-origin assets and
-   Google Fonts: stale-while-revalidate. Supabase and other APIs are never cached. */
-const CACHE = 'sun-shell-v1';
-const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/icon-192.png'];
+/* The build injects a versioned list of all JavaScript, CSS and local fonts. */
+const CACHE_PREFIX = 'sun-shell-';
+const CACHE = CACHE_PREFIX + '__SUN_CACHE_VERSION__';
+const SHELL = /*__SUN_SHELL__*/ [];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches
-      .open(CACHE)
-      .then((c) => c.addAll(SHELL))
-      .then(() => self.skipWaiting()),
-  );
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)));
 });
 
+// A waiting update activates after the previous clients close. Keep unrelated caches intact.
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE)
+            .map((key) => caches.delete(key)),
+        ),
+      )
       .then(() => self.clients.claim()),
   );
 });
 
-const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
-
 self.addEventListener('fetch', (event) => {
-  const req = event.request;
-  if (req.method !== 'GET') return;
-  const url = new URL(req.url);
-  const sameOrigin = url.origin === self.location.origin;
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
 
-  if (req.mode === 'navigate') {
+  if (request.mode === 'navigate' && (url.pathname === '/' || url.pathname === '/index.html')) {
+    // Auth callbacks contain one-time credentials and must reach the app unchanged.
     event.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('/index.html', copy));
-          return res;
-        })
-        .catch(() => caches.match('/index.html').then((r) => r || caches.match('/'))),
+      caches
+        .open(CACHE)
+        .then((cache) => cache.match('/index.html'))
+        .then((cached) => cached || fetch(request)),
     );
     return;
   }
 
-  if (!sameOrigin && !FONT_HOSTS.includes(url.hostname)) return;
-
+  if (!SHELL.includes(url.pathname) || url.search) return;
   event.respondWith(
     caches.open(CACHE).then(async (cache) => {
-      const cached = await cache.match(req);
-      const network = fetch(req)
-        .then((res) => {
-          if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone());
-          return res;
-        })
-        .catch(() => cached);
-      return cached || network;
+      const cached = await cache.match(url.pathname);
+      return cached || fetch(request);
     }),
   );
 });

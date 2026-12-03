@@ -37,6 +37,8 @@ export interface MetaItem {
   value: string;
 }
 
+export const ACCOUNT_DELETION_KEY = 'account:deleted';
+
 /** The device database (IndexedDB through Dexie). Same schema on web and in the Android WebView. */
 export class SunDatabase extends Dexie {
   profiles!: Table<Profile, string>;
@@ -48,7 +50,14 @@ export class SunDatabase extends Dexie {
   trash!: Table<TrashItem, number>;
   meta!: Table<MetaItem, string>;
 
-  constructor(name = 'sun') {
+  static forAccount(accountId: string): SunDatabase {
+    return new SunDatabase(`sun:account:${accountId}`, accountId);
+  }
+
+  constructor(
+    name = 'sun',
+    readonly accountId: string | null = null,
+  ) {
     super(name);
     this.version(1).stores({
       profiles: 'id',

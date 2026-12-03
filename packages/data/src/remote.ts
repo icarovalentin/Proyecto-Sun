@@ -8,7 +8,8 @@ export interface PullPage<E extends Entity> {
 
 /** The server side of sync. Supabase in production, an in-memory fake in tests. */
 export interface RemoteStore {
-  push<E extends UserEntity>(entity: E, rows: EntityMap[E][]): Promise<void>;
+  /** The canonical server versions, if returned by the adapter. */
+  push<E extends UserEntity>(entity: E, rows: EntityMap[E][]): Promise<EntityMap[E][] | void>;
   /** Rows changed on the server after `since`, oldest first, at most `limit`. */
   pull<E extends Entity>(entity: E, since: string | null, limit: number): Promise<PullPage<E>>;
 }
