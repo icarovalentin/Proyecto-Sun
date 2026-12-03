@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { IsoDate } from '@sun/core';
 import type { Translator } from '@sun/i18n';
 import { AppShell } from './components/AppShell';
+import { InstalarIphoneSheet, isIosSafariNotStandalone } from './components/InstalarIphoneSheet';
 import { LoadingScreen, OfflineBanner } from './components/SyncStates';
 import { SunProvider, useSun } from './data/SunContext';
 import { initialsFrom } from './ui/names';
@@ -51,9 +52,10 @@ function SunShellRouter({
   initialRoute?: AppRoute;
   t?: Translator;
 }) {
-  const { state } = useSun();
+  const { state, store } = useSun();
   const t = overrideT ?? state.t;
   const online = useOnline();
+  const [iosTipEligible] = useState(() => isIosSafariNotStandalone());
 
   const [route, setRoute] = useState<AppRoute>(() => {
     if (initialRoute) return initialRoute;
@@ -226,6 +228,15 @@ function SunShellRouter({
           onNavigate={(next, opts) => navigate(next, opts)}
         />
       )}
+      {route === 'calendario' &&
+        state.ready &&
+        iosTipEligible &&
+        !state.prefs.installTipDismissed && (
+          <InstalarIphoneSheet
+            t={t}
+            onDismiss={() => void store.savePrefs({ installTipDismissed: true })}
+          />
+        )}
     </AppShell>
   );
 }

@@ -593,4 +593,11 @@ export const ptBR: Catalog = {
   'deleteAcc.confirmLabel': 'DIGITE BORRAR PARA CONFIRMAR',
   'deleteAcc.confirmCta': 'Apagar minha conta para sempre',
   'deleteAcc.webLink': 'Você também pode pedir em sunguardias.vercel.app/borrar',
+  'ios.title': 'Instale o Sun no seu iPhone',
+  'ios.subtitle': 'Abre como app, sem a barra do Safari',
+  'ios.step1': 'Toque em <b>Compartilhar</b> na barra do Safari',
+  'ios.step2': 'Escolha <b>Adicionar à Tela de Início</b>',
+  'ios.step3': 'Abra o Sun pela tela inicial',
+  'ios.later': 'Agora não',
+  'ios.gotIt': 'Entendi',
 };

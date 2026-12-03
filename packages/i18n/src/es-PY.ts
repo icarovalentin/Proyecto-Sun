@@ -597,6 +597,13 @@ export const esPY = {
   'deleteAcc.confirmLabel': 'ESCRIBÍ BORRAR PARA CONFIRMAR',
   'deleteAcc.confirmCta': 'Borrar mi cuenta para siempre',
   'deleteAcc.webLink': 'También podés pedirlo en sunguardias.vercel.app/borrar',
+  'ios.title': 'Instalá Sun en tu iPhone',
+  'ios.subtitle': 'Abre como app, sin la barra de Safari',
+  'ios.step1': 'Tocá <b>Compartir</b> en la barra de Safari',
+  'ios.step2': 'Elegí <b>Agregar a inicio</b>',
+  'ios.step3': 'Abrí Sun desde tu pantalla de inicio',
+  'ios.later': 'Ahora no',
+  'ios.gotIt': 'Entendido',
 } as const;
 
 export type MessageKey = keyof typeof esPY;
