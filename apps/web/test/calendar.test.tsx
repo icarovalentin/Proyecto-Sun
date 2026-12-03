@@ -172,9 +172,38 @@ describe('CalendarioScreen rendering with live SunStore', () => {
         <CalendarioScreen initialSelectedDate="2026-12-02" onNavigate={() => {}} />
       </SunProvider>,
     );
-    expect(html).toContain('sol-cal-day-card');
-    expect(html).toContain('is-selected');
+    expect(html).toContain('role="dialog"');
+    expect(html).toContain('Agregar otra');
+    expect(html).toContain('Duplicar día');
     expect(html).toContain('+1 día');
     expect(html).toContain('sol-pill--cobrado');
+  });
+
+  it('renders free day bottom sheet (ref 24b) when tapping a day without shifts', async () => {
+    const c = fakeClock('2026-12-02T12:00:00Z');
+    const { store } = createStore(c);
+    await store.refresh();
+
+    await store.saveInstitution({
+      name: 'IPS Ingavi',
+      color: '#0F9D8A',
+      rates: {
+        diurna: { semana: 50_000, finde: 58_000, feriado: 80_000 },
+        nocturna: { semana: 60_000, finde: 68_000, feriado: 90_000 },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: 10,
+    });
+
+    const html = renderToStaticMarkup(
+      <SunProvider store={store}>
+        <CalendarioScreen initialSelectedDate="2026-12-09" onNavigate={() => {}} />
+      </SunProvider>,
+    );
+    expect(html).toContain('role="dialog"');
+    expect(html).toContain('DÍA LIBRE');
+    expect(html).toContain('Diurna');
+    expect(html).toContain('Nocturna');
+    expect(html).toContain('24 h · diurna + nocturna');
   });
 });
