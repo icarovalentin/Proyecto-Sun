@@ -1,4 +1,5 @@
 import { Fragment, useMemo, useState } from 'react';
+import { SolEmptyState } from '../components/Overlays';
 import {
   isGuardiaLocked,
   periodOf,
@@ -310,299 +311,337 @@ export function FinanzasScreen({
       </header>
 
       {activeLens === 'finanzas' ? (
-        <>
-          <section
-            aria-label={`${t.t('fin.generado')} ${formatPeriodButtonLabel(periodFilter)}`}
-            style={{
-              margin: '16px 16px 0px',
-              padding: 18,
-              borderRadius: 28,
-              background: 'var(--cell)',
-              display: 'flex',
-              gap: 18,
-              alignItems: 'center',
-              boxShadow: '0 1px 0 var(--track)',
-            }}
-          >
-            <div style={{ position: 'relative', width: 118, height: 118, flexShrink: 0 }}>
-              <div
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  borderRadius: '50%',
-                  background:
-                    kpi.total > 0
-                      ? `conic-gradient(#12805C 0deg ${deg}deg, #FF7A1A ${deg}deg 360deg)`
-                      : 'conic-gradient(var(--track) 0deg 360deg)',
-                }}
-              />
-              <div
-                style={{
-                  position: 'absolute',
-                  inset: 16,
-                  borderRadius: '50%',
-                  background: 'var(--cell)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <span style={{ fontFamily: DISPLAY, fontSize: 26, fontWeight: 800, lineHeight: 1 }}>
-                  {kpi.pct}%
-                </span>
-                <span style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--muted)' }}>
-                  {t.t('cal.pctCobrado')}
-                </span>
-              </div>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <span style={eyebrow}>{t.t('fin.generado')}</span>
-                <span
-                  style={{
-                    fontFamily: DISPLAY,
-                    fontSize: 25,
-                    fontWeight: 800,
-                    letterSpacing: -0.6,
-                  }}
+        batches.length === 0 ? (
+          <SolEmptyState
+            art={
+              <svg width="150" height="150" viewBox="0 0 150 150" aria-hidden="true">
+                <circle cx="75" cy="75" r="56" fill="none" stroke="var(--soft)" strokeWidth="22" />
+                <circle
+                  cx="75"
+                  cy="75"
+                  r="56"
+                  fill="none"
+                  stroke="var(--line)"
+                  strokeWidth="22"
+                  strokeDasharray="4 10"
+                />
+                <text
+                  x="75"
+                  y="84"
+                  textAnchor="middle"
+                  fontFamily="Bricolage Grotesque"
+                  fontWeight="800"
+                  fontSize="30"
+                  fill="var(--dashed)"
                 >
-                  {t.money(kpi.total)}
-                </span>
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                {(
-                  [
-                    ['#12805C', t.t('cal.cobrado'), kpi.collected],
-                    ['#FF7A1A', t.t('cal.pendiente'), kpi.pending],
-                  ] as const
-                ).map(([color, label, amount]) => (
-                  <span
-                    key={label}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 7,
-                      fontSize: 13,
-                      fontWeight: 700,
-                    }}
-                  >
-                    <span style={{ width: 9, height: 9, borderRadius: '50%', background: color }} />
-                    {label}
-                    <b style={{ marginLeft: 'auto', paddingLeft: 8 }}>{t.money(amount)}</b>
-                  </span>
-                ))}
-              </div>
-            </div>
-          </section>
-
-          {overdue.count > 0 && overdue.firstBatch && (
+                  {t.money(0)}
+                </text>
+              </svg>
+            }
+            title={t.t('empty.finTitle')}
+            body={t.t('empty.finBody')}
+            action={t.t('empty.loadGuardia')}
+            onAction={() => onNavigate('registro', { date: today })}
+          />
+        ) : (
+          <>
             <section
-              role="alert"
+              aria-label={`${t.t('fin.generado')} ${formatPeriodButtonLabel(periodFilter)}`}
               style={{
-                margin: '12px 16px 0px',
-                padding: '12px 12px 12px 14px',
-                borderRadius: 20,
-                background: 'var(--bad-bg)',
-                color: 'var(--bad-dark)',
+                margin: '16px 16px 0px',
+                padding: 18,
+                borderRadius: 28,
+                background: 'var(--cell)',
                 display: 'flex',
+                gap: 18,
                 alignItems: 'center',
-                gap: 12,
+                boxShadow: '0 1px 0 var(--track)',
               }}
             >
-              <span
-                style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: '50%',
-                  background: '#D6336C',
-                  color: '#FFFFFF',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
-                }}
-              >
-                <Svg size={17} sw={2.2}>
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M12 7v5l3 2" />
-                </Svg>
-              </span>
-              <span style={{ fontSize: 12.5, fontWeight: 700, lineHeight: 1.35, flex: 1 }}>
-                {overdue.count === 1
-                  ? t.t('fin.overdueOne', { days: overdue.maxDaysOverdue })
-                  : t.t('fin.overdueMany', { count: overdue.count })}{' '}
-                <b>{t.money(overdue.total)}</b>
-              </span>
-              <button
-                type="button"
-                onClick={() => onNavigate('lote', { batchKey: overdue.firstBatch!.key })}
-                style={{
-                  height: 34,
-                  padding: '0px 12px',
-                  borderRadius: 17,
-                  border: 'none',
-                  background: 'var(--bad-dark)',
-                  color: '#FFFFFF',
-                  font: '800 12px Manrope, sans-serif',
-                }}
-              >
-                {t.t('fin.claim')}
-              </button>
-            </section>
-          )}
-
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'baseline',
-              justifyContent: 'space-between',
-              padding: '18px 20px 8px',
-            }}
-          >
-            <h2 style={{ margin: 0, fontFamily: DISPLAY, fontSize: 19, fontWeight: 800 }}>
-              {t.t('fin.batchesHeading')}
-            </h2>
-            <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)' }}>
-              {visibleBatches.length === 1
-                ? t.t('fin.batchesCountOne')
-                : t.t('fin.batchesCountMany', { count: visibleBatches.length })}
-            </span>
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '0px 16px' }}>
-            {visibleBatches.length === 0 && (
-              <section
-                style={{
-                  padding: '14px 16px',
-                  borderRadius: 22,
-                  background: 'var(--cell)',
-                  fontSize: 13,
-                  fontWeight: 600,
-                  color: 'var(--muted)',
-                }}
-              >
-                {t.t('fin.emptyBatches')}
-              </section>
-            )}
-            {visibleBatches.map((b) => {
-              const inst = institutionsById.get(b.institutionId);
-              const locked = b.status === 'cobrado';
-              return (
-                <article
-                  key={b.key}
+              <div style={{ position: 'relative', width: 118, height: 118, flexShrink: 0 }}>
+                <div
                   style={{
-                    padding: '14px 14px 14px 16px',
-                    borderRadius: 22,
-                    background: locked ? 'var(--card-muted)' : 'var(--cell)',
+                    position: 'absolute',
+                    inset: 0,
+                    borderRadius: '50%',
+                    background:
+                      kpi.total > 0
+                        ? `conic-gradient(#12805C 0deg ${deg}deg, #FF7A1A ${deg}deg 360deg)`
+                        : 'conic-gradient(var(--track) 0deg 360deg)',
+                  }}
+                />
+                <div
+                  style={{
+                    position: 'absolute',
+                    inset: 16,
+                    borderRadius: '50%',
+                    background: 'var(--cell)',
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: 8,
+                    alignItems: 'center',
+                    justifyContent: 'center',
                   }}
                 >
-                  <div
+                  <span
+                    style={{ fontFamily: DISPLAY, fontSize: 26, fontWeight: 800, lineHeight: 1 }}
+                  >
+                    {kpi.pct}%
+                  </span>
+                  <span style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--muted)' }}>
+                    {t.t('cal.pctCobrado')}
+                  </span>
+                </div>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  <span style={eyebrow}>{t.t('fin.generado')}</span>
+                  <span
                     style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: 8,
+                      fontFamily: DISPLAY,
+                      fontSize: 25,
+                      fontWeight: 800,
+                      letterSpacing: -0.6,
                     }}
                   >
+                    {t.money(kpi.total)}
+                  </span>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  {(
+                    [
+                      ['#12805C', t.t('cal.cobrado'), kpi.collected],
+                      ['#FF7A1A', t.t('cal.pendiente'), kpi.pending],
+                    ] as const
+                  ).map(([color, label, amount]) => (
                     <span
+                      key={label}
                       style={{
                         display: 'flex',
                         alignItems: 'center',
-                        gap: 8,
-                        fontSize: 13.5,
-                        fontWeight: 800,
+                        gap: 7,
+                        fontSize: 13,
+                        fontWeight: 700,
                       }}
                     >
                       <span
-                        style={{
-                          width: 12,
-                          height: 12,
-                          borderRadius: '50%',
-                          background: inst?.color ?? '#3E3A4D',
-                          flexShrink: 0,
-                        }}
+                        style={{ width: 9, height: 9, borderRadius: '50%', background: color }}
                       />
-                      {abbrevName(inst?.name ?? b.institutionId)}
-                      <span style={{ fontWeight: 600, color: 'var(--muted)' }}>
-                        · {monthOnlyLabel(b.period)}
-                      </span>
+                      {label}
+                      <b style={{ marginLeft: 'auto', paddingLeft: 8 }}>{t.money(amount)}</b>
                     </span>
-                    <StatusChip status={b.status} label={statusPillLabel(b.status)} />
-                  </div>
-                  <div
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            {overdue.count > 0 && overdue.firstBatch && (
+              <section
+                role="alert"
+                style={{
+                  margin: '12px 16px 0px',
+                  padding: '12px 12px 12px 14px',
+                  borderRadius: 20,
+                  background: 'var(--bad-bg)',
+                  color: 'var(--bad-dark)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 12,
+                }}
+              >
+                <span
+                  style={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: '50%',
+                    background: '#D6336C',
+                    color: '#FFFFFF',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  <Svg size={17} sw={2.2}>
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 7v5l3 2" />
+                  </Svg>
+                </span>
+                <span style={{ fontSize: 12.5, fontWeight: 700, lineHeight: 1.35, flex: 1 }}>
+                  {overdue.count === 1
+                    ? t.t('fin.overdueOne', { days: overdue.maxDaysOverdue })
+                    : t.t('fin.overdueMany', { count: overdue.count })}{' '}
+                  <b>{t.money(overdue.total)}</b>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('lote', { batchKey: overdue.firstBatch!.key })}
+                  style={{
+                    height: 34,
+                    padding: '0px 12px',
+                    borderRadius: 17,
+                    border: 'none',
+                    background: 'var(--bad-dark)',
+                    color: '#FFFFFF',
+                    font: '800 12px Manrope, sans-serif',
+                  }}
+                >
+                  {t.t('fin.claim')}
+                </button>
+              </section>
+            )}
+
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'baseline',
+                justifyContent: 'space-between',
+                padding: '18px 20px 8px',
+              }}
+            >
+              <h2 style={{ margin: 0, fontFamily: DISPLAY, fontSize: 19, fontWeight: 800 }}>
+                {t.t('fin.batchesHeading')}
+              </h2>
+              <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)' }}>
+                {visibleBatches.length === 1
+                  ? t.t('fin.batchesCountOne')
+                  : t.t('fin.batchesCountMany', { count: visibleBatches.length })}
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '0px 16px' }}>
+              {visibleBatches.length === 0 && (
+                <section
+                  style={{
+                    padding: '14px 16px',
+                    borderRadius: 22,
+                    background: 'var(--cell)',
+                    fontSize: 13,
+                    fontWeight: 600,
+                    color: 'var(--muted)',
+                  }}
+                >
+                  {t.t('fin.emptyBatches')}
+                </section>
+              )}
+              {visibleBatches.map((b) => {
+                const inst = institutionsById.get(b.institutionId);
+                const locked = b.status === 'cobrado';
+                return (
+                  <article
+                    key={b.key}
                     style={{
+                      padding: '14px 14px 14px 16px',
+                      borderRadius: 22,
+                      background: locked ? 'var(--card-muted)' : 'var(--cell)',
                       display: 'flex',
-                      alignItems: 'flex-end',
-                      justifyContent: 'space-between',
+                      flexDirection: 'column',
+                      gap: 8,
                     }}
                   >
-                    <a
-                      href="#/lote"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        onNavigate('lote', { batchKey: b.key });
-                      }}
+                    <div
                       style={{
                         display: 'flex',
-                        flexDirection: 'column',
-                        textDecoration: 'none',
-                        color: 'var(--ink)',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 8,
                       }}
                     >
                       <span
                         style={{
-                          fontFamily: DISPLAY,
-                          fontSize: 22,
-                          fontWeight: 800,
-                          letterSpacing: -0.4,
-                        }}
-                      >
-                        {t.money(b.total)}
-                      </span>
-                      <span
-                        style={{
-                          fontSize: 12,
-                          fontWeight: 700,
-                          color: 'var(--muted)',
-                          textDecoration: 'underline',
-                        }}
-                      >
-                        {formatBatchMeta(b)}
-                      </span>
-                    </a>
-                    {!locked && (
-                      <button
-                        type="button"
-                        onClick={() => void handleMarkPaid(b)}
-                        style={{
-                          height: 36,
-                          padding: '0px 12px',
-                          borderRadius: 18,
-                          border: '1.5px solid var(--ink)',
-                          background: 'transparent',
-                          color: 'var(--ink)',
-                          font: '800 12px Manrope, sans-serif',
                           display: 'flex',
                           alignItems: 'center',
-                          gap: 5,
+                          gap: 8,
+                          fontSize: 13.5,
+                          fontWeight: 800,
                         }}
                       >
-                        <Svg size={14} sw={2.6}>
-                          {PATH.check}
-                        </Svg>
-                        {t.t('fin.markPaid')}
-                      </button>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </>
+                        <span
+                          style={{
+                            width: 12,
+                            height: 12,
+                            borderRadius: '50%',
+                            background: inst?.color ?? '#3E3A4D',
+                            flexShrink: 0,
+                          }}
+                        />
+                        {abbrevName(inst?.name ?? b.institutionId)}
+                        <span style={{ fontWeight: 600, color: 'var(--muted)' }}>
+                          · {monthOnlyLabel(b.period)}
+                        </span>
+                      </span>
+                      <StatusChip status={b.status} label={statusPillLabel(b.status)} />
+                    </div>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'flex-end',
+                        justifyContent: 'space-between',
+                      }}
+                    >
+                      <a
+                        href="#/lote"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onNavigate('lote', { batchKey: b.key });
+                        }}
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          textDecoration: 'none',
+                          color: 'var(--ink)',
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontFamily: DISPLAY,
+                            fontSize: 22,
+                            fontWeight: 800,
+                            letterSpacing: -0.4,
+                          }}
+                        >
+                          {t.money(b.total)}
+                        </span>
+                        <span
+                          style={{
+                            fontSize: 12,
+                            fontWeight: 700,
+                            color: 'var(--muted)',
+                            textDecoration: 'underline',
+                          }}
+                        >
+                          {formatBatchMeta(b)}
+                        </span>
+                      </a>
+                      {!locked && (
+                        <button
+                          type="button"
+                          onClick={() => void handleMarkPaid(b)}
+                          style={{
+                            height: 36,
+                            padding: '0px 12px',
+                            borderRadius: 18,
+                            border: '1.5px solid var(--ink)',
+                            background: 'transparent',
+                            color: 'var(--ink)',
+                            font: '800 12px Manrope, sans-serif',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 5,
+                          }}
+                        >
+                          <Svg size={14} sw={2.6}>
+                            {PATH.check}
+                          </Svg>
+                          {t.t('fin.markPaid')}
+                        </button>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </>
+        )
       ) : (
         <>
           <div

@@ -500,6 +500,26 @@ export const esPY = {
   'cuenta.resendReady': 'Tocá para enviarlo otra vez',
   'cuenta.confirmedCta': 'Ya lo confirmé',
   'cuenta.changeEmail': 'Cambiar el correo',
+  'logout.title': '¿Cerrar sesión?',
+  'logout.text':
+    'Tus guardias están en la nube: las vas a ver de nuevo cuando entres con <b>{email}</b>. En este dispositivo se borran.',
+  'logout.pending':
+    'Hay <b>{count, plural, one {# cambio} other {# cambios}}</b> sin subir. Esperá a tener conexión o se pierden.',
+  'logout.confirm': 'Cerrar sesión',
+  'empty.calSub': 'Sin guardias este mes',
+  'empty.calTitle': 'Tu mes está libre',
+  'empty.calBody':
+    'Tocá un día del calendario o el botón + para cargar tu primera guardia. Sun calcula cuánto vas a cobrar.',
+  'empty.loadGuardia': 'Cargar guardia',
+  'empty.finTitle': 'Todavía no hay nada que cobrar',
+  'empty.finBody':
+    'Cuando cargues guardias, acá vas a ver cuánto te debe cada institución, cuándo vence y qué ya cobraste.',
+  'empty.resTitle': 'Tu sol del año se arma solo',
+  'empty.resBody':
+    'Cada mes con guardias suma un rayo. Con tu primer mes ya vas a ver lo generado, lo cobrado y qué institución paga mejor.',
+  'empty.perfilTitle': 'Sumá dónde trabajás',
+  'empty.perfilBody':
+    'Cargá cada institución con su color, sus tarifas y su día de pago. Así Sun sabe cuánto vale cada guardia.',
 } as const;
 
 export type MessageKey = keyof typeof esPY;

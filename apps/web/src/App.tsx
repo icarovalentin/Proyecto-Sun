@@ -120,7 +120,7 @@ function SunShellRouter({
       syncStatus={syncStatus}
     >
       {route === 'calendario' && <CalendarioScreen onNavigate={navigate} />}
-      {route === 'resumen' && <ResumenScreen />}
+      {route === 'resumen' && <ResumenScreen onNavigate={navigate} />}
       {(route === 'finanzas' || route === 'guardias') && (
         <FinanzasScreen key={route} activeLens={route} onNavigate={navigate} />
       )}

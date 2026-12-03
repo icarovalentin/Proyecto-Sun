@@ -498,4 +498,24 @@ export const ptBR: Catalog = {
   'cuenta.resendReady': 'Toque para enviar novamente',
   'cuenta.confirmedCta': 'Já confirmei',
   'cuenta.changeEmail': 'Trocar o e-mail',
+  'logout.title': 'Sair da conta?',
+  'logout.text':
+    'Seus plantões estão na nuvem: você vai vê-los de novo quando entrar com <b>{email}</b>. Neste dispositivo eles são apagados.',
+  'logout.pending':
+    'Há <b>{count, plural, one {# alteração} other {# alterações}}</b> sem enviar. Espere ter conexão ou elas se perdem.',
+  'logout.confirm': 'Sair da conta',
+  'empty.calSub': 'Sem plantões neste mês',
+  'empty.calTitle': 'Seu mês está livre',
+  'empty.calBody':
+    'Toque um dia do calendário ou o botão + para registrar seu primeiro plantão. O Sun calcula quanto você vai receber.',
+  'empty.loadGuardia': 'Registrar plantão',
+  'empty.finTitle': 'Ainda não há nada a receber',
+  'empty.finBody':
+    'Quando você registrar plantões, aqui vai ver quanto cada instituição deve, quando vence e o que já recebeu.',
+  'empty.resTitle': 'Seu sol do ano se monta sozinho',
+  'empty.resBody':
+    'Cada mês com plantões soma um raio. Com seu primeiro mês você já vê o gerado, o recebido e qual instituição paga melhor.',
+  'empty.perfilTitle': 'Adicione onde você trabalha',
+  'empty.perfilBody':
+    'Cadastre cada instituição com sua cor, suas tarifas e seu dia de pagamento. Assim o Sun sabe quanto vale cada plantão.',
 };

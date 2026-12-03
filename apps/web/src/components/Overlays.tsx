@@ -554,3 +554,129 @@ export function Rich({ text }: { text: string }) {
     </>
   );
 }
+
+/** Shared Solsticio empty state (refs 32–35). */
+export function SolEmptyState({
+  art,
+  title,
+  body,
+  action,
+  onAction,
+  paddingTop = 40,
+}: {
+  art: ReactNode;
+  title: string;
+  body: string;
+  action: string;
+  onAction: () => void;
+  paddingTop?: number;
+}) {
+  return (
+    <section
+      style={{
+        padding: `${paddingTop}px 30px 0px`,
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        gap: 14,
+        textAlign: 'center',
+      }}
+    >
+      <div
+        style={{
+          height: 170,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        {art}
+      </div>
+      <h2
+        style={{
+          margin: 0,
+          ...DISPLAY,
+          fontSize: 26,
+          fontWeight: 800,
+          letterSpacing: -0.8,
+          lineHeight: 1.1,
+        }}
+      >
+        {title}
+      </h2>
+      <p
+        style={{
+          margin: 0,
+          fontSize: 14,
+          fontWeight: 600,
+          lineHeight: 1.5,
+          color: 'var(--ink-2)',
+        }}
+      >
+        {body}
+      </p>
+      <div style={{ width: '100%', marginTop: 6 }}>
+        <SolBtn kind="sun" h={56} icon="plus" onClick={onAction}>
+          {action}
+        </SolBtn>
+      </div>
+    </section>
+  );
+}
+
+/** Sign-out confirmation bottom sheet (ref 31), shown from Ajustes once accounts exist in F3. */
+export function LogoutSheet({
+  pendingChanges,
+  title,
+  text,
+  pendingText,
+  confirmLabel,
+  cancelLabel,
+  onConfirm,
+  onClose,
+}: {
+  pendingChanges: number;
+  title: string;
+  text: string;
+  pendingText: string;
+  confirmLabel: string;
+  cancelLabel: string;
+  onConfirm: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <SolSheet gap={12} onClose={onClose}>
+      <h2
+        style={{
+          margin: '4px 0 0',
+          ...DISPLAY,
+          fontSize: 28,
+          fontWeight: 800,
+          letterSpacing: -0.8,
+        }}
+      >
+        {title}
+      </h2>
+      <p
+        style={{
+          margin: 0,
+          fontSize: 14,
+          fontWeight: 600,
+          lineHeight: 1.5,
+          color: 'var(--ink-2)',
+        }}
+      >
+        <Rich text={text} />
+      </p>
+      {pendingChanges > 0 && (
+        <SolBanner kind="amb" icon="cloud_off" margin="0px">
+          <Rich text={pendingText} />
+        </SolBanner>
+      )}
+      <SolBtn kind="badsoft" icon="logout" onClick={onConfirm}>
+        {confirmLabel}
+      </SolBtn>
+      <SolLink onClick={onClose}>{cancelLabel}</SolLink>
+    </SolSheet>
+  );
+}

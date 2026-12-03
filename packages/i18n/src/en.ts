@@ -490,4 +490,24 @@ export const en: Catalog = {
   'cuenta.resendReady': 'Tap to send it again',
   'cuenta.confirmedCta': 'I confirmed it',
   'cuenta.changeEmail': 'Change email',
+  'logout.title': 'Sign out?',
+  'logout.text':
+    'Your shifts are in the cloud: you will see them again when you sign in with <b>{email}</b>. They are removed from this device.',
+  'logout.pending':
+    'There {count, plural, one {is <b># unsynced change</b>} other {are <b># unsynced changes</b>}}. Wait for a connection or they will be lost.',
+  'logout.confirm': 'Sign out',
+  'empty.calSub': 'No shifts this month',
+  'empty.calTitle': 'Your month is free',
+  'empty.calBody':
+    'Tap a calendar day or the + button to log your first shift. Sun calculates what you will earn.',
+  'empty.loadGuardia': 'Log shift',
+  'empty.finTitle': 'Nothing to collect yet',
+  'empty.finBody':
+    'Once you log shifts, you will see what each institution owes, due dates, and what you already collected.',
+  'empty.resTitle': 'Your year sun builds itself',
+  'empty.resBody':
+    'Each month with shifts adds a ray. After your first month you will see earned, paid and top-paying institutions.',
+  'empty.perfilTitle': 'Add where you work',
+  'empty.perfilBody':
+    'Add each institution with its color, rates and pay day so Sun knows what each shift pays.',
 };
