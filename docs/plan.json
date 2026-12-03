@@ -1072,6 +1072,10 @@
   {
    "date": "2026-12-03",
    "text": "Icaro definiu cadastro e entrada por e-mail e senha, com Google adiado. O novo cadastro leva à edição do perfil e à primeira guardia após confirmar o e-mail. Recuperação e uso sem conta permanecem."
+  },
+  {
+   "date": "2026-12-03",
+   "text": "A tela inicial passou a organizar o símbolo e os textos em fluxo responsivo, evitando sobreposição em telas pequenas e ampliações; validação em dispositivo físico permanece pendente."
   }
  ]
 }

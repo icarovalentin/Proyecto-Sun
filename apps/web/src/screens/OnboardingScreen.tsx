@@ -211,118 +211,144 @@ export function OnboardingScreen({
 
   if (step === 1) {
     // Dark in both themes, like the reference (fixed ink and paper colours).
+    // Uses normal vertical flex flow so ring, Sun, tagline and CTA never overlap across viewports or zoom.
     return (
       <div
+        className="sol-onb-welcome"
         style={{
           ...page,
           background: '#1D1B2C',
           color: '#F6F1E7',
           maxWidth: 'none',
           margin: 0,
+          overflowX: 'hidden',
+          overflowY: 'auto',
         }}
       >
         <div
           style={{
-            position: 'relative',
-            width: 390,
-            maxWidth: '100%',
+            width: '100%',
+            maxWidth: 430,
             margin: '0 auto',
-            flex: 1,
+            flex: '1 1 auto',
             display: 'flex',
             flexDirection: 'column',
+            justifyContent: 'space-between',
+            gap: 'clamp(18px, 3dvh, 32px)',
+            paddingTop: 'max(20px, env(safe-area-inset-top, 0px))',
+            paddingRight: 22,
+            paddingBottom: 'max(24px, env(safe-area-inset-bottom, 0px))',
+            paddingLeft: 22,
+            boxSizing: 'border-box',
           }}
         >
           <div
-            aria-hidden="true"
+            data-testid="onb-welcome-hero"
             style={{
-              position: 'absolute',
-              left: '50%',
-              top: 128,
-              width: 300,
-              height: 300,
-              marginLeft: -150,
-              borderRadius: '50%',
-              background:
-                'conic-gradient(rgb(42, 40, 64) 0deg, rgb(42, 40, 64) 105deg, rgb(255, 122, 26) 105deg, rgb(255, 122, 26) 285deg, rgb(42, 40, 64) 285deg, rgb(42, 40, 64) 360deg)',
-            }}
-          />
-          <div
-            aria-hidden="true"
-            style={{
-              position: 'absolute',
-              left: '50%',
-              top: 146,
-              width: 264,
-              height: 264,
-              marginLeft: -132,
-              borderRadius: '50%',
-              background: '#1D1B2C',
-            }}
-          />
-          <svg
-            width="112"
-            height="112"
-            viewBox="0 0 30 30"
-            role="img"
-            aria-label="Sun"
-            style={{ position: 'absolute', left: '50%', marginLeft: -56, top: 222 }}
-          >
-            <circle cx="15" cy="15" r="14" fill="#F6F1E7" />
-            <path d="M7.5 13.5 Q15 25 22.5 13.5 Q15 20 7.5 13.5 Z" fill="#FF7A1A" />
-          </svg>
-          <div
-            style={{
-              position: 'absolute',
-              left: 0,
-              right: 0,
-              top: 446,
+              flex: '1 1 auto',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
-              gap: 6,
+              justifyContent: 'center',
+              gap: 'clamp(14px, 2.6dvh, 22px)',
+              paddingTop: 'clamp(8px, 4dvh, 52px)',
+              minHeight: 0,
             }}
           >
-            <span
+            <div
+              data-testid="onb-welcome-ring"
               style={{
-                fontFamily: DISPLAY,
-                fontSize: 52,
-                fontWeight: 800,
-                letterSpacing: -2,
-                lineHeight: '1',
+                position: 'relative',
+                width: 'clamp(156px, min(64vw, 33dvh), 288px)',
+                aspectRatio: '1 / 1',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
               }}
             >
-              Sun
-            </span>
-            <span
+              <div
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  borderRadius: '50%',
+                  background:
+                    'conic-gradient(rgb(42, 40, 64) 0deg, rgb(42, 40, 64) 105deg, rgb(255, 122, 26) 105deg, rgb(255, 122, 26) 285deg, rgb(42, 40, 64) 285deg, rgb(42, 40, 64) 360deg)',
+                }}
+              />
+              <div
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  inset: '6%',
+                  borderRadius: '50%',
+                  background: '#1D1B2C',
+                }}
+              />
+              <svg
+                viewBox="0 0 30 30"
+                role="img"
+                aria-label="Sun"
+                style={{ position: 'relative', width: '37%', height: '37%' }}
+              >
+                <circle cx="15" cy="15" r="14" fill="#F6F1E7" />
+                <path d="M7.5 13.5 Q15 25 22.5 13.5 Q15 20 7.5 13.5 Z" fill="#FF7A1A" />
+              </svg>
+            </div>
+            <div
+              data-testid="onb-welcome-brand"
               style={{
-                fontSize: 14,
-                fontWeight: 700,
-                color: 'rgb(185, 178, 200)',
-                letterSpacing: 0.3,
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: 6,
+                textAlign: 'center',
               }}
             >
-              {t.t('onb.tagline')}
-            </span>
+              <span
+                style={{
+                  fontFamily: DISPLAY,
+                  fontSize: 'clamp(36px, min(12vw, 6.2dvh), 52px)',
+                  fontWeight: 800,
+                  letterSpacing: -2,
+                  lineHeight: '1.05',
+                }}
+              >
+                Sun
+              </span>
+              <span
+                style={{
+                  fontSize: '0.875rem',
+                  fontWeight: 700,
+                  color: 'rgb(185, 178, 200)',
+                  letterSpacing: 0.3,
+                  lineHeight: '1.35',
+                  overflowWrap: 'anywhere',
+                }}
+              >
+                {t.t('onb.tagline')}
+              </span>
+            </div>
           </div>
           <section
+            data-testid="onb-welcome-actions"
             style={{
-              position: 'absolute',
-              left: 22,
-              right: 22,
-              bottom: 34,
               display: 'flex',
               flexDirection: 'column',
               gap: 16,
+              flexShrink: 0,
             }}
           >
             <h1
               style={{
                 margin: 0,
                 fontFamily: DISPLAY,
-                fontSize: 30,
+                fontSize: 'clamp(1.5rem, min(7.2vw, 3.8dvh), 1.875rem)',
                 fontWeight: 800,
                 letterSpacing: -0.9,
-                lineHeight: '1.1',
+                lineHeight: '1.12',
+                overflowWrap: 'anywhere',
               }}
             >
               {t.t('onb.heading')}
@@ -335,6 +361,7 @@ export function OnboardingScreen({
                 display: 'flex',
                 alignItems: 'center',
                 gap: 12,
+                flexWrap: 'wrap',
               }}
             >
               <span
@@ -355,9 +382,24 @@ export function OnboardingScreen({
               >
                 {cfg.code}
               </span>
-              <span style={{ flex: '1 1 0%', display: 'flex', flexDirection: 'column' }}>
-                <b style={{ fontSize: 14.5 }}>{t.t(cfg.nameKey)}</b>
-                <span style={{ fontSize: 12, fontWeight: 600, color: 'rgb(185, 178, 200)' }}>
+              <span
+                style={{
+                  flex: '1 1 140px',
+                  minWidth: 0,
+                  display: 'flex',
+                  flexDirection: 'column',
+                }}
+              >
+                <b style={{ fontSize: '0.90625rem' }}>{t.t(cfg.nameKey)}</b>
+                <span
+                  style={{
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    color: 'rgb(185, 178, 200)',
+                    lineHeight: '1.35',
+                    overflowWrap: 'anywhere',
+                  }}
+                >
                   {showCountries ? t.t('onb.moreSoon') : t.t('onb.countryMeta')}
                 </span>
               </span>
