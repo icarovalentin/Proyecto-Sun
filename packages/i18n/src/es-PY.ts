@@ -481,6 +481,24 @@ export const esPY = {
   'cuenta.forgotLink': '¿Olvidaste tu contraseña?',
   'cuenta.loginCta': 'Entrar',
   'cuenta.firstTime': '¿Primera vez? · Crear cuenta',
+  'cuenta.newPasswordTitle': 'Creá una contraseña nueva',
+  'cuenta.newPasswordLead': 'Elegí una contraseña para volver a entrar a tu cuenta.',
+  'cuenta.newPasswordLabel': 'NUEVA CONTRASEÑA',
+  'cuenta.repeatPassword': 'REPETÍ LA CONTRASEÑA',
+  'cuenta.passwordMismatch': 'Las contraseñas deben ser iguales.',
+  'cuenta.savePassword': 'Guardar contraseña',
+  'cuenta.passwordSaveError':
+    'No pudimos guardar la contraseña. Probá de nuevo o pedí otro enlace.',
+  'cuenta.recoveryCancelError': 'No pudimos salir de la recuperación. Probá de nuevo.',
+  'cuenta.invalidLinkTitle': 'Revisá el enlace',
+  'cuenta.invalidLinkLead': 'El enlace venció o no se pudo abrir. Volvé e intentá de nuevo.',
+  'cuenta.requestNewLink': 'Pedir otro enlace de recuperación',
+  'cuenta.browserUnavailable': 'No pudimos abrir el navegador para iniciar sesión con Google.',
+  'cuenta.linkSendError': 'No pudimos enviar el enlace. Probá de nuevo.',
+  'cuenta.recoverySentLead':
+    'Enviamos un enlace de recuperación a <b>{email}</b>. Abrilo para crear tu nueva contraseña.',
+  'cuenta.recoveryOpenedCta': 'Ya abrí el enlace',
+  'cuenta.openRecoveryLink': 'Abrí el enlace del correo en este dispositivo para continuar.',
   'cuenta.recoverTitle': 'Recuperá tu contraseña',
   'cuenta.recoverLead':
     'Te mandamos un enlace para crear una nueva. Revisá también la carpeta de spam.',
@@ -582,7 +600,8 @@ export const esPY = {
   'backup.pickFile': 'Elegí un archivo .json de Sun',
   'backup.modeMerge': 'Sumar a lo que tengo',
   'backup.modeReplace': 'Reemplazar todo',
-  'backup.mergeHint': 'Si una guardia ya existe, queda la versión más nueva.',
+  'backup.mergeHint':
+    'Se importan los registros de la copia. En reemplazo se eliminan los registros conocidos que no estén en ella y se sincroniza esa eliminación.',
   'backup.importCta': 'Importar {count, plural, one {# guardia} other {# guardias}}',
   'deleteAcc.title': 'Borrar cuenta',
   'deleteAcc.warnTitle': 'Esto no se puede deshacer',
@@ -656,6 +675,25 @@ export const esPY = {
   'sync.cloudSynced': 'En la nube',
   'sync.serverSource': 'En la nube',
   'sync.deviceSource': 'Tu versión anterior',
+  'legacy.counts': '{insts} instituciones · {guardias} guardias · {cobros} cobros',
+  'legacy.guestSource': 'Datos locales sin cuenta',
+  'legacy.guestAndroid': 'Copia Android sin cuenta',
+  'legacy.empty': 'No encontramos copias anteriores en este dispositivo.',
+  'legacy.title': 'Datos de una versión anterior',
+  'legacy.explanation':
+    'Encontramos datos anteriores sin un titular identificado. Elegí la copia que te pertenece. Descargala para guardar todos sus registros, incluidos cambios pendientes y conflictos.',
+  'legacy.account': 'Se importará a la cuenta {email}.',
+  'legacy.guest': 'Se importará al almacenamiento de este dispositivo sin cuenta.',
+  'legacy.web': 'Copia del navegador',
+  'legacy.android': 'Copia de Android',
+  'legacy.choose': 'Revisar esta copia',
+  'legacy.download': 'Descargar copia completa',
+  'legacy.confirm':
+    'Al confirmar, se combinan los registros. Si hay IDs repetidos, se reemplazan los registros actuales. Los cambios pendientes y conflictos anteriores permanecen en el almacenamiento anterior y en la copia si la descargás.',
+  'legacy.restore': 'Confirmar importación',
+  'legacy.error': 'No se pudo leer o importar esta copia. Descargala o intentá de nuevo.',
+  'legacy.later': 'Más tarde',
+  'legacy.open': 'Recuperar datos anteriores',
 } as const;
 
 export type MessageKey = keyof typeof esPY;

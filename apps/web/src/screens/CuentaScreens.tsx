@@ -139,8 +139,15 @@ export function CuentaEntrarScreen({
     setBusy(true);
     const res = await auth.signInWithGoogle();
     setBusy(false);
-    if (!res.ok) setAuthError(res.message);
+    if (!res.ok)
+      setAuthError(
+        t.t(res.message === 'external_browser' ? 'cuenta.browserUnavailable' : 'cuenta.errorAuth'),
+      );
   };
+
+  useEffect(() => {
+    if (auth.user) onBack();
+  }, [auth.user, onBack]);
 
   const handleLogin = async () => {
     if (!auth.configured) {
@@ -164,7 +171,6 @@ export function CuentaEntrarScreen({
       setAuthError(t.t('cuenta.errorAuth'));
       return;
     }
-    onBack();
   };
 
   return (
@@ -324,16 +330,20 @@ export function CuentaRecuperarScreen({
       return;
     }
     setError(null);
-    if (auth.configured) {
-      setBusy(true);
-      const res = await auth.resetPassword(clean);
-      setBusy(false);
-      if (!res.ok) {
-        setError(res.message);
-        return;
-      }
+    if (!auth.configured) {
+      setError(t.t('onb.accountSoon'));
+      return;
     }
-    onSent(clean);
+    setBusy(true);
+    try {
+      const res = await auth.resetPassword(clean);
+      if (res.ok) onSent(clean);
+      else setError(t.t('cuenta.linkSendError'));
+    } catch {
+      setError(t.t('cuenta.linkSendError'));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -399,10 +409,12 @@ export function CuentaRecuperarScreen({
 /** Ref 18 (`18-cuenta-confirmar-correo.html`): check-your-email confirmation screen. */
 export function CuentaConfirmarScreen({
   email = '',
+  recovery = false,
   onBack,
   onChangeEmail,
 }: {
   email?: string;
+  recovery?: boolean;
   onBack: () => void;
   onChangeEmail: () => void;
 }) {
@@ -421,21 +433,42 @@ export function CuentaConfirmarScreen({
     return () => window.clearInterval(id);
   }, [seconds]);
 
-  const displayEmail = email.trim() || state.prefs.email || t.t('onb.emailPh');
+  const targetEmail = email.trim() || state.prefs.email;
+  const displayEmail = targetEmail || t.t('onb.emailPh');
+  useEffect(() => {
+    if (auth.user && !recovery) onBack();
+  }, [auth.user, recovery, onBack]);
   const canResend = seconds === 0;
   const timeText = `0:${String(seconds).padStart(2, '0')}`;
 
   const handleResend = async () => {
     setSeconds(42);
-    if (auth.configured && displayEmail.includes('@')) {
-      const res = await auth.resendConfirmation(displayEmail);
-      if (!res.ok) setStatusMsg(res.message);
+    setStatusMsg(null);
+    if (!auth.configured) {
+      setSoon(true);
+      return;
+    }
+    if (!targetEmail.includes('@')) {
+      setStatusMsg(t.t('cuenta.emailInvalid'));
+      return;
+    }
+    try {
+      const res = await (recovery
+        ? auth.resetPassword(targetEmail)
+        : auth.resendConfirmation(targetEmail));
+      if (!res.ok) setStatusMsg(t.t('cuenta.linkSendError'));
+    } catch {
+      setStatusMsg(t.t('cuenta.linkSendError'));
     }
   };
 
   const handleConfirmCheck = async () => {
     if (!auth.configured) {
       setSoon(true);
+      return;
+    }
+    if (recovery) {
+      setStatusMsg(t.t('cuenta.openRecoveryLink'));
       return;
     }
     const u = await auth.refreshUser();
@@ -488,7 +521,13 @@ export function CuentaConfirmarScreen({
 
       <TitleBlock
         title={t.t('cuenta.confirmTitle')}
-        lead={<Rich text={t.t('cuenta.confirmLead', { email: displayEmail })} />}
+        lead={
+          <Rich
+            text={t.t(recovery ? 'cuenta.recoverySentLead' : 'cuenta.confirmLead', {
+              email: displayEmail,
+            })}
+          />
+        }
         padding="28px 22px 0px"
         center
       />
@@ -592,9 +631,124 @@ export function CuentaConfirmarScreen({
 
       <div style={footerStyle}>
         <SolBtn kind="ink" onClick={() => void handleConfirmCheck()}>
-          {t.t('cuenta.confirmedCta')}
+          {t.t(recovery ? 'cuenta.recoveryOpenedCta' : 'cuenta.confirmedCta')}
         </SolBtn>
         <SolLink onClick={onChangeEmail}>{t.t('cuenta.changeEmail')}</SolLink>
+      </div>
+    </div>
+  );
+}
+
+export function CuentaNuevaClaveScreen({
+  onSaved,
+  onCanceled,
+}: {
+  onSaved: () => void;
+  onCanceled: () => void;
+}) {
+  const {
+    state: { t },
+    auth,
+  } = useSun();
+  const [password, setPassword] = useState('');
+  const [repeat, setRepeat] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function save() {
+    if (busy) return;
+    if (password.length < 8 || password !== repeat) {
+      setError(t.t(password.length < 8 ? 'cuenta.passwordShort' : 'cuenta.passwordMismatch'));
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      const result = await auth.updatePassword(password);
+      if (result.ok) onSaved();
+      else setError(t.t('cuenta.passwordSaveError'));
+    } catch {
+      setError(t.t('cuenta.passwordSaveError'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function cancel() {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const result = await auth.cancelRecovery();
+      if (result.ok) onCanceled();
+      else setError(t.t('cuenta.recoveryCancelError'));
+    } catch {
+      setError(t.t('cuenta.recoveryCancelError'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form
+      style={pageStyle}
+      onSubmit={(e) => {
+        e.preventDefault();
+        void save();
+      }}
+    >
+      <CuentaHeader backLabel={t.t('nav.back')} onBack={() => void cancel()} />
+      <TitleBlock title={t.t('cuenta.newPasswordTitle')} lead={t.t('cuenta.newPasswordLead')} />
+      <section
+        style={{ padding: '22px 22px 0px', display: 'flex', flexDirection: 'column', gap: 14 }}
+      >
+        <SolField
+          label={t.t('cuenta.newPasswordLabel')}
+          value={password}
+          onChange={setPassword}
+          type="password"
+          autoComplete="new-password"
+          hint={t.t('onb.passwordPh')}
+        />
+        <SolField
+          label={t.t('cuenta.repeatPassword')}
+          value={repeat}
+          onChange={setRepeat}
+          type="password"
+          autoComplete="new-password"
+        />
+        {error && (
+          <div role="alert">
+            <SolNote icon="info">{error}</SolNote>
+          </div>
+        )}
+      </section>
+      <div style={footerStyle}>
+        <SolBtn type="submit" disabled={busy}>
+          {t.t('cuenta.savePassword')}
+        </SolBtn>
+      </div>
+    </form>
+  );
+}
+
+export function CuentaErrorEnlaceScreen({
+  onBack,
+  onRecover,
+}: {
+  onBack: () => void;
+  onRecover: () => void;
+}) {
+  const {
+    state: { t },
+  } = useSun();
+  return (
+    <div style={pageStyle}>
+      <CuentaHeader backLabel={t.t('nav.back')} onBack={onBack} />
+      <TitleBlock title={t.t('cuenta.invalidLinkTitle')} lead={t.t('cuenta.invalidLinkLead')} />
+      <div style={footerStyle}>
+        <SolBtn onClick={onRecover}>{t.t('cuenta.requestNewLink')}</SolBtn>
+        <SolLink onClick={onBack}>{t.t('nav.back')}</SolLink>
       </div>
     </div>
   );

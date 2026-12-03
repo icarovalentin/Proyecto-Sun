@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { IsoDate } from '@sun/core';
 import type { Translator } from '@sun/i18n';
 import { AppShell } from './components/AppShell';
+import { LegacyRecovery } from './components/LegacyRecovery';
 import { InstalarIphoneSheet, isIosSafariNotStandalone } from './components/InstalarIphoneSheet';
 import { SolSheet } from './components/Overlays';
 import { LoadingScreen, OfflineBanner, SyncErrorCard } from './components/SyncStates';
@@ -16,6 +17,8 @@ import { CalendarioScreen } from './screens/CalendarioScreen';
 import {
   CuentaConfirmarScreen,
   CuentaEntrarScreen,
+  CuentaErrorEnlaceScreen,
+  CuentaNuevaClaveScreen,
   CuentaRecuperarScreen,
 } from './screens/CuentaScreens';
 import {
@@ -118,9 +121,34 @@ function SunShellRouter({
     if (needsOnboarding) setOnboardingFlow(true);
   }, [needsOnboarding]);
 
+  if (auth.recovering) {
+    return (
+      <CuentaNuevaClaveScreen
+        onSaved={() => navigate('calendario')}
+        onCanceled={() => navigate('entrar')}
+      />
+    );
+  }
+
+  if (auth.callbackError) {
+    return (
+      <CuentaErrorEnlaceScreen
+        onBack={() => {
+          auth.dismissCallbackError();
+          if (!isAccountRoute) navigate('entrar');
+        }}
+        onRecover={() => {
+          auth.dismissCallbackError();
+          navigate('recuperar', { email: navOpts.email, returnTo: navOpts.returnTo });
+        }}
+      />
+    );
+  }
+
   if ((needsOnboarding || onboardingFlow) && !isAccountRoute) {
     return (
       <OnboardingScreen
+        initialStep={auth.user ? 3 : 1}
         onDone={() => {
           setOnboardingFlow(false);
           navigate('calendario');
@@ -245,6 +273,7 @@ function SunShellRouter({
       {route === 'confirmar' && (
         <CuentaConfirmarScreen
           email={navOpts.email}
+          recovery={navOpts.returnTo === 'recuperar'}
           onBack={() => {
             if (navOpts.returnTo === 'recuperar') {
               navigate('recuperar', { email: navOpts.email });
@@ -301,6 +330,16 @@ function SunShellRouter({
   );
 }
 
+function RecoveryGate() {
+  const { auth } = useSun();
+  return <RecoveryGateForAccount key={auth.user?.id ?? 'guest'} />;
+}
+
+function RecoveryGateForAccount() {
+  const [open, setOpen] = useState(true);
+  return open ? <LegacyRecovery onClose={() => setOpen(false)} /> : null;
+}
+
 export function SunApp({
   initialRoute,
   t,
@@ -313,6 +352,7 @@ export function SunApp({
   return (
     <SunProvider store={store}>
       <SunShellRouter initialRoute={initialRoute} t={t} />
+      <RecoveryGate />
     </SunProvider>
   );
 }

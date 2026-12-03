@@ -17,12 +17,18 @@ import {
   type AuthResult,
   type AuthUser,
 } from './auth';
-import { SunStore, type SunState } from './store';
+import { eraseAccount, initializeAccountStore, openAccountStore } from './accountStorage';
+import type { SunStore, SunState } from './store';
 
 export interface SunAuthContext {
   configured: boolean;
   loading: boolean;
   user: AuthUser | null;
+  recovering: boolean;
+  callbackError: boolean;
+  dismissCallbackError: () => void;
+  updatePassword: (password: string) => Promise<AuthResult>;
+  cancelRecovery: () => Promise<AuthResult>;
   client: AuthController['client'];
   signInWithGoogle: () => Promise<AuthResult>;
   signUpWithEmail: (email: string, password: string) => Promise<AuthResult>;
@@ -51,6 +57,13 @@ interface SunContextValue {
 
 const SunContext = createContext<SunContextValue | null>(null);
 
+interface SyncState {
+  store: SunStore;
+  status: SunSyncContext['status'];
+  error: string | null;
+  lastAttempt: string | null;
+}
+
 function nowHHMM(): string {
   const d = new Date();
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -67,19 +80,32 @@ export function SunProvider({
   remote?: RemoteStore | null;
   children: ReactNode;
 }) {
-  const store = useMemo(() => providedStore ?? new SunStore(), [providedStore]);
   const authCtrl = useMemo(
     () => providedAuth ?? createAuthController(createBrowserSupabaseClient()),
     [providedAuth],
+  );
+  const [sessionUser, setUser] = useState<AuthUser | null>(null);
+  const [recovering, setRecovering] = useState(false);
+  const [callbackError, setCallbackError] = useState(false);
+  const user = recovering ? null : sessionUser;
+  const accountId = user?.id ?? null;
+  const activeUser = useRef<string | null>(null);
+  const sessionRevision = useRef(0);
+  const activeRecovery = useRef(false);
+  const deletedAccounts = useRef(new Set<string>());
+  const deletionsInFlight = useRef(new Map<string, Promise<AuthResult>>());
+  const store = useMemo(
+    () => providedStore ?? openAccountStore(accountId),
+    [providedStore, accountId],
   );
   const remote = useMemo(
     () =>
       providedRemote !== undefined
         ? providedRemote
-        : authCtrl.client
-          ? new SupabaseRemote(authCtrl.client)
+        : authCtrl.client && accountId
+          ? new SupabaseRemote(authCtrl.client, accountId)
           : null,
-    [providedRemote, authCtrl.client],
+    [providedRemote, authCtrl.client, accountId],
   );
 
   const state = useSyncExternalStore(
@@ -88,86 +114,179 @@ export function SunProvider({
     () => store.getSnapshot(),
   );
 
-  const [user, setUser] = useState<AuthUser | null>(null);
   const [authLoading, setAuthLoading] = useState<boolean>(authCtrl.configured);
-  const [syncStatus, setSyncStatus] = useState<SunSyncContext['status']>('idle');
-  const [syncError, setSyncError] = useState<string | null>(null);
-  const [lastAttempt, setLastAttempt] = useState<string | null>(null);
-  const syncInFlight = useRef<Promise<void> | null>(null);
-  const initialBootSynced = useRef(false);
+  const [syncState, setSyncState] = useState<SyncState | null>(null);
+  const syncInFlight = useRef(new Map<SunStore, Promise<void>>());
+  const initialBootSynced = useRef<SunStore | null>(null);
+
+  const applyUser = useCallback(
+    (next: AuthUser | null) => {
+      const visibleUser = next && !deletedAccounts.current.has(next.id) ? next : null;
+      const recovery = !!visibleUser && authCtrl.isRecovering(visibleUser.id);
+      sessionRevision.current++;
+      activeUser.current = visibleUser?.id ?? null;
+      activeRecovery.current = recovery;
+      setRecovering(recovery);
+      setUser(visibleUser);
+      return recovery ? null : visibleUser;
+    },
+    [authCtrl],
+  );
+
+  const hideDeletedAccount = useCallback(
+    (id: string) => {
+      deletedAccounts.current.add(id);
+      if (activeUser.current === id) applyUser(null);
+    },
+    [applyUser],
+  );
 
   useEffect(() => {
-    void store.init();
+    let active = true;
+    void (async () => {
+      const ready = await initializeAccountStore(store);
+      if (!ready && store.db.accountId) hideDeletedAccount(store.db.accountId);
+    })().catch((error: unknown) => {
+      if (active) {
+        setSyncState({
+          store,
+          status: 'error',
+          error: error instanceof Error ? error.message : String(error),
+          lastAttempt: nowHHMM(),
+        });
+      }
+    });
     if (import.meta.env.DEV && typeof window !== 'undefined') {
       const w = window as unknown as Record<string, unknown>;
       w.__sunStore = store;
       w.__sunSeed = async () => (await import('../dev/seed')).seedReference(store);
     }
-  }, [store]);
+    return () => {
+      active = false;
+    };
+  }, [store, hideDeletedAccount]);
 
   useEffect(() => {
     let active = true;
-    void authCtrl.getUser().then((u) => {
+    let sessionChanged = false;
+    const applySession = (u: AuthUser | null) => {
       if (!active) return;
-      setUser(u);
+      applyUser(u);
       setAuthLoading(false);
+    };
+    const unsub = authCtrl.subscribe((u, event) => {
+      if (event !== 'INITIAL_SESSION') sessionChanged = true;
+      if (active && (event === 'SIGNED_IN' || event === 'PASSWORD_RECOVERY'))
+        setCallbackError(false);
+      applySession(u);
     });
-    const unsub = authCtrl.subscribe((u) => {
-      if (!active) return;
-      setUser(u);
-      setAuthLoading(false);
-      if (!u) {
-        initialBootSynced.current = false;
-        setSyncStatus('idle');
-        setSyncError(null);
-      }
-    });
+    const stopCallbacks = authCtrl.watchCallbacks(() => setCallbackError(true));
+    void authCtrl.getUser().then(
+      (u) => {
+        if (!sessionChanged) applySession(u);
+      },
+      () => {
+        if (!sessionChanged) applySession(null);
+      },
+    );
     return () => {
       active = false;
+      stopCallbacks();
       unsub();
     };
-  }, [authCtrl]);
+  }, [authCtrl, applyUser]);
 
   useEffect(() => {
-    if (!state.ready || !user) return;
-    if (user.email && !state.prefs.email) {
-      void store.savePrefs({ email: user.email });
-    }
-    if (user.name && !state.profile?.displayName) {
-      void store.saveProfile({ displayName: user.name });
-    }
-  }, [state.ready, state.prefs.email, state.profile?.displayName, user, store]);
+    if (!state.ready || !state.profile || !user || deletionsInFlight.current.has(user.id)) return;
+    void (async () => {
+      if (user.name && !state.profile?.displayName)
+        await store.saveProfile({ displayName: user.name });
+      if (
+        user.email &&
+        !state.prefs.email &&
+        activeUser.current === user.id &&
+        !deletionsInFlight.current.has(user.id)
+      ) {
+        await store.savePrefs({ email: user.email });
+      }
+    })().catch(() => {
+      // Profile defaults will be retried when a new session opens.
+    });
+  }, [state.ready, state.prefs.email, state.profile, user, store]);
 
   const syncNow = useCallback(async () => {
-    if (!remote || !user) return;
+    if (
+      !remote ||
+      !accountId ||
+      activeUser.current !== accountId ||
+      activeRecovery.current ||
+      deletionsInFlight.current.has(accountId)
+    )
+      return;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
-    if (syncInFlight.current) return syncInFlight.current;
+    const existing = syncInFlight.current.get(store);
+    if (existing) return existing;
 
     const run = (async () => {
-      setSyncStatus('syncing');
-      setLastAttempt(nowHHMM());
+      const lastAttempt = nowHHMM();
+      const update = (status: SyncState['status'], error: string | null = null) => {
+        if (activeUser.current === accountId && !activeRecovery.current) {
+          setSyncState({ store, status, error, lastAttempt });
+        }
+      };
+      update('syncing');
       try {
         await store.syncWithRemote(remote);
-        setSyncStatus('synced');
-        setSyncError(null);
-      } catch (err) {
-        setSyncStatus('error');
-        setSyncError(err instanceof Error ? err.message : String(err));
+        update('synced');
+      } catch (error) {
+        update('error', error instanceof Error ? error.message : String(error));
       } finally {
-        syncInFlight.current = null;
+        syncInFlight.current.delete(store);
       }
     })();
 
-    syncInFlight.current = run;
+    syncInFlight.current.set(store, run);
     return run;
-  }, [remote, user, store]);
+  }, [remote, accountId, store]);
+
+  const deleteAccount = useCallback(async (): Promise<AuthResult> => {
+    if (!accountId) {
+      try {
+        await store.wipeLocalData();
+        return { ok: true };
+      } catch (error) {
+        return { ok: false, message: error instanceof Error ? error.message : String(error) };
+      }
+    }
+    const client = authCtrl.client;
+    if (!client || store.db.accountId !== accountId)
+      return { ok: false, message: 'account_session_changed' };
+    const previous = deletionsInFlight.current.get(accountId);
+    if (previous) return previous;
+    const deletion = (async () => {
+      await syncInFlight.current.get(store);
+      const result = await eraseAccount(store, client);
+      if (result.ok) hideDeletedAccount(accountId);
+      return result;
+    })();
+    deletionsInFlight.current.set(accountId, deletion);
+    try {
+      return await deletion;
+    } finally {
+      deletionsInFlight.current.delete(accountId);
+    }
+  }, [accountId, authCtrl.client, hideDeletedAccount, store]);
 
   // Initial sync on open / sign-in
   useEffect(() => {
-    if (!state.ready || !user || !remote || initialBootSynced.current) return;
-    initialBootSynced.current = true;
+    if (!user) {
+      initialBootSynced.current = null;
+      return;
+    }
+    if (!state.ready || !remote || initialBootSynced.current === store) return;
+    initialBootSynced.current = store;
     void syncNow();
-  }, [state.ready, user, remote, syncNow]);
+  }, [state.ready, user, remote, store, syncNow]);
 
   // Sync when connection comes back
   useEffect(() => {
@@ -182,17 +301,38 @@ export function SunProvider({
   // Debounced sync after local mutations queued in outbox
   useEffect(() => {
     if (!state.ready || !user || !remote || state.pendingChanges === 0) return;
+    if (
+      syncState?.store === store &&
+      (syncState.status === 'syncing' || syncState.status === 'error')
+    )
+      return;
     const id = window.setTimeout(() => {
       void syncNow();
     }, 1500);
     return () => window.clearTimeout(id);
-  }, [state.ready, state.pendingChanges, user, remote, syncNow]);
+  }, [state.ready, state.pendingChanges, user, remote, store, syncState, syncNow]);
 
   const auth = useMemo<SunAuthContext>(
     () => ({
       configured: authCtrl.configured,
       loading: authLoading,
       user,
+      recovering,
+      callbackError,
+      dismissCallbackError: () => setCallbackError(false),
+      updatePassword: async (value) => {
+        const res = await authCtrl.updatePassword(value);
+        if (res.ok) {
+          activeRecovery.current = false;
+          setRecovering(false);
+        }
+        return res;
+      },
+      cancelRecovery: async () => {
+        const res = await authCtrl.cancelRecovery();
+        if (res.ok) applyUser(null);
+        return res;
+      },
       client: authCtrl.client,
       signInWithGoogle: () => authCtrl.signInWithGoogle(),
       signUpWithEmail: (email, password) => authCtrl.signUpWithEmail(email, password),
@@ -200,33 +340,32 @@ export function SunProvider({
       resetPassword: (email) => authCtrl.resetPassword(email),
       resendConfirmation: (email) => authCtrl.resendConfirmation(email),
       refreshUser: async () => {
-        const u = await authCtrl.getUser();
-        setUser(u);
-        return u;
+        const revision = sessionRevision.current;
+        const refreshed = await authCtrl.getUser();
+        return revision === sessionRevision.current ? applyUser(refreshed) : user;
       },
       signOut: async () => {
         const res = await authCtrl.signOut();
-        if (res.ok) setUser(null);
+        if (res.ok && activeUser.current === accountId) applyUser(null);
         return res;
       },
-      deleteAccount: async () => {
-        const res = await authCtrl.deleteAccount();
-        if (res.ok) setUser(null);
-        return res;
-      },
+      deleteAccount,
     }),
-    [authCtrl, authLoading, user],
+    [authCtrl, authLoading, user, recovering, callbackError, accountId, applyUser, deleteAccount],
   );
 
   const sync = useMemo<SunSyncContext>(
     () => ({
-      status: syncStatus,
-      error: syncError,
-      lastAttempt,
+      status: syncState?.store === store ? syncState.status : 'idle',
+      error: syncState?.store === store ? syncState.error : null,
+      lastAttempt: syncState?.store === store ? syncState.lastAttempt : null,
       syncNow,
-      dismissError: () => setSyncError(null),
+      dismissError: () =>
+        setSyncState((current) =>
+          current?.store === store ? { ...current, error: null } : current,
+        ),
     }),
-    [syncStatus, syncError, lastAttempt, syncNow],
+    [store, syncState, syncNow],
   );
 
   const value = useMemo(() => ({ store, state, auth, sync }), [store, state, auth, sync]);

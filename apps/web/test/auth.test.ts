@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@sun/data';
 import { createAuthController, createBrowserSupabaseClient } from '../src/data/auth';
+import { ANDROID_AUTH_REDIRECT, androidCallback, webAuthCallback } from '../src/data/authCallback';
 
 describe('Supabase Auth controller (F3-2 / F3-7)', () => {
   it('stays safely disabled when env vars are missing', async () => {
@@ -65,5 +66,209 @@ describe('Supabase Auth controller (F3-2 / F3-7)', () => {
     expect(await ctrl.deleteAccount()).toEqual({ ok: true });
     expect(rpc).toHaveBeenCalledWith('delete_my_account');
     expect(fakeAuth.signOut).toHaveBeenCalled();
+  });
+});
+
+const confirmedUser = { id: 'u-1', email: 'test@example.invalid' };
+const session = { user: confirmedUser };
+
+function fakeSessionClient() {
+  let notify: ((event: string, session: unknown) => void) | undefined;
+  const auth = {
+    initialize: vi.fn().mockResolvedValue({ error: null }),
+    getSession: vi.fn().mockResolvedValue({ data: { session } }),
+    onAuthStateChange: vi.fn((fn: typeof notify) => {
+      notify = fn;
+      return { data: { subscription: { unsubscribe: vi.fn() } } };
+    }),
+    updateUser: vi.fn().mockResolvedValue({ error: null }),
+    signOut: vi.fn().mockResolvedValue({ error: null }),
+    signInWithOAuth: vi.fn().mockResolvedValue({
+      data: { url: 'https://example.invalid/auth/v1/authorize' },
+      error: null,
+    }),
+    signUp: vi.fn().mockResolvedValue({ data: { session: null }, error: null }),
+    resend: vi.fn().mockResolvedValue({ error: null }),
+    resetPasswordForEmail: vi.fn().mockResolvedValue({ error: null }),
+    exchangeCodeForSession: vi.fn().mockResolvedValue({ data: { session }, error: null }),
+  };
+  return {
+    auth,
+    client: { auth } as unknown as SupabaseClient,
+    emit: (event: string, payload: unknown = session) => notify?.(event, payload),
+  };
+}
+
+function browserAt(url: string) {
+  const location = new URL(url);
+  const data = new Map<string, string>();
+  const replaceState = vi.fn();
+  vi.stubGlobal('window', {
+    location,
+    history: { replaceState, state: null },
+    localStorage: {
+      setItem: (key: string, value: string) => data.set(key, value),
+      getItem: (key: string) => data.get(key) ?? null,
+      removeItem: (key: string) => data.delete(key),
+    },
+  });
+  return { replaceState };
+}
+
+function nativeBridge(url?: string) {
+  let callback: (event: { url?: string }) => void;
+  const remove = vi.fn().mockResolvedValue(undefined);
+  return {
+    bridge: {
+      getCallback: vi.fn().mockResolvedValue({ url }),
+      openBrowser: vi.fn().mockResolvedValue(undefined),
+      addListener: vi.fn(async (_event: 'callback', handler: typeof callback) => {
+        callback = handler;
+        return { remove };
+      }),
+    },
+    emit: (href: string) => callback({ url: href }),
+    remove,
+  };
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('Android and web authentication callbacks', () => {
+  it('opens native Google sign-in outside the WebView and supplies the same redirect for all emails', async () => {
+    const { auth, client } = fakeSessionClient();
+    const { bridge } = nativeBridge();
+    const ctrl = createAuthController(client, { native: true, bridge });
+    expect(await ctrl.signInWithGoogle()).toEqual({ ok: true });
+    expect(auth.signInWithOAuth).toHaveBeenCalledWith({
+      provider: 'google',
+      options: { redirectTo: ANDROID_AUTH_REDIRECT, skipBrowserRedirect: true },
+    });
+    expect(bridge.openBrowser).toHaveBeenCalledWith({
+      url: 'https://example.invalid/auth/v1/authorize',
+    });
+    await ctrl.signUpWithEmail(' test@example.invalid ', 'example-pass');
+    await ctrl.resendConfirmation('test@example.invalid');
+    await ctrl.resetPassword('test@example.invalid');
+    expect(auth.signUp).toHaveBeenCalledWith(
+      expect.objectContaining({
+        email: 'test@example.invalid',
+        options: { emailRedirectTo: ANDROID_AUTH_REDIRECT },
+      }),
+    );
+    expect(auth.resend).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'signup',
+        options: { emailRedirectTo: ANDROID_AUTH_REDIRECT },
+      }),
+    );
+    expect(auth.resetPasswordForEmail).toHaveBeenCalledWith('test@example.invalid', {
+      redirectTo: ANDROID_AUTH_REDIRECT,
+    });
+    bridge.openBrowser.mockRejectedValueOnce(new Error());
+    expect(await ctrl.signInWithGoogle()).toEqual({ ok: false, message: 'external_browser' });
+  });
+
+  it('exchanges cold and warm codes once and reports rejected or expired links', async () => {
+    const { auth, client } = fakeSessionClient();
+    const cold = `${ANDROID_AUTH_REDIRECT}?code=cold`;
+    const { bridge, emit, remove } = nativeBridge(cold);
+    const ctrl = createAuthController(client, { native: true, bridge });
+    const reportError = vi.fn();
+    const cleanup = ctrl.watchCallbacks(reportError);
+    await vi.waitFor(() => expect(auth.exchangeCodeForSession).toHaveBeenCalledWith('cold'));
+    emit(cold);
+    emit(`${ANDROID_AUTH_REDIRECT}?code=warm`);
+    await vi.waitFor(() => expect(auth.exchangeCodeForSession).toHaveBeenCalledTimes(2));
+    expect(auth.exchangeCodeForSession).toHaveBeenLastCalledWith('warm');
+    emit('https://example.invalid/auth/callback?code=ignored');
+    emit(`${ANDROID_AUTH_REDIRECT}?error=access_denied`);
+    expect(reportError).toHaveBeenCalledOnce();
+    auth.exchangeCodeForSession.mockResolvedValueOnce({ error: { message: 'expired' } });
+    emit(`${ANDROID_AUTH_REDIRECT}?code=expired`);
+    await vi.waitFor(() => expect(reportError).toHaveBeenCalledTimes(2));
+    cleanup();
+    await vi.waitFor(() => expect(remove).toHaveBeenCalledOnce());
+    emit(`${ANDROID_AUTH_REDIRECT}?code=after-close`);
+    expect(auth.exchangeCodeForSession).toHaveBeenCalledTimes(3);
+  });
+
+  it('restricts native returns to the exact callback and does not accept tokens or ambiguous codes', () => {
+    expect(androidCallback(`${ANDROID_AUTH_REDIRECT}/extra?code=ignore`)).toBeNull();
+    expect(androidCallback('com.kodaapps.sun://other/callback?code=ignore')).toBeNull();
+    expect(androidCallback(`${ANDROID_AUTH_REDIRECT}#access_token=example`)).toEqual({
+      invalid: true,
+    });
+    expect(androidCallback(`${ANDROID_AUTH_REDIRECT}?code=a&code=b`)).toEqual({ invalid: true });
+  });
+
+  it('requires a recovery session for password updates, keeps it on error and clears it after success', async () => {
+    browserAt('https://example.invalid/');
+    const { auth, client, emit } = fakeSessionClient();
+    const ctrl = createAuthController(client, { native: true });
+    const listener = vi.fn();
+    ctrl.subscribe(listener);
+    expect(await ctrl.updatePassword('example-pass')).toEqual({
+      ok: false,
+      message: 'recovery_session',
+    });
+    expect(auth.updateUser).not.toHaveBeenCalled();
+    emit('PASSWORD_RECOVERY');
+    expect(listener).toHaveBeenCalledWith(
+      expect.objectContaining({ id: confirmedUser.id }),
+      'PASSWORD_RECOVERY',
+    );
+    expect(createAuthController(client, { native: true }).isRecovering(confirmedUser.id)).toBe(
+      true,
+    );
+    auth.updateUser.mockResolvedValueOnce({ error: { message: 'temporary' } });
+    expect(await ctrl.updatePassword('example-pass')).toEqual({ ok: false, message: 'temporary' });
+    expect(ctrl.isRecovering(confirmedUser.id)).toBe(true);
+    expect(await ctrl.updatePassword('example-pass')).toEqual({ ok: true });
+    expect(ctrl.isRecovering(confirmedUser.id)).toBe(false);
+    emit('PASSWORD_RECOVERY');
+    expect(await ctrl.cancelRecovery()).toEqual({ ok: true });
+    expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(ctrl.isRecovering(confirmedUser.id)).toBe(false);
+  });
+
+  it('keeps normal web redirects on the web origin and recovers with the original implicit callback', async () => {
+    const { replaceState } = browserAt(
+      'https://example.invalid/#access_token=example&refresh_token=example&expires_in=3600&token_type=bearer&type=recovery',
+    );
+    const { auth, client, emit } = fakeSessionClient();
+    const ctrl = createAuthController(client, { native: false });
+    const listener = vi.fn();
+    ctrl.subscribe(listener);
+    emit('INITIAL_SESSION');
+    expect(listener).not.toHaveBeenCalled();
+    expect(await ctrl.getUser()).toEqual(expect.objectContaining({ id: confirmedUser.id }));
+    expect(ctrl.isRecovering(confirmedUser.id)).toBe(true);
+    expect(String(replaceState.mock.calls[0]?.[2])).toBe('https://example.invalid/');
+    expect(await ctrl.signInWithGoogle()).toEqual({ ok: true });
+    expect(auth.signInWithOAuth).toHaveBeenCalledWith({
+      provider: 'google',
+      options: { redirectTo: 'https://example.invalid' },
+    });
+    await ctrl.resetPassword('test@example.invalid');
+    expect(auth.resetPasswordForEmail).toHaveBeenCalledWith('test@example.invalid', {
+      redirectTo: 'https://example.invalid',
+    });
+    expect(webAuthCallback(new URL('https://example.invalid/#/entrar'))).toBeNull();
+  });
+
+  it('shows an expired web link without treating the existing session as recovery', async () => {
+    const { replaceState } = browserAt(
+      'https://example.invalid/?error_code=otp_expired&error_description=expired&keep=1#/entrar',
+    );
+    const { client } = fakeSessionClient();
+    const ctrl = createAuthController(client, { native: false });
+    const reportError = vi.fn();
+    const cleanup = ctrl.watchCallbacks(reportError);
+    await ctrl.getUser();
+    await vi.waitFor(() => expect(reportError).toHaveBeenCalledOnce());
+    expect(ctrl.isRecovering(confirmedUser.id)).toBe(false);
+    expect(String(replaceState.mock.calls[0]?.[2])).toBe('https://example.invalid/?keep=1#/entrar');
+    cleanup();
   });
 });

@@ -314,7 +314,7 @@
    "title": "PWA e iPhone",
    "what": "Manifesto, service worker, instalação pelo Safari no iPhone com dica \"Adicionar à Tela de Início\".",
    "doneWhen": "o site instala no Android e no iPhone e abre sem conexão.",
-   "status": "concluido"
+   "status": "andamento"
   },
   {
    "id": "F1-13",
@@ -344,7 +344,7 @@
    "id": "F2-2",
    "phase": "F2",
    "title": "SQLite nativo",
-   "what": "Plugin Capacitor SunSqlitePlugin em Java (SQLiteOpenHelper sun_native.db) espelhando as 8 tabelas do SunDatabase com restauração automática na inicialização e persistência transacional a cada mutação.",
+   "what": "O espelho SQLite de Android usa a conta ou o espaço local sem conta. Cópias anteriores do IndexedDB e do SQLite são apresentadas separadamente para recuperação escolhida pelo usuário, com testes locais e dados originais preservados. Falta validar no Android.",
    "doneWhen": "os dados sobrevivem a fechar o app e limpar o cache.",
    "status": "concluido"
   },
@@ -376,7 +376,7 @@
    "id": "F3-2",
    "phase": "F3",
    "title": "Criar conta e entrar",
-   "what": "Cadastro com e-mail e senha (confirmação e recuperação) e Google OAuth ligados ao Supabase Auth nas telas 16–18, onboarding e Ajustes/Perfil (fallback offline quando sem env). Falta ativar as credenciais OAuth no Google/Supabase.",
+   "what": "Google e e-mail/senha ligados ao Supabase Auth. O Android usa PKCE no navegador do sistema e recebe callbacks com o app aberto ou fechado. Testes locais aprovados; falta validar com OAuth e entrega de e-mail reais.",
    "doneWhen": "as duas formas de entrar funcionam nas três plataformas.",
    "status": "andamento"
   },
@@ -384,7 +384,7 @@
    "id": "F3-3",
    "phase": "F3",
    "title": "Sincronização automática com o Supabase",
-   "what": "Motor de packages/data conectado ao SunStore/SunProvider via SupabaseRemote: sincroniza ao abrir autenticado, ao voltar o sinal online e após mudanças (com alerta SyncErrorCard 37 em caso de erro). Falta validar em produção com OAuth ativo.",
+   "what": "Cache, perfil, fila e cursor por conta. Cada sincronização relê as páginas completas para recuperar transações confirmadas fora de ordem; o custo de leitura cresce com os dados. Testes locais aprovados; falta integração com Supabase real.",
    "doneWhen": "registrar sem sinal e sincronizar depois não perde nada; mesma conta vê os mesmos dados em todo lugar.",
    "status": "andamento"
   },
@@ -392,17 +392,17 @@
    "id": "F3-4",
    "phase": "F3",
    "title": "Conflitos e lixeira",
-   "what": "Última escrita ganha por updatedAt no aparelho e no servidor; a versão perdida vai para db.trash e aparece na tela Papelera y conflictos (ref 39) para restaurar ('Usar esta versión') ou descartar.",
+   "what": "Empate mantém a versão do servidor. Somente uma edição local divergente confirmada como perdida entra na lixeira. As cobranças offline do mesmo lote convergem para um único pagamento ativo.",
    "doneWhen": "editar em dois aparelhos avisa o que mudou.",
-   "status": "concluido"
+   "status": "andamento"
   },
   {
    "id": "F3-5",
    "phase": "F3",
    "title": "Backup e exportação",
-   "what": "O Supabase é o backup principal. No Perfil: exportar e importar backup JSON.",
+   "what": "Importação local atômica preserva versões anteriores e sincroniza exclusões dos registros conhecidos no modo substituir. A recuperação apresenta dados sem conta para adoção explícita; backup JSON preserva a origem. Faltam provas com serviços e aparelho reais.",
    "doneWhen": "restaurar um backup deixa o app idêntico.",
-   "status": "backlog"
+   "status": "andamento"
   },
   {
    "id": "F3-6",
@@ -416,7 +416,7 @@
    "id": "F3-7",
    "phase": "F3",
    "title": "Apagar conta e dados",
-   "what": "Exigência do Google Play: tela 43 ligada à RPC delete_my_account() no Supabase (cascata em profiles, institutions, guardias e cobros) e limpeza local do aparelho (wipeLocalData). Falta aplicar a migração no projeto Supabase.",
+   "what": "A tela 43 espera a sincronização da conta e chama delete_my_account com a sessão capturada. A confirmação aciona a limpeza do cache IndexedDB e do espelho SQLite da conta. Cascata e isolamento verificados localmente; falta teste com Auth e Android reais.",
    "doneWhen": "a exclusão remove os dados.",
    "status": "andamento"
   },
@@ -1040,6 +1040,26 @@
   {
    "date": "2026-12-02",
    "text": "F2-2 SQLite nativo: criado SunSqlitePlugin.java (SQLiteOpenHelper sun_native.db) + bridge nativeSqlite.ts no SunStore/SunContext para restaurar e espelhar todas as tabelas offline no Android, com testes em native-sqlite.test.ts."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "Etapa 1 validada localmente: callbacks de conta, isolamento IndexedDB/SQLite, confirmação e paginação de sync, precedência das cobranças do mesmo lote e exclusão com cascata e limpeza por conta. Validação com Supabase Auth e Android reais pendente."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "Recuperação de atualização local: cópias legadas do navegador e Android podem ser revisadas, baixadas e importadas com escolha explícita do titular; o espelho Android sem conta tem escopo próprio. Validação em aparelho pendente."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "Revisão de dados: reproduzidas falhas na substituição, em transação confirmada tardiamente e na adoção guest. Importação atômica, exclusões dos registros conhecidos, releitura completa e escolha explícita adicionadas e testadas localmente."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "F1-12: cache do PWA versionado pelos arquivos do build e pelo manifesto e ícones. Navegação sem servidor comprovada na mesma sessão Chromium. Reabrir offline após fechar o navegador e instalar em aparelhos ainda precisa de validação."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "Etapa 1: gravação de cobranças compatível com o esquema publicado enquanto a função sync_cobro estiver ausente. A Etapa 2 inclui as migrações de perfis e confirmação de sync, Google OAuth e homologação dos fluxos no ambiente publicado. Empacotamento Android aguarda validação funcional."
   }
  ]
 }

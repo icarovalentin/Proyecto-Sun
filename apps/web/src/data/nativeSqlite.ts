@@ -26,22 +26,36 @@ const TABLES = [
 
 type TableName = (typeof TABLES)[number];
 
-let cachedBridge: NativeSqliteBridge | null | undefined;
+interface NativeAccountPlugin {
+  dumpLegacy(): Promise<{ rows: NativeKvRow[] }>;
+  dumpAll(options: { accountId: string }): Promise<{ rows: NativeKvRow[] }>;
+  saveSnapshot(options: { accountId: string; rows: NativeKvRow[] }): Promise<void>;
+  wipeAll(options: { accountId: string }): Promise<void>;
+  eraseAccount(options: { accountId: string }): Promise<void>;
+}
 
-/** Returns the native Android SQLite bridge when running inside Capacitor native, else null. */
-export function getNativeSqliteBridge(): NativeSqliteBridge | null {
-  if (cachedBridge !== undefined) return cachedBridge;
-  try {
-    if (!Capacitor.isNativePlatform()) {
-      cachedBridge = null;
-      return null;
-    }
-    cachedBridge = registerPlugin<NativeSqliteBridge>('SunSqlite');
-    return cachedBridge;
-  } catch {
-    cachedBridge = null;
-    return null;
-  }
+export interface NativeAccountBridge extends NativeSqliteBridge {
+  eraseAccount(): Promise<void>;
+}
+
+const plugin = registerPlugin<NativeAccountPlugin>('SunSqlite');
+
+/** The legacy unowned mirror remains on disk and is inaccessible through this bridge. */
+export function getNativeSqliteBridge(accountId?: string): NativeAccountBridge | null {
+  if (Capacitor.getPlatform() !== 'android' || !Capacitor.isNativePlatform()) return null;
+  accountId ??= 'guest';
+  return {
+    dumpAll: () => plugin.dumpAll({ accountId }),
+    saveSnapshot: ({ rows }) => plugin.saveSnapshot({ accountId, rows }),
+    wipeAll: () => plugin.wipeAll({ accountId }),
+    eraseAccount: () => plugin.eraseAccount({ accountId }),
+  };
+}
+
+/** Read the historical unowned mirror without modifying it. */
+export async function readLegacyNativeRows(): Promise<NativeKvRow[]> {
+  if (Capacitor.getPlatform() !== 'android' || !Capacitor.isNativePlatform()) return [];
+  return (await plugin.dumpLegacy()).rows;
 }
 
 function rowKeyFor(tbl: TableName, item: Record<string, unknown>, fallbackIdx: number): string {
@@ -58,16 +72,12 @@ export async function restoreFromNativeIfNeeded(
   db: SunDatabase,
   bridge: NativeSqliteBridge,
 ): Promise<'restored' | 'seeded' | 'noop'> {
-  const localCount =
-    (await db.profiles.count()) +
-    (await db.institutions.count()) +
-    (await db.guardias.count()) +
-    (await db.cobros.count()) +
-    (await db.meta.count());
+  const counts = await Promise.all(TABLES.map((table) => db[table].count()));
+  const hasLocalRows = counts.some((count) => count > 0);
 
   const { rows } = await bridge.dumpAll();
 
-  if (localCount === 0 && rows.length > 0) {
+  if (!hasLocalRows && rows.length > 0) {
     const grouped = new Map<TableName, unknown[]>();
     for (const tbl of TABLES) grouped.set(tbl, []);
 
@@ -94,7 +104,7 @@ export async function restoreFromNativeIfNeeded(
     return 'restored';
   }
 
-  if (localCount > 0 && rows.length === 0) {
+  if (hasLocalRows && rows.length === 0) {
     await persistToNative(db, bridge);
     return 'seeded';
   }

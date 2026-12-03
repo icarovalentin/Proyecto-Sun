@@ -56,6 +56,9 @@ importers:
       '@sun/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@supabase/supabase-js':
+        specifier: ^2.120.0
+        version: 2.120.0
       react:
         specifier: ^19.3.1
         version: 19.3.1

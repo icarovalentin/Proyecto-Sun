@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   addDays,
   COUNTRIES,
@@ -43,6 +43,9 @@ export function OnboardingScreen({
   const currency = cfg.currency;
 
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(initialStep);
+  useEffect(() => {
+    if (auth.user) setStep((current) => (current === 2 ? 3 : current));
+  }, [auth.user]);
   const [showCountries, setShowCountries] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -349,7 +352,7 @@ export function OnboardingScreen({
                 {t.t('onb.change')}
               </button>
             </div>
-            <button type="button" onClick={() => setStep(2)} style={cta(false)}>
+            <button type="button" onClick={() => setStep(auth.user ? 3 : 2)} style={cta(false)}>
               {t.t('onb.start')}
             </button>
             <div style={{ display: 'flex', justifyContent: 'center' }}>
@@ -371,7 +374,12 @@ export function OnboardingScreen({
       setAccountBusy(true);
       const res = await auth.signInWithGoogle();
       setAccountBusy(false);
-      if (!res.ok) setAccountError(res.message);
+      if (!res.ok)
+        setAccountError(
+          t.t(
+            res.message === 'external_browser' ? 'cuenta.browserUnavailable' : 'cuenta.errorAuth',
+          ),
+        );
     };
 
     const handleOnbSignUp = async () => {

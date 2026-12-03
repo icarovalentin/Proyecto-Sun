@@ -13,14 +13,15 @@ export class MemoryRemote implements RemoteStore {
     return t;
   }
 
-  async push<E extends UserEntity>(entity: E, rows: EntityMap[E][]): Promise<void> {
+  async push<E extends UserEntity>(entity: E, rows: EntityMap[E][]): Promise<EntityMap[E][]> {
     if (!this.online) throw new Error('offline');
     const t = this.table(entity);
-    for (const r of rows) {
+    return rows.map((r) => {
       const cur = t.get(r.id)?.row as EntityMap[E] | undefined;
-      if (cur && Date.parse(r.updatedAt) < Date.parse(cur.updatedAt)) continue; // lww_guard
+      if (cur && Date.parse(r.updatedAt) <= Date.parse(cur.updatedAt)) return structuredClone(cur);
       t.set(r.id, { row: structuredClone(r), seq: ++this.seq });
-    }
+      return structuredClone(r);
+    });
   }
 
   async pull<E extends Entity>(

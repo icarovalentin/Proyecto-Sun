@@ -1,4 +1,5 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { LegacyRecovery } from '../components/LegacyRecovery';
 import { EMPTY_REPORT_INFO, ValidationException } from '../data/store';
 import { useSun } from '../data/SunContext';
 import { DISPLAY, Rich, SolBtn, SolField, SolIcon } from '../components/Overlays';
@@ -286,6 +287,7 @@ export function CopiaSeguridadScreen({ onBack }: { onBack: () => void }) {
 
   const [previewFile, setPreviewFile] = useState<ParsedPreview | null>(null);
   const [replaceMode, setReplaceMode] = useState(false);
+  const [legacyOpen, setLegacyOpen] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
   const fileName = `sun-copia-${today}.json`;
@@ -415,6 +417,13 @@ export function CopiaSeguridadScreen({ onBack }: { onBack: () => void }) {
           </SolBtn>
         </div>
       </div>
+
+      <div style={{ margin: '16px 16px 0' }}>
+        <SolBtn kind="outline" onClick={() => setLegacyOpen(true)}>
+          {t.t('legacy.open')}
+        </SolBtn>
+      </div>
+      {legacyOpen && <LegacyRecovery showEmpty onClose={() => setLegacyOpen(false)} />}
 
       <h2 style={{ ...eyebrow, margin: '16px 20px 8px' }}>{t.t('backup.importHeading')}</h2>
       <div
@@ -600,16 +609,12 @@ export function BorrarCuentaScreen({
     if (!canDelete) return;
     setErrorMsg(null);
     setBusy(true);
-    if (auth.user) {
-      const res = await auth.deleteAccount();
-      if (!res.ok) {
-        setBusy(false);
-        setErrorMsg(res.message);
-        return;
-      }
-    }
-    await store.wipeLocalData();
+    const result = await auth.deleteAccount();
     setBusy(false);
+    if (!result.ok) {
+      setErrorMsg(result.message);
+      return;
+    }
     onWiped();
   };
 

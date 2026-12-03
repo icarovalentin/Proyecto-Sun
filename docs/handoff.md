@@ -80,11 +80,12 @@ address, ruc }`, `installTipDismissed`. Quando ligar o Supabase, crie colunas/ta
 
 **F1 concluída no web (telas 00–45 e 47–51):** todas as telas extra foram portadas para o app (16–18 conta em `CuentaScreens.tsx`, 19–20 passos 4–5 em `OnboardingScreen.tsx`, 21–23 em `GuardiaDetalleScreen.tsx`, 24–24b e 26 em `CalendarioScreen.tsx`, 25 e 27–31 em `RegistroScreen.tsx`, `LoteScreen.tsx` e `Overlays.tsx`, 32–35 estados vazios, 36–39 em `SyncStates.tsx` e `PapeleraScreen.tsx`, 40–43 em `DatosScreens.tsx`, 45 em `InstalarIphoneSheet.tsx`, e 47–51 desktop em `FinanzasDesktop.tsx`, `ResumenDesktop.tsx`, `PerfilDesktop.tsx`, `RegistroScreen.tsx` modal e `LoteDesktop.tsx`). As refs **46/46b** (ícone adaptativo e splash Android) entram na **F2**.
 
-**F3 Back-end implementado no código (aguardando apenas chaves/configuração no painel):**
+**F3 Back-end implementado e validado em ambiente local:**
 
 - Telas `16–18` (entrar, recuperar, confirmar), `OnboardingScreen` passo 2, `LogoutSheet` (`31`) e `BorrarCuentaScreen` (`43`) ligadas ao Supabase Auth (`apps/web/src/data/auth.ts` + `SunContext`).
 - `SyncEngine` + `SupabaseRemote` (`packages/data`) conectados ao `SunStore`/`SunContext` (ao abrir autenticado, voltar sinal `online` e após mutações), alimentando `SyncErrorCard` (`37`) e resolução de conflitos em `PapeleraScreen` (`39`).
 - Migração SQL `supabase/migrations/20261203000000_profile_report_fields.sql` adicionando `profession`, `city`, `reg_prof`, `ci`, `phone`, `email`, `report_info` e `public.delete_my_account()` (testada no RLS).
+- Migração SQL `supabase/migrations/20261203010000_sync_confirmation.sql` adicionando confirmação de cobranças e desempate para marcações concorrentes. Enquanto a função estiver ausente do PostgREST, a gravação de cobranças usa a tabela com confirmação da versão salva. A reconciliação concorrente depende da migração.
 - SDK `@sentry/react` ligado via `VITE_SENTRY_DSN` em `apps/web/src/main.tsx`.
 
 **F2 Android & Google Play (estrutura pronta em `apps/web/android`):**
@@ -94,9 +95,9 @@ address, ruc }`, `installTipDismissed`. Quando ligar o Supabase, crie colunas/ta
 
 ## Próximos passos (ações manuais que exigem conta / SDK local)
 
-1. **Ativar contas/variáveis da F3 (Icaro):** aplicar a migração `20261203000000` no SQL Editor do Supabase, ativar Google OAuth no Google Cloud + Supabase Auth, e adicionar `VITE_SENTRY_DSN` na Vercel.
-2. **Gerar AAB assinado (`F2-5`):** instalar Android SDK (`ANDROID_HOME`), gerar a keystore fora do repositório (com backup), rodar `pnpm --filter @sun/web build && pnpm --filter @sun/web exec cap sync android` e `./gradlew bundleRelease` dentro de `apps/web/android`.
-3. **Google Play Console (Koda Apps Inc):** preencher ficha da loja (URLs `/privacidad` e `/borrar`), formulário de segurança de dados e subir o alfa no teste fechado (12+ testadores por 14 dias seguidos).
-4. **Instalação real:** validar PWA em Android e iPhone reais após publicação em `sunguardias.vercel.app`.
+1. **Etapa 1:** abrir PR e aguardar os checks do GitHub. O merge em `main` publica a versão web na Vercel.
+2. **Etapa 2:** aplicar as migrações `20261203000000` e `20261203010000` no Supabase `jmwykvyumdgeebaefmkx`, ativar Google OAuth e validar cadastro com confirmação por e-mail, retorno de login, sync entre clientes e exclusão. A produção depende dessas migrações para campos adicionais, exclusão de conta e reconciliação concorrente de cobranças. Configurar `VITE_SENTRY_DSN` na Vercel. Preview e Development compartilham esse banco de produção, então os ensaios usam base local isolada.
+3. **Instalação real:** validar PWA em Android e iPhone reais, incluindo reabrir offline e atualizar sem perder dados.
+4. **Android e Google Play:** após a validação funcional do app, instalar SDK, preparar a assinatura e gerar os pacotes Android. O teste fechado da Play exige 12+ testadores por 14 dias seguidos.
 
 Sempre: atualize `docs/plan.json` e o painel "Plano Sun Shift" (tema claro) só com fatos comprovados, a cada PR.
