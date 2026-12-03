@@ -376,9 +376,9 @@
    "id": "F3-2",
    "phase": "F3",
    "title": "Criar conta e entrar",
-   "what": "Cadastro com e-mail e senha (confirmação e recuperação) ou Google, na web, no Android e no iPhone. O onboarding tem o passo de conta.",
+   "what": "Cadastro com e-mail e senha (confirmação e recuperação) e Google OAuth ligados ao Supabase Auth nas telas 16–18, onboarding e Ajustes/Perfil (fallback offline quando sem env). Falta ativar as credenciais OAuth no Google/Supabase.",
    "doneWhen": "as duas formas de entrar funcionam nas três plataformas.",
-   "status": "backlog"
+   "status": "andamento"
   },
   {
    "id": "F3-3",
@@ -416,9 +416,9 @@
    "id": "F3-7",
    "phase": "F3",
    "title": "Apagar conta e dados",
-   "what": "Exigência do Google Play.",
+   "what": "Exigência do Google Play: tela 43 ligada à RPC delete_my_account() no Supabase (cascata em profiles, institutions, guardias e cobros) e limpeza local do aparelho (wipeLocalData). Falta aplicar a migração no projeto Supabase.",
    "doneWhen": "a exclusão remove os dados.",
-   "status": "backlog"
+   "status": "andamento"
   },
   {
    "id": "F3-8",
@@ -1016,6 +1016,10 @@
   {
    "date": "2026-12-02",
    "text": "F3 iniciado: criada migração SQL aditiva (20261203000000_profile_report_fields.sql) com colunas de perfil/PDF e função RPC delete_my_account(), testada no RLS suite."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "F3 Auth: integrado Supabase Auth condicional (Google, e-mail/senha, recuperação, confirmação, LogoutSheet e delete_my_account na tela 43) em CuentaScreens, Onboarding, Ajustes, PerfilDesktop e BorrarCuentaScreen."
   }
  ]
 }

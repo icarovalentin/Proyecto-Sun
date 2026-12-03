@@ -1,6 +1,19 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Entity, EntityMap, UserEntity } from './db';
 import type { PullPage, RemoteStore } from './remote';
+
+export type { SupabaseClient } from '@supabase/supabase-js';
+
+/** Creates a browser Supabase client with persisted offline-friendly auth session. */
+export function createSupabaseClient(url: string, anonKey: string): SupabaseClient {
+  return createClient(url, anonKey, {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true,
+    },
+  });
+}
 
 /** Columns whose names differ beyond camelCase → snake_case. */
 const RENAMES: Record<string, string> = { start: 'start_time', end: 'end_time' };

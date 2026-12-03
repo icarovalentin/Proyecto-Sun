@@ -1,5 +1,6 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { COUNTRIES } from '@sun/core';
+import { LogoutSheet } from '../components/Overlays';
 import { useSun } from '../data/SunContext';
 import { ValidationException } from '../data/store';
 import type { AppRoute } from '../routes';
@@ -16,10 +17,11 @@ export interface AjustesScreenProps {
  * account card states offline mode; the layout and styles stay the reference's.
  */
 export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
-  const { store, state } = useSun();
-  const { t, prefs, today } = state;
+  const { store, state, auth } = useSun();
+  const { t, prefs, today, pendingChanges } = state;
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+  const [logoutOpen, setLogoutOpen] = useState(false);
 
   const themes: ReadonlyArray<{ id: ThemeMode; label: string }> = [
     { id: 'claro', label: t.t('ajustes.themeClaro') },
@@ -411,26 +413,55 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
             gap: 10,
           }}
         >
-          <span style={rowBody}>
-            <b style={{ fontSize: 14.5 }}>{t.t('ajustes.accountOfflineTitle')}</b>
-            <span style={sub}>{t.t('ajustes.accountOfflineSub')}</span>
-          </span>
-          <button
-            type="button"
-            onClick={() => onNavigate('entrar')}
-            style={{
-              height: 40,
-              padding: '0px 14px',
-              borderRadius: 20,
-              border: 'none',
-              background: 'var(--soft)',
-              font: '800 12.5px Manrope, sans-serif',
-              color: 'var(--ink)',
-              flexShrink: 0,
-            }}
-          >
-            {t.t('ajustes.enterAccount')}
-          </button>
+          {auth.user ? (
+            <>
+              <span style={rowBody}>
+                <b style={{ fontSize: 14.5 }}>{t.t('cuenta.signedIn')}</b>
+                <span style={sub}>
+                  {t.t('cuenta.signedInSub', { email: auth.user.email ?? prefs.email })}
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setLogoutOpen(true)}
+                style={{
+                  height: 40,
+                  padding: '0px 14px',
+                  borderRadius: 20,
+                  border: 'none',
+                  background: 'var(--bad-bg)',
+                  font: '800 12.5px Manrope, sans-serif',
+                  color: 'var(--bad-ink)',
+                  flexShrink: 0,
+                }}
+              >
+                {t.t('logout.confirm')}
+              </button>
+            </>
+          ) : (
+            <>
+              <span style={rowBody}>
+                <b style={{ fontSize: 14.5 }}>{t.t('ajustes.accountOfflineTitle')}</b>
+                <span style={sub}>{t.t('ajustes.accountOfflineSub')}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => onNavigate('entrar')}
+                style={{
+                  height: 40,
+                  padding: '0px 14px',
+                  borderRadius: 20,
+                  border: 'none',
+                  background: 'var(--soft)',
+                  font: '800 12.5px Manrope, sans-serif',
+                  color: 'var(--ink)',
+                  flexShrink: 0,
+                }}
+              >
+                {t.t('ajustes.enterAccount')}
+              </button>
+            </>
+          )}
         </div>
         <div style={{ borderRadius: 20, background: 'var(--cell)', overflow: 'hidden' }}>
           {actionRow(
@@ -441,6 +472,26 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
           )}
         </div>
       </section>
+
+      {logoutOpen && auth.user && (
+        <LogoutSheet
+          pendingChanges={pendingChanges}
+          title={t.t('logout.title')}
+          text={t.t('logout.text', { email: auth.user.email ?? prefs.email })}
+          pendingText={t.t('logout.pending', { count: pendingChanges })}
+          confirmLabel={t.t('logout.confirm')}
+          cancelLabel={t.t('common.cancel')}
+          onConfirm={() => {
+            setLogoutOpen(false);
+            void (async () => {
+              await auth.signOut();
+              await store.wipeLocalData();
+              onNavigate('calendario');
+            })();
+          }}
+          onClose={() => setLogoutOpen(false)}
+        />
+      )}
     </div>
   );
 }

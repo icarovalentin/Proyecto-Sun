@@ -31,7 +31,7 @@ const GEAR =
  * Tapping the name block opens the full Editar Perfil screen (ref 40).
  */
 export function PerfilScreen({ onNavigate }: PerfilScreenProps) {
-  const { state, store } = useSun();
+  const { state, store, auth } = useSun();
   const { t, country, profile, prefs, institutions, guardias, today, pendingChanges } = state;
   const desktop = useDesktop();
   const cfg = COUNTRIES[country];
@@ -49,12 +49,19 @@ export function PerfilScreen({ onNavigate }: PerfilScreenProps) {
         t={t}
         displayName={displayName}
         prefs={prefs}
+        authEmail={auth.user?.email ?? null}
         institutions={institutions}
         pendingChanges={pendingChanges}
         minRate={minRate}
         onNavigate={onNavigate}
         onSelectTheme={(theme) => void store.savePrefs({ theme })}
-        onConfirmLogout={() => onNavigate('entrar')}
+        onConfirmLogout={() => {
+          void (async () => {
+            await auth.signOut();
+            await store.wipeLocalData();
+            onNavigate('calendario');
+          })();
+        }}
       />
     );
   }

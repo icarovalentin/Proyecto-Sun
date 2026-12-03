@@ -647,6 +647,11 @@ export const esPY = {
   'lote.moreThanPrev': '{diff} más que en {month} ({prev})',
   'lote.lessThanPrev': '{diff} menos que en {month} ({prev})',
   'lote.equalPrev': 'Igual que en {month} ({prev})',
+  'cuenta.passwordShort': 'La contraseña debe tener al menos 8 caracteres.',
+  'cuenta.errorAuth': 'No pudimos iniciar sesión. Revisá tu correo y contraseña.',
+  'cuenta.notConfirmedYet': 'Todavía no recibimos la confirmación. Abrí el enlace en tu correo.',
+  'cuenta.signedIn': 'Cuenta conectada',
+  'cuenta.signedInSub': 'Tus guardias se sincronizan con {email}.',
 } as const;
 
 export type MessageKey = keyof typeof esPY;
