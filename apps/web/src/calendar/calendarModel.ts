@@ -64,7 +64,7 @@ export function daysInMonth(period: Period): number {
 }
 
 /**
- * Builds a Monday-first calendar grid (35 or 42 cells) matching Main.dc.html & AEscritorio.dc.html.
+ * Builds a Sunday-first calendar grid with complete weeks.
  */
 export function buildMonthGrid({
   period,
@@ -86,8 +86,7 @@ export function buildMonthGrid({
   const y = Number(period.slice(0, 4));
   const m = Number(period.slice(5, 7));
   const firstOfMonth = makeDate(y, m, 1);
-  // Monday-first offset: Monday(1)->0, Tuesday(2)->1, ..., Sunday(0)->6
-  const leading = (dayOfWeek(firstOfMonth) + 6) % 7;
+  const leading = dayOfWeek(firstOfMonth);
   const totalDays = daysInMonth(period);
   const trailing = (7 - ((leading + totalDays) % 7)) % 7;
   const totalCells = leading + totalDays + trailing;

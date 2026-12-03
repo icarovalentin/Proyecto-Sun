@@ -52,7 +52,7 @@ export interface InformeData {
   months: { period: Period; total: Amount; status: BatchStatus | null }[];
   previous: { period: Period; total: Amount } | null;
   yearCollected: Amount;
-  /** Days of the month, `null` = padding before the 1st (week starts Monday). */
+  /** Days of the month, with null padding to complete Sunday–Saturday rows. */
   calendar: ({ day: number; diurna: boolean; nocturna: boolean } | null)[];
   notes: { date: IsoDate; note: string }[];
 }
@@ -99,15 +99,14 @@ export function buildInforme({
   const d = guardias.filter((g) => g.jornada === 'diurna');
   const n = guardias.filter((g) => g.jornada === 'nocturna');
 
-  // Weeks Monday → Sunday clipped to the month.
+  // Weeks Sunday → Saturday clipped to the month.
   const last = daysInMonth(period);
   const [y, m] = period.split('-').map(Number) as [number, number];
   const weeks: InformeData['weeks'] = [];
   let from = 1;
   while (from <= last) {
-    const dow = dayOfWeek(makeDate(y, m, from)); // 0 = domingo
-    const toSunday = dow === 0 ? 0 : 7 - dow;
-    const to = Math.min(last, from + toSunday);
+    const dow = dayOfWeek(makeDate(y, m, from));
+    const to = Math.min(last, from + 6 - dow);
     const inWeek = guardias.filter((g) => {
       const day = Number(g.date.slice(8, 10));
       return day >= from && day <= to;
@@ -161,8 +160,7 @@ export function buildInforme({
     )
     .reduce((acc, b) => acc + (b.received ?? b.total), 0);
 
-  const firstDow = dayOfWeek(makeDate(y, m, 1));
-  const pad = (firstDow + 6) % 7;
+  const pad = dayOfWeek(makeDate(y, m, 1));
   const calendar: InformeData['calendar'] = Array.from({ length: pad }, () => null);
   for (let day = 1; day <= last; day++) {
     const date = makeDate(y, m, day);

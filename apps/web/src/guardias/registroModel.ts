@@ -33,9 +33,8 @@ export interface RegistroEvaluation {
 }
 
 export function weekStripFor(date: IsoDate): IsoDate[] {
-  const offset = (dayOfWeek(date) + 6) % 7;
-  const monday = addDays(date, -offset);
-  return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+  const sunday = addDays(date, -dayOfWeek(date));
+  return Array.from({ length: 7 }, (_, i) => addDays(sunday, i));
 }
 
 export function dialGradient(

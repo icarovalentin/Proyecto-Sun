@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { DEFAULT_TIMES, holidayLookup, type Clock } from '@sun/core';
+import { DEFAULT_TIMES, holidayLookup, type Clock, type Period } from '@sun/core';
 import { SunDatabase } from '@sun/data';
 import { SunApp } from '../src/App';
 import {
@@ -9,9 +9,12 @@ import {
   findNextGuardia,
   formatHeroDate,
   monthSummary,
+  nextPeriod,
+  prevPeriod,
 } from '../src/calendar/calendarModel';
 import { SunProvider } from '../src/data/SunContext';
 import { SunStore } from '../src/data/store';
+import { buildInforme } from '../src/pdf/informeModel';
 import { CalendarioScreen } from '../src/screens/CalendarioScreen';
 
 let seq = 0;
@@ -41,7 +44,37 @@ afterEach(async () => {
 });
 
 describe('calendarModel (F1-2)', () => {
-  it('builds a Monday-first 35-day grid for Dec 2026 with holidays, split colors and locks', async () => {
+  it.each([
+    ['2026-02', 0, 28, '2026-02-01', '2026-02-28'],
+    ['2027-02', 1, 35, '2027-01-31', '2027-03-06'],
+    ['2026-08', 6, 42, '2026-07-26', '2026-09-05'],
+  ] as const)(
+    'aligns the first day of %s and completes the last week',
+    (period, col, size, start, end) => {
+      const cells = buildMonthGrid({
+        period,
+        guardias: [],
+        institutionsById: new Map(),
+        cobros: [],
+        today: `${period}-01`,
+        holidays: holidayLookup('PY'),
+        filterInstitutionId: null,
+      });
+      expect(cells).toHaveLength(size);
+      expect(cells[0]?.date).toBe(start);
+      expect(cells.slice(0, col).every((cell) => cell.isOutsideMonth)).toBe(true);
+      expect(cells[col]).toMatchObject({ dayNumber: 1, isOutsideMonth: false, isToday: true });
+      expect(cells.at(-1)?.date).toBe(end);
+    },
+  );
+
+  it('navigates between December and January in both directions', () => {
+    const december: Period = '2026-12';
+    expect(nextPeriod(december)).toBe('2027-01');
+    expect(prevPeriod(nextPeriod(december))).toBe(december);
+  });
+
+  it('builds a Sunday-first 35-day grid for Dec 2026 with holidays, split colors and locks', async () => {
     const c = fakeClock('2026-12-02T12:00:00Z');
     const { store } = createStore(c);
     await store.refresh();
@@ -84,9 +117,9 @@ describe('calendarModel (F1-2)', () => {
     });
 
     expect(cells).toHaveLength(35);
-    expect(cells[0]!.date).toBe('2026-11-30');
+    expect(cells[0]!.date).toBe('2026-11-29');
     expect(cells[0]!.isOutsideMonth).toBe(true);
-    expect(cells[34]!.date).toBe('2027-01-03');
+    expect(cells[34]!.date).toBe('2027-01-02');
     expect(cells[34]!.isOutsideMonth).toBe(true);
 
     const dec2 = cells.find((x) => x.date === '2026-12-02')!;
@@ -112,6 +145,27 @@ describe('calendarModel (F1-2)', () => {
     const next = findNextGuardia(snap.guardias, byId, '2026-12-02');
     expect(next?.kind).toBe('tomorrow');
     expect(next?.guardia.date).toBe('2026-12-03');
+
+    const report = buildInforme({
+      period: '2026-12',
+      institution: ips,
+      guardias: snap.guardias,
+      batches: snap.batches,
+      prefs: snap.prefs,
+      displayName: null,
+      today: '2026-12-02',
+    });
+    expect(report.calendar.slice(0, 3)).toEqual([
+      null,
+      null,
+      { day: 1, diurna: false, nocturna: false },
+    ]);
+    expect(report.weeks.slice(0, 2)).toEqual([
+      { from: 1, to: 5, diurna: 0, nocturna: 0 },
+      { from: 6, to: 12, diurna: 960_000, nocturna: 1_080_000 },
+    ]);
+    expect(report.weeks.at(-1)?.to).toBe(31);
+    expect(report.total).toBe(summaryIps.total);
   });
 });
 
@@ -137,6 +191,7 @@ describe('CalendarioScreen rendering with live SunStore', () => {
     const html = renderToStaticMarkup(<SunApp initialRoute="calendario" store={store} />);
     const { t } = store.getSnapshot();
     expect(html).toContain('Diciembre');
+    expect(html).toMatch(/sol-cal-weekdays[^>]*><span><span class="sol-wd-short">DO<\/span>/);
     expect(html).toContain('2026');
     expect(html).toContain('1 guardia · 12 h ·');
     expect(html).toContain('₲ 720.000</strong> previstos');

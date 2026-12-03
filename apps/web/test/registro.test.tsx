@@ -28,16 +28,17 @@ afterEach(async () => {
 describe('registroModel (F1-3)', () => {
   const pyCtx = { holidays: holidayLookup('PY'), weekendDays: [0, 6] };
 
-  it('builds Monday-first 7-day strip around any date (matching ARegistro.dc.html)', () => {
-    expect(weekStripFor('2026-12-03')).toEqual([
+  it('builds the same Sunday-first strip for dates from Sunday to Saturday', () => {
+    expect(weekStripFor('2026-12-05')).toEqual([
+      '2026-11-29',
       '2026-11-30',
       '2026-12-01',
       '2026-12-02',
       '2026-12-03',
       '2026-12-04',
       '2026-12-05',
-      '2026-12-06',
     ]);
+    expect(weekStripFor('2026-12-06')[0]).toBe('2026-12-06');
   });
 
   it('computes 24h IPS Ingavi Caacupé total = ₲ 2.040.000 and detects overlap / sameDay / free', async () => {
