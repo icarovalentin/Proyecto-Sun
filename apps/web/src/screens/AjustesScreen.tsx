@@ -364,6 +364,12 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
             <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
             t.t('trash.rowAjustes'),
             () => onNavigate('papelera'),
+            false,
+          )}
+          {actionRow(
+            <path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10" />,
+            t.t('backup.title'),
+            () => onNavigate('copia'),
             true,
           )}
           <input
@@ -425,6 +431,14 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
           >
             {t.t('ajustes.enterAccount')}
           </button>
+        </div>
+        <div style={{ borderRadius: 20, background: 'var(--cell)', overflow: 'hidden' }}>
+          {actionRow(
+            <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
+            t.t('deleteAcc.title'),
+            () => onNavigate('borrar-cuenta'),
+            true,
+          )}
         </div>
       </section>
     </div>

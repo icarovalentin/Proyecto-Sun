@@ -504,8 +504,34 @@ export class SunStore {
     return JSON.stringify(payload, null, 2);
   }
 
+  async wipeLocalData(): Promise<void> {
+    await this.db.transaction(
+      'rw',
+      [
+        this.db.profiles,
+        this.db.institutions,
+        this.db.guardias,
+        this.db.cobros,
+        this.db.outbox,
+        this.db.meta,
+      ],
+      async () => {
+        await Promise.all([
+          this.db.profiles.clear(),
+          this.db.institutions.clear(),
+          this.db.guardias.clear(),
+          this.db.cobros.clear(),
+          this.db.outbox.clear(),
+          this.db.meta.clear(),
+        ]);
+      },
+    );
+    await this.refresh();
+  }
+
   async importBackupJson(
     rawText: string,
+    opts?: { replace?: boolean },
   ): Promise<{ institutions: number; guardias: number; cobros: number }> {
     let parsed: unknown;
     try {
@@ -532,6 +558,22 @@ export class SunStore {
     }
     for (const c of backup.cobros) {
       if (validateCobro(c).length) throw new ValidationException(['ajustes.importError']);
+    }
+
+    if (opts?.replace) {
+      await this.db.transaction(
+        'rw',
+        [this.db.profiles, this.db.institutions, this.db.guardias, this.db.cobros, this.db.outbox],
+        async () => {
+          await Promise.all([
+            this.db.profiles.clear(),
+            this.db.institutions.clear(),
+            this.db.guardias.clear(),
+            this.db.cobros.clear(),
+            this.db.outbox.clear(),
+          ]);
+        },
+      );
     }
 
     if (backup.profile) {
