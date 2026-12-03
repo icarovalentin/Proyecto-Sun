@@ -1032,6 +1032,10 @@
   {
    "date": "2026-12-02",
    "text": "F2 Android & Google Play (F0-7 / F2-1 / F2-4): projeto Capacitor com.kodaapps.sun criado em apps/web/android, nomes localizados (es/pt/en), ícone adaptativo + monocromo + splash Solsticio (refs 46/46b) e páginas públicas /privacidad e /borrar."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "F3 Sync campos extras: conectado sync bidirecional (push via outbox e hidratação no pull) de profession, city, regProf, ci, phone, email em profiles e reportInfo em institutions no SunStore, com testes em sync-wiring.test.ts."
   }
  ]
 }

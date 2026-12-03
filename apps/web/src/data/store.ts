@@ -76,6 +76,44 @@ export const EMPTY_REPORT_INFO: InstitutionReportInfo = {
   ruc: '',
 };
 
+export type SyncedProfile = Profile & {
+  profession?: string | null;
+  city?: string | null;
+  regProf?: string | null;
+  ci?: string | null;
+  phone?: string | null;
+  email?: string | null;
+};
+
+export type SyncedInstitution = Institution & {
+  reportInfo?: InstitutionReportInfo | null;
+};
+
+const PROFILE_SYNC_KEYS = ['profession', 'city', 'regProf', 'ci', 'phone', 'email'] as const;
+
+function hydratePrefsFromSynced(
+  prefs: DevicePrefs,
+  profile: SyncedProfile | null,
+  institutions: readonly SyncedInstitution[],
+): DevicePrefs {
+  const next: DevicePrefs = {
+    ...prefs,
+    institutionInfo: { ...prefs.institutionInfo },
+  };
+  if (profile) {
+    for (const key of PROFILE_SYNC_KEYS) {
+      const value = profile[key];
+      if (typeof value === 'string') next[key] = value;
+    }
+  }
+  for (const inst of institutions) {
+    if (inst.reportInfo && typeof inst.reportInfo === 'object') {
+      next.institutionInfo[inst.id] = { ...EMPTY_REPORT_INFO, ...inst.reportInfo };
+    }
+  }
+  return next;
+}
+
 export interface DevicePrefs {
   theme: ThemeMode;
   profession: string;
@@ -254,7 +292,7 @@ export class SunStore {
     }
     const prefs: DevicePrefs = { ...DEFAULT_PREFS, ...parsedPrefs };
 
-    const profile = profiles[0] ?? null;
+    const profile = (profiles[0] ?? null) as SyncedProfile | null;
     const country = profile?.countryCode ?? DEFAULT_COUNTRY;
     const cfg = COUNTRIES[country];
     const locale = profile?.locale ?? cfg.locale;
@@ -267,6 +305,11 @@ export class SunStore {
     // Creation order, as in the reference (IPS Ingavi, Migone, Clínicas).
     const sortedInstitutions = [...institutions].sort(
       (a, b) => a.createdAt.localeCompare(b.createdAt) || a.name.localeCompare(b.name),
+    );
+    const syncedPrefs = hydratePrefsFromSynced(
+      prefs,
+      profile,
+      sortedInstitutions as SyncedInstitution[],
     );
     const sortedGuardias = [...guardias].sort(
       (a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start),
@@ -281,7 +324,7 @@ export class SunStore {
     this.state = {
       ready: true,
       profile,
-      prefs,
+      prefs: syncedPrefs,
       country,
       locale,
       t: createTranslator(country, locale),
@@ -523,6 +566,48 @@ export class SunStore {
   async savePrefs(changes: Partial<DevicePrefs>): Promise<DevicePrefs> {
     const next = { ...this.state.prefs, ...changes };
     await this.db.meta.put({ key: PREFS_KEY, value: JSON.stringify(next) });
+
+    const profilePatch: Partial<SyncedProfile> = {};
+    let hasProfilePatch = false;
+    for (const key of PROFILE_SYNC_KEYS) {
+      if (key in changes && changes[key] !== undefined) {
+        profilePatch[key] = changes[key];
+        hasProfilePatch = true;
+      }
+    }
+    if (hasProfilePatch) {
+      const existing = this.state.profile as SyncedProfile | null;
+      const nextProfile: SyncedProfile = existing
+        ? touch(existing, profilePatch, this.clock)
+        : createRecord(
+            {
+              displayName: null,
+              countryCode: DEFAULT_COUNTRY,
+              locale: COUNTRIES[DEFAULT_COUNTRY].locale,
+              ...profilePatch,
+            },
+            this.clock,
+            this.ids,
+          );
+      await this.repo.save('profiles', nextProfile);
+    }
+
+    if (changes.institutionInfo) {
+      for (const [instId, info] of Object.entries(changes.institutionInfo)) {
+        const inst = this.state.institutions.find((i) => i.id === instId) as
+          SyncedInstitution | undefined;
+        if (!inst) continue;
+        const prevJson = JSON.stringify(inst.reportInfo ?? null);
+        const nextJson = JSON.stringify(info);
+        if (prevJson !== nextJson) {
+          await this.repo.save(
+            'institutions',
+            touch(inst, { reportInfo: info } as Partial<Institution>, this.clock),
+          );
+        }
+      }
+    }
+
     await this.refresh();
     return next;
   }

@@ -8,7 +8,12 @@ import {
   type RemoteStore,
   type UserEntity,
 } from '@sun/data';
-import { SunStore } from '../src/data/store';
+import {
+  EMPTY_REPORT_INFO,
+  SunStore,
+  type SyncedInstitution,
+  type SyncedProfile,
+} from '../src/data/store';
 
 let seq = 0;
 const dbs: SunDatabase[] = [];
@@ -124,5 +129,120 @@ describe('SunStore syncWithRemote & LWW conflict resolution (F3-3 / F3-4)', () =
     expect(snapResolved.conflicts).toHaveLength(0);
     expect(snapResolved.guardias[0]?.amount).toBe(900_000);
     expect(snapResolved.pendingChanges).toBeGreaterThan(0);
+  });
+
+  it('pushes profile report fields and institution reportInfo via syncWithRemote', async () => {
+    const db = new SunDatabase(`sun-sync-prefs-push-${++seq}`);
+    dbs.push(db);
+    const store = new SunStore({
+      db,
+      clock: fakeClock('2026-12-03T10:00:00Z'),
+      nowDate: () => new Date('2026-12-03T10:00:00Z'),
+    });
+    await store.refresh();
+
+    await store.saveProfile({ displayName: 'Dra. Laura Giménez' });
+    const inst = await store.saveInstitution({
+      name: 'IPS Ingavi',
+      color: '#0F9D8A',
+      rates: {
+        diurna: { semana: 75_000, finde: null, feriado: null },
+        nocturna: { semana: null, finde: null, feriado: null },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: 10,
+    });
+
+    await store.savePrefs({
+      profession: 'Médica cirujana',
+      city: 'Asunción',
+      regProf: '12345',
+      ci: '4.567.890',
+      phone: '+595 981 000000',
+      email: 'laura@example.com',
+      institutionInfo: {
+        [inst.id]: {
+          ...EMPTY_REPORT_INFO,
+          legalName: 'Instituto de Previsión Social',
+          ruc: '80000001-1',
+        },
+      },
+    });
+
+    const remote = new InMemoryRemote();
+    await store.syncWithRemote(remote);
+
+    const pushedProfile = remote.pushed.profiles?.at(-1) as SyncedProfile | undefined;
+    expect(pushedProfile?.regProf).toBe('12345');
+    expect(pushedProfile?.ci).toBe('4.567.890');
+    expect(pushedProfile?.profession).toBe('Médica cirujana');
+    expect(pushedProfile?.city).toBe('Asunción');
+    expect(pushedProfile?.phone).toBe('+595 981 000000');
+    expect(pushedProfile?.email).toBe('laura@example.com');
+
+    const pushedInst = remote.pushed.institutions?.at(-1) as SyncedInstitution | undefined;
+    expect(pushedInst?.reportInfo?.legalName).toBe('Instituto de Previsión Social');
+    expect(pushedInst?.reportInfo?.ruc).toBe('80000001-1');
+  });
+
+  it('hydrates prefs from pulled remote profile and institution reportInfo', async () => {
+    const db = new SunDatabase(`sun-sync-prefs-pull-${++seq}`);
+    dbs.push(db);
+    const store = new SunStore({
+      db,
+      clock: fakeClock('2026-12-03T10:00:00Z'),
+      nowDate: () => new Date('2026-12-03T10:00:00Z'),
+    });
+    await store.refresh();
+
+    const remote = new InMemoryRemote();
+    const remoteProfile: SyncedProfile = {
+      id: 'user-1',
+      createdAt: '2026-12-03T09:00:00Z',
+      updatedAt: '2026-12-03T11:00:00Z',
+      deletedAt: null,
+      displayName: 'Dr. Mateo Vera',
+      countryCode: 'PY',
+      locale: 'es-PY',
+      profession: 'Pediatra',
+      city: 'Luque',
+      regProf: '99887',
+      ci: '1.234.567',
+      phone: '+595 971 111222',
+      email: 'mateo@example.com',
+    };
+    const remoteInst: SyncedInstitution = {
+      id: 'inst-1',
+      createdAt: '2026-12-03T09:00:00Z',
+      updatedAt: '2026-12-03T11:00:00Z',
+      deletedAt: null,
+      name: 'Sanatorio Migone',
+      color: '#5B6CFF',
+      rates: {
+        diurna: { semana: 80_000, finde: null, feriado: null },
+        nocturna: { semana: null, finde: null, feriado: null },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: 5,
+      reportInfo: {
+        ...EMPTY_REPORT_INFO,
+        legalName: 'Sanatorio Migone S.A.',
+        contactName: 'RRHH',
+      },
+    };
+    remote.pulled.profiles = [remoteProfile];
+    remote.pulled.institutions = [remoteInst];
+
+    await store.syncWithRemote(remote);
+
+    const { prefs } = store.getSnapshot();
+    expect(prefs.profession).toBe('Pediatra');
+    expect(prefs.city).toBe('Luque');
+    expect(prefs.regProf).toBe('99887');
+    expect(prefs.ci).toBe('1.234.567');
+    expect(prefs.phone).toBe('+595 971 111222');
+    expect(prefs.email).toBe('mateo@example.com');
+    expect(prefs.institutionInfo['inst-1']?.legalName).toBe('Sanatorio Migone S.A.');
+    expect(prefs.institutionInfo['inst-1']?.contactName).toBe('RRHH');
   });
 });
