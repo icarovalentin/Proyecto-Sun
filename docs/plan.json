@@ -320,7 +320,7 @@
    "id": "F1-13",
    "phase": "F1",
    "title": "Telas extra 16–51 no app",
-   "what": "Desenhadas em docs/visual-reference (16–51). No app: 16–18 (conta: entrar, recuperar, confirmar), 19–20 (onboarding passos 4 e 5), 21–23 (detalhe de guardia e bloqueio), 25 (aviso âmbar), 27 (marcar cobrado), 28 (desmarcar), 29 (excluir guardia + desfazer), 30 (excluir instituição). Faltam: 24, 24b, 26 (conferir toast), 31–43, 45–51.",
+   "what": "Desenhadas em docs/visual-reference (16–51). No app: 16–18 (conta: entrar, recuperar, confirmar), 19–20 (onboarding passos 4 e 5), 21–23 (detalhe de guardia e bloqueio), 24–24b (folha do dia), 25 (aviso âmbar), 26 (toast desfazer), 27 (marcar cobrado), 28 (desmarcar), 29 (excluir guardia + desfazer), 30 (excluir instituição). Faltam: 31–43, 45–51.",
    "doneWhen": "cada tela do app idêntica à sua referência 16–51.",
    "status": "andamento"
   },
@@ -988,6 +988,10 @@
   {
    "date": "2026-12-02",
    "text": "F1-13: rota guardia (21 detalhe da guardia e 23 estado bloqueado por lote cobrado) implementada com Editar, Duplicar, Excluir + desfazer e Ver lote."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "F1-13: folha inferior do dia no Calendário (24 dia com guardias e 24b dia livre abrindo Registro já pré-selecionado) e toast de desfazer alinhado à ref 26."
   }
  ]
 }

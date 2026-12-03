@@ -29,6 +29,7 @@ export interface RegistroScreenProps {
   initialDate?: IsoDate;
   editGuardiaId?: string | null;
   duplicateFromId?: string | null;
+  initialBlockMode?: BlockMode;
   onNavigate: (route: AppRoute) => void;
 }
 
@@ -40,6 +41,7 @@ export function RegistroScreen({
   initialDate,
   editGuardiaId,
   duplicateFromId,
+  initialBlockMode,
   onNavigate,
 }: RegistroScreenProps) {
   const { store, state } = useSun();
@@ -60,16 +62,20 @@ export function RegistroScreen({
     () => templateGuardia?.institutionId ?? institutions[0]?.id ?? '',
   );
   const [date, setDate] = useState<IsoDate>(() => templateGuardia?.date ?? initialDate ?? today);
-  const [blockMode, setBlockMode] = useState<BlockMode>(() => templateGuardia?.jornada ?? 'diurna');
+  const [blockMode, setBlockMode] = useState<BlockMode>(
+    () => templateGuardia?.jornada ?? initialBlockMode ?? 'diurna',
+  );
   const [startWith24, setStartWith24] = useState<Jornada>('diurna');
   const [start, setStart] = useState<HHMM>(() => {
     if (templateGuardia) return templateGuardia.start;
     const inst = institutions[0];
+    if (initialBlockMode === 'nocturna') return inst?.times.nocturna.start ?? '19:00';
     return inst?.times.diurna.start ?? '07:00';
   });
   const [end, setEnd] = useState<HHMM>(() => {
     if (templateGuardia) return templateGuardia.end;
     const inst = institutions[0];
+    if (initialBlockMode === 'nocturna') return inst?.times.nocturna.end ?? '07:00';
     return inst?.times.diurna.end ?? '19:00';
   });
   const [manualAmountText, setManualAmountText] = useState<string | null>(() =>

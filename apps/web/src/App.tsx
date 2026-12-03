@@ -28,6 +28,7 @@ interface NavOpts {
   editId?: string | null;
   duplicateId?: string | null;
   guardiaId?: string | null;
+  blockMode?: 'diurna' | 'nocturna' | '24h';
   institutionId?: string | null;
   batchKey?: string | null;
   email?: string;
@@ -180,6 +181,7 @@ function SunShellRouter({
           initialDate={navOpts.date}
           editGuardiaId={navOpts.editId}
           duplicateFromId={navOpts.duplicateId}
+          initialBlockMode={navOpts.blockMode}
           onNavigate={(next) => navigate(next)}
         />
       )}

@@ -23,13 +23,11 @@ import {
   IconAlert,
   IconChevronLeft,
   IconChevronRight,
-  IconClose,
-  IconLock,
   IconMoon,
-  IconPlus,
   IconSun,
   SunMark,
 } from '../components/Icons';
+import { DISPLAY, Rich, SolIcon, SolSheet } from '../components/Overlays';
 import { ClockDial, SplitDayCell } from '../components/SolsticioUI';
 import { useSun } from '../data/SunContext';
 import type { AppRoute } from '../routes';
@@ -52,7 +50,15 @@ const MONDAY_WEEK: readonly IsoDate[] = [
 export interface CalendarioScreenProps {
   onNavigate: (
     route: AppRoute,
-    opts?: { date?: IsoDate; editId?: string; duplicateId?: string; batchKey?: string },
+    opts?: {
+      date?: IsoDate;
+      editId?: string;
+      duplicateId?: string;
+      guardiaId?: string;
+      batchKey?: string;
+      blockMode?: 'diurna' | 'nocturna' | '24h';
+      returnTo?: AppRoute;
+    },
   ) => void;
   initialPeriod?: Period;
   initialSelectedDate?: IsoDate;
@@ -79,8 +85,6 @@ export function CalendarioScreen({
   const [filterInstitutionId, setFilterInstitutionId] = useState<string | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dragTargetDate, setDragTargetDate] = useState<IsoDate | null>(null);
-  const [movingId, setMovingId] = useState<string | null>(null);
-  const [moveTargetDate, setMoveTargetDate] = useState<IsoDate>(today);
   const [lockAlert, setLockAlert] = useState<string | null>(null);
   const [undoState, setUndoState] = useState<{ before: Guardia; after: Guardia } | null>(null);
   const [deletedUndo, setDeletedUndo] = useState<Guardia | null>(() => takeUndoDelete());
@@ -196,7 +200,6 @@ export function CalendarioScreen({
       setUndoState(result);
       setSelectedDate(targetDate);
       setPeriod(periodOf(targetDate));
-      setMovingId(null);
     } catch (err) {
       if (err instanceof LockedError) {
         setLockAlert(t.t('cal.lockedHint'));
@@ -226,7 +229,6 @@ export function CalendarioScreen({
   const goToToday = () => {
     setPeriod(periodOf(today));
     setSelectedDate(null);
-    setMovingId(null);
     setLockAlert(null);
   };
 
@@ -246,7 +248,6 @@ export function CalendarioScreen({
   };
 
   const onCellClick = (c: CalendarCell) => {
-    setMovingId(null);
     setLockAlert(null);
     setSelectedDate((curr) => (curr === c.date ? null : c.date));
     if (c.isOutsideMonth) setPeriod(periodOf(c.date));
@@ -281,6 +282,14 @@ export function CalendarioScreen({
     },
   });
 
+  const daySheetTitle = selectedDate
+    ? capitalize(
+        t
+          .date(selectedDate, { weekday: 'long', day: 'numeric', month: 'short' })
+          .replace(/\./g, ''),
+      )
+    : '';
+
   const dayExtras = (
     <>
       {/* Lock violation alert (R12) */}
@@ -292,54 +301,91 @@ export function CalendarioScreen({
           <span>{lockAlert}</span>
         </section>
       )}
+    </>
+  );
 
-      {/* Selected day detail drawer & drag/move controls (opens cleanly on day tap) */}
+  const toastStyle = {
+    position: 'fixed',
+    left: 14,
+    right: 14,
+    bottom: 102,
+    maxWidth: 480,
+    marginInline: 'auto',
+    minHeight: 52,
+    padding: '8px 8px 8px 16px',
+    borderRadius: 20,
+    background: 'var(--ink)',
+    color: 'var(--bg)',
+    display: 'flex',
+    alignItems: 'center',
+    gap: 10,
+    boxSizing: 'border-box',
+    boxShadow: '0 10px 30px rgba(29, 27, 44, 0.25)',
+    zIndex: 70,
+  } as const;
+
+  const toastBtnStyle = {
+    height: 34,
+    padding: '0px 14px',
+    borderRadius: 17,
+    border: 'none',
+    background: 'var(--sol)',
+    color: '#1D1B2C',
+    font: '800 13px Manrope, sans-serif',
+    flexShrink: 0,
+  } as const;
+
+  const movedInst = undoState ? institutionsById.get(undoState.after.institutionId) : undefined;
+
+  const extras = (
+    <>
       {selectedDate && (
-        <section key={selectedDate} className="sol-cal-day-card" aria-label={t.date(selectedDate)}>
-          <div className="sol-cal-day-head">
-            <div>
-              <h2 className="sol-cal-day-title">{capitalize(t.date(selectedDate))}</h2>
-              {selectedHoliday && <span className="sol-cal-holiday-pill">{selectedHoliday}</span>}
-            </div>
-            <div className="sol-cal-day-head-actions">
-              <button
-                type="button"
-                className="sol-cal-day-add"
-                onClick={() => onNavigate('registro', { date: selectedDate })}
+        <SolSheet gap={12} onClose={() => setSelectedDate(null)}>
+          {selectedDayGuardias.length > 0 ? (
+            <>
+              <div
+                style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}
               >
-                <IconPlus size={14} strokeWidth={2.8} />
-                <span>{t.t('cal.addThisDay')}</span>
-              </button>
-              <button
-                type="button"
-                className="sol-cal-day-close"
-                aria-label={t.t('nav.close')}
-                onClick={() => {
-                  setSelectedDate(null);
-                  setMovingId(null);
-                }}
-              >
-                <IconClose size={16} strokeWidth={2.4} />
-              </button>
-            </div>
-          </div>
+                <div>
+                  {selectedHoliday && (
+                    <span
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 800,
+                        letterSpacing: 1.2,
+                        color: 'var(--sol-ink)',
+                      }}
+                    >
+                      {t.t('cal.holidayEyebrow', { name: selectedHoliday.toUpperCase() })}
+                    </span>
+                  )}
+                  <h2
+                    style={{
+                      margin: '2px 0 0',
+                      ...DISPLAY,
+                      fontSize: 28,
+                      fontWeight: 800,
+                      letterSpacing: -0.8,
+                    }}
+                  >
+                    {daySheetTitle}
+                  </h2>
+                </div>
+                <b style={{ ...DISPLAY, fontSize: 15, color: 'var(--muted)' }}>
+                  {t.t('cal.dayCount', { count: selectedDayGuardias.length })}
+                </b>
+              </div>
 
-          {selectedDayGuardias.length === 0 ? (
-            <p className="sol-muted" style={{ marginTop: 4 }}>
-              {institutions.length === 0 ? t.t('cal.emptyInstitutions') : t.t('cal.dayEmpty')}
-            </p>
-          ) : (
-            <div className="sol-cal-day-list">
               {selectedDayGuardias.map((g) => {
                 const inst = institutionsById.get(g.institutionId);
                 const locked = isGuardiaLocked(g, cobros);
                 const nextDay = crossesMidnight(g.start, g.end);
-                const isMoving = movingId === g.id;
                 const color = inst?.color ?? '#3E3A4D';
-
+                const dayTypeText = t.t(`tipoDia.${g.tipoDia}`).toLowerCase();
                 return (
-                  <article
+                  <button
                     key={g.id}
+                    type="button"
                     draggable={!locked}
                     onDragStart={(e) => {
                       if (locked) return;
@@ -350,118 +396,283 @@ export function CalendarioScreen({
                       setDraggingId(null);
                       setDragTargetDate(null);
                     }}
-                    className={`sol-guardia-chip ${locked ? 'is-locked' : ''}`}
+                    onClick={() =>
+                      onNavigate('guardia', { guardiaId: g.id, returnTo: 'calendario' })
+                    }
+                    style={{
+                      width: '100%',
+                      padding: '12px 14px',
+                      borderRadius: 20,
+                      border: 'none',
+                      background: 'var(--cell)',
+                      color: 'var(--ink)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 12,
+                      textAlign: 'left',
+                      fontFamily: 'inherit',
+                      boxSizing: 'border-box',
+                    }}
                   >
-                    <SplitDayCell
-                      size="sm"
-                      topColor={g.jornada === 'diurna' ? color : null}
-                      bottomColor={g.jornada === 'nocturna' ? color : null}
-                      locked={locked}
-                    />
-                    <div className="sol-guardia-chip-body">
-                      <div className="sol-guardia-chip-top">
-                        <strong>{inst?.name ?? g.institutionId}</strong>
+                    <span
+                      style={{
+                        width: 34,
+                        height: 42,
+                        borderRadius: 9,
+                        overflow: 'hidden',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        border: '1.5px solid var(--line)',
+                        boxSizing: 'border-box',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <span
+                        style={{
+                          flex: '1 1 0%',
+                          background: g.jornada === 'diurna' ? color : 'transparent',
+                        }}
+                      />
+                      <span style={{ height: 1.5, background: 'var(--cell)' }} />
+                      <span
+                        style={{
+                          flex: '1 1 0%',
+                          background: g.jornada === 'nocturna' ? color : 'transparent',
+                        }}
+                      />
+                    </span>
+                    <div
+                      style={{
+                        flex: 1,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 2,
+                        minWidth: 0,
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontSize: 14.5,
+                          fontWeight: 800,
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 6,
+                        }}
+                      >
+                        {inst?.name ?? g.institutionId}
                         {locked && (
                           <span className="sol-pill sol-pill--cobrado">
-                            <IconLock size={10} />
+                            <SolIcon name="lock" size={10} sw={2.6} />
                             {t.t('cal.lockedBadge')}
                           </span>
                         )}
-                      </div>
-                      <span className="sol-guardia-chip-meta">
-                        {g.jornada === 'diurna' ? <IconSun size={12} /> : <IconMoon size={11} />}
-                        <span>
-                          {t.t(`jornada.${g.jornada}`)} {g.start} → {g.end}
-                        </span>
-                        {nextDay && <span className="sol-tag">{t.t('guardia.nextDay')}</span>}
-                        <span>· {g.holidayName ?? t.t(`tipoDia.${g.tipoDia}`)}</span>
                       </span>
-                      {g.note && <span className="sol-guardia-chip-note">{g.note}</span>}
+                      <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
+                        {`${t.t(`jornada.${g.jornada}`)} · ${g.start.slice(0, 2)}–${g.end.slice(0, 2)} · ${dayTypeText}`}
+                        {nextDay ? ` · ${t.t('guardia.nextDay')}` : ''}
+                      </span>
                     </div>
-                    <div className="sol-guardia-chip-end">
-                      <strong className="sol-guardia-chip-amount">{t.money(g.amount)}</strong>
-                      <div className="sol-chip-actions">
-                        <button
-                          type="button"
-                          className="sol-mini-btn"
-                          onClick={() => onNavigate('registro', { duplicateId: g.id, date: today })}
-                        >
-                          {t.t('cal.duplicate')}
-                        </button>
-                        {!locked && !isMoving && (
-                          <>
-                            <button
-                              type="button"
-                              className="sol-mini-btn"
-                              onClick={() => onNavigate('registro', { editId: g.id })}
-                            >
-                              {t.t('cal.edit')}
-                            </button>
-                            <button
-                              type="button"
-                              className="sol-mini-btn"
-                              onClick={() => {
-                                setMovingId(g.id);
-                                setMoveTargetDate(g.date);
-                                setLockAlert(null);
-                              }}
-                            >
-                              {t.t('cal.move')}
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    </div>
-
-                    {isMoving && !locked && (
-                      <form
-                        className="sol-move-form"
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          void handleMove(g.id, moveTargetDate);
-                        }}
-                      >
-                        <label className="sol-move-label">
-                          <span>{t.t('cal.moveTo')}</span>
-                          <input
-                            type="date"
-                            value={moveTargetDate}
-                            onChange={(e) => setMoveTargetDate(e.target.value)}
-                            required
-                          />
-                        </label>
-                        <div className="sol-move-actions">
-                          <button type="submit" className="sol-mini-btn sol-mini-btn--primary">
-                            {t.t('cal.confirmMove')}
-                          </button>
-                          <button
-                            type="button"
-                            className="sol-mini-btn"
-                            onClick={() => setMovingId(null)}
-                          >
-                            {t.t('cal.cancel')}
-                          </button>
-                        </div>
-                      </form>
-                    )}
-                  </article>
+                    <b style={{ ...DISPLAY, fontSize: 15, flexShrink: 0 }}>{t.money(g.amount)}</b>
+                    <SolIcon name="fwd" size={18} sw={2} color="var(--muted)" />
+                  </button>
                 );
               })}
-            </div>
-          )}
-        </section>
-      )}
-    </>
-  );
 
-  const extras = (
-    <>
+              <span
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  color: 'var(--muted)',
+                }}
+              >
+                <SolIcon name="drag" size={16} sw={2.6} />
+                {t.t('cal.dragHint')}
+              </span>
+
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('registro', { date: selectedDate })}
+                  style={{
+                    flex: 1,
+                    height: 48,
+                    borderRadius: 18,
+                    background: 'var(--ink)',
+                    color: 'var(--bg)',
+                    border: 'none',
+                    font: '800 13.5px Manrope, sans-serif',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 7,
+                  }}
+                >
+                  <SolIcon name="plus" size={17} sw={2.2} />
+                  {t.t('cal.addAnother')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onNavigate('registro', {
+                      duplicateId: selectedDayGuardias[0]!.id,
+                      date: today,
+                    })
+                  }
+                  style={{
+                    flex: 1,
+                    height: 48,
+                    borderRadius: 18,
+                    background: 'var(--soft)',
+                    color: 'var(--ink)',
+                    border: 'none',
+                    font: '800 13.5px Manrope, sans-serif',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 7,
+                  }}
+                >
+                  <SolIcon name="copy" size={17} sw={2.2} />
+                  {t.t('cal.duplicateDay')}
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div>
+                <span
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 800,
+                    letterSpacing: 1.2,
+                    color: selectedHoliday ? 'var(--sol-ink)' : 'var(--muted)',
+                  }}
+                >
+                  {selectedHoliday
+                    ? t.t('cal.holidayEyebrow', { name: selectedHoliday.toUpperCase() })
+                    : t.t('cal.freeDayEyebrow')}
+                </span>
+                <h2
+                  style={{
+                    margin: '2px 0 0',
+                    ...DISPLAY,
+                    fontSize: 28,
+                    fontWeight: 800,
+                    letterSpacing: -0.8,
+                  }}
+                >
+                  {daySheetTitle}
+                </h2>
+              </div>
+
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: 14,
+                  fontWeight: 600,
+                  lineHeight: 1.45,
+                  color: 'var(--ink-2)',
+                }}
+              >
+                {institutions.length === 0 ? t.t('cal.emptyInstitutions') : t.t('cal.freeDayLead')}
+              </p>
+
+              <div style={{ display: 'flex', gap: 10 }}>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onNavigate('registro', { date: selectedDate, blockMode: 'diurna' })
+                  }
+                  style={{
+                    flex: '1 1 0%',
+                    height: 62,
+                    borderRadius: 20,
+                    background: 'transparent',
+                    color: 'var(--ink)',
+                    border: '2px solid var(--line)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 10,
+                    padding: '0px 14px',
+                    fontFamily: 'inherit',
+                    textAlign: 'left',
+                    boxSizing: 'border-box',
+                  }}
+                >
+                  <SolIcon name="sun" size={24} sw={2} color="var(--sol-ink)" />
+                  <span style={{ display: 'flex', flexDirection: 'column' }}>
+                    <span style={{ fontSize: 15, fontWeight: 800 }}>{t.t('jornada.diurna')}</span>
+                    <span style={{ fontSize: 12, fontWeight: 700, opacity: 0.7 }}>
+                      07:00 → 19:00
+                    </span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onNavigate('registro', { date: selectedDate, blockMode: 'nocturna' })
+                  }
+                  style={{
+                    flex: '1 1 0%',
+                    height: 62,
+                    borderRadius: 20,
+                    background: 'transparent',
+                    color: 'var(--ink)',
+                    border: '2px solid var(--line)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 10,
+                    padding: '0px 14px',
+                    fontFamily: 'inherit',
+                    textAlign: 'left',
+                    boxSizing: 'border-box',
+                  }}
+                >
+                  <SolIcon name="moon" size={24} sw={2} color="var(--ink)" />
+                  <span style={{ display: 'flex', flexDirection: 'column' }}>
+                    <span style={{ fontSize: 15, fontWeight: 800 }}>{t.t('jornada.nocturna')}</span>
+                    <span style={{ fontSize: 12, fontWeight: 700, opacity: 0.7 }}>
+                      19:00 → 07:00
+                    </span>
+                  </span>
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => onNavigate('registro', { date: selectedDate, blockMode: '24h' })}
+                style={{
+                  height: 48,
+                  borderRadius: 18,
+                  border: '1.5px dashed var(--line)',
+                  background: 'transparent',
+                  color: 'var(--ink)',
+                  font: '800 13.5px Manrope, sans-serif',
+                }}
+              >
+                {t.t('cal.block24hLabel')}
+              </button>
+
+              <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
+                {t.t('cal.freeDayHint')}
+              </span>
+            </>
+          )}
+        </SolSheet>
+      )}
+
       {deletedUndo && !undoState && (
-        <div role="status" aria-live="polite" className="sol-undo-toast">
-          <span>{t.t('guardia.deletedToast')}</span>
+        <div role="status" aria-live="polite" style={toastStyle}>
+          <SolIcon name="check" size={18} sw={2.4} color="#7FD8B4" style={{ flexShrink: 0 }} />
+          <span style={{ flex: '1 1 0%', fontSize: 13, fontWeight: 700, lineHeight: 1.35 }}>
+            {t.t('guardia.deletedToast')}
+          </span>
           <button
             type="button"
-            className="sol-undo-btn"
+            style={toastBtnStyle}
             onClick={() => {
               const g = deletedUndo;
               setDeletedUndo(null);
@@ -472,16 +683,22 @@ export function CalendarioScreen({
           </button>
         </div>
       )}
-      {/* Floating Undo Toast after moving a guardia (F1-2) */}
+
+      {/* Floating Undo Toast after moving a guardia (ref 26) */}
       {undoState && (
-        <div role="status" aria-live="polite" className="sol-undo-toast">
-          <span>
-            {t.t('cal.movedToast', {
-              date: t.date(undoState.after.date),
-              amount: t.money(undoState.after.amount),
-            })}
+        <div role="status" aria-live="polite" style={toastStyle}>
+          <SolIcon name="check" size={18} sw={2.4} color="#7FD8B4" style={{ flexShrink: 0 }} />
+          <span style={{ flex: '1 1 0%', fontSize: 13, fontWeight: 700, lineHeight: 1.35 }}>
+            <Rich
+              text={t.t('cal.movedToastRich', {
+                jornada: t.t(`jornada.${undoState.after.jornada}`),
+                inst: shortName(movedInst?.name ?? undoState.after.institutionId),
+                date: t.date(undoState.after.date).replace(/\./g, ''),
+                amount: t.money(undoState.after.amount),
+              })}
+            />
           </span>
-          <button type="button" className="sol-undo-btn" onClick={() => void handleUndo()}>
+          <button type="button" style={toastBtnStyle} onClick={() => void handleUndo()}>
             {t.t('cal.undo')}
           </button>
         </div>
@@ -536,7 +753,6 @@ export function CalendarioScreen({
             if (!nextShift) return;
             setPeriod(periodOf(nextShift.guardia.date));
             setSelectedDate(nextShift.guardia.date);
-            setMovingId(null);
             setLockAlert(null);
           }}
           finance={financeOverview}
@@ -613,7 +829,6 @@ export function CalendarioScreen({
             onClick={() => {
               setPeriod(periodOf(nextShift.guardia.date));
               setSelectedDate(nextShift.guardia.date);
-              setMovingId(null);
               setLockAlert(null);
             }}
           >
@@ -835,7 +1050,6 @@ export function CalendarioScreen({
                     .filter(Boolean)
                     .join(' ')}
                   onClick={() => {
-                    setMovingId(null);
                     setLockAlert(null);
                     setSelectedDate((curr) => (curr === c.date ? null : c.date));
                     if (c.isOutsideMonth) setPeriod(periodOf(c.date));
