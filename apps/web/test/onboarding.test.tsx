@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { SunProvider } from '../src/data/SunContext';
 import { OnboardingScreen } from '../src/screens/OnboardingScreen';
 
-describe('Onboarding steps 4 and 5 (refs 19–20)', () => {
+describe('Onboarding', () => {
   it('uses 5 progress dots starting at step 1', () => {
     const html = renderToStaticMarkup(
       <SunProvider>
@@ -11,6 +11,20 @@ describe('Onboarding steps 4 and 5 (refs 19–20)', () => {
       </SunProvider>,
     );
     expect(html).toContain('Paso 1 de 5');
+  });
+
+  it('offers email registration, email sign-in and use without an account in step 2', () => {
+    const html = renderToStaticMarkup(
+      <SunProvider>
+        <OnboardingScreen initialStep={2} onDone={() => {}} onOpenAccount={() => {}} />
+      </SunProvider>,
+    );
+    expect(html).toMatch(/autocomplete="email"/i);
+    expect(html).toMatch(/autocomplete="new-password"/i);
+    expect(html).toContain('Crear cuenta');
+    expect(html).toContain('Ya tengo cuenta · Entrar');
+    expect(html).toContain('Seguir sin cuenta por ahora');
+    expect(html).not.toContain('Google');
   });
 
   it('renders step 4 (first shift preview) with Solsticio layout', () => {

@@ -153,7 +153,10 @@ describe('Android and web authentication callbacks', () => {
     expect(auth.signUp).toHaveBeenCalledWith(
       expect.objectContaining({
         email: 'test@example.invalid',
-        options: { emailRedirectTo: ANDROID_AUTH_REDIRECT },
+        options: {
+          emailRedirectTo: ANDROID_AUTH_REDIRECT,
+          data: { sun_signup_onboarding: 1 },
+        },
       }),
     );
     expect(auth.resend).toHaveBeenCalledWith(
@@ -167,6 +170,23 @@ describe('Android and web authentication callbacks', () => {
     });
     bridge.openBrowser.mockRejectedValueOnce(new Error());
     expect(await ctrl.signInWithGoogle()).toEqual({ ok: false, message: 'external_browser' });
+  });
+
+  it('recognizes app signup on confirmation and when the confirmed session resumes', async () => {
+    const { auth, client, emit } = fakeSessionClient();
+    const ctrl = createAuthController(client);
+    const listener = vi.fn();
+    ctrl.subscribe(listener);
+    const newSession = {
+      user: { ...confirmedUser, user_metadata: { sun_signup_onboarding: 1 } },
+    };
+    const existingUser = { ...confirmedUser, name: null };
+    const signupUser = { ...existingUser, signupOnboarding: true };
+    emit('SIGNED_IN', newSession);
+    expect(listener).toHaveBeenCalledWith(signupUser, 'SIGNED_IN');
+    auth.getSession.mockResolvedValueOnce({ data: { session: newSession } });
+    expect(await ctrl.getUser()).toEqual(signupUser);
+    expect(await ctrl.getUser()).toEqual(existingUser);
   });
 
   it('exchanges cold and warm codes once and reports rejected or expired links', async () => {

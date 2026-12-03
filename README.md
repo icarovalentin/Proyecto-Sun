@@ -31,7 +31,7 @@ Testes do banco (precisa de um Postgres local): `PGHOST=... PGUSER=postgres supa
 
 1. Criar o projeto no Supabase (plano grátis, região São Paulo).
 2. Aplicar `supabase/migrations/*.sql` em ordem e depois `supabase/seed/holidays_py.sql` (SQL Editor ou `supabase db push`).
-3. Ativar os provedores Google e e-mail/senha em Authentication.
+3. Ativar e-mail e senha com confirmação em Authentication. Configure o envio SMTP para confirmação e recuperação públicas. O login com Google fica para uma etapa posterior.
 4. Copiar `.env.example` para `apps/web/.env.local` com a URL e a chave anon.
 
 Os feriados ficam na tabela `holidays`: quando um ano tem linhas lá, o app usa essas linhas; senão usa as regras embutidas. Todo dezembro, conferir os decretos do ano seguinte (tarefa F3-6).

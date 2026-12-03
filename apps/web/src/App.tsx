@@ -47,6 +47,7 @@ interface NavOpts {
   institutionId?: string | null;
   batchKey?: string | null;
   email?: string;
+  createAccount?: boolean;
   returnTo?: AppRoute | 'onboarding';
 }
 
@@ -111,15 +112,26 @@ function SunShellRouter({
   const isAccountRoute = route === 'entrar' || route === 'recuperar' || route === 'confirmar';
 
   const needsOnboarding =
+    !auth.user &&
+    !auth.loading &&
     state.ready &&
     !state.prefs.onboardingDone &&
     state.institutions.length === 0 &&
     state.guardias.length === 0;
   const [onboardingFlow, setOnboardingFlow] = useState(false);
+  const [deferredSignup, setDeferredSignup] = useState<string | null>(null);
 
   useEffect(() => {
     if (needsOnboarding) setOnboardingFlow(true);
   }, [needsOnboarding]);
+
+  const signupAccount = auth.user?.signupOnboarding ? auth.user.id : null;
+  const hasGuardiaHistory = state.guardias.length > 0 || state.deletedGuardias.length > 0;
+  useEffect(() => {
+    if (!signupAccount || !state.ready || !hasGuardiaHistory || state.signupProgress === 'done')
+      return;
+    void store.saveSignupProgress('done').catch(() => {});
+  }, [signupAccount, state.ready, state.signupProgress, hasGuardiaHistory, store]);
 
   if (auth.recovering) {
     return (
@@ -145,15 +157,58 @@ function SunShellRouter({
     );
   }
 
-  if ((needsOnboarding || onboardingFlow) && !isAccountRoute) {
+  const signupSyncPending = online && (sync.status === 'idle' || sync.status === 'syncing');
+  if (signupAccount && (!state.ready || (state.signupProgress === null && signupSyncPending))) {
+    return <LoadingScreen t={t} />;
+  }
+
+  if (
+    signupAccount &&
+    signupAccount !== deferredSignup &&
+    !hasGuardiaHistory &&
+    state.signupProgress !== 'done'
+  ) {
+    const deferSignup = () => {
+      setDeferredSignup(signupAccount);
+      navigate('calendario');
+    };
+    if (state.signupProgress === null) {
+      return (
+        <EditarPerfilScreen
+          key={signupAccount}
+          onBack={deferSignup}
+          onSaved={async () => {
+            await store.saveSignupProgress('guardia');
+            navigate('calendario');
+          }}
+        />
+      );
+    }
     return (
       <OnboardingScreen
-        initialStep={auth.user ? 3 : 1}
+        key={signupAccount}
+        initialStep={state.institutions.length > 0 ? 4 : 3}
+        onDone={() => navigate('calendario')}
+        onExitSignup={deferSignup}
+        onFinishSignup={async () => {
+          await store.saveSignupProgress('done');
+          navigate('calendario');
+        }}
+      />
+    );
+  }
+
+  if (!auth.user && !auth.loading && (needsOnboarding || onboardingFlow) && !isAccountRoute) {
+    return (
+      <OnboardingScreen
+        initialStep={1}
         onDone={() => {
           setOnboardingFlow(false);
           navigate('calendario');
         }}
-        onOpenAccount={(r, email) => navigate(r, { email, returnTo: 'onboarding' })}
+        onOpenAccount={(r, email) =>
+          navigate(r, { email, returnTo: 'onboarding', createAccount: r === 'confirmar' })
+        }
       />
     );
   }
@@ -254,12 +309,11 @@ function SunShellRouter({
       {route === 'entrar' && (
         <CuentaEntrarScreen
           initialEmail={navOpts.email}
+          initialCreateAccount={navOpts.createAccount}
           onBack={() => navigate(navOpts.returnTo === 'onboarding' ? 'calendario' : 'ajustes')}
           onForgot={(email) => navigate('recuperar', { email, returnTo: navOpts.returnTo })}
-          onCreateAccount={() =>
-            navigate(
-              navOpts.returnTo === 'onboarding' || needsOnboarding ? 'calendario' : 'ajustes',
-            )
+          onConfirmationRequired={(email) =>
+            navigate('confirmar', { email, returnTo: navOpts.returnTo, createAccount: true })
           }
         />
       )}
@@ -284,7 +338,13 @@ function SunShellRouter({
             }
           }}
           onChangeEmail={() => {
-            if (navOpts.returnTo === 'recuperar') {
+            if (navOpts.createAccount) {
+              navigate('entrar', {
+                email: navOpts.email,
+                returnTo: navOpts.returnTo,
+                createAccount: true,
+              });
+            } else if (navOpts.returnTo === 'recuperar') {
               navigate('recuperar', { email: navOpts.email });
             } else if (navOpts.returnTo === 'onboarding') {
               navigate('calendario');

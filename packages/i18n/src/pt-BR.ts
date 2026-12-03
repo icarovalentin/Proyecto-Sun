@@ -169,7 +169,8 @@ export const ptBR: Catalog = {
   'ajustes.importError': 'O arquivo não tem um formato válido de backup do Sun.',
   'ajustes.accountSection': 'CONTA',
   'ajustes.accountOfflineTitle': 'Modo offline ativo',
-  'ajustes.accountOfflineSub': 'Login com Google e e-mail entra na F3.',
+  'ajustes.accountOfflineSub':
+    'Seus dados ficam neste dispositivo enquanto você usa o Sun sem conta.',
 
   'jornada.diurna': 'Diurno',
   'jornada.nocturna': 'Noturno',
@@ -320,8 +321,7 @@ export const ptBR: Catalog = {
   'onb.accountTitle': 'Crie sua conta',
   'onb.accountLead':
     'Assim seus plantões ficam seguros e você vê tudo igual no celular e no computador.',
-  'onb.google': 'Continuar com Google',
-  'onb.orEmail': 'ou com seu e-mail',
+  'onb.existingAccount': 'Já tenho conta · Entrar',
   'onb.email': 'E-MAIL',
   'onb.emailPh': 'nome@email.com',
   'onb.password': 'SENHA',
@@ -333,6 +333,9 @@ export const ptBR: Catalog = {
   'onb.createAccount': 'Criar conta',
   'onb.skipAccount': 'Seguir sem conta por enquanto',
   'onb.instTitle': 'Onde você dá plantão?',
+  'onb.signupInstLead':
+    'Para registrar seu primeiro plantão, adicione uma instituição e a tarifa base.',
+  'onb.saveError': 'Não foi possível salvar as alterações. Tente novamente.',
   'onb.instLead': 'Cadastre sua primeira instituição. As outras você adiciona depois.',
   'onb.color': 'COR',
   'onb.preview': 'Assim aparece no seu calendário: dia, noite e 24 h.',
@@ -343,6 +346,7 @@ export const ptBR: Catalog = {
   'onb.finish': 'Pronto, ir ao calendário',
   'onb.skip': 'Pular',
   'onb.shiftTitle': 'Registre seu próximo plantão',
+  'onb.firstGuardiaTitle': 'Registre seu primeiro plantão',
   'onb.shiftLead': 'Veja quanto você vai receber antes de salvar.',
   'onb.shiftWillEarn': 'VOCÊ VAI GERAR',
   'onb.shiftBreakdown': '{hours} h × {rate} · {jornada}, {dayType}',
@@ -491,7 +495,6 @@ export const ptBR: Catalog = {
   'cuenta.invalidLinkTitle': 'Verifique o link',
   'cuenta.invalidLinkLead': 'O link expirou ou não pôde ser aberto. Volte e tente novamente.',
   'cuenta.requestNewLink': 'Pedir outro link de recuperação',
-  'cuenta.browserUnavailable': 'Não conseguimos abrir o navegador para entrar com Google.',
   'cuenta.linkSendError': 'Não conseguimos enviar o link. Tente de novo.',
   'cuenta.recoverySentLead':
     'Enviamos um link de recuperação para <b>{email}</b>. Abra-o para criar sua nova senha.',
@@ -500,8 +503,6 @@ export const ptBR: Catalog = {
   'cuenta.recoverTitle': 'Recupere sua senha',
   'cuenta.recoverLead': 'Enviamos um link para criar uma nova. Confira também a pasta de spam.',
   'cuenta.recoverEmailLabel': 'E-MAIL DA SUA CONTA',
-  'cuenta.googleNoPwd':
-    '<b>Entrou com Google?</b> Então você não tem senha no Sun: volte e toque em «Continuar com Google».',
   'cuenta.sendLink': 'Enviar link',
   'cuenta.backToLogin': 'Voltar a entrar',
   'cuenta.emailInvalid': 'Digite um e-mail válido.',
@@ -605,7 +606,7 @@ export const ptBR: Catalog = {
   'deleteAcc.willDelete': 'SERÁ APAGADO',
   'deleteAcc.itemGuardias': '{guardias} plantões e {cobros} recebimentos',
   'deleteAcc.itemInsts': '{insts} instituições com suas tarifas',
-  'deleteAcc.itemProfile': 'Seu perfil e seu acesso com Google',
+  'deleteAcc.itemProfile': 'Seu perfil e sua conta no Sun',
   'deleteAcc.backupFirst': 'Baixar minha cópia antes',
   'deleteAcc.backupSub': 'Um arquivo .json com tudo',
   'deleteAcc.confirmLabel': 'DIGITE BORRAR PARA CONFIRMAR',
@@ -663,6 +664,7 @@ export const ptBR: Catalog = {
   'lote.equalPrev': 'Igual a {month} ({prev})',
   'cuenta.passwordShort': 'A senha precisa ter pelo menos 8 caracteres.',
   'cuenta.errorAuth': 'Não foi possível entrar. Confira seu e-mail e senha.',
+  'cuenta.errorSignUp': 'Não foi possível criar sua conta. Tente novamente.',
   'cuenta.notConfirmedYet': 'Ainda não recebemos a confirmação. Abra o link enviado no seu e-mail.',
   'cuenta.signedIn': 'Conta conectada',
   'cuenta.signedInSub': 'Seus plantões sincronizam com {email}.',

@@ -32,6 +32,30 @@ afterEach(async () => {
 });
 
 describe('SunStore offline persistence (F1-11)', () => {
+  it('resumes signup progress for the same account and never restarts a completed flow', async () => {
+    const makeAccount = (id: string) => {
+      const db = SunDatabase.forAccount(id);
+      dbs.push(db);
+      return new SunStore({ db });
+    };
+    const id = `signup-progress-${++seq}`;
+    const account = makeAccount(id);
+    expect((await account.refresh()).signupProgress).toBeNull();
+    await account.saveSignupProgress('guardia');
+    account.db.close();
+
+    const reopened = makeAccount(id);
+    expect((await reopened.refresh()).signupProgress).toBe('guardia');
+    await reopened.saveSignupProgress('done');
+    await reopened.saveSignupProgress('guardia');
+    expect((await reopened.refresh()).signupProgress).toBe('done');
+    expect((await makeAccount(`${id}-other`).refresh()).signupProgress).toBeNull();
+
+    const { store: guest } = makeStore(fakeClock('2026-12-02T12:00:00Z'));
+    await guest.saveSignupProgress('done');
+    expect((await guest.refresh()).signupProgress).toBeNull();
+  });
+
   it('keeps institutions, guardias, cobros and outbox across store reloads', async () => {
     const c = fakeClock('2026-12-02T12:00:00Z');
     const first = makeStore(c);

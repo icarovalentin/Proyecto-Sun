@@ -49,8 +49,14 @@ function DatosHeader({ title, onBack }: { title: string; onBack: () => void }) {
 }
 
 /** Ref 40 (`40-editar-perfil.html`): full profile editor for PDF headers. */
-export function EditarPerfilScreen({ onBack }: { onBack: () => void }) {
-  const { store, state } = useSun();
+export function EditarPerfilScreen({
+  onBack,
+  onSaved = onBack,
+}: {
+  onBack: () => void;
+  onSaved?: () => void | Promise<void>;
+}) {
+  const { store, state, auth } = useSun();
   const { t, profile, prefs } = state;
 
   const [displayName, setDisplayName] = useState(profile?.displayName ?? '');
@@ -59,17 +65,31 @@ export function EditarPerfilScreen({ onBack }: { onBack: () => void }) {
   const [regProf, setRegProf] = useState(prefs.regProf);
   const [ci, setCi] = useState(prefs.ci);
   const [phone, setPhone] = useState(prefs.phone);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  const saveInFlight = useRef(false);
 
   const handleSave = async () => {
-    await store.saveProfile({ displayName: displayName.trim() || null });
-    await store.savePrefs({
-      profession: profession.trim(),
-      city: city.trim(),
-      regProf: regProf.trim(),
-      ci: ci.trim(),
-      phone: phone.trim(),
-    });
-    onBack();
+    if (saveInFlight.current) return;
+    saveInFlight.current = true;
+    setSaving(true);
+    setSaveError(false);
+    try {
+      await store.saveProfile({ displayName: displayName.trim() || null });
+      await store.savePrefs({
+        profession: profession.trim(),
+        city: city.trim(),
+        regProf: regProf.trim(),
+        ci: ci.trim(),
+        phone: phone.trim(),
+      });
+      await onSaved();
+    } catch {
+      setSaveError(true);
+    } finally {
+      saveInFlight.current = false;
+      setSaving(false);
+    }
   };
 
   return (
@@ -80,7 +100,12 @@ export function EditarPerfilScreen({ onBack }: { onBack: () => void }) {
         void handleSave();
       }}
     >
-      <DatosHeader title={t.t('editPerfil.title')} onBack={onBack} />
+      <DatosHeader
+        title={t.t('editPerfil.title')}
+        onBack={() => {
+          if (!saveInFlight.current) onBack();
+        }}
+      />
 
       <section style={{ padding: '16px 16px 0', display: 'flex', alignItems: 'center', gap: 14 }}>
         <span
@@ -150,7 +175,7 @@ export function EditarPerfilScreen({ onBack }: { onBack: () => void }) {
         />
         <SolField
           label={t.t('onb.email')}
-          value={prefs.email || t.t('onb.emailPh')}
+          value={auth.user?.email || prefs.email || t.t('onb.emailPh')}
           onChange={() => {}}
           hint={t.t('editPerfil.emailHint')}
           suffix={<SolIcon name="lock" size={16} sw={2.2} />}
@@ -158,7 +183,8 @@ export function EditarPerfilScreen({ onBack }: { onBack: () => void }) {
       </section>
 
       <div style={bottomFooterStyle}>
-        <SolBtn type="submit" kind="ink">
+        {saveError && <p role="alert">{t.t('onb.saveError')}</p>}
+        <SolBtn type="submit" kind="ink" disabled={saving}>
           {t.t('editPerfil.save')}
         </SolBtn>
       </div>

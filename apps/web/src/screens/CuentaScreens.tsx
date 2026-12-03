@@ -108,17 +108,19 @@ function TitleBlock({
   );
 }
 
-/** Ref 16 (`16-cuenta-entrar.html`): sign-in screen (visual until Supabase Auth in F3). */
+/** Ref 16 (`16-cuenta-entrar.html`): sign-in screen with email and password. */
 export function CuentaEntrarScreen({
   initialEmail = '',
+  initialCreateAccount = false,
   onBack,
   onForgot,
-  onCreateAccount,
+  onConfirmationRequired,
 }: {
   initialEmail?: string;
+  initialCreateAccount?: boolean;
   onBack: () => void;
   onForgot: (email: string) => void;
-  onCreateAccount: () => void;
+  onConfirmationRequired: (email: string) => void;
 }) {
   const { state, auth } = useSun();
   const { t } = state;
@@ -126,30 +128,24 @@ export function CuentaEntrarScreen({
   const [email, setEmail] = useState(() => initialEmail || state.prefs.email);
   const [password, setPassword] = useState('');
   const [showPwd, setShowPwd] = useState(false);
+  const [creatingAccount, setCreatingAccount] = useState(initialCreateAccount);
   const [soon, setSoon] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-
-  const handleGoogle = async () => {
-    if (!auth.configured) {
-      setSoon(true);
-      return;
-    }
-    setAuthError(null);
-    setBusy(true);
-    const res = await auth.signInWithGoogle();
-    setBusy(false);
-    if (!res.ok)
-      setAuthError(
-        t.t(res.message === 'external_browser' ? 'cuenta.browserUnavailable' : 'cuenta.errorAuth'),
-      );
-  };
 
   useEffect(() => {
     if (auth.user) onBack();
   }, [auth.user, onBack]);
 
-  const handleLogin = async () => {
+  const switchMode = () => {
+    setCreatingAccount((current) => !current);
+    setPassword('');
+    setShowPwd(false);
+    setSoon(false);
+    setAuthError(null);
+  };
+
+  const handleSubmit = async () => {
     if (!auth.configured) {
       setSoon(true);
       return;
@@ -159,78 +155,40 @@ export function CuentaEntrarScreen({
       setAuthError(t.t('cuenta.emailInvalid'));
       return;
     }
-    if (!password) {
+    if (!password || (creatingAccount && password.length < 8)) {
       setAuthError(t.t('cuenta.passwordShort'));
       return;
     }
     setAuthError(null);
     setBusy(true);
-    const res = await auth.signInWithEmail(clean, password);
-    setBusy(false);
-    if (!res.ok) {
-      setAuthError(t.t('cuenta.errorAuth'));
-      return;
+    const failure = t.t(creatingAccount ? 'cuenta.errorSignUp' : 'cuenta.errorAuth');
+    try {
+      const res = await (creatingAccount
+        ? auth.signUpWithEmail(clean, password)
+        : auth.signInWithEmail(clean, password));
+      if (!res.ok) {
+        setAuthError(failure);
+      } else if (creatingAccount && res.needsConfirmation) {
+        onConfirmationRequired(clean);
+      }
+    } catch {
+      setAuthError(failure);
+    } finally {
+      setBusy(false);
     }
   };
 
   return (
     <div style={pageStyle}>
       <CuentaHeader backLabel={t.t('nav.back')} onBack={onBack} />
-      <TitleBlock title={t.t('cuenta.loginTitle')} lead={t.t('cuenta.loginLead')} />
+      <TitleBlock
+        title={t.t(creatingAccount ? 'onb.accountTitle' : 'cuenta.loginTitle')}
+        lead={t.t(creatingAccount ? 'onb.accountLead' : 'cuenta.loginLead')}
+      />
 
       <section
         style={{ padding: '22px 22px 0px', display: 'flex', flexDirection: 'column', gap: 14 }}
       >
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void handleGoogle()}
-          style={{
-            height: 56,
-            borderRadius: 20,
-            border: '1.5px solid var(--line)',
-            background: 'var(--cell)',
-            color: 'var(--ink)',
-            font: '800 15px Manrope, sans-serif',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 10,
-          }}
-        >
-          <span
-            style={{
-              width: 26,
-              height: 26,
-              borderRadius: '50%',
-              background: 'var(--ink)',
-              color: 'var(--cell)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              font: '800 14px Manrope, sans-serif',
-            }}
-          >
-            G
-          </span>
-          {t.t('onb.google')}
-        </button>
-
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10,
-            fontSize: 12,
-            fontWeight: 700,
-            color: 'var(--muted)',
-          }}
-        >
-          <span style={{ flex: '1 1 0%', height: 1.5, background: 'var(--line)' }} />
-          {t.t('onb.orEmail')}
-          <span style={{ flex: '1 1 0%', height: 1.5, background: 'var(--line)' }} />
-        </div>
-
         <SolField
           label={t.t('onb.email')}
           value={email}
@@ -246,8 +204,8 @@ export function CuentaEntrarScreen({
           value={password}
           onChange={setPassword}
           type={showPwd ? 'text' : 'password'}
-          autoComplete="current-password"
-          placeholder={t.t('cuenta.passwordPh')}
+          autoComplete={creatingAccount ? 'new-password' : 'current-password'}
+          placeholder={t.t(creatingAccount ? 'onb.passwordPh' : 'cuenta.passwordPh')}
           suffix={
             <button
               type="button"
@@ -266,25 +224,27 @@ export function CuentaEntrarScreen({
           }
         />
 
-        <button
-          type="button"
-          onClick={() => onForgot(email.trim())}
-          style={{
-            alignSelf: 'flex-end',
-            minHeight: 32,
-            display: 'flex',
-            alignItems: 'center',
-            fontSize: 13.5,
-            fontWeight: 800,
-            color: 'var(--sol-ink)',
-            background: 'none',
-            border: 'none',
-            padding: 0,
-            textDecoration: 'underline',
-          }}
-        >
-          {t.t('cuenta.forgotLink')}
-        </button>
+        {!creatingAccount && (
+          <button
+            type="button"
+            onClick={() => onForgot(email.trim())}
+            style={{
+              alignSelf: 'flex-end',
+              minHeight: 32,
+              display: 'flex',
+              alignItems: 'center',
+              fontSize: 13.5,
+              fontWeight: 800,
+              color: 'var(--sol-ink)',
+              background: 'none',
+              border: 'none',
+              padding: 0,
+              textDecoration: 'underline',
+            }}
+          >
+            {t.t('cuenta.forgotLink')}
+          </button>
+        )}
       </section>
 
       {soon && <CuentaSoonNote text={t.t('onb.accountSoon')} />}
@@ -297,10 +257,14 @@ export function CuentaEntrarScreen({
       )}
 
       <div style={footerStyle}>
-        <SolBtn kind="ink" disabled={busy} onClick={() => void handleLogin()}>
-          {t.t('cuenta.loginCta')}
+        <SolBtn kind="ink" disabled={busy} onClick={() => void handleSubmit()}>
+          {t.t(creatingAccount ? 'onb.createAccount' : 'cuenta.loginCta')}
         </SolBtn>
-        <SolLink onClick={onCreateAccount}>{t.t('cuenta.firstTime')}</SolLink>
+        {!busy && (
+          <SolLink onClick={switchMode}>
+            {t.t(creatingAccount ? 'cuenta.backToLogin' : 'cuenta.firstTime')}
+          </SolLink>
+        )}
       </div>
     </div>
   );
@@ -391,10 +355,6 @@ export function CuentaRecuperarScreen({
           error={error ?? undefined}
         />
       </section>
-
-      <SolNote icon="info" margin="18px 22px 0px">
-        <Rich text={t.t('cuenta.googleNoPwd')} />
-      </SolNote>
 
       <div style={footerStyle}>
         <SolBtn kind="ink" disabled={busy} onClick={() => void handleSend()}>

@@ -368,7 +368,7 @@
    "id": "F3-1",
    "phase": "F3",
    "title": "Supabase: banco, RLS e Auth",
-   "what": "Projeto \"sun\" no Supabase (São Paulo) criado, com tabelas, RLS, permissões e feriados aplicados e conferidos de fora (visitante lê só os feriados). URL e chave pública na Vercel. Falta ativar o login Google e e-mail/senha e as credenciais OAuth do Google.",
+   "what": "Banco do Sun em produção com migrações de perfil e sincronização aplicadas. A suíte de regras de acesso (RLS) passou com dados sintéticos em transação revertida. URL e chave pública conferidas na Vercel; falta validar autenticação real.",
    "doneWhen": "um usuário nunca lê dados de outro.",
    "status": "andamento"
   },
@@ -376,15 +376,15 @@
    "id": "F3-2",
    "phase": "F3",
    "title": "Criar conta e entrar",
-   "what": "Google e e-mail/senha ligados ao Supabase Auth. O Android usa PKCE no navegador do sistema e recebe callbacks com o app aberto ou fechado. Testes locais aprovados; falta validar com OAuth e entrega de e-mail reais.",
-   "doneWhen": "as duas formas de entrar funcionam nas três plataformas.",
+   "what": "Cadastro no app, entrada e recuperação por e-mail e senha. Após confirmar o cadastro, editar perfil e registrar a primeira guardia. O modo sem conta continua disponível. Confirmação, recuperação e sincronização validadas no Supabase local. Icaro confirmou receber o e-mail de produção. Falta validar entrega para endereços fora da equipe (SMTP próprio). Login com Google adiado.",
+   "doneWhen": "cadastro, confirmação, entrada por e-mail e recuperação funcionam na web, no Android e no iPhone pelo Safari.",
    "status": "andamento"
   },
   {
    "id": "F3-3",
    "phase": "F3",
    "title": "Sincronização automática com o Supabase",
-   "what": "Cache, perfil, fila e cursor por conta. Cada sincronização relê as páginas completas para recuperar transações confirmadas fora de ordem; o custo de leitura cresce com os dados. Testes locais aprovados; falta integração com Supabase real.",
+   "what": "Cache, perfil e fila separados por conta. A releitura paginada recupera transações confirmadas fora de ordem. A função de conciliação de cobranças passou no banco de produção com dados sintéticos revertidos. Falta validar offline e online entre dois clientes autenticados no ambiente publicado.",
    "doneWhen": "registrar sem sinal e sincronizar depois não perde nada; mesma conta vê os mesmos dados em todo lugar.",
    "status": "andamento"
   },
@@ -408,7 +408,7 @@
    "id": "F3-6",
    "phase": "F3",
    "title": "Feriados remotos e revisão anual",
-   "what": "Tabela holidays no Supabase (só leitura para usuários) com 2026 e 2027 do Paraguai; quando um ano tem linhas lá, o app usa elas, senão as regras embutidas. Falta a rotina anual de revisão.",
+   "what": "Os 24 feriados do Paraguai (2026 e 2027) estão presentes em produção. A leitura anônima foi confirmada na suíte de acesso. Falta estabelecer a revisão anual.",
    "doneWhen": "feriados do próximo ano revisados antes de janeiro.",
    "status": "andamento"
   },
@@ -416,7 +416,7 @@
    "id": "F3-7",
    "phase": "F3",
    "title": "Apagar conta e dados",
-   "what": "A tela 43 espera a sincronização da conta e chama delete_my_account com a sessão capturada. A confirmação aciona a limpeza do cache IndexedDB e do espelho SQLite da conta. Cascata e isolamento verificados localmente; falta teste com Auth e Android reais.",
+   "what": "A função de exclusão está ativa em produção. A suíte SQL verificou isolamento e exclusão em cascata com contas sintéticas revertidas. Falta validar a exclusão pelo app com uma sessão real e a limpeza no Android.",
    "doneWhen": "a exclusão remove os dados.",
    "status": "andamento"
   },
@@ -432,7 +432,7 @@
    "id": "F3-9",
    "phase": "F3",
    "title": "Monitoramento de erros",
-   "what": "SDK @sentry/react integrado em apps/web/src/main.tsx via VITE_SENTRY_DSN (zero segredos no repo); falta criar o projeto no Sentry e cadastrar a variável na Vercel.",
+   "what": "O código do Sentry está na versão publicada. A Vercel ainda não tem VITE_SENTRY_DSN. A configuração e o teste de recebimento de erros aguardam acesso à conta Sentry.",
    "doneWhen": "um erro em produção aparece no Sentry.",
    "status": "andamento"
   },
@@ -707,7 +707,7 @@
    "title": "Como criar conta",
    "suggestion": "Divergência. Combinado hoje e onboarding §8.3: Google ou e-mail. Especificação §10: só login Google.",
    "status": "decidida",
-   "answer": "Login com Google e com e-mail e senha, pelo Supabase Auth."
+   "answer": "Cadastro no app e entrada por e-mail e senha, pelo Supabase Auth. Login com Google adiado em 03/12/2026."
   },
   {
    "id": "D15",
@@ -756,7 +756,7 @@
    "title": "Login obrigatório?",
    "suggestion": "Divergência leve. O onboarding da especificação tem o passo \"conta\". Combinado hoje: dá para usar sem conta, a conta serve para sincronizar. O passo pode ter \"pular\"?",
    "status": "decidida",
-   "answer": "O onboarding pede a conta (Google ou e-mail), e o app continua funcionando offline depois do login."
+   "answer": "O onboarding oferece criar conta por e-mail e senha, entrar ou seguir sem conta. O app funciona offline com ou sem conta."
   },
   {
    "id": "D6",
@@ -1063,7 +1063,15 @@
   },
   {
    "date": "2026-12-03",
+   "text": "Etapa 2: migrações de perfil e sincronização aplicadas no Supabase de produção. Regras de acesso, cobranças e exclusão validadas em transação revertida. Retornos de autenticação e domínio público configurados."
+  },
+  {
+   "date": "2026-12-03",
    "text": "Por decisão de Icaro, o calendário do Sun começa no domingo no web e no Android. A ordem também se aplica ao seletor semanal, aos agrupamentos de guardias e ao calendário e semanas do PDF."
+  },
+  {
+   "date": "2026-12-03",
+   "text": "Icaro definiu cadastro e entrada por e-mail e senha, com Google adiado. O novo cadastro leva à edição do perfil e à primeira guardia após confirmar o e-mail. Recuperação e uso sem conta permanecem."
   }
  ]
 }
