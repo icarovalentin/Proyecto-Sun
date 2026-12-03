@@ -47,6 +47,12 @@ import {
   type TrashItem,
 } from '@sun/data';
 import type { ThemeMode } from '../theme';
+import {
+  getNativeSqliteBridge,
+  persistToNative,
+  restoreFromNativeIfNeeded,
+  type NativeSqliteBridge,
+} from './nativeSqlite';
 
 export class ValidationException extends Error {
   constructor(public readonly errors: string[]) {
@@ -224,6 +230,7 @@ export class SunStore {
   private readonly clock: Clock;
   private readonly ids: IdSource;
   private readonly nowDate: () => Date;
+  private readonly nativeBridge: NativeSqliteBridge | null;
   private state: SunState;
   private listeners = new Set<() => void>();
 
@@ -233,14 +240,44 @@ export class SunStore {
       clock?: Clock;
       ids?: IdSource;
       nowDate?: () => Date;
+      nativeBridge?: NativeSqliteBridge | null;
     } = {},
   ) {
     this.db = opts.db ?? new SunDatabase();
     this.clock = opts.clock ?? systemClock;
     this.ids = opts.ids ?? randomIds;
     this.nowDate = opts.nowDate ?? (() => new Date());
+    this.nativeBridge =
+      opts.nativeBridge !== undefined ? opts.nativeBridge : getNativeSqliteBridge();
     this.repo = new LocalRepository(this.db, this.clock);
     this.state = buildInitialState(this.nowDate);
+  }
+
+  /** Restores from native Android SQLite if WebView storage was evicted, then loads state. */
+  async init(): Promise<SunState> {
+    if (this.nativeBridge) {
+      try {
+        await restoreFromNativeIfNeeded(this.db, this.nativeBridge);
+      } catch {
+        // Keep WebView store usable even if native bridge fails.
+      }
+    }
+    return this.refresh();
+  }
+
+  private async persistNative(): Promise<void> {
+    if (!this.nativeBridge) return;
+    try {
+      await persistToNative(this.db, this.nativeBridge);
+    } catch {
+      // Non-fatal: IndexedDB and outbox still hold the data.
+    }
+  }
+
+  private async refreshAndPersist(): Promise<SunState> {
+    const next = await this.refresh();
+    await this.persistNative();
+    return next;
   }
 
   getSnapshot(): SunState {
@@ -346,7 +383,7 @@ export class SunStore {
   /** Runs a full offline-first sync round (push outbox -> pull cursor) and refreshes state. */
   async syncWithRemote(remote: RemoteStore): Promise<SyncReport> {
     const report = await syncOnce(this.db, remote, this.clock);
-    await this.refresh();
+    await this.refreshAndPersist();
     return report;
   }
 
@@ -362,7 +399,7 @@ export class SunStore {
       });
     }
     await this.db.trash.delete(seq);
-    await this.refresh();
+    await this.refreshAndPersist();
   }
 
   async saveProfile(
@@ -381,7 +418,7 @@ export class SunStore {
           this.ids,
         );
     await this.repo.save('profiles', next);
-    await this.refresh();
+    await this.refreshAndPersist();
     return next;
   }
 
@@ -397,7 +434,7 @@ export class SunStore {
       : createRecord(draft, this.clock, this.ids);
 
     await this.repo.save('institutions', record);
-    await this.refresh();
+    await this.refreshAndPersist();
     return record;
   }
 
@@ -406,7 +443,7 @@ export class SunStore {
     const own = this.state.guardias.filter((g) => g.institutionId === id);
     for (const g of own) await this.repo.removeGuardia(g.id);
     await this.repo.remove('institutions', id);
-    await this.refresh();
+    await this.refreshAndPersist();
   }
 
   async saveGuardia(
@@ -446,7 +483,7 @@ export class SunStore {
     }
 
     await this.repo.saveGuardia(record);
-    await this.refresh();
+    await this.refreshAndPersist();
     return record;
   }
 
@@ -465,7 +502,7 @@ export class SunStore {
     }
     await this.repo.saveGuardia(pair[0]);
     await this.repo.saveGuardia(pair[1]);
-    await this.refresh();
+    await this.refreshAndPersist();
     return pair;
   }
 
@@ -490,7 +527,7 @@ export class SunStore {
       this.clock,
     );
     await this.repo.saveGuardia(after);
-    await this.refresh();
+    await this.refreshAndPersist();
     return { before: guardia, after };
   }
 
@@ -516,13 +553,13 @@ export class SunStore {
       this.clock,
     );
     await this.repo.saveGuardia(restored);
-    await this.refresh();
+    await this.refreshAndPersist();
     return restored;
   }
 
   async removeGuardia(id: string): Promise<void> {
     await this.repo.removeGuardia(id);
-    await this.refresh();
+    await this.refreshAndPersist();
   }
 
   async markBatchPaid(institutionId: string, period: Period, draft: CobroDraft): Promise<Cobro> {
@@ -554,13 +591,13 @@ export class SunStore {
           this.ids,
         );
     await this.repo.save('cobros', record);
-    await this.refresh();
+    await this.refreshAndPersist();
     return record;
   }
 
   async unmarkBatchPaid(cobro: Cobro): Promise<void> {
     await this.repo.unmarkPaid(cobro);
-    await this.refresh();
+    await this.refreshAndPersist();
   }
 
   async savePrefs(changes: Partial<DevicePrefs>): Promise<DevicePrefs> {
@@ -608,7 +645,7 @@ export class SunStore {
       }
     }
 
-    await this.refresh();
+    await this.refreshAndPersist();
     return next;
   }
 
@@ -655,6 +692,7 @@ export class SunStore {
         ]);
       },
     );
+    await this.nativeBridge?.wipeAll().catch(() => undefined);
     await this.refresh();
   }
 
@@ -721,7 +759,7 @@ export class SunStore {
       const merged = { ...this.state.prefs, ...backup.prefs };
       await this.db.meta.put({ key: PREFS_KEY, value: JSON.stringify(merged) });
     }
-    await this.refresh();
+    await this.refreshAndPersist();
     return {
       institutions: backup.institutions.filter((i) => !i.deletedAt).length,
       guardias: backup.guardias.filter((g) => !g.deletedAt).length,

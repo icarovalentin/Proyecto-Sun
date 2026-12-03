@@ -97,7 +97,7 @@ export function SunProvider({
   const initialBootSynced = useRef(false);
 
   useEffect(() => {
-    void store.refresh();
+    void store.init();
     if (import.meta.env.DEV && typeof window !== 'undefined') {
       const w = window as unknown as Record<string, unknown>;
       w.__sunStore = store;
