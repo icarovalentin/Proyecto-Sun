@@ -8,6 +8,11 @@ import type { SunStore } from './data/store';
 import { parseHashRoute, routeHref, type AppRoute } from './routes';
 import { AjustesScreen } from './screens/AjustesScreen';
 import { CalendarioScreen } from './screens/CalendarioScreen';
+import {
+  CuentaConfirmarScreen,
+  CuentaEntrarScreen,
+  CuentaRecuperarScreen,
+} from './screens/CuentaScreens';
 import { EquiposScreen } from './screens/EquiposScreen';
 import { FinanzasScreen } from './screens/FinanzasScreen';
 import { InstitucionScreen } from './screens/InstitucionScreen';
@@ -23,6 +28,8 @@ interface NavOpts {
   duplicateId?: string | null;
   institutionId?: string | null;
   batchKey?: string | null;
+  email?: string;
+  returnTo?: AppRoute | 'onboarding';
 }
 
 function SunShellRouter({
@@ -75,12 +82,21 @@ function SunShellRouter({
       ? t.t('sync.pending', { count: state.pendingChanges })
       : t.t('sync.localOnly');
 
+  const isAccountRoute = route === 'entrar' || route === 'recuperar' || route === 'confirmar';
+
   const needsOnboarding =
     state.ready &&
     !state.prefs.onboardingDone &&
     state.institutions.length === 0 &&
     state.guardias.length === 0;
-  if (needsOnboarding) return <OnboardingScreen onDone={() => navigate('calendario')} />;
+  if (needsOnboarding && !isAccountRoute) {
+    return (
+      <OnboardingScreen
+        onDone={() => navigate('calendario')}
+        onOpenAccount={(r, email) => navigate(r, { email, returnTo: 'onboarding' })}
+      />
+    );
+  }
 
   return (
     <AppShell
@@ -106,6 +122,48 @@ function SunShellRouter({
         />
       )}
       {route === 'ajustes' && <AjustesScreen onNavigate={(next) => navigate(next)} />}
+      {route === 'entrar' && (
+        <CuentaEntrarScreen
+          initialEmail={navOpts.email}
+          onBack={() => navigate(navOpts.returnTo === 'onboarding' ? 'calendario' : 'ajustes')}
+          onForgot={(email) => navigate('recuperar', { email, returnTo: navOpts.returnTo })}
+          onCreateAccount={() =>
+            navigate(
+              navOpts.returnTo === 'onboarding' || needsOnboarding ? 'calendario' : 'ajustes',
+            )
+          }
+        />
+      )}
+      {route === 'recuperar' && (
+        <CuentaRecuperarScreen
+          initialEmail={navOpts.email}
+          onBack={() => navigate('entrar', { email: navOpts.email, returnTo: navOpts.returnTo })}
+          onSent={(email) => navigate('confirmar', { email, returnTo: 'recuperar' })}
+        />
+      )}
+      {route === 'confirmar' && (
+        <CuentaConfirmarScreen
+          email={navOpts.email}
+          onBack={() => {
+            if (navOpts.returnTo === 'recuperar') {
+              navigate('recuperar', { email: navOpts.email });
+            } else if (navOpts.returnTo === 'onboarding') {
+              navigate('calendario');
+            } else {
+              navigate('entrar', { email: navOpts.email });
+            }
+          }}
+          onChangeEmail={() => {
+            if (navOpts.returnTo === 'recuperar') {
+              navigate('recuperar', { email: navOpts.email });
+            } else if (navOpts.returnTo === 'onboarding') {
+              navigate('calendario');
+            } else {
+              navigate('entrar', { email: navOpts.email });
+            }
+          }}
+        />
+      )}
       {route === 'registro' && (
         <RegistroScreen
           initialDate={navOpts.date}

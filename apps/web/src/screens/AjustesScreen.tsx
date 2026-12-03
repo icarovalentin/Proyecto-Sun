@@ -403,6 +403,22 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
             <b style={{ fontSize: 14.5 }}>{t.t('ajustes.accountOfflineTitle')}</b>
             <span style={sub}>{t.t('ajustes.accountOfflineSub')}</span>
           </span>
+          <button
+            type="button"
+            onClick={() => onNavigate('entrar')}
+            style={{
+              height: 40,
+              padding: '0px 14px',
+              borderRadius: 20,
+              border: 'none',
+              background: 'var(--soft)',
+              font: '800 12.5px Manrope, sans-serif',
+              color: 'var(--ink)',
+              flexShrink: 0,
+            }}
+          >
+            {t.t('ajustes.enterAccount')}
+          </button>
         </div>
       </section>
     </div>

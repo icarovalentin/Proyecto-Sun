@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { SOL_PATHS, type SolIconName } from './solPaths';
 
 /**
@@ -294,6 +294,7 @@ export function SolField({
   suffix,
   error,
   hint,
+  focused,
   type = 'text',
   inputMode,
   autoComplete,
@@ -306,10 +307,17 @@ export function SolField({
   suffix?: ReactNode;
   error?: string;
   hint?: string;
+  focused?: boolean;
   type?: string;
   inputMode?: 'text' | 'numeric' | 'email' | 'tel';
   autoComplete?: string;
 }) {
+  const [isFocused, setIsFocused] = useState(false);
+  const border = error
+    ? '1.5px solid var(--bad)'
+    : focused || isFocused
+      ? '2px solid var(--ink)'
+      : '1.5px solid var(--line)';
   return (
     <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
       <SolLabel>{label}</SolLabel>
@@ -317,7 +325,7 @@ export function SolField({
         style={{
           height: 52,
           borderRadius: 16,
-          border: `1.5px solid ${error ? 'var(--bad)' : 'var(--line)'}`,
+          border,
           background: 'var(--cell)',
           padding: '0px 14px',
           font: '700 15px Manrope, sans-serif',
@@ -335,6 +343,8 @@ export function SolField({
           inputMode={inputMode}
           autoComplete={autoComplete}
           aria-label={label}
+          onFocus={() => setIsFocused(true)}
+          onBlur={() => setIsFocused(false)}
           onChange={(e) => onChange(e.target.value)}
           style={{
             flex: '1 1 0%',
@@ -347,7 +357,18 @@ export function SolField({
             padding: 0,
           }}
         />
-        {suffix && <span style={{ marginLeft: 'auto', color: 'var(--muted)' }}>{suffix}</span>}
+        {suffix && (
+          <span
+            style={{
+              marginLeft: 'auto',
+              color: 'var(--muted)',
+              display: 'inline-flex',
+              alignItems: 'center',
+            }}
+          >
+            {suffix}
+          </span>
+        )}
       </span>
       {error ? (
         <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--bad-ink)' }}>{error}</span>
