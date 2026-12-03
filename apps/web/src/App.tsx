@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import type { IsoDate } from '@sun/core';
 import type { Translator } from '@sun/i18n';
 import { AppShell } from './components/AppShell';
+import { LoadingScreen, OfflineBanner } from './components/SyncStates';
 import { SunProvider, useSun } from './data/SunContext';
 import { initialsFrom } from './ui/names';
+import { useOnline } from './ui/useOnline';
 import type { SunStore } from './data/store';
 import { parseHashRoute, routeHref, type AppRoute } from './routes';
 import { AjustesScreen } from './screens/AjustesScreen';
@@ -19,6 +21,7 @@ import { GuardiaDetalleScreen } from './screens/GuardiaDetalleScreen';
 import { InstitucionScreen } from './screens/InstitucionScreen';
 import { LoteScreen } from './screens/LoteScreen';
 import { OnboardingScreen } from './screens/OnboardingScreen';
+import { PapeleraScreen } from './screens/PapeleraScreen';
 import { PerfilScreen } from './screens/PerfilScreen';
 import { RegistroScreen } from './screens/RegistroScreen';
 import { ResumenScreen } from './screens/ResumenScreen';
@@ -44,6 +47,7 @@ function SunShellRouter({
 }) {
   const { state } = useSun();
   const t = overrideT ?? state.t;
+  const online = useOnline();
 
   const [route, setRoute] = useState<AppRoute>(() => {
     if (initialRoute) return initialRoute;
@@ -119,7 +123,12 @@ function SunShellRouter({
       userInitials={initialsFrom(state.profile?.displayName)}
       syncStatus={syncStatus}
     >
-      {route === 'calendario' && <CalendarioScreen onNavigate={navigate} />}
+      {!online && <OfflineBanner pendingChanges={state.pendingChanges} t={t} />}
+      {typeof window !== 'undefined' && !state.ready && route === 'calendario' ? (
+        <LoadingScreen t={t} />
+      ) : (
+        route === 'calendario' && <CalendarioScreen onNavigate={navigate} />
+      )}
       {route === 'resumen' && <ResumenScreen onNavigate={navigate} />}
       {(route === 'finanzas' || route === 'guardias') && (
         <FinanzasScreen key={route} activeLens={route} onNavigate={navigate} />
@@ -134,6 +143,7 @@ function SunShellRouter({
         />
       )}
       {route === 'ajustes' && <AjustesScreen onNavigate={(next) => navigate(next)} />}
+      {route === 'papelera' && <PapeleraScreen onBack={() => navigate('ajustes')} />}
       {route === 'entrar' && (
         <CuentaEntrarScreen
           initialEmail={navOpts.email}

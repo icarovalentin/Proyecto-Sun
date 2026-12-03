@@ -320,7 +320,7 @@
    "id": "F1-13",
    "phase": "F1",
    "title": "Telas extra 16–51 no app",
-   "what": "Desenhadas em docs/visual-reference (16–51). No app: 16–18 (conta: entrar, recuperar, confirmar), 19–20 (onboarding passos 4 e 5), 21–23 (detalhe de guardia e bloqueio), 24–24b (folha do dia), 25 (aviso âmbar), 26 (toast desfazer), 27 (marcar cobrado), 28 (desmarcar), 29 (excluir guardia + desfazer), 30 (excluir instituição), 31 (diálogo sair), 32–35 (estados vazios). Faltam: 36–43, 45–51.",
+   "what": "Desenhadas em docs/visual-reference (16–51). No app: 16–18 (conta: entrar, recuperar, confirmar), 19–20 (onboarding passos 4 e 5), 21–23 (detalhe de guardia e bloqueio), 24–24b (folha do dia), 25 (aviso âmbar), 26 (toast desfazer), 27 (marcar cobrado), 28 (desmarcar), 29 (excluir guardia + desfazer), 30 (excluir instituição), 31 (diálogo sair), 32–35 (estados vazios), 36–39 (offline, erro sync, carregando, papelera). Faltam: 40–43, 45–51.",
    "doneWhen": "cada tela do app idêntica à sua referência 16–51.",
    "status": "andamento"
   },
@@ -996,6 +996,10 @@
   {
    "date": "2026-12-02",
    "text": "F1-13: estados vazios 32–35 (Calendário, Finanzas, Resumen e Perfil) com componente SolEmptyState e componente LogoutSheet (ref 31) adicionados."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "F1-13: estados de conexão 36 (offline), 37 (SyncErrorCard), 38 (skeleton carregando) e tela 39 (Papelera com restauração de guardias excluídas) implementados."
   }
  ]
 }

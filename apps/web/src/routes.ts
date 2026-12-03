@@ -9,6 +9,7 @@ export type ScreenRoute =
   | 'lote'
   | 'institucion'
   | 'ajustes'
+  | 'papelera'
   | 'entrar'
   | 'recuperar'
   | 'confirmar';
@@ -43,6 +44,7 @@ const PARENT_TAB: Record<AppRoute, TabRoute> = {
   perfil: 'perfil',
   institucion: 'perfil',
   ajustes: 'perfil',
+  papelera: 'perfil',
   entrar: 'perfil',
   recuperar: 'perfil',
   confirmar: 'perfil',
@@ -54,6 +56,7 @@ const FULLSCREEN_ROUTES = new Set<AppRoute>([
   'lote',
   'institucion',
   'ajustes',
+  'papelera',
   'entrar',
   'recuperar',
   'confirmar',

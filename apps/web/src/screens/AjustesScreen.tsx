@@ -358,6 +358,12 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
             <path d="M12 15V3M7 8l5-5 5 5M4 19h16" />,
             t.t('ajustes.importJson'),
             () => fileInputRef.current?.click(),
+            false,
+          )}
+          {actionRow(
+            <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
+            t.t('trash.rowAjustes'),
+            () => onNavigate('papelera'),
             true,
           )}
           <input
