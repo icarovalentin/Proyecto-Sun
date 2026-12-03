@@ -1,10 +1,10 @@
 # Passagem de trabalho (F1, telas Solsticio)
 
-Atualizado em 02/12/2026. Leia junto com [AGENTS.md](../AGENTS.md).
+Atualizado em 03/12/2026. Leia junto com [AGENTS.md](../AGENTS.md).
 
 ## Ordem do trabalho: front primeiro, back depois
 
-Decisão do Icaro (02/12/2026): o **front fica 100% pronto antes do back**. Todas as telas da referência, idênticas, funcionando com os dados no aparelho (IndexedDB), sem login, sem sync e sem servidor. Só depois vem o back: Supabase, login (Google e e-mail), sincronização, backup na nuvem, apagar conta e funções no servidor. Se você é a IA que assumiu depois de mim e o front já está pronto, **trabalhe só no back** e não mude o visual das telas: ligue as telas existentes à lógica nova (ex.: os botões de conta do onboarding e da seção CUENTA de Ajustes, e "Copia en la nube").
+Decisão do Icaro (02/12/2026): o **front fica 100% pronto antes do back**. Todas as telas da referência, idênticas, funcionando com os dados no aparelho (IndexedDB), sem login, sem sync e sem servidor. Só depois vem o back: Supabase, login por e-mail e senha, sincronização, backup na nuvem, apagar conta e funções no servidor. Se você é a IA que assumiu depois de mim e o front já está pronto, **trabalhe só no back** e não mude o visual das telas: ligue as telas existentes à lógica nova (ex.: os botões de conta do onboarding e da seção CUENTA de Ajustes, e "Copia en la nube").
 
 ## A regra principal
 
@@ -48,7 +48,9 @@ O Icaro quer as telas **idênticas** às referências em `docs/visual-reference/
 
 ## Onboarding (F1-7, pronto)
 
-`src/screens/OnboardingScreen.tsx` porta as refs 12–14. Aparece quando o aparelho não tem instituições nem guardias e `prefs.onboardingDone` é falso. O passo 2 (conta) é visual: Google e "Crear cuenta" mostram que as contas chegam em breve, e o link de baixo diz "Seguir sin cuenta por ahora" (na referência: "Ya tengo cuenta · Entrar"). No back, ligue esses botões ao Supabase Auth e volte o link para o texto da referência.
+`src/screens/OnboardingScreen.tsx` porta as refs 12–14. O fluxo sem conta aparece quando o aparelho não tem instituições nem guardias e `prefs.onboardingDone` é falso. O passo 2 permite criar conta por e-mail e senha, entrar com uma conta existente ou seguir sem conta. O login com Google foi adiado por decisão do Icaro.
+
+Após confirmar um cadastro novo feito pelo Sun, o app abre a edição de perfil e pede a primeira guardia. Se precisar, pede antes uma instituição e sua tarifa. O usuário pode gravar ou deixar a guardia para depois. O progresso permanece no armazenamento local da conta e é retomado no mesmo aparelho após reabrir. Uma guardia já sincronizada, inclusive na lixeira, encerra o fluxo em outro aparelho. Contas criadas antes desse fluxo seguem para a navegação normal.
 
 ## Telas extra 16–51 e PDF (thread "Desenhar telas faltantes e PDF", 02/12/2026)
 
@@ -96,7 +98,7 @@ address, ruc }`, `installTipDismissed`. Quando ligar o Supabase, crie colunas/ta
 ## Próximos passos (ações manuais que exigem conta / SDK local)
 
 1. **Etapa 1 concluída:** PR #32 integrado e publicação web confirmada na Vercel.
-2. **Etapa 2 em andamento:** migrações `20261203000000` e `20261203010000` aplicadas no Supabase `jmwykvyumdgeebaefmkx`. As regras de acesso, a conciliação de cobranças e a exclusão em cascata passaram no banco publicado com dados sintéticos em transação revertida. O domínio público e os retornos do app estão configurados no Supabase. Próximos passos: ativar Google OAuth no projeto Google Cloud do Sun, configurar o envio de e-mail, habilitar `VITE_SENTRY_DSN` e homologar cadastro, recuperação, sync entre clientes e exclusão com sessões reais. Preview e Development compartilham o banco de produção. Ensaios com dados persistentes de desenvolvimento devem usar base local isolada.
+2. **Etapa 2 em andamento:** migrações `20261203000000` e `20261203010000` aplicadas no Supabase `jmwykvyumdgeebaefmkx`. As regras de acesso, a conciliação de cobranças e a exclusão em cascata passaram no banco publicado com dados sintéticos em transação revertida. O domínio público e os retornos do app estão configurados. Icaro relatou receber a confirmação. O SMTP próprio está desativado e o serviço padrão do Supabase restringe destinatários a endereços da equipe. O cadastro, confirmação, recuperação e a sincronização passaram no navegador contra Supabase e Mailpit locais. Faltam homologar a entrega pública de e-mail e configurar `VITE_SENTRY_DSN`. Preview e Development compartilham o banco de produção. Ensaios de desenvolvimento com dados persistentes usam base local isolada.
 3. **Instalação real:** validar PWA em Android e iPhone reais, incluindo reabrir offline e atualizar sem perder dados.
 4. **Android e Google Play:** após a validação funcional do app, instalar SDK, preparar a assinatura e gerar os pacotes Android. O teste fechado da Play exige 12+ testadores por 14 dias seguidos.
 

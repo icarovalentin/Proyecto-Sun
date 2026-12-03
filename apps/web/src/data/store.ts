@@ -157,6 +157,8 @@ const DEFAULT_PREFS: DevicePrefs = {
 };
 
 const PREFS_KEY = 'device:prefs';
+const SIGNUP_PROGRESS_KEY = 'device:signup-progress';
+type SignupProgress = 'guardia' | 'done';
 
 export interface SunBackup {
   version: 1;
@@ -172,6 +174,7 @@ export interface SunState {
   ready: boolean;
   profile: Profile | null;
   prefs: DevicePrefs;
+  signupProgress: SignupProgress | null;
   country: CountryCode;
   locale: Locale;
   t: Translator;
@@ -202,6 +205,7 @@ function buildInitialState(nowDate: () => Date): SunState {
     ready: false,
     profile: null,
     prefs: { ...DEFAULT_PREFS },
+    signupProgress: null,
     country,
     locale: cfg.locale,
     t: createTranslator(country, cfg.locale),
@@ -303,6 +307,7 @@ export class SunStore {
       holidays,
       pendingChanges,
       prefsItem,
+      signupProgress,
       conflicts,
     ] = await Promise.all([
       this.repo.list('profiles'),
@@ -312,6 +317,7 @@ export class SunStore {
       this.repo.list('holidays'),
       this.repo.pendingChanges(),
       this.db.meta.get(PREFS_KEY),
+      this.db.meta.get(SIGNUP_PROGRESS_KEY),
       this.db.trash.toArray(),
     ]);
 
@@ -363,6 +369,10 @@ export class SunStore {
       ready: true,
       profile,
       prefs: syncedPrefs,
+      signupProgress:
+        signupProgress?.value === 'done' || signupProgress?.value === 'guardia'
+          ? signupProgress.value
+          : null,
       country,
       locale,
       t: createTranslator(country, locale),
@@ -598,6 +608,16 @@ export class SunStore {
 
   async unmarkBatchPaid(cobro: Cobro): Promise<void> {
     await this.repo.unmarkPaid(cobro);
+    await this.refreshAndPersist();
+  }
+
+  async saveSignupProgress(progress: SignupProgress): Promise<void> {
+    if (!this.db.accountId) return;
+    await this.db.transaction('rw', this.db.meta, async () => {
+      const current = await this.db.meta.get(SIGNUP_PROGRESS_KEY);
+      if (current?.value === 'done' || current?.value === progress) return;
+      await this.db.meta.put({ key: SIGNUP_PROGRESS_KEY, value: progress });
+    });
     await this.refreshAndPersist();
   }
 

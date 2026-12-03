@@ -376,8 +376,8 @@
    "id": "F3-2",
    "phase": "F3",
    "title": "Criar conta e entrar",
-   "what": "Retornos de autenticação configurados no Supabase para o domínio público, localhost e Android. E-mail está habilitado e exige confirmação, mas falta configurar o envio próprio e validar a entrega. Google ainda está desativado e aguarda o cliente OAuth.",
-   "doneWhen": "as duas formas de entrar funcionam nas três plataformas.",
+   "what": "Cadastro no app, entrada e recuperação por e-mail e senha. Após confirmar o cadastro, editar perfil e registrar a primeira guardia. O modo sem conta continua disponível. Confirmação, recuperação e sincronização validadas no Supabase local. Icaro confirmou receber o e-mail de produção. Falta validar entrega para endereços fora da equipe (SMTP próprio). Login com Google adiado.",
+   "doneWhen": "cadastro, confirmação, entrada por e-mail e recuperação funcionam na web, no Android e no iPhone pelo Safari.",
    "status": "andamento"
   },
   {
@@ -707,7 +707,7 @@
    "title": "Como criar conta",
    "suggestion": "Divergência. Combinado hoje e onboarding §8.3: Google ou e-mail. Especificação §10: só login Google.",
    "status": "decidida",
-   "answer": "Login com Google e com e-mail e senha, pelo Supabase Auth."
+   "answer": "Cadastro no app e entrada por e-mail e senha, pelo Supabase Auth. Login com Google adiado em 03/12/2026."
   },
   {
    "id": "D15",
@@ -756,7 +756,7 @@
    "title": "Login obrigatório?",
    "suggestion": "Divergência leve. O onboarding da especificação tem o passo \"conta\". Combinado hoje: dá para usar sem conta, a conta serve para sincronizar. O passo pode ter \"pular\"?",
    "status": "decidida",
-   "answer": "O onboarding pede a conta (Google ou e-mail), e o app continua funcionando offline depois do login."
+   "answer": "O onboarding oferece criar conta por e-mail e senha, entrar ou seguir sem conta. O app funciona offline com ou sem conta."
   },
   {
    "id": "D6",
@@ -1064,6 +1064,10 @@
   {
    "date": "2026-12-03",
    "text": "Etapa 2: migrações de perfil e sincronização aplicadas no Supabase de produção. Regras de acesso, cobranças e exclusão validadas em transação revertida. Retornos de autenticação e domínio público configurados. Google, entrega de e-mail e monitoramento aguardam configuração e homologação."
+  },
+  {
+   "date": "2026-12-03",
+   "text": "Icaro definiu cadastro e entrada por e-mail e senha, com Google adiado. O novo cadastro leva à edição do perfil e à primeira guardia após confirmar o e-mail. Recuperação e uso sem conta permanecem."
   }
  ]
 }

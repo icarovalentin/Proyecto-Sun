@@ -20,21 +20,23 @@ describe('Cuenta screens (refs 16–18)', () => {
     }
   });
 
-  it('renders screen 16 (entrar) without bottom nav', () => {
+  it('renders email sign-in and registration entry without Google or bottom nav', () => {
     const html = renderToStaticMarkup(<SunApp initialRoute="entrar" />);
     expect(html).not.toContain('class="sol-bottom-nav"');
     expect(html).toContain('Hola de nuevo');
-    expect(html).toContain('Continuar con Google');
+    expect(html).not.toContain('Google');
+    expect(html).toMatch(/autocomplete="email"/i);
+    expect(html).toMatch(/autocomplete="current-password"/i);
     expect(html).toContain('¿Olvidaste tu contraseña?');
     expect(html).toContain('¿Primera vez? · Crear cuenta');
   });
 
-  it('renders screen 17 (recuperar) with focused account email and Google note', () => {
+  it('renders password recovery by email without Google instructions', () => {
     const html = renderToStaticMarkup(<SunApp initialRoute="recuperar" />);
     expect(html).not.toContain('class="sol-bottom-nav"');
     expect(html).toContain('Recuperá tu contraseña');
     expect(html).toContain('CORREO DE TU CUENTA');
-    expect(html).toContain('¿Entraste con Google?');
+    expect(html).not.toContain('Google');
     expect(html).toContain('Enviar enlace');
   });
 

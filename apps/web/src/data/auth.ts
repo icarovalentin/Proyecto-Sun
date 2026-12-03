@@ -12,6 +12,7 @@ export interface AuthUser {
   id: string;
   email: string | null;
   name: string | null;
+  signupOnboarding?: true;
 }
 
 export type AuthResult = { ok: true; needsConfirmation?: boolean } | { ok: false; message: string };
@@ -44,6 +45,7 @@ function mapSupabaseUser(
     id: raw.id,
     email: raw.email ?? null,
     name: typeof nameRaw === 'string' && nameRaw.trim() ? nameRaw.trim() : null,
+    ...(meta.sun_signup_onboarding === 1 ? { signupOnboarding: true } : {}),
   };
 }
 
@@ -247,7 +249,7 @@ export function createAuthController(
       const { data, error } = await client.auth.signUp({
         email: email.trim(),
         password,
-        options: { emailRedirectTo: redirectTo() },
+        options: { emailRedirectTo: redirectTo(), data: { sun_signup_onboarding: 1 } },
       });
       if (error) return { ok: false, message: error.message };
       return { ok: true, needsConfirmation: !data.session };

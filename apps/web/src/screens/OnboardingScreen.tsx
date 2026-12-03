@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   addDays,
   COUNTRIES,
@@ -32,10 +32,14 @@ export function OnboardingScreen({
   onDone,
   onOpenAccount,
   initialStep = 1,
+  onExitSignup,
+  onFinishSignup,
 }: {
   onDone: () => void;
   onOpenAccount?: (route: 'entrar' | 'confirmar', email?: string) => void;
   initialStep?: 1 | 2 | 3 | 4 | 5;
+  onExitSignup?: () => void;
+  onFinishSignup?: () => Promise<void>;
 }) {
   const { store, state, auth } = useSun();
   const { t, country, today, ratingContext } = state;
@@ -57,6 +61,8 @@ export function OnboardingScreen({
   const [rate, setRate] = useState('');
   const [payDay, setPayDay] = useState('10');
   const [errors, setErrors] = useState<string[]>([]);
+  const [savingStep, setSavingStep] = useState(false);
+  const stepWrite = useRef(false);
   const [createdInst, setCreatedInst] = useState<Institution | null>(null);
   const [savedGuardia, setSavedGuardia] = useState<Guardia | null>(null);
   const [selectedDate, setSelectedDate] = useState<IsoDate>(() => addDays(today, 1));
@@ -67,12 +73,15 @@ export function OnboardingScreen({
   const hint = t.t('onb.rateHint', { example: '\u0000' }).split('\u0000');
 
   const saveInstAndContinue = async () => {
+    if (stepWrite.current) return;
     setErrors([]);
     const day = Number.parseInt(payDay, 10);
     if (rate.trim() && base === null) {
       setErrors(['error.institution.rateInvalid']);
       return;
     }
+    stepWrite.current = true;
+    setSavingStep(true);
     try {
       const saved = await store.saveInstitution(
         {
@@ -91,7 +100,25 @@ export function OnboardingScreen({
       setStep(4);
     } catch (err) {
       if (err instanceof ValidationException) setErrors(err.errors);
-      else throw err;
+      else setErrors(['onb.saveError']);
+    } finally {
+      stepWrite.current = false;
+      setSavingStep(false);
+    }
+  };
+
+  const finishSignupWithoutGuardia = async () => {
+    if (!onFinishSignup || stepWrite.current) return;
+    stepWrite.current = true;
+    setSavingStep(true);
+    setErrors([]);
+    try {
+      await onFinishSignup();
+    } catch {
+      setErrors(['onb.saveError']);
+    } finally {
+      stepWrite.current = false;
+      setSavingStep(false);
     }
   };
 
@@ -365,31 +392,10 @@ export function OnboardingScreen({
   }
 
   if (step === 2) {
-    const handleOnbGoogle = async () => {
-      if (!auth.configured) {
-        setAccountSoon(true);
-        return;
-      }
-      setAccountError(null);
-      setAccountBusy(true);
-      const res = await auth.signInWithGoogle();
-      setAccountBusy(false);
-      if (!res.ok)
-        setAccountError(
-          t.t(
-            res.message === 'external_browser' ? 'cuenta.browserUnavailable' : 'cuenta.errorAuth',
-          ),
-        );
-    };
-
     const handleOnbSignUp = async () => {
       const clean = email.trim();
       if (!auth.configured) {
-        if (clean.includes('@') && onOpenAccount) {
-          onOpenAccount('confirmar', clean);
-        } else {
-          setAccountSoon(true);
-        }
+        setAccountSoon(true);
         return;
       }
       if (!clean.includes('@') || !clean.includes('.')) {
@@ -402,16 +408,19 @@ export function OnboardingScreen({
       }
       setAccountError(null);
       setAccountBusy(true);
-      const res = await auth.signUpWithEmail(clean, password);
-      setAccountBusy(false);
-      if (!res.ok) {
-        setAccountError(res.message);
-        return;
-      }
-      if (res.needsConfirmation && onOpenAccount) {
-        onOpenAccount('confirmar', clean);
-      } else {
-        setStep(3);
+      try {
+        const res = await auth.signUpWithEmail(clean, password);
+        if (!res.ok) {
+          setAccountError(t.t('cuenta.errorSignUp'));
+        } else if (res.needsConfirmation) {
+          onOpenAccount?.('confirmar', clean);
+        } else {
+          setStep(3);
+        }
+      } catch {
+        setAccountError(t.t('cuenta.errorSignUp'));
+      } finally {
+        setAccountBusy(false);
       }
     };
 
@@ -448,54 +457,6 @@ export function OnboardingScreen({
         <section
           style={{ padding: '22px 22px 0px', display: 'flex', flexDirection: 'column', gap: 14 }}
         >
-          <button
-            type="button"
-            disabled={accountBusy}
-            onClick={() => void handleOnbGoogle()}
-            style={{
-              height: 56,
-              borderRadius: 20,
-              border: '1.5px solid var(--line)',
-              background: 'var(--cell)',
-              color: 'var(--ink)',
-              font: '800 15px Manrope, sans-serif',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 10,
-            }}
-          >
-            <span
-              style={{
-                width: 26,
-                height: 26,
-                borderRadius: '50%',
-                background: 'var(--ink)',
-                color: 'var(--cell)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                font: '800 14px Manrope, sans-serif',
-              }}
-            >
-              G
-            </span>
-            {t.t('onb.google')}
-          </button>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 10,
-              fontSize: 12,
-              fontWeight: 700,
-              color: 'var(--muted)',
-            }}
-          >
-            <span style={{ flex: '1 1 0%', height: 1.5, background: 'var(--line)' }} />
-            {t.t('onb.orEmail')}
-            <span style={{ flex: '1 1 0%', height: 1.5, background: 'var(--line)' }} />
-          </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <label htmlFor="onb-correo" style={eyebrow}>
               {t.t('onb.email')}
@@ -574,6 +535,11 @@ export function OnboardingScreen({
             >
               {t.t('onb.createAccount')}
             </button>
+            {onOpenAccount && (
+              <SolLink onClick={() => onOpenAccount('entrar', email.trim())}>
+                {t.t('onb.existingAccount')}
+              </SolLink>
+            )}
             <button
               type="button"
               onClick={() => setStep(3)}
@@ -649,18 +615,35 @@ export function OnboardingScreen({
     const days = Array.from({ length: 7 }, (_, i) => addDays(today, i));
 
     const saveFirstGuardia = async () => {
-      if (createdInst || state.institutions[0]) {
-        const g = await store.saveGuardia(
-          activeInst.id,
-          { date: selectedDate, start: times.start, end: times.end },
-          savedGuardia?.id,
-        );
-        setSavedGuardia(g);
+      if (stepWrite.current) return;
+      stepWrite.current = true;
+      setSavingStep(true);
+      setErrors([]);
+      try {
+        if (createdInst || state.institutions[0]) {
+          const g = await store.saveGuardia(
+            activeInst.id,
+            { date: selectedDate, start: times.start, end: times.end },
+            savedGuardia?.id,
+          );
+          setSavedGuardia(g);
+        }
+        if (onFinishSignup) await onFinishSignup();
+        else setStep(5);
+      } catch (err) {
+        setErrors(err instanceof ValidationException ? err.errors : ['onb.saveError']);
+      } finally {
+        stepWrite.current = false;
+        setSavingStep(false);
       }
-      setStep(5);
     };
 
     const skipShift = () => {
+      if (stepWrite.current) return;
+      if (onFinishSignup) {
+        void finishSignupWithoutGuardia();
+        return;
+      }
       setSavedGuardia(null);
       setStep(5);
     };
@@ -669,10 +652,15 @@ export function OnboardingScreen({
       <div style={page}>
         {header(
           4,
-          () => setStep(3),
+          () => {
+            if (stepWrite.current) return;
+            if (onExitSignup) onExitSignup();
+            else setStep(3);
+          },
           <button
             type="button"
             onClick={skipShift}
+            disabled={savingStep}
             style={{
               width: 44,
               fontSize: 13,
@@ -702,7 +690,7 @@ export function OnboardingScreen({
               lineHeight: '1.05',
             }}
           >
-            {t.t('onb.shiftTitle')}
+            {t.t(onFinishSignup ? 'onb.firstGuardiaTitle' : 'onb.shiftTitle')}
           </h1>
           <p
             style={{
@@ -889,7 +877,13 @@ export function OnboardingScreen({
 
         {footer(
           <>
-            <SolBtn kind="sun" icon="arrow" onClick={() => void saveFirstGuardia()}>
+            {errors.length > 0 && <p role="alert">{errors.map((error) => t.t(error)).join(' ')}</p>}
+            <SolBtn
+              kind="sun"
+              icon="arrow"
+              disabled={savingStep}
+              onClick={() => void saveFirstGuardia()}
+            >
               {t.t('onb.shiftSave')}
             </SolBtn>
             <SolLink onClick={skipShift}>{t.t('onb.shiftLater')}</SolLink>
@@ -1095,7 +1089,11 @@ export function OnboardingScreen({
         void saveInstAndContinue();
       }}
     >
-      {header(3, () => setStep(2))}
+      {header(3, () => {
+        if (stepWrite.current) return;
+        if (onExitSignup) onExitSignup();
+        else setStep(2);
+      })}
       <section
         style={{ padding: '20px 22px 0px', display: 'flex', flexDirection: 'column', gap: 8 }}
       >
@@ -1120,7 +1118,7 @@ export function OnboardingScreen({
             color: 'var(--ink-2)',
           }}
         >
-          {t.t('onb.instLead')}
+          {t.t(onFinishSignup ? 'onb.signupInstLead' : 'onb.instLead')}
         </p>
       </section>
 
@@ -1284,12 +1282,19 @@ export function OnboardingScreen({
       </section>
 
       {footer(
-        <button type="submit" style={cta(false)}>
-          {t.t('onb.finish')}
-          <Svg size={18} sw={2.6}>
-            <path d="M5 12h14M13 6l6 6-6 6" />
-          </Svg>
-        </button>,
+        <>
+          <button type="submit" disabled={savingStep} style={cta(false)}>
+            {t.t('onb.finish')}
+            <Svg size={18} sw={2.6}>
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </Svg>
+          </button>
+          {onFinishSignup && (
+            <SolLink onClick={() => void finishSignupWithoutGuardia()}>
+              {t.t('onb.shiftLater')}
+            </SolLink>
+          )}
+        </>,
       )}
     </form>
   );

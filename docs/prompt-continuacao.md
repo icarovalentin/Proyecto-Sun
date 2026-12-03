@@ -31,8 +31,8 @@ voseo** ("registrá", "tenés").
 
 1. **F1-13:** implementar as telas 16–51 que faltam (todas menos 25 e 27–30), uma por PR pequeno (ou grupos pequenos), cada uma **idêntica** à referência.
 2. **F1-8 e F1-12:** conferir no app as funções da v1.0 e terminar a dica de instalação no iPhone (ref 45).
-3. **F3 back:** ativar no Supabase o login Google (credencial OAuth do Google) e e-mail/senha (com confirmação e
-   recuperação, telas 16–18), ligar a sincronização offline-first já pronta em `packages/data` (ao abrir, ao voltar o
+3. **F3 back:** homologar o acesso por e-mail e senha no Supabase (com confirmação e
+   recuperação, telas 16–18 e SMTP próprio). Login Google adiado. Validar a sincronização offline-first já pronta em `packages/data` (ao abrir, ao voltar o
    sinal e após mudanças), avisos de conflito/lixeira (37, 39), salvar no Supabase os campos novos do perfil e da
    instituição (hoje em `prefs`: `regProf`, `ci`, `phone`, `email`, `institutionInfo`) com **migração nova**, apagar
    conta de verdade (43, exigido pelo Google Play), Sentry.
@@ -41,7 +41,7 @@ voseo** ("registrá", "tenés").
 5. **Google Play** (conta pessoal "Koda Apps Inc", identidade verificada): ficha da loja (títulos em AGENTS.md),
    política de privacidade e página de exclusão de conta publicadas na web, formulário de segurança de dados, e o
    **teste fechado com 12+ testadores por 14 dias seguidos** antes de pedir produção. Suba o alfa o quanto antes para o
-   prazo correr. Passos que exigem minha conta (Play Console, Google Cloud, Supabase) você me explica e eu faço.
+   prazo correr. Passos que exigem minha conta (Play Console, Supabase) você me explica e eu faço.
 
 ## 4. Regras para não errar
 

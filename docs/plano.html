@@ -209,7 +209,7 @@ footer{padding-block:40px 60px;color:var(--ink3);font-size:13px}
       <li>A mesma base gera o site (instalável como PWA) e o app da Play Store.</li>
       <li>React organiza as telas em componentes, o que fica mais fácil de manter do que o JavaScript solto do protótipo.</li>
       <li>As regras de cálculo ficam em TypeScript puro e testado, sem depender de tela. Se um dia valer a pena trocar o Android para React Native, as regras vão junto.</li>
-      <li>Contas com e-mail e senha ou com Google, pelo Supabase Auth. No iPhone, o app é usado pelo navegador, instalado pelo Safari, com os mesmos dados graças à sincronização no Supabase.</li>
+      <li>Contas com e-mail e senha, pelo Supabase Auth. O login com Google fica para uma etapa posterior. No iPhone, o app é usado pelo navegador, instalado pelo Safari, com os mesmos dados graças à sincronização no Supabase.</li>
       <li>Os dados ficam primeiro no aparelho e o app funciona sem internet. Ao conectar, sincroniza sozinho com o Supabase, que é o banco principal e o backup. Sincronizar também com o Google Drive do usuário é um extra opcional para depois.</li>
       <li>Kotlin nativo puro foi avaliado e descartado para o app inteiro. O widget da tela inicial e as notificações entram como módulos nativos em Kotlin dentro do próprio app Capacitor.</li>
     </ul>
@@ -228,7 +228,7 @@ footer{padding-block:40px 60px;color:var(--ink3);font-size:13px}
     <div class="box"><h3>Peças da stack</h3>
       <div class="cost-row"><div>Vite + React + TypeScript<span>Base do app e do build</span></div></div>
       <div class="cost-row"><div>Capacitor<span>Gera o projeto Android e dá acesso a notificações e SQLite</span></div></div>
-      <div class="cost-row"><div>Supabase<span>Banco Postgres com acesso só do dono (RLS), sincronização, backup e login (Google e e-mail)</span></div></div>
+      <div class="cost-row"><div>Supabase<span>Banco Postgres com acesso só do dono (RLS), sincronização, backup e login por e-mail e senha</span></div></div>
       <div class="cost-row"><div>Catálogos próprios + Intl<span>Textos traduzíveis (packages/i18n) e moeda, data e número no formato de cada país</span></div></div>
       <div class="cost-row"><div>Dexie (web) e SQLite (Android)<span>Dados salvos no aparelho, para funcionar sem sinal</span></div></div>
       <div class="cost-row"><div>Vitest + GitHub Actions<span>Testes automáticos a cada mudança</span></div></div>
@@ -297,7 +297,7 @@ footer{padding-block:40px 60px;color:var(--ink3);font-size:13px}
   <p class="small" style="margin-top:8px">Depois do MVP: sincronização ou backup opcional no Google Drive do próprio usuário, como extra.</p>
 
   <h3 style="margin-top:26px">Contas</h3>
-  <p class="sub" style="margin-bottom:12px">O usuário cria conta dentro do app com e-mail e senha, ou entra com Google. Tudo pelo Supabase Auth. A mesma conta funciona no Android, na web e no iPhone.</p>
+  <p class="sub" style="margin-bottom:12px">O usuário cria conta dentro do app e entra com e-mail e senha, pelo Supabase Auth. Também é possível seguir sem conta. A mesma conta funciona no Android, na web e no iPhone.</p>
 
   <h3 style="margin-top:26px">iPhone</h3>
   <p class="sub" style="margin-bottom:12px">Sem app nativo para iOS no MVP. No iPhone, o usuário abre o site no Safari e escolhe "Adicionar à Tela de Início", e o app abre como um aplicativo. Como os dados ficam no Supabase, o iPhone não fica limitado: entrou com a conta, vê tudo. Limites do Safari: notificações só com o app adicionado à tela de início (iOS 16.4 ou superior), e o iOS pode apagar dados locais de sites pouco usados, que voltam na próxima sincronização.</p>
@@ -334,7 +334,7 @@ formatMoney(45000, 'BR')    <span class="c">// "R$ 450,00"  (centavos)</span></p
       <div class="cost-row"><div>Google Play Console<span>Pagamento único</span></div><div class="v">25 USD</div></div>
       <div class="cost-row"><div>Supabase Free<span>Banco, sincronização, backup e login. 500 MB de banco e 50 mil usuários ativos por mês. Projetos grátis sem uso por 1 semana são pausados: aceitável nos testes</span></div><div class="v">0</div></div>
       <div class="cost-row"><div>Supabase Pro<span>Quando houver usuários reais: sem pausa, backups diários e mais espaço</span></div><div class="v">25 USD/mês</div></div>
-      <div class="cost-row"><div>Google Cloud (login Google)<span>Credenciais OAuth, uso gratuito</span></div><div class="v">0</div></div>
+      <div class="cost-row"><div>Google Cloud (login Google adiado)<span>Credenciais OAuth, uso gratuito</span></div><div class="v">0</div></div>
       <div class="cost-row"><div>Hospedagem web (Vercel Hobby)<span>Grátis, no endereço *.vercel.app. O plano grátis é para uso não comercial: quando Equipos começar a cobrar, passar para o Pro (20 USD/mês) ou outra hospedagem</span></div><div class="v">0</div></div>
       <div class="cost-row"><div>Domínio próprio<span>Depois, junto com um site para todos os seus projetos</span></div><div class="v">≈ 10–15 USD/ano</div></div>
       <div class="cost-row"><div>Taxa da Google Play (v2, Equipos)<span>15% de cada assinatura, quando Equipos for lançado</span></div><div class="v">15%</div></div>
