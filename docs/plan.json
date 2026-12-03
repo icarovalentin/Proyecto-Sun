@@ -320,7 +320,7 @@
    "id": "F1-13",
    "phase": "F1",
    "title": "Telas extra 16–51 no app",
-   "what": "Desenhadas em docs/visual-reference (16–51). No app: 16–18 (conta: entrar, recuperar, confirmar), 25 (aviso âmbar), 27 (marcar cobrado), 28 (desmarcar), 29 (excluir guardia + desfazer), 30 (excluir instituição). Faltam: 19–24b, 26 (conferir toast), 31–43, 45–51.",
+   "what": "Desenhadas em docs/visual-reference (16–51). No app: 16–18 (conta: entrar, recuperar, confirmar), 19–20 (onboarding passos 4 e 5), 25 (aviso âmbar), 27 (marcar cobrado), 28 (desmarcar), 29 (excluir guardia + desfazer), 30 (excluir instituição). Faltam: 21–24b, 26 (conferir toast), 31–43, 45–51.",
    "doneWhen": "cada tela do app idêntica à sua referência 16–51.",
    "status": "andamento"
   },
@@ -980,6 +980,10 @@
   {
    "date": "2026-12-02",
    "text": "F1-13: telas de conta 16–18 (entrar, recuperar senha e confirmar e-mail) implementadas 1:1 com a referência, ligadas a Ajustes e Onboarding (visuais até F3)."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "F1-13: passos 4 e 5 do onboarding (19 primeira guardia com preview do core e 20 tela de conclusão com mini semana) implementados 1:1 com a referência."
   }
  ]
 }

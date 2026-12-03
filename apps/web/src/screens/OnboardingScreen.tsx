@@ -1,7 +1,19 @@
-import { useState, type CSSProperties } from 'react';
-import { COUNTRIES, DEFAULT_TIMES, parseMoney } from '@sun/core';
+import { useState, type CSSProperties, type ReactNode } from 'react';
+import {
+  addDays,
+  COUNTRIES,
+  DEFAULT_TIMES,
+  parseMoney,
+  preview,
+  type Guardia,
+  type Institution,
+  type IsoDate,
+  type Jornada,
+} from '@sun/core';
+import { Rich, SolBtn, SolIcon, SolLink } from '../components/Overlays';
 import { useSun } from '../data/SunContext';
 import { ValidationException } from '../data/store';
+import { weekStripFor } from '../guardias/registroModel';
 import { INSTITUTION_COLORS } from '../theme';
 import { DISPLAY, PATH, Svg, circleBtn, eyebrow } from '../ui/sol';
 
@@ -9,25 +21,28 @@ import { DISPLAY, PATH, Svg, circleBtn, eyebrow } from '../ui/sol';
 const ONB_COLORS = INSTITUTION_COLORS.filter((c) => c.hex !== '#4E8F2A' && c.hex !== '#3E3A4D');
 
 const ORANGE = 'rgb(255, 122, 26)';
+const STEP_NUMS = [1, 2, 3, 4, 5] as const;
+const RAY_ANGLES = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330];
 
 /**
- * Solsticio onboarding, ported 1:1 from docs/visual-reference/html/12–14:
- * welcome (country), account, first institution. Accounts arrive with the back end,
- * so step 2 only explains that and lets the user continue on this device.
+ * Solsticio onboarding, ported 1:1 from docs/visual-reference/html/12–14 and 19–20:
+ * welcome (country), account, first institution, first shift preview, and completion.
  */
 export function OnboardingScreen({
   onDone,
   onOpenAccount,
+  initialStep = 1,
 }: {
   onDone: () => void;
   onOpenAccount?: (route: 'entrar' | 'confirmar', email?: string) => void;
+  initialStep?: 1 | 2 | 3 | 4 | 5;
 }) {
   const { store, state } = useSun();
-  const { t, country } = state;
+  const { t, country, today, ratingContext } = state;
   const cfg = COUNTRIES[country];
   const currency = cfg.currency;
 
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(initialStep);
   const [showCountries, setShowCountries] = useState(false);
   const [email, setEmail] = useState('');
   const [accountSoon, setAccountSoon] = useState(false);
@@ -36,12 +51,16 @@ export function OnboardingScreen({
   const [rate, setRate] = useState('');
   const [payDay, setPayDay] = useState('10');
   const [errors, setErrors] = useState<string[]>([]);
+  const [createdInst, setCreatedInst] = useState<Institution | null>(null);
+  const [savedGuardia, setSavedGuardia] = useState<Guardia | null>(null);
+  const [selectedDate, setSelectedDate] = useState<IsoDate>(() => addDays(today, 1));
+  const [jornada, setJornada] = useState<Jornada>('diurna');
 
   const base = rate.trim() ? parseMoney(rate.trim(), currency) : null;
   const example = t.money(base && base > 0 ? base * 12 : 900_000);
   const hint = t.t('onb.rateHint', { example: '\u0000' }).split('\u0000');
 
-  const finish = async () => {
+  const saveInstAndContinue = async () => {
     setErrors([]);
     const day = Number.parseInt(payDay, 10);
     if (rate.trim() && base === null) {
@@ -49,27 +68,30 @@ export function OnboardingScreen({
       return;
     }
     try {
-      await store.saveInstitution({
-        name: name.trim(),
-        color,
-        rates: {
-          diurna: { semana: base ?? 0, finde: null, feriado: null },
-          nocturna: { semana: null, finde: null, feriado: null },
+      const saved = await store.saveInstitution(
+        {
+          name: name.trim(),
+          color,
+          rates: {
+            diurna: { semana: base ?? 0, finde: null, feriado: null },
+            nocturna: { semana: null, finde: null, feriado: null },
+          },
+          times: DEFAULT_TIMES,
+          diaPago: Number.isFinite(day) ? day : 0,
         },
-        times: DEFAULT_TIMES,
-        diaPago: Number.isFinite(day) ? day : 0,
-      });
-      await store.savePrefs({ onboardingDone: true });
-      onDone();
+        createdInst?.id,
+      );
+      setCreatedInst(saved);
+      setStep(4);
     } catch (err) {
       if (err instanceof ValidationException) setErrors(err.errors);
       else throw err;
     }
   };
 
-  const dots = (n: 1 | 2 | 3, idle: string) => (
+  const dots = (n: 1 | 2 | 3 | 4 | 5, idle: string) => (
     <div aria-label={t.t('onb.step', { n })} style={{ display: 'flex', gap: 6 }}>
-      {[1, 2, 3].map((i) => (
+      {STEP_NUMS.map((i) => (
         <span
           key={i}
           style={{
@@ -119,7 +141,7 @@ export function OnboardingScreen({
     maxWidth: 540,
     margin: '0 auto',
   };
-  const header = (n: 2 | 3, back: () => void) => (
+  const header = (n: 2 | 3 | 4, back: () => void, right?: ReactNode) => (
     <header
       style={{
         display: 'flex',
@@ -134,7 +156,7 @@ export function OnboardingScreen({
         </Svg>
       </button>
       {dots(n, 'var(--dashed)')}
-      <span style={{ width: 44 }} />
+      {right ?? <span style={{ width: 44 }} />}
     </header>
   );
   const footer = (children: React.ReactNode) => (
@@ -522,12 +544,483 @@ export function OnboardingScreen({
     </span>
   );
 
+  const activeInst: Institution = createdInst ??
+    state.institutions[0] ?? {
+      id: 'preview',
+      name: name.trim() || t.t('inst.namePlaceholder'),
+      color,
+      rates: {
+        diurna: { semana: base && base > 0 ? base : 75_000, finde: null, feriado: null },
+        nocturna: { semana: null, finde: null, feriado: null },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: Number.parseInt(payDay, 10) || 10,
+      createdAt: '',
+      updatedAt: '',
+      deletedAt: null,
+    };
+
+  if (step === 4) {
+    const times = activeInst.times[jornada];
+    const calc = preview(
+      activeInst.rates,
+      { date: selectedDate, start: times.start, end: times.end },
+      ratingContext,
+    );
+    const monthLabel = t.date(selectedDate, { month: 'long' }).toUpperCase();
+    const dayTypeText = t
+      .t(calc.tipoDia === 'semana' ? 'fin.dayWorkday' : `tipoDia.${calc.tipoDia}`)
+      .toLowerCase();
+    const jornadaText = t
+      .t(jornada === 'diurna' ? 'jornada.diurna' : 'jornada.nocturna')
+      .toLowerCase();
+    const days = Array.from({ length: 7 }, (_, i) => addDays(today, i));
+
+    const saveFirstGuardia = async () => {
+      if (createdInst || state.institutions[0]) {
+        const g = await store.saveGuardia(
+          activeInst.id,
+          { date: selectedDate, start: times.start, end: times.end },
+          savedGuardia?.id,
+        );
+        setSavedGuardia(g);
+      }
+      setStep(5);
+    };
+
+    const skipShift = () => {
+      setSavedGuardia(null);
+      setStep(5);
+    };
+
+    return (
+      <div style={page}>
+        {header(
+          4,
+          () => setStep(3),
+          <button
+            type="button"
+            onClick={skipShift}
+            style={{
+              width: 44,
+              fontSize: 13,
+              fontWeight: 800,
+              color: 'var(--muted)',
+              background: 'none',
+              border: 'none',
+              textAlign: 'right',
+              padding: 0,
+              fontFamily: 'inherit',
+            }}
+          >
+            {t.t('onb.skip')}
+          </button>,
+        )}
+
+        <section
+          style={{ padding: '22px 22px 0px', display: 'flex', flexDirection: 'column', gap: 10 }}
+        >
+          <h1
+            style={{
+              margin: 0,
+              fontFamily: DISPLAY,
+              fontSize: 32,
+              fontWeight: 800,
+              letterSpacing: -1.1,
+              lineHeight: '1.05',
+            }}
+          >
+            {t.t('onb.shiftTitle')}
+          </h1>
+          <p
+            style={{
+              margin: 0,
+              fontSize: 14.5,
+              fontWeight: 600,
+              lineHeight: '1.5',
+              color: 'var(--ink-2)',
+            }}
+          >
+            {t.t('onb.shiftLead')}
+          </p>
+        </section>
+
+        <section
+          style={{
+            margin: '18px 16px 0px',
+            padding: 18,
+            borderRadius: 28,
+            background: 'var(--hero-bg)',
+            color: '#F6F1E7',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 16,
+          }}
+        >
+          <span style={{ position: 'relative', width: 84, height: 84, flexShrink: 0 }}>
+            <svg width="84" height="84" viewBox="0 0 84 84" aria-hidden="true">
+              <circle cx="42" cy="42" r="34" fill="none" stroke="#3A3850" strokeWidth="10" />
+              <circle
+                cx="42"
+                cy="42"
+                r="34"
+                fill="none"
+                stroke={activeInst.color}
+                strokeWidth="10"
+                strokeDasharray="106.8 213.6"
+                transform={jornada === 'diurna' ? 'rotate(-90 42 42)' : 'rotate(90 42 42)'}
+                strokeLinecap="round"
+              />
+            </svg>
+            <span
+              style={{
+                position: 'absolute',
+                inset: 0,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontFamily: DISPLAY,
+                fontSize: 20,
+                fontWeight: 800,
+              }}
+            >
+              {t.t('guardia.hours', { hours: calc.hours })}
+            </span>
+          </span>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
+            <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1.2, color: '#FFB27A' }}>
+              {t.t('onb.shiftWillEarn')}
+            </span>
+            <span
+              style={{
+                fontFamily: DISPLAY,
+                fontSize: 34,
+                fontWeight: 800,
+                letterSpacing: -1.2,
+                lineHeight: 1,
+              }}
+            >
+              {t.money(calc.suggestedAmount)}
+            </span>
+            <span style={{ fontSize: 12.5, fontWeight: 700, color: '#C9C3D6' }}>
+              {t.t('onb.shiftBreakdown', {
+                hours: calc.hours,
+                rate: t.money(calc.rate),
+                jornada: jornadaText,
+                dayType: dayTypeText,
+              })}
+            </span>
+          </div>
+        </section>
+
+        <section
+          style={{ padding: '18px 16px 0px', display: 'flex', flexDirection: 'column', gap: 8 }}
+        >
+          <span style={eyebrow}>{t.t('onb.shiftDateLabel', { month: monthLabel })}</span>
+          <div style={{ display: 'flex', gap: 6 }}>
+            {days.map((iso) => {
+              const active = iso === selectedDate;
+              const isHol = ratingContext.holidays(iso) !== null;
+              const dayNum = Number.parseInt(iso.slice(8, 10), 10);
+              return (
+                <button
+                  key={iso}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setSelectedDate(iso)}
+                  style={{
+                    flex: '1 1 0%',
+                    height: 52,
+                    borderRadius: 16,
+                    border: 'none',
+                    background: active ? 'var(--ink)' : 'var(--soft)',
+                    color: active ? 'var(--bg)' : 'var(--ink)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 1,
+                    fontFamily: 'inherit',
+                  }}
+                >
+                  <span style={{ fontSize: 10, fontWeight: 800, opacity: 0.75 }}>
+                    {t.date(iso, { weekday: 'short' }).replace(/\./g, '').slice(0, 2).toUpperCase()}
+                  </span>
+                  <span
+                    style={{
+                      fontFamily: DISPLAY,
+                      fontSize: 18,
+                      fontWeight: 800,
+                      color: active ? 'var(--bg)' : isHol ? 'var(--sol-ink)' : 'var(--ink)',
+                    }}
+                  >
+                    {dayNum}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <section
+          style={{ padding: '16px 16px 0px', display: 'flex', flexDirection: 'column', gap: 8 }}
+        >
+          <span style={eyebrow}>{t.t('onb.shiftJornada')}</span>
+          <div style={{ display: 'flex', gap: 10 }}>
+            {(['diurna', 'nocturna'] as const).map((j) => {
+              const active = jornada === j;
+              const jt = activeInst.times[j];
+              return (
+                <button
+                  key={j}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setJornada(j)}
+                  style={{
+                    flex: '1 1 0%',
+                    height: 62,
+                    borderRadius: 20,
+                    background: active ? 'var(--ink)' : 'transparent',
+                    color: active ? 'var(--bg)' : 'var(--ink)',
+                    border: `2px solid ${active ? 'var(--ink)' : 'var(--line)'}`,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 10,
+                    padding: '0px 14px',
+                    fontFamily: 'inherit',
+                    textAlign: 'left',
+                    boxSizing: 'border-box',
+                  }}
+                >
+                  <SolIcon
+                    name={j === 'diurna' ? 'sun' : 'moon'}
+                    size={24}
+                    sw={2}
+                    color={active ? 'var(--bg)' : 'var(--ink)'}
+                  />
+                  <span style={{ display: 'flex', flexDirection: 'column' }}>
+                    <span style={{ fontSize: 15, fontWeight: 800 }}>
+                      {t.t(j === 'diurna' ? 'jornada.diurna' : 'jornada.nocturna')}
+                    </span>
+                    <span style={{ fontSize: 12, fontWeight: 700, opacity: 0.7 }}>
+                      {jt.start} → {jt.end}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
+            <Rich text={t.t('onb.shiftAutoRate', { inst: activeInst.name })} />
+          </span>
+        </section>
+
+        {footer(
+          <>
+            <SolBtn kind="sun" icon="arrow" onClick={() => void saveFirstGuardia()}>
+              {t.t('onb.shiftSave')}
+            </SolBtn>
+            <SolLink onClick={skipShift}>{t.t('onb.shiftLater')}</SolLink>
+          </>,
+        )}
+      </div>
+    );
+  }
+
+  if (step === 5) {
+    const firstName = state.profile?.displayName?.trim().split(/\s+/)[0] ?? '';
+    const title = firstName ? t.t('onb.doneTitleName', { name: firstName }) : t.t('onb.doneTitle');
+    const lead = savedGuardia
+      ? t.t('onb.doneLeadWithShift', { inst: activeInst.name })
+      : t.t('onb.doneLeadSkip', { inst: activeInst.name });
+    const weekDays = weekStripFor(savedGuardia?.date ?? today);
+
+    const finishOnboarding = async () => {
+      await store.savePrefs({ onboardingDone: true });
+      onDone();
+    };
+
+    return (
+      <div style={page}>
+        <header
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '30px 16px 0px',
+          }}
+        >
+          {dots(5, 'var(--dashed)')}
+        </header>
+
+        <section style={{ padding: '34px 22px 0px', display: 'flex', justifyContent: 'center' }}>
+          <svg width="148" height="148" viewBox="0 0 148 148" aria-hidden="true">
+            {RAY_ANGLES.map((deg) => (
+              <rect
+                key={deg}
+                x="71"
+                y="4"
+                width="6"
+                height="22"
+                rx="3"
+                fill="#FF7A1A"
+                transform={`rotate(${deg} 74 74)`}
+              />
+            ))}
+            <circle cx="74" cy="74" r="44" fill="var(--ink)" />
+            <path d="M50 68 Q74 104 98 68 Q74 90 50 68 Z" fill="#FF7A1A" />
+          </svg>
+        </section>
+
+        <section
+          style={{
+            padding: '22px 22px 0px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 10,
+            textAlign: 'center',
+          }}
+        >
+          <h1
+            style={{
+              margin: 0,
+              fontFamily: DISPLAY,
+              fontSize: 36,
+              fontWeight: 800,
+              letterSpacing: -1.2,
+              lineHeight: '1.05',
+            }}
+          >
+            {title}
+          </h1>
+          <p
+            style={{
+              margin: 0,
+              fontSize: 14.5,
+              fontWeight: 600,
+              lineHeight: '1.5',
+              color: 'var(--ink-2)',
+            }}
+          >
+            {lead}
+          </p>
+        </section>
+
+        <div
+          style={{
+            margin: '24px 16px 0px',
+            padding: 14,
+            borderRadius: 24,
+            background: 'var(--cell)',
+            overflow: 'hidden',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 12,
+          }}
+        >
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 3 }}>
+            {weekDays.map((iso) => {
+              const isToday = iso === today;
+              const topOn = savedGuardia?.date === iso && savedGuardia.jornada === 'diurna';
+              const botOn = savedGuardia?.date === iso && savedGuardia.jornada === 'nocturna';
+              const dayNum = Number.parseInt(iso.slice(8, 10), 10);
+              return (
+                <span
+                  key={iso}
+                  style={{
+                    position: 'relative',
+                    height: 54,
+                    borderRadius: 10,
+                    border: isToday ? '2px solid var(--ink)' : '1.5px solid var(--line)',
+                    background: 'var(--cell)',
+                    overflow: 'hidden',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    boxSizing: 'border-box',
+                  }}
+                >
+                  <span style={{ flex: 1, background: topOn ? activeInst.color : 'var(--cell)' }} />
+                  <span style={{ height: 1.5, background: 'var(--line)' }} />
+                  <span style={{ flex: 1, background: botOn ? activeInst.color : 'var(--cell)' }} />
+                  <span
+                    style={{
+                      position: 'absolute',
+                      left: 4,
+                      top: 4,
+                      minWidth: 18,
+                      height: 18,
+                      padding: '0 4px',
+                      borderRadius: 9,
+                      background: isToday ? 'var(--ink)' : 'var(--cell)',
+                      color: isToday ? 'var(--bg)' : 'var(--ink)',
+                      fontSize: 10,
+                      fontWeight: 800,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      boxSizing: 'border-box',
+                    }}
+                  >
+                    {dayNum}
+                  </span>
+                </span>
+              );
+            })}
+          </div>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8,
+            }}
+          >
+            <span
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                fontSize: 13,
+                fontWeight: 800,
+              }}
+            >
+              <span
+                style={{
+                  width: 10,
+                  height: 10,
+                  borderRadius: '50%',
+                  background: activeInst.color,
+                  flexShrink: 0,
+                }}
+              />
+              {activeInst.name} ·{' '}
+              {savedGuardia
+                ? t
+                    .date(savedGuardia.date, { weekday: 'short', day: 'numeric', month: 'short' })
+                    .replace(/\./g, '')
+                : t.t('onb.doneReadyInst')}
+            </span>
+            {savedGuardia && (
+              <b style={{ fontFamily: DISPLAY, fontSize: 16 }}>{t.money(savedGuardia.amount)}</b>
+            )}
+          </div>
+        </div>
+
+        {footer(
+          <SolBtn kind="sun" icon="arrow" onClick={() => void finishOnboarding()}>
+            {t.t('onb.goCalendar')}
+          </SolBtn>,
+        )}
+      </div>
+    );
+  }
+
   return (
     <form
       style={page}
       onSubmit={(e) => {
         e.preventDefault();
-        void finish();
+        void saveInstAndContinue();
       }}
     >
       {header(3, () => setStep(2))}
