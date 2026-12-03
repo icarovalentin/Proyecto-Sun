@@ -15,6 +15,12 @@ import {
   CuentaEntrarScreen,
   CuentaRecuperarScreen,
 } from './screens/CuentaScreens';
+import {
+  BorrarCuentaScreen,
+  CopiaSeguridadScreen,
+  EditarPerfilScreen,
+  InstitucionInformeScreen,
+} from './screens/DatosScreens';
 import { EquiposScreen } from './screens/EquiposScreen';
 import { FinanzasScreen } from './screens/FinanzasScreen';
 import { GuardiaDetalleScreen } from './screens/GuardiaDetalleScreen';
@@ -139,7 +145,21 @@ function SunShellRouter({
       {route === 'institucion' && (
         <InstitucionScreen
           institutionId={navOpts.institutionId}
-          onNavigate={(next) => navigate(next)}
+          onNavigate={(next, opts) => navigate(next, opts)}
+        />
+      )}
+      {route === 'institucion-informe' && (
+        <InstitucionInformeScreen
+          institutionId={navOpts.institutionId}
+          onBack={() => navigate('institucion', { institutionId: navOpts.institutionId })}
+        />
+      )}
+      {route === 'editar-perfil' && <EditarPerfilScreen onBack={() => navigate('perfil')} />}
+      {route === 'copia' && <CopiaSeguridadScreen onBack={() => navigate('ajustes')} />}
+      {route === 'borrar-cuenta' && (
+        <BorrarCuentaScreen
+          onBack={() => navigate('ajustes')}
+          onWiped={() => navigate('calendario')}
         />
       )}
       {route === 'ajustes' && <AjustesScreen onNavigate={(next) => navigate(next)} />}

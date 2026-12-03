@@ -20,7 +20,7 @@ import { Rich, SolBtn, SolDialog, SolIcon } from '../components/Overlays';
 
 export interface InstitucionScreenProps {
   institutionId?: string | null;
-  onNavigate: (route: AppRoute) => void;
+  onNavigate: (route: AppRoute, opts?: { institutionId?: string }) => void;
 }
 
 type RateMatrixText = Record<Jornada, Record<TipoDia, string>>;
@@ -576,6 +576,36 @@ export function InstitucionScreen({ institutionId, onNavigate }: InstitucionScre
           +
         </button>
       </section>
+
+      {existing && (
+        <button
+          type="button"
+          onClick={() => onNavigate('institucion-informe', { institutionId: existing.id })}
+          style={{
+            margin: '12px 16px 0px',
+            minHeight: 56,
+            padding: '10px 16px',
+            borderRadius: 22,
+            border: 'none',
+            background: 'var(--cell)',
+            color: 'var(--ink)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 14,
+            textAlign: 'left',
+            fontFamily: 'inherit',
+          }}
+        >
+          <SolIcon name="doc" size={20} sw={2} style={{ flexShrink: 0 }} />
+          <div style={{ flex: '1 1 0%', display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <span style={{ fontSize: 15, fontWeight: 700 }}>{t.t('instInfo.rowTitle')}</span>
+            <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
+              {t.t('instInfo.rowSub')}
+            </span>
+          </div>
+          <SolIcon name="fwd" size={18} sw={2} color="var(--muted)" />
+        </button>
+      )}
 
       {existing && (
         <button

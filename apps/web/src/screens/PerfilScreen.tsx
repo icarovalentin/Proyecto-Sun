@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import { COUNTRIES, type Institution } from '@sun/core';
 import { SolEmptyState, SolIcon } from '../components/Overlays';
 import { useSun } from '../data/SunContext';
@@ -26,17 +26,12 @@ const GEAR =
 
 /**
  * Solsticio Perfil, ported 1:1 from docs/visual-reference/html/08-perfil.html.
- * Tapping the name block opens the inline profile form (not drawn in the reference).
+ * Tapping the name block opens the full Editar Perfil screen (ref 40).
  */
 export function PerfilScreen({ onNavigate }: PerfilScreenProps) {
-  const { store, state } = useSun();
+  const { state } = useSun();
   const { t, country, profile, prefs, institutions, guardias, today } = state;
   const cfg = COUNTRIES[country];
-
-  const [editingProfile, setEditingProfile] = useState(false);
-  const [nameInput, setNameInput] = useState(profile?.displayName ?? '');
-  const [profInput, setProfInput] = useState(prefs.profession);
-  const [cityInput, setCityInput] = useState(prefs.city);
 
   const currentYear = today.slice(0, 4);
   const yearGuardiasCount = guardias.filter((g) => g.date.startsWith(currentYear)).length;
@@ -44,20 +39,6 @@ export function PerfilScreen({ onNavigate }: PerfilScreenProps) {
   const displayName = profile?.displayName?.trim() || t.t('perfil.defaultName');
   const subtitleParts = [prefs.profession.trim(), prefs.city.trim()].filter(Boolean);
   const subtitle = subtitleParts.length ? subtitleParts.join(' · ') : t.t('perfil.defaultSub');
-
-  const startEdit = () => {
-    setNameInput(profile?.displayName ?? '');
-    setProfInput(prefs.profession);
-    setCityInput(prefs.city);
-    setEditingProfile(true);
-  };
-
-  const saveProfileForm = async (e: React.FormEvent) => {
-    e.preventDefault();
-    await store.saveProfile({ displayName: nameInput.trim() || null });
-    await store.savePrefs({ profession: profInput.trim(), city: cityInput.trim() });
-    setEditingProfile(false);
-  };
 
   const pill: CSSProperties = {
     height: 28,
@@ -79,38 +60,6 @@ export function PerfilScreen({ onNavigate }: PerfilScreenProps) {
   };
   const statVal: CSSProperties = { fontFamily: DISPLAY, fontSize: 20, fontWeight: 800 };
   const statLabel: CSSProperties = { fontSize: 11.5, fontWeight: 700, color: SOFT_INK };
-  const formLabel: CSSProperties = {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 6,
-    flex: 1,
-    minWidth: 0,
-    fontSize: 11,
-    fontWeight: 800,
-    letterSpacing: 1.2,
-    color: SOFT_INK,
-  };
-  const formInput: CSSProperties = {
-    height: 44,
-    borderRadius: 14,
-    border: 'none',
-    background: 'rgba(255, 255, 255, 0.1)',
-    color: '#F6F1E7',
-    padding: '0px 12px',
-    font: '700 14px Manrope, sans-serif',
-    width: '100%',
-    minWidth: 0,
-    boxSizing: 'border-box',
-  };
-  const formBtn = (primary: boolean): CSSProperties => ({
-    height: 40,
-    padding: '0px 16px',
-    borderRadius: 20,
-    border: primary ? 'none' : '1.5px solid rgba(255, 255, 255, 0.25)',
-    background: primary ? 'rgb(255, 122, 26)' : 'transparent',
-    color: primary ? '#1D1B2C' : '#F6F1E7',
-    font: '800 13px Manrope, sans-serif',
-  });
   const chevron = (
     <svg
       width="18"
@@ -184,8 +133,7 @@ export function PerfilScreen({ onNavigate }: PerfilScreenProps) {
         <button
           type="button"
           aria-label={t.t('perfil.edit')}
-          aria-expanded={editingProfile}
-          onClick={() => (editingProfile ? setEditingProfile(false) : startEdit())}
+          onClick={() => onNavigate('editar-perfil')}
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -226,52 +174,6 @@ export function PerfilScreen({ onNavigate }: PerfilScreenProps) {
             <span style={{ fontSize: 13, fontWeight: 600, color: SOFT_INK }}>{subtitle}</span>
           </span>
         </button>
-
-        {editingProfile && (
-          <form
-            onSubmit={(e) => void saveProfileForm(e)}
-            style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
-          >
-            <label style={formLabel}>
-              {t.t('perfil.nameLabel')}
-              <input
-                type="text"
-                value={nameInput}
-                onChange={(e) => setNameInput(e.target.value)}
-                placeholder={t.t('perfil.defaultName')}
-                style={formInput}
-              />
-            </label>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <label style={formLabel}>
-                {t.t('perfil.professionLabel')}
-                <input
-                  type="text"
-                  value={profInput}
-                  onChange={(e) => setProfInput(e.target.value)}
-                  style={formInput}
-                />
-              </label>
-              <label style={formLabel}>
-                {t.t('perfil.cityLabel')}
-                <input
-                  type="text"
-                  value={cityInput}
-                  onChange={(e) => setCityInput(e.target.value)}
-                  style={formInput}
-                />
-              </label>
-            </div>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button type="submit" style={formBtn(true)}>
-                {t.t('perfil.save')}
-              </button>
-              <button type="button" onClick={() => setEditingProfile(false)} style={formBtn(false)}>
-                {t.t('cal.cancel')}
-              </button>
-            </div>
-          </form>
-        )}
 
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <span style={pill}>
