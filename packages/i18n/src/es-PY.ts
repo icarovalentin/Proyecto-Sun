@@ -652,6 +652,10 @@ export const esPY = {
   'cuenta.notConfirmedYet': 'Todavía no recibimos la confirmación. Abrí el enlace en tu correo.',
   'cuenta.signedIn': 'Cuenta conectada',
   'cuenta.signedInSub': 'Tus guardias se sincronizan con {email}.',
+  'sync.syncing': 'Sincronizando…',
+  'sync.cloudSynced': 'En la nube',
+  'sync.serverSource': 'En la nube',
+  'sync.deviceSource': 'Tu versión anterior',
 } as const;
 
 export type MessageKey = keyof typeof esPY;

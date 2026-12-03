@@ -384,7 +384,7 @@
    "id": "F3-3",
    "phase": "F3",
    "title": "Sincronização automática com o Supabase",
-   "what": "Motor pronto em packages/data (sobe a fila, busca pelo cursor do servidor, junta por updatedAt) e testado sem sinal e entre dois aparelhos. Falta disparar ao abrir o app, ao voltar o sinal e após mudanças.",
+   "what": "Motor de packages/data conectado ao SunStore/SunProvider via SupabaseRemote: sincroniza ao abrir autenticado, ao voltar o sinal online e após mudanças (com alerta SyncErrorCard 37 em caso de erro). Falta validar em produção com OAuth ativo.",
    "doneWhen": "registrar sem sinal e sincronizar depois não perde nada; mesma conta vê os mesmos dados em todo lugar.",
    "status": "andamento"
   },
@@ -392,9 +392,9 @@
    "id": "F3-4",
    "phase": "F3",
    "title": "Conflitos e lixeira",
-   "what": "Última escrita ganha por updatedAt no aparelho e no servidor; a versão perdida vai para a lixeira (tabela trash). Falta o aviso na tela.",
+   "what": "Última escrita ganha por updatedAt no aparelho e no servidor; a versão perdida vai para db.trash e aparece na tela Papelera y conflictos (ref 39) para restaurar ('Usar esta versión') ou descartar.",
    "doneWhen": "editar em dois aparelhos avisa o que mudou.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "F3-5",
@@ -1020,6 +1020,10 @@
   {
    "date": "2026-12-02",
    "text": "F3 Auth: integrado Supabase Auth condicional (Google, e-mail/senha, recuperação, confirmação, LogoutSheet e delete_my_account na tela 43) em CuentaScreens, Onboarding, Ajustes, PerfilDesktop e BorrarCuentaScreen."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "F3 Sync e Lixeira (F3-3 / F3-4): conectado syncOnce + SupabaseRemote ao SunStore/SunContext (abertura, evento online e debounce após mutações), SyncErrorCard (37) e resolução de conflitos em PapeleraScreen (39)."
   }
  ]
 }

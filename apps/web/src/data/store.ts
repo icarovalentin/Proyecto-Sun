@@ -37,7 +37,15 @@ import {
   type RatingContext,
 } from '@sun/core';
 import { createTranslator, type Translator } from '@sun/i18n';
-import { LocalRepository, LockedError, SunDatabase } from '@sun/data';
+import {
+  LocalRepository,
+  LockedError,
+  SunDatabase,
+  syncOnce,
+  type RemoteStore,
+  type SyncReport,
+  type TrashItem,
+} from '@sun/data';
 import type { ThemeMode } from '../theme';
 
 export class ValidationException extends Error {
@@ -131,6 +139,7 @@ export interface SunState {
   holidays: Holiday[];
   batches: Batch[];
   pendingChanges: number;
+  conflicts: TrashItem[];
 }
 
 export type InstitutionDraft = Pick<Institution, 'name' | 'color' | 'rates' | 'times' | 'diaPago'>;
@@ -163,6 +172,7 @@ function buildInitialState(nowDate: () => Date): SunState {
     holidays: [],
     batches: [],
     pendingChanges: 0,
+    conflicts: [],
   };
 }
 
@@ -209,16 +219,25 @@ export class SunStore {
   }
 
   async refresh(): Promise<SunState> {
-    const [profiles, institutions, allGuardias, cobros, holidays, pendingChanges, prefsItem] =
-      await Promise.all([
-        this.repo.list('profiles'),
-        this.repo.list('institutions'),
-        this.repo.list('guardias', { includeDeleted: true }),
-        this.repo.list('cobros'),
-        this.repo.list('holidays'),
-        this.repo.pendingChanges(),
-        this.db.meta.get(PREFS_KEY),
-      ]);
+    const [
+      profiles,
+      institutions,
+      allGuardias,
+      cobros,
+      holidays,
+      pendingChanges,
+      prefsItem,
+      conflicts,
+    ] = await Promise.all([
+      this.repo.list('profiles'),
+      this.repo.list('institutions'),
+      this.repo.list('guardias', { includeDeleted: true }),
+      this.repo.list('cobros'),
+      this.repo.list('holidays'),
+      this.repo.pendingChanges(),
+      this.db.meta.get(PREFS_KEY),
+      this.db.trash.toArray(),
+    ]);
 
     const guardias = allGuardias.filter((g) => !g.deletedAt);
     const deletedGuardias = allGuardias
@@ -275,9 +294,32 @@ export class SunStore {
       holidays,
       batches,
       pendingChanges,
+      conflicts,
     };
     this.emit();
     return this.state;
+  }
+
+  /** Runs a full offline-first sync round (push outbox -> pull cursor) and refreshes state. */
+  async syncWithRemote(remote: RemoteStore): Promise<SyncReport> {
+    const report = await syncOnce(this.db, remote, this.clock);
+    await this.refresh();
+    return report;
+  }
+
+  /** Resolves a LWW conflict item stored in trash: keep the discarded version or discard it. */
+  async resolveConflict(seq: number, keepLost: boolean): Promise<void> {
+    const item = await this.db.trash.get(seq);
+    if (item && keepLost && item.entity === 'guardias') {
+      const lost = item.record as Guardia;
+      await this.repo.save('guardias', {
+        ...lost,
+        deletedAt: null,
+        updatedAt: this.clock.now(),
+      });
+    }
+    await this.db.trash.delete(seq);
+    await this.refresh();
   }
 
   async saveProfile(
@@ -513,6 +555,7 @@ export class SunStore {
         this.db.guardias,
         this.db.cobros,
         this.db.outbox,
+        this.db.trash,
         this.db.meta,
       ],
       async () => {
@@ -522,6 +565,7 @@ export class SunStore {
           this.db.guardias.clear(),
           this.db.cobros.clear(),
           this.db.outbox.clear(),
+          this.db.trash.clear(),
           this.db.meta.clear(),
         ]);
       },
