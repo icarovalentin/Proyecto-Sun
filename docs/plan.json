@@ -344,9 +344,9 @@
    "id": "F2-2",
    "phase": "F2",
    "title": "SQLite nativo",
-   "what": "Trocar IndexedDB por SQLite no app, mesma interface.",
+   "what": "Plugin Capacitor SunSqlitePlugin em Java (SQLiteOpenHelper sun_native.db) espelhando as 8 tabelas do SunDatabase com restauração automática na inicialização e persistência transacional a cada mutação.",
    "doneWhen": "os dados sobrevivem a fechar o app e limpar o cache.",
-   "status": "backlog"
+   "status": "concluido"
   },
   {
    "id": "F2-4",
@@ -1036,6 +1036,10 @@
   {
    "date": "2026-12-02",
    "text": "F3 Sync campos extras: conectado sync bidirecional (push via outbox e hidratação no pull) de profession, city, regProf, ci, phone, email em profiles e reportInfo em institutions no SunStore, com testes em sync-wiring.test.ts."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "F2-2 SQLite nativo: criado SunSqlitePlugin.java (SQLiteOpenHelper sun_native.db) + bridge nativeSqlite.ts no SunStore/SunContext para restaurar e espelhar todas as tabelas offline no Android, com testes em native-sqlite.test.ts."
   }
  ]
 }
