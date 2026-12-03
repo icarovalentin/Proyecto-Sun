@@ -80,17 +80,16 @@ address, ruc }`, `installTipDismissed`. Quando ligar o Supabase, crie colunas/ta
 
 **F1 concluída no web (telas 00–45 e 47–51):** todas as telas extra foram portadas para o app (16–18 conta em `CuentaScreens.tsx`, 19–20 passos 4–5 em `OnboardingScreen.tsx`, 21–23 em `GuardiaDetalleScreen.tsx`, 24–24b e 26 em `CalendarioScreen.tsx`, 25 e 27–31 em `RegistroScreen.tsx`, `LoteScreen.tsx` e `Overlays.tsx`, 32–35 estados vazios, 36–39 em `SyncStates.tsx` e `PapeleraScreen.tsx`, 40–43 em `DatosScreens.tsx`, 45 em `InstalarIphoneSheet.tsx`, e 47–51 desktop em `FinanzasDesktop.tsx`, `ResumenDesktop.tsx`, `PerfilDesktop.tsx`, `RegistroScreen.tsx` modal e `LoteDesktop.tsx`). As refs **46/46b** (ícone adaptativo e splash Android) entram na **F2**.
 
-**Falta para F3 (Back-end):**
+**F3 Back-end implementado no código (aguardando apenas chaves/configuração no painel):**
 
-- Ligar as telas `16–18` (entrar, recuperar, confirmar), `LogoutSheet` (`31`) e `BorrarCuentaScreen` (`43`) ao Supabase Auth (Google + e-mail/senha).
-- Conectar `SyncEngine` e `SupabaseRemote` (`packages/data`) ao `SunStore` (ao abrir, voltar sinal e após mutações) alimentando `SyncErrorCard` (`37`) e conflitos em `PapeleraScreen` (`39`).
-- Criar nova migração SQL para os campos extras do perfil (`profession`, `city`, `regProf`, `ci`, `phone`, `email`) e `institutionInfo`, além da exclusão real de conta e Sentry.
+- Telas `16–18` (entrar, recuperar, confirmar), `OnboardingScreen` passo 2, `LogoutSheet` (`31`) e `BorrarCuentaScreen` (`43`) ligadas ao Supabase Auth (`apps/web/src/data/auth.ts` + `SunContext`).
+- `SyncEngine` + `SupabaseRemote` (`packages/data`) conectados ao `SunStore`/`SunContext` (ao abrir autenticado, voltar sinal `online` e após mutações), alimentando `SyncErrorCard` (`37`) e resolução de conflitos em `PapeleraScreen` (`39`).
+- Migração SQL `supabase/migrations/20261203000000_profile_report_fields.sql` adicionando `profession`, `city`, `reg_prof`, `ci`, `phone`, `email`, `report_info` e `public.delete_my_account()` (testada no RLS).
+- SDK `@sentry/react` ligado via `VITE_SENTRY_DSN` em `apps/web/src/main.tsx`.
 
 ## Próximos passos
 
-Front web 100% concluído (`F1-0` a `F1-13`):
-
-1. **F3 Back-end:** Supabase Auth, sync offline-first nas telas, migração SQL para campos novos, exclusão de conta e Sentry.
+1. **Ativar contas/variáveis da F3 (Icaro):** aplicar a migração `20261203000000` no SQL Editor do Supabase, ativar Google OAuth no Google Cloud + Supabase Auth, e adicionar `VITE_SENTRY_DSN` na Vercel.
 2. **F2 Android & Google Play:** Capacitor `com.kodaapps.sun`, nomes localizados (`F0-7`), ícone e splash (`46`/`46b`), AAB assinado e teste fechado (12+ testadores por 14 dias).
 3. **Instalação real:** validar PWA em Android e iPhone reais após publicação em `sunguardias.vercel.app`.
 
