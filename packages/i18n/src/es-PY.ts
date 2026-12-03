@@ -425,6 +425,34 @@ export const esPY = {
   'inst.deleteBackup': 'Antes, guardá una copia de seguridad',
   'inst.deleteLocked':
     'Tiene guardias en lotes cobrados. Desmarcá esos cobros antes de eliminarla.',
+  'ajustes.enterAccount': 'Entrar',
+  'cuenta.loginTitle': 'Hola de nuevo',
+  'cuenta.loginLead': 'Entrá con tu cuenta y tus guardias aparecen en este dispositivo.',
+  'cuenta.passwordPh': 'Tu contraseña',
+  'cuenta.showPassword': 'Mostrar contraseña',
+  'cuenta.hidePassword': 'Ocultar contraseña',
+  'cuenta.forgotLink': '¿Olvidaste tu contraseña?',
+  'cuenta.loginCta': 'Entrar',
+  'cuenta.firstTime': '¿Primera vez? · Crear cuenta',
+  'cuenta.recoverTitle': 'Recuperá tu contraseña',
+  'cuenta.recoverLead':
+    'Te mandamos un enlace para crear una nueva. Revisá también la carpeta de spam.',
+  'cuenta.recoverEmailLabel': 'CORREO DE TU CUENTA',
+  'cuenta.googleNoPwd':
+    '<b>¿Entraste con Google?</b> Entonces no tenés contraseña en Sun: volvé y tocá «Continuar con Google».',
+  'cuenta.sendLink': 'Enviar enlace',
+  'cuenta.backToLogin': 'Volver a entrar',
+  'cuenta.emailInvalid': 'Escribí un correo válido.',
+  'cuenta.confirmTitle': 'Revisá tu correo',
+  'cuenta.confirmLead':
+    'Te mandamos un enlace a <b>{email}</b>. Tocalo para confirmar tu cuenta y seguimos.',
+  'cuenta.openMail': 'Abrir mi correo',
+  'cuenta.openMailSub': 'Gmail, Outlook o la app que uses',
+  'cuenta.resend': 'Reenviar el enlace',
+  'cuenta.resendWait': 'Podés pedirlo de nuevo en {time}',
+  'cuenta.resendReady': 'Tocá para enviarlo otra vez',
+  'cuenta.confirmedCta': 'Ya lo confirmé',
+  'cuenta.changeEmail': 'Cambiar el correo',
 } as const;
 
 export type MessageKey = keyof typeof esPY;

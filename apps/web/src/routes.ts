@@ -1,8 +1,16 @@
 /** Top-level 5 navigation tabs matching Main.dc.html & AEscritorio.dc.html. */
 export type TabRoute = 'resumen' | 'finanzas' | 'calendario' | 'equipos' | 'perfil';
 
-/** Full-screen / detail routes reached from the 5 main tabs. */
-export type ScreenRoute = 'registro' | 'guardias' | 'lote' | 'institucion' | 'ajustes';
+/** Full-screen / detail routes reached from the 5 main tabs or account flow. */
+export type ScreenRoute =
+  | 'registro'
+  | 'guardias'
+  | 'lote'
+  | 'institucion'
+  | 'ajustes'
+  | 'entrar'
+  | 'recuperar'
+  | 'confirmar';
 
 export type AppRoute = TabRoute | ScreenRoute;
 
@@ -33,9 +41,20 @@ const PARENT_TAB: Record<AppRoute, TabRoute> = {
   perfil: 'perfil',
   institucion: 'perfil',
   ajustes: 'perfil',
+  entrar: 'perfil',
+  recuperar: 'perfil',
+  confirmar: 'perfil',
 };
 
-const FULLSCREEN_ROUTES = new Set<AppRoute>(['registro', 'lote', 'institucion', 'ajustes']);
+const FULLSCREEN_ROUTES = new Set<AppRoute>([
+  'registro',
+  'lote',
+  'institucion',
+  'ajustes',
+  'entrar',
+  'recuperar',
+  'confirmar',
+]);
 
 /** Maps any route (including detail views) to its active navigation tab. */
 export function activeTabFor(route: AppRoute): TabRoute {

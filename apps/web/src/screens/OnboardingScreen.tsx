@@ -15,7 +15,13 @@ const ORANGE = 'rgb(255, 122, 26)';
  * welcome (country), account, first institution. Accounts arrive with the back end,
  * so step 2 only explains that and lets the user continue on this device.
  */
-export function OnboardingScreen({ onDone }: { onDone: () => void }) {
+export function OnboardingScreen({
+  onDone,
+  onOpenAccount,
+}: {
+  onDone: () => void;
+  onOpenAccount?: (route: 'entrar' | 'confirmar', email?: string) => void;
+}) {
   const { store, state } = useSun();
   const { t, country } = state;
   const cfg = COUNTRIES[country];
@@ -23,6 +29,7 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [showCountries, setShowCountries] = useState(false);
+  const [email, setEmail] = useState('');
   const [accountSoon, setAccountSoon] = useState(false);
   const [name, setName] = useState('');
   const [color, setColor] = useState<string>(INSTITUTION_COLORS[0].hex);
@@ -417,6 +424,8 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
             <input
               id="onb-correo"
               type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               autoComplete="email"
               placeholder={t.t('onb.emailPh')}
               style={{ ...field, height: 52 }}
@@ -458,7 +467,17 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
         </section>
         {footer(
           <>
-            <button type="button" onClick={() => setAccountSoon(true)} style={cta(true)}>
+            <button
+              type="button"
+              onClick={() => {
+                if (email.trim().includes('@') && onOpenAccount) {
+                  onOpenAccount('confirmar', email.trim());
+                } else {
+                  setAccountSoon(true);
+                }
+              }}
+              style={cta(true)}
+            >
               {t.t('onb.createAccount')}
             </button>
             <button

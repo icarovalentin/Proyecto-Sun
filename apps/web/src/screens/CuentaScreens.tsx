@@ -1,0 +1,521 @@
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useSun } from '../data/SunContext';
+import { DISPLAY, Rich, SolBtn, SolField, SolIcon, SolLink, SolNote } from '../components/Overlays';
+import { circleBtn } from '../ui/sol';
+
+const pageStyle: CSSProperties = {
+  position: 'relative',
+  minHeight: '100dvh',
+  boxSizing: 'border-box',
+  background: 'var(--bg)',
+  color: 'var(--ink)',
+  fontFamily: 'Manrope, system-ui, sans-serif',
+  display: 'flex',
+  flexDirection: 'column',
+  maxWidth: 540,
+  margin: '0 auto',
+};
+
+const footerStyle: CSSProperties = {
+  margin: 'auto 22px 0px',
+  paddingTop: 24,
+  paddingBottom: 30,
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 12,
+  alignItems: 'stretch',
+};
+
+function CuentaHeader({ backLabel, onBack }: { backLabel: string; onBack: () => void }) {
+  return (
+    <header
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        padding: '16px 16px 0px',
+      }}
+    >
+      <button type="button" aria-label={backLabel} onClick={onBack} style={circleBtn}>
+        <SolIcon name="back" size={20} sw={2.2} />
+      </button>
+      <h1 style={{ margin: 0, ...DISPLAY, fontSize: 20, fontWeight: 800 }}>{''}</h1>
+      <span style={{ width: 44 }} />
+    </header>
+  );
+}
+
+function CuentaSoonNote({ text }: { text: string }) {
+  return (
+    <div role="status">
+      <SolNote
+        icon="cloud"
+        bg="var(--sol-bg)"
+        color="var(--sol-ink-badge)"
+        icol="var(--sol-ink-badge)"
+      >
+        {text}
+      </SolNote>
+    </div>
+  );
+}
+
+function TitleBlock({
+  title,
+  lead,
+  padding = '26px 22px 0px',
+  center = false,
+}: {
+  title: string;
+  lead: ReactNode;
+  padding?: string;
+  center?: boolean;
+}) {
+  return (
+    <section
+      style={{
+        padding,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 10,
+        textAlign: center ? 'center' : undefined,
+      }}
+    >
+      <h1
+        style={{
+          margin: 0,
+          ...DISPLAY,
+          fontSize: 34,
+          fontWeight: 800,
+          letterSpacing: -1.1,
+          lineHeight: 1.05,
+        }}
+      >
+        {title}
+      </h1>
+      <p
+        style={{
+          margin: 0,
+          fontSize: 14.5,
+          fontWeight: 600,
+          lineHeight: 1.5,
+          color: 'var(--ink-2)',
+        }}
+      >
+        {lead}
+      </p>
+    </section>
+  );
+}
+
+/** Ref 16 (`16-cuenta-entrar.html`): sign-in screen (visual until Supabase Auth in F3). */
+export function CuentaEntrarScreen({
+  initialEmail = '',
+  onBack,
+  onForgot,
+  onCreateAccount,
+}: {
+  initialEmail?: string;
+  onBack: () => void;
+  onForgot: (email: string) => void;
+  onCreateAccount: () => void;
+}) {
+  const { state } = useSun();
+  const { t } = state;
+
+  const [email, setEmail] = useState(() => initialEmail || state.prefs.email);
+  const [password, setPassword] = useState('');
+  const [showPwd, setShowPwd] = useState(false);
+  const [soon, setSoon] = useState(false);
+
+  return (
+    <div style={pageStyle}>
+      <CuentaHeader backLabel={t.t('nav.back')} onBack={onBack} />
+      <TitleBlock title={t.t('cuenta.loginTitle')} lead={t.t('cuenta.loginLead')} />
+
+      <section
+        style={{ padding: '22px 22px 0px', display: 'flex', flexDirection: 'column', gap: 14 }}
+      >
+        <button
+          type="button"
+          onClick={() => setSoon(true)}
+          style={{
+            height: 56,
+            borderRadius: 20,
+            border: '1.5px solid var(--line)',
+            background: 'var(--cell)',
+            color: 'var(--ink)',
+            font: '800 15px Manrope, sans-serif',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 10,
+          }}
+        >
+          <span
+            style={{
+              width: 26,
+              height: 26,
+              borderRadius: '50%',
+              background: 'var(--ink)',
+              color: 'var(--cell)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              font: '800 14px Manrope, sans-serif',
+            }}
+          >
+            G
+          </span>
+          {t.t('onb.google')}
+        </button>
+
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            fontSize: 12,
+            fontWeight: 700,
+            color: 'var(--muted)',
+          }}
+        >
+          <span style={{ flex: '1 1 0%', height: 1.5, background: 'var(--line)' }} />
+          {t.t('onb.orEmail')}
+          <span style={{ flex: '1 1 0%', height: 1.5, background: 'var(--line)' }} />
+        </div>
+
+        <SolField
+          label={t.t('onb.email')}
+          value={email}
+          onChange={setEmail}
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          placeholder={t.t('onb.emailPh')}
+        />
+
+        <SolField
+          label={t.t('onb.password')}
+          value={password}
+          onChange={setPassword}
+          type={showPwd ? 'text' : 'password'}
+          autoComplete="current-password"
+          placeholder={t.t('cuenta.passwordPh')}
+          suffix={
+            <button
+              type="button"
+              aria-label={showPwd ? t.t('cuenta.hidePassword') : t.t('cuenta.showPassword')}
+              onClick={() => setShowPwd((v) => !v)}
+              style={{
+                border: 'none',
+                background: 'transparent',
+                padding: 0,
+                display: 'inline-flex',
+                color: 'var(--muted)',
+              }}
+            >
+              <SolIcon name="eye" size={20} sw={2} />
+            </button>
+          }
+        />
+
+        <button
+          type="button"
+          onClick={() => onForgot(email.trim())}
+          style={{
+            alignSelf: 'flex-end',
+            minHeight: 32,
+            display: 'flex',
+            alignItems: 'center',
+            fontSize: 13.5,
+            fontWeight: 800,
+            color: 'var(--sol-ink)',
+            background: 'none',
+            border: 'none',
+            padding: 0,
+            textDecoration: 'underline',
+          }}
+        >
+          {t.t('cuenta.forgotLink')}
+        </button>
+      </section>
+
+      {soon && <CuentaSoonNote text={t.t('onb.accountSoon')} />}
+
+      <div style={footerStyle}>
+        <SolBtn kind="ink" onClick={() => setSoon(true)}>
+          {t.t('cuenta.loginCta')}
+        </SolBtn>
+        <SolLink onClick={onCreateAccount}>{t.t('cuenta.firstTime')}</SolLink>
+      </div>
+    </div>
+  );
+}
+
+/** Ref 17 (`17-cuenta-recuperar.html`): password recovery email screen (visual until F3). */
+export function CuentaRecuperarScreen({
+  initialEmail = '',
+  onBack,
+  onSent,
+}: {
+  initialEmail?: string;
+  onBack: () => void;
+  onSent: (email: string) => void;
+}) {
+  const { state } = useSun();
+  const { t } = state;
+
+  const [email, setEmail] = useState(() => initialEmail || state.prefs.email);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSend = () => {
+    const clean = email.trim();
+    if (!clean.includes('@') || !clean.includes('.')) {
+      setError(t.t('cuenta.emailInvalid'));
+      return;
+    }
+    setError(null);
+    onSent(clean);
+  };
+
+  return (
+    <div style={pageStyle}>
+      <CuentaHeader backLabel={t.t('nav.back')} onBack={onBack} />
+
+      <section style={{ padding: '26px 22px 0px' }}>
+        <span
+          style={{
+            width: 64,
+            height: 64,
+            borderRadius: 22,
+            background: 'var(--soft)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            color: 'var(--ink)',
+          }}
+        >
+          <SolIcon name="key" size={28} sw={2} />
+        </span>
+      </section>
+
+      <TitleBlock
+        title={t.t('cuenta.recoverTitle')}
+        lead={t.t('cuenta.recoverLead')}
+        padding="18px 22px 0px"
+      />
+
+      <section
+        style={{ padding: '22px 22px 0px', display: 'flex', flexDirection: 'column', gap: 14 }}
+      >
+        <SolField
+          label={t.t('cuenta.recoverEmailLabel')}
+          value={email}
+          onChange={(v) => {
+            setEmail(v);
+            if (error) setError(null);
+          }}
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          placeholder={t.t('onb.emailPh')}
+          focused
+          error={error ?? undefined}
+        />
+      </section>
+
+      <SolNote icon="info" margin="18px 22px 0px">
+        <Rich text={t.t('cuenta.googleNoPwd')} />
+      </SolNote>
+
+      <div style={footerStyle}>
+        <SolBtn kind="ink" onClick={handleSend}>
+          {t.t('cuenta.sendLink')}
+        </SolBtn>
+        <SolLink onClick={onBack}>{t.t('cuenta.backToLogin')}</SolLink>
+      </div>
+    </div>
+  );
+}
+
+/** Ref 18 (`18-cuenta-confirmar-correo.html`): check-your-email confirmation screen. */
+export function CuentaConfirmarScreen({
+  email = '',
+  onBack,
+  onChangeEmail,
+}: {
+  email?: string;
+  onBack: () => void;
+  onChangeEmail: () => void;
+}) {
+  const { state } = useSun();
+  const { t } = state;
+
+  const [seconds, setSeconds] = useState(42);
+  const [soon, setSoon] = useState(false);
+
+  useEffect(() => {
+    if (seconds <= 0) return;
+    const id = window.setInterval(() => {
+      setSeconds((s) => (s > 0 ? s - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [seconds]);
+
+  const displayEmail = email.trim() || state.prefs.email || t.t('onb.emailPh');
+  const canResend = seconds === 0;
+  const timeText = `0:${String(seconds).padStart(2, '0')}`;
+
+  return (
+    <div style={pageStyle}>
+      <CuentaHeader backLabel={t.t('nav.back')} onBack={onBack} />
+
+      <section style={{ padding: '40px 22px 0px', display: 'flex', justifyContent: 'center' }}>
+        <span
+          style={{
+            position: 'relative',
+            width: 132,
+            height: 132,
+            borderRadius: '50%',
+            background: 'var(--cell)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            color: 'var(--ink)',
+          }}
+        >
+          <SolIcon name="mail" size={56} sw={1.8} />
+          <span
+            style={{
+              position: 'absolute',
+              right: 6,
+              top: 8,
+              width: 36,
+              height: 36,
+              borderRadius: '50%',
+              background: 'var(--sol)',
+              color: '#1D1B2C',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: '0 0 0 5px var(--bg)',
+            }}
+          >
+            <SolIcon name="check" size={18} sw={2.8} color="#1D1B2C" />
+          </span>
+        </span>
+      </section>
+
+      <TitleBlock
+        title={t.t('cuenta.confirmTitle')}
+        lead={<Rich text={t.t('cuenta.confirmLead', { email: displayEmail })} />}
+        padding="28px 22px 0px"
+        center
+      />
+
+      <div
+        style={{
+          margin: '26px 16px 0px',
+          padding: 0,
+          borderRadius: 22,
+          background: 'var(--cell)',
+          overflow: 'hidden',
+        }}
+      >
+        <a
+          href="mailto:"
+          style={{
+            minHeight: 56,
+            padding: '10px 16px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 14,
+            borderBottom: '1px solid var(--line-soft)',
+            boxSizing: 'border-box',
+            textDecoration: 'none',
+            color: 'var(--ink)',
+          }}
+        >
+          <SolIcon name="mail" size={20} sw={2} color="var(--ink)" style={{ flexShrink: 0 }} />
+          <div
+            style={{
+              flex: '1 1 0%',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 2,
+              minWidth: 0,
+            }}
+          >
+            <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink)' }}>
+              {t.t('cuenta.openMail')}
+            </span>
+            <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
+              {t.t('cuenta.openMailSub')}
+            </span>
+          </div>
+          <SolIcon name="fwd" size={18} sw={2} color="var(--muted)" style={{ flexShrink: 0 }} />
+        </a>
+
+        <button
+          type="button"
+          disabled={!canResend}
+          onClick={() => setSeconds(42)}
+          style={{
+            width: '100%',
+            minHeight: 56,
+            padding: '10px 16px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 14,
+            boxSizing: 'border-box',
+            border: 'none',
+            background: 'transparent',
+            textAlign: 'left',
+            fontFamily: 'inherit',
+            cursor: canResend ? 'pointer' : 'default',
+          }}
+        >
+          <SolIcon
+            name="refresh"
+            size={20}
+            sw={2}
+            color={canResend ? 'var(--ink)' : 'var(--muted)'}
+            style={{ flexShrink: 0 }}
+          />
+          <div
+            style={{
+              flex: '1 1 0%',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 2,
+              minWidth: 0,
+            }}
+          >
+            <span
+              style={{
+                fontSize: 15,
+                fontWeight: 700,
+                color: canResend ? 'var(--ink)' : 'var(--muted)',
+              }}
+            >
+              {t.t('cuenta.resend')}
+            </span>
+            <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
+              {canResend ? t.t('cuenta.resendReady') : t.t('cuenta.resendWait', { time: timeText })}
+            </span>
+          </div>
+        </button>
+      </div>
+
+      {soon && <CuentaSoonNote text={t.t('onb.accountSoon')} />}
+
+      <div style={footerStyle}>
+        <SolBtn kind="ink" onClick={() => setSoon(true)}>
+          {t.t('cuenta.confirmedCta')}
+        </SolBtn>
+        <SolLink onClick={onChangeEmail}>{t.t('cuenta.changeEmail')}</SolLink>
+      </div>
+    </div>
+  );
+}
