@@ -1,5 +1,6 @@
 import { useState, type CSSProperties } from 'react';
 import { COUNTRIES, type Institution } from '@sun/core';
+import { SolEmptyState, SolIcon } from '../components/Overlays';
 import { useSun } from '../data/SunContext';
 import type { AppRoute } from '../routes';
 import { initialsFrom } from '../ui/names';
@@ -309,137 +310,175 @@ export function PerfilScreen({ onNavigate }: PerfilScreenProps) {
         </div>
       </section>
 
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '20px 16px 10px 20px',
-        }}
-      >
-        <h2 style={{ margin: 0, fontFamily: DISPLAY, fontSize: 19, fontWeight: 800 }}>
-          {t.t('perfil.myInstitutions')}
-        </h2>
-        <button
-          type="button"
-          onClick={() => onNavigate('institucion', {})}
-          style={{
-            height: 36,
-            padding: '0px 12px',
-            borderRadius: 18,
-            border: 'none',
-            background: 'rgb(255, 122, 26)',
-            color: 'var(--ink)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 5,
-            font: '800 12.5px Manrope, sans-serif',
-          }}
-        >
-          <Svg size={15} sw={2.8} join={false}>
-            {PATH.plus}
-          </Svg>
-          {t.t('perfil.add')}
-        </button>
-      </div>
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '0px 16px' }}>
-        {institutions.length === 0 ? (
-          <span
+      {institutions.length === 0 ? (
+        <SolEmptyState
+          paddingTop={10}
+          art={
+            <div style={{ display: 'flex', gap: 8 }}>
+              {[true, false].map((top, i) => (
+                <span
+                  key={i}
+                  style={{
+                    width: 52,
+                    height: 64,
+                    borderRadius: 14,
+                    overflow: 'hidden',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    border: '1.5px solid var(--line)',
+                    boxSizing: 'border-box',
+                    flexShrink: 0,
+                  }}
+                >
+                  <span
+                    style={{ flex: '1 1 0%', background: top ? 'var(--soft)' : 'transparent' }}
+                  />
+                  <span style={{ height: 1.5, background: 'var(--cell)' }} />
+                  <span
+                    style={{ flex: '1 1 0%', background: top ? 'transparent' : 'var(--soft)' }}
+                  />
+                </span>
+              ))}
+              <span
+                style={{
+                  width: 52,
+                  height: 64,
+                  borderRadius: 14,
+                  border: '2px dashed var(--dashed)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: 'var(--muted)',
+                }}
+              >
+                <SolIcon name="plus" size={22} sw={2.4} />
+              </span>
+            </div>
+          }
+          title={t.t('empty.perfilTitle')}
+          body={t.t('empty.perfilBody')}
+          action={t.t('reg.addInstitution')}
+          onAction={() => onNavigate('institucion', {})}
+        />
+      ) : (
+        <>
+          <div
             style={{
-              padding: 16,
-              borderRadius: 22,
-              background: 'var(--cell)',
-              fontSize: 13,
-              fontWeight: 600,
-              color: 'var(--muted)',
-              lineHeight: 1.4,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '20px 16px 10px 20px',
             }}
           >
-            {t.t('perfil.emptyInsts')}
-          </span>
-        ) : (
-          institutions.map((inst) => (
+            <h2 style={{ margin: 0, fontFamily: DISPLAY, fontSize: 19, fontWeight: 800 }}>
+              {t.t('perfil.myInstitutions')}
+            </h2>
             <button
-              key={inst.id}
               type="button"
-              onClick={() => onNavigate('institucion', { institutionId: inst.id })}
+              onClick={() => onNavigate('institucion', {})}
               style={{
-                minHeight: 72,
-                padding: '12px 12px 12px 14px',
-                borderRadius: 22,
+                height: 36,
+                padding: '0px 12px',
+                borderRadius: 18,
                 border: 'none',
-                background: 'var(--cell)',
+                background: 'rgb(255, 122, 26)',
+                color: 'var(--ink)',
                 display: 'flex',
                 alignItems: 'center',
-                gap: 12,
-                color: 'var(--ink)',
-                boxSizing: 'border-box',
-                textAlign: 'left',
-                font: 'inherit',
+                gap: 5,
+                font: '800 12.5px Manrope, sans-serif',
               }}
             >
-              <span
-                aria-hidden="true"
-                style={{
-                  width: 42,
-                  height: 46,
-                  borderRadius: 10,
-                  overflow: 'hidden',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 2,
-                  flexShrink: 0,
-                }}
-              >
-                <span style={{ flex: '1 1 0%', background: inst.color }} />
-                <span style={{ flex: '1 1 0%', background: inst.color, opacity: 0.55 }} />
-              </span>
-              <span
-                style={{
-                  flex: '1 1 0%',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 2,
-                  minWidth: 0,
-                }}
-              >
-                <b style={{ fontSize: 15 }}>{inst.name}</b>
-                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)' }}>
-                  {t.t('perfil.instMeta', { day: inst.diaPago, rate: t.money(minRate(inst)) })}
-                </span>
-              </span>
-              {chevron}
+              <Svg size={15} sw={2.8} join={false}>
+                {PATH.plus}
+              </Svg>
+              {t.t('perfil.add')}
             </button>
-          ))
-        )}
-      </div>
+          </div>
 
-      <button
-        type="button"
-        onClick={() => onNavigate('ajustes')}
-        style={{
-          margin: '12px 16px 0px',
-          width: 'calc(100% - 32px)',
-          minHeight: 59,
-          padding: '0px 14px',
-          borderRadius: 20,
-          border: '1.5px solid var(--line)',
-          background: 'transparent',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 12,
-          color: 'var(--ink)',
-          font: '700 14px Manrope, sans-serif',
-          textAlign: 'left',
-        }}
-      >
-        <Svg size={20}>
-          <path d="M12 3v12M7 10l5 5 5-5M4 19h16" />
-        </Svg>
-        <span style={{ flex: '1 1 0%' }}>{t.t('perfil.settingsRow')}</span>
-        {chevron}
-      </button>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '0px 16px' }}>
+            {institutions.map((inst) => (
+              <button
+                key={inst.id}
+                type="button"
+                onClick={() => onNavigate('institucion', { institutionId: inst.id })}
+                style={{
+                  minHeight: 72,
+                  padding: '12px 12px 12px 14px',
+                  borderRadius: 22,
+                  border: 'none',
+                  background: 'var(--cell)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 12,
+                  color: 'var(--ink)',
+                  boxSizing: 'border-box',
+                  textAlign: 'left',
+                  font: 'inherit',
+                }}
+              >
+                <span
+                  aria-hidden="true"
+                  style={{
+                    width: 42,
+                    height: 46,
+                    borderRadius: 10,
+                    overflow: 'hidden',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 2,
+                    flexShrink: 0,
+                  }}
+                >
+                  <span style={{ flex: '1 1 0%', background: inst.color }} />
+                  <span style={{ flex: '1 1 0%', background: inst.color, opacity: 0.55 }} />
+                </span>
+                <span
+                  style={{
+                    flex: '1 1 0%',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 2,
+                    minWidth: 0,
+                  }}
+                >
+                  <b style={{ fontSize: 15 }}>{inst.name}</b>
+                  <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)' }}>
+                    {t.t('perfil.instMeta', { day: inst.diaPago, rate: t.money(minRate(inst)) })}
+                  </span>
+                </span>
+                {chevron}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('ajustes')}
+            style={{
+              margin: '12px 16px 0px',
+              width: 'calc(100% - 32px)',
+              minHeight: 59,
+              padding: '0px 14px',
+              borderRadius: 20,
+              border: '1.5px solid var(--line)',
+              background: 'transparent',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 12,
+              color: 'var(--ink)',
+              font: '700 14px Manrope, sans-serif',
+              textAlign: 'left',
+            }}
+          >
+            <Svg size={20}>
+              <path d="M12 3v12M7 10l5 5 5-5M4 19h16" />
+            </Svg>
+            <span style={{ flex: '1 1 0%' }}>{t.t('perfil.settingsRow')}</span>
+            {chevron}
+          </button>
+        </>
+      )}
     </div>
   );
 }

@@ -1,18 +1,27 @@
 import { useMemo, useState } from 'react';
-import { capitalize } from '../calendar/calendarModel';
 import type { CSSProperties } from 'react';
+import type { IsoDate } from '@sun/core';
+import { capitalize } from '../calendar/calendarModel';
+import { SolEmptyState } from '../components/Overlays';
 import { useSun } from '../data/SunContext';
 import { availablePeriods } from '../finanzas/finanzasModel';
 import { availableYears, computeResumen, type ResumenScope } from '../resumen/resumenModel';
+import type { AppRoute } from '../routes';
 import { instInkStyle } from '../ui/instInk';
 import { shortName } from '../ui/names';
 import { DISPLAY, PATH, Svg, eyebrow } from '../ui/sol';
+
+const EMPTY_RAY_ANGLES = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330];
 
 /**
  * Solsticio Resumen, ported 1:1 from docs/visual-reference/html/07-resumen.html:
  * hero totals, 12-ray "Sol del año", 3 KPI cards and the institution split.
  */
-export function ResumenScreen() {
+export function ResumenScreen({
+  onNavigate,
+}: {
+  onNavigate?: (route: AppRoute, opts?: { date?: IsoDate }) => void;
+} = {}) {
   const { state } = useSun();
   const { t, today, institutions, guardias, batches } = state;
 
@@ -227,289 +236,325 @@ export function ResumenScreen() {
         </div>
       </header>
 
-      <section
-        style={{ padding: '8px 20px 0px', display: 'flex', flexDirection: 'column', gap: 2 }}
-      >
-        <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--muted)' }}>
-          {subtitleLabel}
-        </span>
-        <span
-          style={{
-            fontFamily: DISPLAY,
-            fontSize: 36,
-            fontWeight: 800,
-            letterSpacing: -1.2,
-            lineHeight: '1.05',
-          }}
-        >
-          {t.money(snap.generated)}
-        </span>
-        <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--muted)' }}>
-          {t.t('res.collectedCount', { amount: t.money(snap.collected) })} ·{' '}
-          <span style={{ color: 'var(--sol-ink-badge)' }}>
-            {t.t('res.pendingCount', { amount: t.money(snap.pending) })}
-          </span>
-        </span>
-      </section>
-
-      <figure
-        role="img"
-        aria-label={t.t('res.sunAriaLabel')}
-        style={{ margin: '4px auto 0px', position: 'relative', width: 300, height: 300 }}
-      >
-        {snap.rays.map((r) => {
-          const hasPending = !r.isEmpty && !r.isProjected && r.pendingHeight > 0;
-          const border = r.isProjected
-            ? '1.5px dashed var(--muted)'
-            : r.isEmpty
-              ? '1.5px dashed var(--line)'
-              : hasPending
-                ? '1.5px solid rgb(255, 122, 26)'
-                : 'none';
-          const muted = r.isProjected || r.isEmpty;
-          return (
-            <div
-              key={r.period}
-              style={{ position: 'absolute', inset: 0, transform: `rotate(${r.deg}deg)` }}
-            >
-              <div
-                style={{
-                  position: 'absolute',
-                  left: '50%',
-                  marginLeft: -8,
-                  width: 16,
-                  bottom: 196,
-                  height: r.height,
-                  borderRadius: 8,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  overflow: 'hidden',
-                  border,
-                  boxSizing: 'border-box',
-                }}
-              >
-                <div style={{ height: r.pendingHeight, background: STRIPE }} />
-                <div
-                  style={{
-                    flex: '1 1 0%',
-                    background: muted ? 'transparent' : 'rgb(255, 122, 26)',
-                  }}
+      {guardias.length === 0 ? (
+        <SolEmptyState
+          paddingTop={50}
+          art={
+            <svg width="150" height="150" viewBox="0 0 150 150" aria-hidden="true">
+              {EMPTY_RAY_ANGLES.map((deg, idx) => (
+                <rect
+                  key={deg}
+                  x="73"
+                  y="6"
+                  width="4"
+                  height={idx % 3 === 0 ? 10 : idx % 3 === 1 ? 16 : 22}
+                  rx="2"
+                  fill="var(--line)"
+                  transform={`rotate(${deg} 75 75)`}
                 />
-              </div>
+              ))}
+              <circle cx="75" cy="75" r="36" fill="var(--soft)" />
+              <path d="M55 70 Q75 98 95 70 Q75 88 55 70 Z" fill="var(--dashed)" />
+            </svg>
+          }
+          title={t.t('empty.resTitle')}
+          body={t.t('empty.resBody')}
+          action={t.t('empty.loadGuardia')}
+          onAction={() => onNavigate?.('registro', { date: today })}
+        />
+      ) : (
+        <>
+          <section
+            style={{ padding: '8px 20px 0px', display: 'flex', flexDirection: 'column', gap: 2 }}
+          >
+            <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--muted)' }}>
+              {subtitleLabel}
+            </span>
+            <span
+              style={{
+                fontFamily: DISPLAY,
+                fontSize: 36,
+                fontWeight: 800,
+                letterSpacing: -1.2,
+                lineHeight: '1.05',
+              }}
+            >
+              {t.money(snap.generated)}
+            </span>
+            <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--muted)' }}>
+              {t.t('res.collectedCount', { amount: t.money(snap.collected) })} ·{' '}
+              <span style={{ color: 'var(--sol-ink-badge)' }}>
+                {t.t('res.pendingCount', { amount: t.money(snap.pending) })}
+              </span>
+            </span>
+          </section>
+
+          <figure
+            role="img"
+            aria-label={t.t('res.sunAriaLabel')}
+            style={{ margin: '4px auto 0px', position: 'relative', width: 300, height: 300 }}
+          >
+            {snap.rays.map((r) => {
+              const hasPending = !r.isEmpty && !r.isProjected && r.pendingHeight > 0;
+              const border = r.isProjected
+                ? '1.5px dashed var(--muted)'
+                : r.isEmpty
+                  ? '1.5px dashed var(--line)'
+                  : hasPending
+                    ? '1.5px solid rgb(255, 122, 26)'
+                    : 'none';
+              const muted = r.isProjected || r.isEmpty;
+              return (
+                <div
+                  key={r.period}
+                  style={{ position: 'absolute', inset: 0, transform: `rotate(${r.deg}deg)` }}
+                >
+                  <div
+                    style={{
+                      position: 'absolute',
+                      left: '50%',
+                      marginLeft: -8,
+                      width: 16,
+                      bottom: 196,
+                      height: r.height,
+                      borderRadius: 8,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      overflow: 'hidden',
+                      border,
+                      boxSizing: 'border-box',
+                    }}
+                  >
+                    <div style={{ height: r.pendingHeight, background: STRIPE }} />
+                    <div
+                      style={{
+                        flex: '1 1 0%',
+                        background: muted ? 'transparent' : 'rgb(255, 122, 26)',
+                      }}
+                    />
+                  </div>
+                  <span
+                    style={{
+                      position: 'absolute',
+                      left: '50%',
+                      bottom: r.labelBottom,
+                      width: 24,
+                      marginLeft: -12,
+                      textAlign: 'center',
+                      transform: `rotate(${r.neg}deg)`,
+                      fontSize: 10,
+                      fontWeight: 800,
+                      color: muted ? 'var(--muted)' : 'var(--ink)',
+                    }}
+                  >
+                    {r.letter}
+                  </span>
+                </div>
+              );
+            })}
+            <div
+              style={{
+                position: 'absolute',
+                left: '50%',
+                top: '50%',
+                width: 84,
+                height: 84,
+                margin: '-42px 0px 0px -42px',
+                borderRadius: '50%',
+                background: 'var(--hero-bg)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <svg width="54" height="54" viewBox="0 0 30 30" aria-hidden="true">
+                <path d="M7.5 13.5 Q15 25 22.5 13.5 Q15 20 7.5 13.5 Z" fill="#FF7A1A" />
+              </svg>
+            </div>
+          </figure>
+
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'center',
+              gap: 14,
+              fontSize: 11,
+              fontWeight: 700,
+              color: 'var(--muted)',
+              marginTop: -6,
+            }}
+          >
+            <span style={legendItem}>
+              <span style={{ ...swatch, background: 'rgb(255, 122, 26)' }} />
+              {t.t('res.legendCollected')}
+            </span>
+            <span style={legendItem}>
               <span
                 style={{
-                  position: 'absolute',
-                  left: '50%',
-                  bottom: r.labelBottom,
-                  width: 24,
-                  marginLeft: -12,
-                  textAlign: 'center',
-                  transform: `rotate(${r.neg}deg)`,
-                  fontSize: 10,
-                  fontWeight: 800,
-                  color: muted ? 'var(--muted)' : 'var(--ink)',
+                  ...swatch,
+                  border: '1.5px solid rgb(255, 122, 26)',
+                  boxSizing: 'border-box',
+                  background:
+                    'repeating-linear-gradient(45deg, rgb(255, 122, 26) 0px, rgb(255, 122, 26) 2px, transparent 2px, transparent 4px)',
                 }}
-              >
-                {r.letter}
-              </span>
-            </div>
-          );
-        })}
-        <div
-          style={{
-            position: 'absolute',
-            left: '50%',
-            top: '50%',
-            width: 84,
-            height: 84,
-            margin: '-42px 0px 0px -42px',
-            borderRadius: '50%',
-            background: 'var(--hero-bg)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <svg width="54" height="54" viewBox="0 0 30 30" aria-hidden="true">
-            <path d="M7.5 13.5 Q15 25 22.5 13.5 Q15 20 7.5 13.5 Z" fill="#FF7A1A" />
-          </svg>
-        </div>
-      </figure>
+              />
+              {t.t('res.legendPending')}
+            </span>
+            <span style={legendItem}>
+              <span
+                style={{ ...swatch, border: '1.5px dashed var(--muted)', boxSizing: 'border-box' }}
+              />
+              {t.t('res.legendProjected')}
+            </span>
+          </div>
 
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'center',
-          gap: 14,
-          fontSize: 11,
-          fontWeight: 700,
-          color: 'var(--muted)',
-          marginTop: -6,
-        }}
-      >
-        <span style={legendItem}>
-          <span style={{ ...swatch, background: 'rgb(255, 122, 26)' }} />
-          {t.t('res.legendCollected')}
-        </span>
-        <span style={legendItem}>
-          <span
+          <section
             style={{
-              ...swatch,
-              border: '1.5px solid rgb(255, 122, 26)',
-              boxSizing: 'border-box',
-              background:
-                'repeating-linear-gradient(45deg, rgb(255, 122, 26) 0px, rgb(255, 122, 26) 2px, transparent 2px, transparent 4px)',
+              display: 'grid',
+              gridTemplateColumns: 'repeat(3, minmax(0px, 1fr))',
+              gap: 8,
+              padding: '14px 16px 0px',
             }}
-          />
-          {t.t('res.legendPending')}
-        </span>
-        <span style={legendItem}>
-          <span
-            style={{ ...swatch, border: '1.5px dashed var(--muted)', boxSizing: 'border-box' }}
-          />
-          {t.t('res.legendProjected')}
-        </span>
-      </div>
-
-      <section
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(3, minmax(0px, 1fr))',
-          gap: 8,
-          padding: '14px 16px 0px',
-        }}
-      >
-        <div style={kpiCard}>
-          <span style={kpiVal}>{nf.format(snap.guardiasCount)}</span>
-          <span style={kpiLabel}>{t.t('res.kpiGuardias')}</span>
-        </div>
-        <div style={kpiCard}>
-          <span style={kpiVal}>{nf.format(snap.hoursWorked)} h</span>
-          <span style={kpiLabel}>{t.t('res.kpiWorked')}</span>
-        </div>
-        <div style={{ ...kpiCard, gap: 6 }}>
-          <span
-            aria-hidden="true"
-            style={{ display: 'flex', height: 22, borderRadius: 11, overflow: 'hidden' }}
           >
-            <span
-              style={{
-                width: `${barDayWidth}%`,
-                background: 'rgb(255, 178, 122)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <svg
-                width="13"
-                height="13"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="#1D1B2C"
-                strokeWidth="2.4"
-                strokeLinecap="round"
+            <div style={kpiCard}>
+              <span style={kpiVal}>{nf.format(snap.guardiasCount)}</span>
+              <span style={kpiLabel}>{t.t('res.kpiGuardias')}</span>
+            </div>
+            <div style={kpiCard}>
+              <span style={kpiVal}>{nf.format(snap.hoursWorked)} h</span>
+              <span style={kpiLabel}>{t.t('res.kpiWorked')}</span>
+            </div>
+            <div style={{ ...kpiCard, gap: 6 }}>
+              <span
                 aria-hidden="true"
+                style={{ display: 'flex', height: 22, borderRadius: 11, overflow: 'hidden' }}
               >
-                <circle cx="12" cy="12" r="4" />
-                <path d="M12 2v2M12 20v2M2 12h2M20 12h2" />
-              </svg>
-            </span>
-            <span
-              style={{
-                flex: '1 1 0%',
-                background: 'var(--ink)',
-                color: 'var(--bg)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <svg
-                width="12"
-                height="12"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />
-              </svg>
-            </span>
-          </span>
-          <span style={kpiLabel}>
-            {snap.hoursWorked > 0
-              ? t.t('res.kpiDayPct', { pct: snap.dayPct })
-              : t.t('res.kpiNoData')}
-          </span>
-        </div>
-      </section>
-
-      <section
-        style={{
-          margin: '8px 16px 0px',
-          padding: 14,
-          borderRadius: 22,
-          background: 'var(--cell)',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 10,
-        }}
-      >
-        <span style={eyebrow}>{t.t('res.byInstitution')}</span>
-        {insts.length === 0 ? (
-          <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--muted)' }}>
-            {t.t('res.emptyInsts')}
-          </span>
-        ) : (
-          <>
-            <span
-              aria-hidden="true"
-              style={{ display: 'flex', height: 12, borderRadius: 6, overflow: 'hidden', gap: 3 }}
-            >
-              {insts.map((item, idx) => (
                 <span
-                  key={item.institutionId}
-                  style={
-                    idx === insts.length - 1
-                      ? { flex: '1 1 0%', background: item.color }
-                      : { width: `${item.pct}%`, background: item.color }
-                  }
-                />
-              ))}
-            </span>
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                fontSize: 12,
-                fontWeight: 700,
-              }}
-            >
-              {insts.map((item, idx) => (
-                <span
-                  key={item.institutionId}
                   style={{
+                    width: `${barDayWidth}%`,
+                    background: 'rgb(255, 178, 122)',
                     display: 'flex',
-                    flexDirection: 'column',
-                    ...(idx === insts.length - 1 && insts.length > 1
-                      ? { textAlign: 'right' as const }
-                      : null),
+                    alignItems: 'center',
+                    justifyContent: 'center',
                   }}
                 >
-                  <span className="sol-inst-ink" style={instInkStyle(item.color)}>
-                    {shortName(item.name)}
-                  </span>
-                  <b>{item.pct}%</b>
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#1D1B2C"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="4" />
+                    <path d="M12 2v2M12 20v2M2 12h2M20 12h2" />
+                  </svg>
                 </span>
-              ))}
+                <span
+                  style={{
+                    flex: '1 1 0%',
+                    background: 'var(--ink)',
+                    color: 'var(--bg)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />
+                  </svg>
+                </span>
+              </span>
+              <span style={kpiLabel}>
+                {snap.hoursWorked > 0
+                  ? t.t('res.kpiDayPct', { pct: snap.dayPct })
+                  : t.t('res.kpiNoData')}
+              </span>
             </div>
-          </>
-        )}
-      </section>
+          </section>
+
+          <section
+            style={{
+              margin: '8px 16px 0px',
+              padding: 14,
+              borderRadius: 22,
+              background: 'var(--cell)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 10,
+            }}
+          >
+            <span style={eyebrow}>{t.t('res.byInstitution')}</span>
+            {insts.length === 0 ? (
+              <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--muted)' }}>
+                {t.t('res.emptyInsts')}
+              </span>
+            ) : (
+              <>
+                <span
+                  aria-hidden="true"
+                  style={{
+                    display: 'flex',
+                    height: 12,
+                    borderRadius: 6,
+                    overflow: 'hidden',
+                    gap: 3,
+                  }}
+                >
+                  {insts.map((item, idx) => (
+                    <span
+                      key={item.institutionId}
+                      style={
+                        idx === insts.length - 1
+                          ? { flex: '1 1 0%', background: item.color }
+                          : { width: `${item.pct}%`, background: item.color }
+                      }
+                    />
+                  ))}
+                </span>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    fontSize: 12,
+                    fontWeight: 700,
+                  }}
+                >
+                  {insts.map((item, idx) => (
+                    <span
+                      key={item.institutionId}
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        ...(idx === insts.length - 1 && insts.length > 1
+                          ? { textAlign: 'right' as const }
+                          : null),
+                      }}
+                    >
+                      <span className="sol-inst-ink" style={instInkStyle(item.color)}>
+                        {shortName(item.name)}
+                      </span>
+                      <b>{item.pct}%</b>
+                    </span>
+                  ))}
+                </div>
+              </>
+            )}
+          </section>
+        </>
+      )}
     </div>
   );
 }

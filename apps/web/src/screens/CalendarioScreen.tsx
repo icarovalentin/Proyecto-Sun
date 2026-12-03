@@ -27,7 +27,8 @@ import {
   IconSun,
   SunMark,
 } from '../components/Icons';
-import { DISPLAY, Rich, SolIcon, SolSheet } from '../components/Overlays';
+import { DISPLAY, Rich, SolEmptyState, SolIcon, SolSheet } from '../components/Overlays';
+import { weekStripFor } from '../guardias/registroModel';
 import { ClockDial, SplitDayCell } from '../components/SolsticioUI';
 import { useSun } from '../data/SunContext';
 import type { AppRoute } from '../routes';
@@ -769,6 +770,107 @@ export function CalendarioScreen({
         </CalendarioDesktop>
         {extras}
       </>
+    );
+  }
+
+  if (!isDesktop && guardias.length === 0) {
+    const emptyWeek = weekStripFor(today);
+    return (
+      <div className="sol-cal-layout">
+        <header className="sol-cal-mobile-top">
+          <div className="sol-brand-inline">
+            <SunMark size={30} label={t.t('app.name')} />
+            <span className="sol-brand-wordmark">{t.t('app.name')}</span>
+          </div>
+          <button type="button" className="sol-hoy-btn" onClick={goToToday}>
+            {t.t('cal.hoy')}
+          </button>
+        </header>
+
+        <section style={{ padding: '14px 20px 0px' }}>
+          <h1 className="sol-h1 sol-h1-lg">
+            {monthName} <span className="sol-cal-year">{yearLabel}</span>
+          </h1>
+          <p
+            style={{
+              margin: '8px 0px 0px',
+              fontSize: 13.5,
+              color: 'var(--muted)',
+              fontWeight: 600,
+            }}
+          >
+            {t.t('empty.calSub')}
+          </p>
+        </section>
+
+        <SolEmptyState
+          art={
+            <div
+              style={{
+                width: 250,
+                padding: 14,
+                borderRadius: 24,
+                background: 'var(--cell)',
+                display: 'grid',
+                gridTemplateColumns: 'repeat(7, 1fr)',
+                gap: 3,
+                transform: 'rotate(-3deg)',
+              }}
+            >
+              {emptyWeek.map((iso) => {
+                const isTodayCell = iso === today;
+                const dNum = Number.parseInt(iso.slice(8, 10), 10);
+                return (
+                  <span
+                    key={iso}
+                    style={{
+                      position: 'relative',
+                      height: 54,
+                      borderRadius: 10,
+                      border: isTodayCell ? '2px solid var(--ink)' : '1.5px solid var(--line)',
+                      background: 'var(--cell)',
+                      overflow: 'hidden',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      boxSizing: 'border-box',
+                    }}
+                  >
+                    <span style={{ flex: 1, background: 'var(--cell)' }} />
+                    <span style={{ height: 1.5, background: 'var(--line)' }} />
+                    <span style={{ flex: 1, background: 'var(--cell)' }} />
+                    <span
+                      style={{
+                        position: 'absolute',
+                        left: 4,
+                        top: 4,
+                        minWidth: 18,
+                        height: 18,
+                        padding: '0 4px',
+                        borderRadius: 9,
+                        background: isTodayCell ? 'var(--ink)' : 'var(--cell)',
+                        color: isTodayCell ? 'var(--bg)' : 'var(--ink)',
+                        fontSize: 10,
+                        fontWeight: 800,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        boxSizing: 'border-box',
+                      }}
+                    >
+                      {dNum}
+                    </span>
+                  </span>
+                );
+              })}
+            </div>
+          }
+          title={t.t('empty.calTitle')}
+          body={t.t('empty.calBody')}
+          action={t.t('empty.loadGuardia')}
+          onAction={() => onNavigate('registro', { date: today })}
+        />
+        {extras}
+      </div>
     );
   }
 
