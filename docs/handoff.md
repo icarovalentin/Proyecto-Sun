@@ -87,10 +87,16 @@ address, ruc }`, `installTipDismissed`. Quando ligar o Supabase, crie colunas/ta
 - Migração SQL `supabase/migrations/20261203000000_profile_report_fields.sql` adicionando `profession`, `city`, `reg_prof`, `ci`, `phone`, `email`, `report_info` e `public.delete_my_account()` (testada no RLS).
 - SDK `@sentry/react` ligado via `VITE_SENTRY_DSN` em `apps/web/src/main.tsx`.
 
-## Próximos passos
+**F2 Android & Google Play (estrutura pronta em `apps/web/android`):**
+
+- Capacitor `com.kodaapps.sun` (`apps/web/capacitor.config.ts` e `apps/web/android/`), com nomes localizados (`F0-7`: `values`, `values-es`, `values-pt`, `values-pt-rBR`, `values-en`), ícone adaptativo + camada monocromo (`46b`) e splash escuro `#1D1B2C` (`46`).
+- Páginas públicas exigidas pela Google Play publicadas na Vercel (`apps/web/public/privacidad.html` e `apps/web/public/borrar.html`, rotas `/privacidad` e `/borrar` em `vercel.json`).
+
+## Próximos passos (ações manuais que exigem conta / SDK local)
 
 1. **Ativar contas/variáveis da F3 (Icaro):** aplicar a migração `20261203000000` no SQL Editor do Supabase, ativar Google OAuth no Google Cloud + Supabase Auth, e adicionar `VITE_SENTRY_DSN` na Vercel.
-2. **F2 Android & Google Play:** Capacitor `com.kodaapps.sun`, nomes localizados (`F0-7`), ícone e splash (`46`/`46b`), AAB assinado e teste fechado (12+ testadores por 14 dias).
-3. **Instalação real:** validar PWA em Android e iPhone reais após publicação em `sunguardias.vercel.app`.
+2. **Gerar AAB assinado (`F2-5`):** instalar Android SDK (`ANDROID_HOME`), gerar a keystore fora do repositório (com backup), rodar `pnpm --filter @sun/web build && pnpm --filter @sun/web exec cap sync android` e `./gradlew bundleRelease` dentro de `apps/web/android`.
+3. **Google Play Console (Koda Apps Inc):** preencher ficha da loja (URLs `/privacidad` e `/borrar`), formulário de segurança de dados e subir o alfa no teste fechado (12+ testadores por 14 dias seguidos).
+4. **Instalação real:** validar PWA em Android e iPhone reais após publicação em `sunguardias.vercel.app`.
 
 Sempre: atualize `docs/plan.json` e o painel "Plano Sun Shift" (tema claro) só com fatos comprovados, a cada PR.

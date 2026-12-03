@@ -97,9 +97,10 @@ PGHOST=... PGUSER=postgres supabase/tests/run.sh   # testes do banco
 ## Situação em 02/12/2026
 
 - **Planejamento:** concluído, exceto recrutar 12+ testadores para o teste fechado (P-8).
-- **F0 Fundações:** concluída e no ar. Falta só o nome "Sun" por idioma no Android (F0-7), que entra na F2.
+- **F0 Fundações:** concluída e no ar (inclusive `F0-7` nomes por idioma no manifesto web e `strings.xml` Android).
 - **F3 (código pronto, aguardando painel):** banco, RLS, migração `20261203000000_profile_report_fields.sql` (`delete_my_account`), Supabase Auth (`auth.ts`), sync offline-first (`SunContext` + `SyncErrorCard` + conflitos na `PapeleraScreen`) e `@sentry/react` (`VITE_SENTRY_DSN`) integrados no app; falta aplicar a migração no Supabase SQL Editor, ativar Google OAuth e configurar `VITE_SENTRY_DSN` na Vercel.
-- **F1 Telas:** **concluída no web (F1-0 a F1-13).** Navegação, todas as telas 00–45 e desktop 47–51 estão implementadas no app com base em `docs/visual-reference/html/`, incluindo PWA offline + dica Safari iPhone (`InstalarIphoneSheet`, ref 45), **PDF mensal por instituição (F1-9, `apps/web/src/pdf/`)** e funções v1.0 (`F1-8`). Apenas as refs Android `46`/`46b` (ícone e splash) ficam para a F2. Próxima etapa em andamento: **F2 Android (Capacitor `com.kodaapps.sun`)**.
+- **F1 Telas:** **concluída no web (F1-0 a F1-13).** Navegação, todas as telas 00–45 e desktop 47–51 estão implementadas no app com base em `docs/visual-reference/html/`, incluindo PWA offline + dica Safari iPhone (`InstalarIphoneSheet`, ref 45), **PDF mensal por instituição (F1-9, `apps/web/src/pdf/`)** e funções v1.0 (`F1-8`).
+- **F2 Android & Google Play (estrutura pronta, aguardando SDK/conta):** projeto Capacitor `com.kodaapps.sun` criado em `apps/web/android` com ícone adaptativo + monocromo (`46b`), splash (`46`) e páginas `/privacidad` e `/borrar`; falta gerar o AAB assinado com Android SDK e subir no teste fechado do Play Console (12+ testadores × 14 dias).
 - **Continuação:** o prompt para a próxima IA está em `docs/prompt-continuacao.md`.
 - **Ordem (Icaro):** front 100% antes do back. Depois do front vem a F3 (login, sync, nuvem). Veja `docs/handoff.md`.
 - **Regra das telas:** cada tela é cópia 1:1 do HTML de referência (estilos inline com as variáveis de cor de `styles.css`). Não "inspire": porte o markup e compare por screenshot. Desvios aceitos e o motivo estão em `docs/handoff.md`.
