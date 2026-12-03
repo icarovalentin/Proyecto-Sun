@@ -109,6 +109,26 @@ begin
     raise exception 'anon must not read institutions';
   exception when insufficient_privilege then null;
   end;
+  begin
+    perform public.delete_my_account();
+    raise exception 'anon must not delete accounts';
+  exception when insufficient_privilege then null;
+  end;
 end $$;
 reset role;
+
+-- Profile/report columns and self-service account deletion (Bruno deletes himself; Ana stays intact)
+set role authenticated;
+set request.jwt.claim.sub = 'bbbbbbbb-0000-4000-8000-000000000002';
+update public.profiles
+  set profession = 'Médico', reg_prof = '12.345', ci = '3.456.789',
+      updated_at = '2026-12-03T00:00:00Z'
+  where id = 'bbbbbbbb-0000-4000-8000-000000000002';
+select public.delete_my_account();
+reset role;
+
+do $$ begin
+  assert (select count(*) from public.profiles) = 1, 'only Ana profile remains after Bruno deletes account';
+  assert (select id from public.profiles limit 1) = 'aaaaaaaa-0000-4000-8000-000000000001', 'Ana stays intact';
+end $$;
 \echo 'RLS tests passed'

@@ -1012,6 +1012,10 @@
   {
    "date": "2026-12-02",
    "text": "F1-13 concluída (front 100% web): implementados os layouts desktop 47–51 (FinanzasDesktop, ResumenDesktop, PerfilDesktop, RegistroScreen modal e LoteDesktop), com AppShell sidebar em lote/registro e testes em desktop-screens.test.tsx."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "F3 iniciado: criada migração SQL aditiva (20261203000000_profile_report_fields.sql) com colunas de perfil/PDF e função RPC delete_my_account(), testada no RLS suite."
   }
  ]
 }
