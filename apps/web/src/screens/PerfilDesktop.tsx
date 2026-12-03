@@ -12,6 +12,7 @@ export interface PerfilDesktopProps {
   t: Translator;
   displayName: string;
   prefs: DevicePrefs;
+  authEmail?: string | null;
   institutions: Institution[];
   pendingChanges: number;
   minRate: (inst: Institution) => number;
@@ -25,6 +26,7 @@ export function PerfilDesktop({
   t,
   displayName,
   prefs,
+  authEmail = null,
   institutions,
   pendingChanges,
   minRate,
@@ -392,19 +394,19 @@ export function PerfilDesktop({
         >
           <span style={eyebrow}>{t.t('ajustes.accountSection')}</span>
           <span style={{ fontSize: 14, fontWeight: 700 }}>
-            {prefs.email.trim() || t.t('sync.localOnly')}
+            {authEmail || prefs.email.trim() || t.t('sync.localOnly')}
           </span>
           <div style={{ display: 'flex', gap: 8 }}>
             <button
               type="button"
-              onClick={() => setLogoutOpen(true)}
+              onClick={() => (authEmail ? setLogoutOpen(true) : onNavigate('entrar'))}
               style={{
                 flex: 1,
                 height: 40,
                 borderRadius: 20,
                 border: 'none',
-                background: 'var(--bad-bg)',
-                color: 'var(--bad-ink)',
+                background: authEmail ? 'var(--bad-bg)' : 'var(--soft)',
+                color: authEmail ? 'var(--bad-ink)' : 'var(--ink)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -414,7 +416,7 @@ export function PerfilDesktop({
                 cursor: 'pointer',
               }}
             >
-              {t.t('logout.confirm')}
+              {authEmail ? t.t('logout.confirm') : t.t('ajustes.enterAccount')}
             </button>
             <button
               type="button"
@@ -445,7 +447,9 @@ export function PerfilDesktop({
         <LogoutSheet
           pendingChanges={pendingChanges}
           title={t.t('logout.title')}
-          text={t.t('logout.body')}
+          text={t.t('logout.text', {
+            email: authEmail || prefs.email.trim() || t.t('sync.localOnly'),
+          })}
           pendingText={t.t('logout.pending', { count: pendingChanges })}
           confirmLabel={t.t('logout.confirm')}
           cancelLabel={t.t('common.cancel')}

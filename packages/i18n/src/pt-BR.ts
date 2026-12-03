@@ -643,4 +643,9 @@ export const ptBR: Catalog = {
   'lote.moreThanPrev': '{diff} a mais que em {month} ({prev})',
   'lote.lessThanPrev': '{diff} a menos que em {month} ({prev})',
   'lote.equalPrev': 'Igual a {month} ({prev})',
+  'cuenta.passwordShort': 'A senha precisa ter pelo menos 8 caracteres.',
+  'cuenta.errorAuth': 'Não foi possível entrar. Confira seu e-mail e senha.',
+  'cuenta.notConfirmedYet': 'Ainda não recebemos a confirmação. Abra o link enviado no seu e-mail.',
+  'cuenta.signedIn': 'Conta conectada',
+  'cuenta.signedInSub': 'Seus plantões sincronizam com {email}.',
 };

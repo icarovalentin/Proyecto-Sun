@@ -577,11 +577,13 @@ export function BorrarCuentaScreen({
   onBack: () => void;
   onWiped: () => void;
 }) {
-  const { store, state } = useSun();
+  const { store, state, auth } = useSun();
   const { t, today, guardias, cobros, institutions } = state;
   const [confirm, setConfirm] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const canDelete = confirm.trim().toUpperCase() === 'BORRAR';
+  const canDelete = confirm.trim().toUpperCase() === 'BORRAR' && !busy;
 
   const handleDownloadBackup = async () => {
     const json = await store.exportBackupJson();
@@ -596,7 +598,18 @@ export function BorrarCuentaScreen({
 
   const handleDelete = async () => {
     if (!canDelete) return;
+    setErrorMsg(null);
+    setBusy(true);
+    if (auth.user) {
+      const res = await auth.deleteAccount();
+      if (!res.ok) {
+        setBusy(false);
+        setErrorMsg(res.message);
+        return;
+      }
+    }
     await store.wipeLocalData();
+    setBusy(false);
     onWiped();
   };
 
@@ -727,6 +740,19 @@ export function BorrarCuentaScreen({
         <SolBtn kind="bad" h={56} disabled={!canDelete} onClick={() => void handleDelete()}>
           {t.t('deleteAcc.confirmCta')}
         </SolBtn>
+        {errorMsg && (
+          <span
+            role="alert"
+            style={{
+              fontSize: 12.5,
+              fontWeight: 700,
+              color: 'var(--bad-ink)',
+              textAlign: 'center',
+            }}
+          >
+            {errorMsg}
+          </span>
+        )}
         <span
           style={{
             alignSelf: 'center',

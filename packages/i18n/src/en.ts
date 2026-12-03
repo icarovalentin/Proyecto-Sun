@@ -635,4 +635,9 @@ export const en: Catalog = {
   'lote.moreThanPrev': '{diff} more than {month} ({prev})',
   'lote.lessThanPrev': '{diff} less than {month} ({prev})',
   'lote.equalPrev': 'Same as {month} ({prev})',
+  'cuenta.passwordShort': 'Password must be at least 8 characters.',
+  'cuenta.errorAuth': 'Could not sign in. Check your email and password.',
+  'cuenta.notConfirmedYet': 'We have not received confirmation yet. Open the link in your email.',
+  'cuenta.signedIn': 'Account connected',
+  'cuenta.signedInSub': 'Your shifts sync with {email}.',
 };

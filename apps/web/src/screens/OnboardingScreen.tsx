@@ -37,7 +37,7 @@ export function OnboardingScreen({
   onOpenAccount?: (route: 'entrar' | 'confirmar', email?: string) => void;
   initialStep?: 1 | 2 | 3 | 4 | 5;
 }) {
-  const { store, state } = useSun();
+  const { store, state, auth } = useSun();
   const { t, country, today, ratingContext } = state;
   const cfg = COUNTRIES[country];
   const currency = cfg.currency;
@@ -45,7 +45,10 @@ export function OnboardingScreen({
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(initialStep);
   const [showCountries, setShowCountries] = useState(false);
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [accountSoon, setAccountSoon] = useState(false);
+  const [accountError, setAccountError] = useState<string | null>(null);
+  const [accountBusy, setAccountBusy] = useState(false);
   const [name, setName] = useState('');
   const [color, setColor] = useState<string>(INSTITUTION_COLORS[0].hex);
   const [rate, setRate] = useState('');
@@ -359,6 +362,51 @@ export function OnboardingScreen({
   }
 
   if (step === 2) {
+    const handleOnbGoogle = async () => {
+      if (!auth.configured) {
+        setAccountSoon(true);
+        return;
+      }
+      setAccountError(null);
+      setAccountBusy(true);
+      const res = await auth.signInWithGoogle();
+      setAccountBusy(false);
+      if (!res.ok) setAccountError(res.message);
+    };
+
+    const handleOnbSignUp = async () => {
+      const clean = email.trim();
+      if (!auth.configured) {
+        if (clean.includes('@') && onOpenAccount) {
+          onOpenAccount('confirmar', clean);
+        } else {
+          setAccountSoon(true);
+        }
+        return;
+      }
+      if (!clean.includes('@') || !clean.includes('.')) {
+        setAccountError(t.t('cuenta.emailInvalid'));
+        return;
+      }
+      if (password.length < 8) {
+        setAccountError(t.t('cuenta.passwordShort'));
+        return;
+      }
+      setAccountError(null);
+      setAccountBusy(true);
+      const res = await auth.signUpWithEmail(clean, password);
+      setAccountBusy(false);
+      if (!res.ok) {
+        setAccountError(res.message);
+        return;
+      }
+      if (res.needsConfirmation && onOpenAccount) {
+        onOpenAccount('confirmar', clean);
+      } else {
+        setStep(3);
+      }
+    };
+
     return (
       <div style={page}>
         {header(2, () => setStep(1))}
@@ -394,7 +442,8 @@ export function OnboardingScreen({
         >
           <button
             type="button"
-            onClick={() => setAccountSoon(true)}
+            disabled={accountBusy}
+            onClick={() => void handleOnbGoogle()}
             style={{
               height: 56,
               borderRadius: 20,
@@ -447,7 +496,10 @@ export function OnboardingScreen({
               id="onb-correo"
               type="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (accountError) setAccountError(null);
+              }}
               autoComplete="email"
               placeholder={t.t('onb.emailPh')}
               style={{ ...field, height: 52 }}
@@ -460,6 +512,11 @@ export function OnboardingScreen({
             <input
               id="onb-clave"
               type="password"
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (accountError) setAccountError(null);
+              }}
               autoComplete="new-password"
               placeholder={t.t('onb.passwordPh')}
               style={{ ...field, height: 52 }}
@@ -467,37 +524,44 @@ export function OnboardingScreen({
           </div>
         </section>
         <section
-          role={accountSoon ? 'status' : undefined}
+          role={accountError ? 'alert' : accountSoon ? 'status' : undefined}
           style={{
             margin: '18px 22px 0px',
             padding: '12px 14px',
             borderRadius: 18,
-            background: accountSoon ? 'var(--sol-bg)' : 'var(--soft)',
+            background: accountError
+              ? 'var(--bad-bg)'
+              : accountSoon
+                ? 'var(--sol-bg)'
+                : 'var(--soft)',
             display: 'flex',
             gap: 10,
             alignItems: 'flex-start',
             fontSize: 12.5,
             fontWeight: 600,
             lineHeight: '1.45',
-            color: accountSoon ? 'var(--sol-ink-badge)' : 'var(--ink-2)',
+            color: accountError
+              ? 'var(--bad-dark)'
+              : accountSoon
+                ? 'var(--sol-ink-badge)'
+                : 'var(--ink-2)',
           }}
         >
           <Svg size={18} style={{ flexShrink: 0, marginTop: 1 }}>
             <path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.4 1.5A3.8 3.8 0 0 1 17.5 18z" />
           </Svg>
-          {accountSoon ? t.t('onb.accountSoon') : t.t('onb.offlineNote')}
+          {accountError
+            ? accountError
+            : accountSoon
+              ? t.t('onb.accountSoon')
+              : t.t('onb.offlineNote')}
         </section>
         {footer(
           <>
             <button
               type="button"
-              onClick={() => {
-                if (email.trim().includes('@') && onOpenAccount) {
-                  onOpenAccount('confirmar', email.trim());
-                } else {
-                  setAccountSoon(true);
-                }
-              }}
+              disabled={accountBusy}
+              onClick={() => void handleOnbSignUp()}
               style={cta(true)}
             >
               {t.t('onb.createAccount')}

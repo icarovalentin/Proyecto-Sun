@@ -120,13 +120,52 @@ export function CuentaEntrarScreen({
   onForgot: (email: string) => void;
   onCreateAccount: () => void;
 }) {
-  const { state } = useSun();
+  const { state, auth } = useSun();
   const { t } = state;
 
   const [email, setEmail] = useState(() => initialEmail || state.prefs.email);
   const [password, setPassword] = useState('');
   const [showPwd, setShowPwd] = useState(false);
   const [soon, setSoon] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const handleGoogle = async () => {
+    if (!auth.configured) {
+      setSoon(true);
+      return;
+    }
+    setAuthError(null);
+    setBusy(true);
+    const res = await auth.signInWithGoogle();
+    setBusy(false);
+    if (!res.ok) setAuthError(res.message);
+  };
+
+  const handleLogin = async () => {
+    if (!auth.configured) {
+      setSoon(true);
+      return;
+    }
+    const clean = email.trim();
+    if (!clean.includes('@') || !clean.includes('.')) {
+      setAuthError(t.t('cuenta.emailInvalid'));
+      return;
+    }
+    if (!password) {
+      setAuthError(t.t('cuenta.passwordShort'));
+      return;
+    }
+    setAuthError(null);
+    setBusy(true);
+    const res = await auth.signInWithEmail(clean, password);
+    setBusy(false);
+    if (!res.ok) {
+      setAuthError(t.t('cuenta.errorAuth'));
+      return;
+    }
+    onBack();
+  };
 
   return (
     <div style={pageStyle}>
@@ -138,7 +177,8 @@ export function CuentaEntrarScreen({
       >
         <button
           type="button"
-          onClick={() => setSoon(true)}
+          disabled={busy}
+          onClick={() => void handleGoogle()}
           style={{
             height: 56,
             borderRadius: 20,
@@ -242,9 +282,16 @@ export function CuentaEntrarScreen({
       </section>
 
       {soon && <CuentaSoonNote text={t.t('onb.accountSoon')} />}
+      {authError && (
+        <div role="alert">
+          <SolNote icon="alert" bg="var(--bad-bg)" color="var(--bad-dark)" icol="var(--bad-ink)">
+            {authError}
+          </SolNote>
+        </div>
+      )}
 
       <div style={footerStyle}>
-        <SolBtn kind="ink" onClick={() => setSoon(true)}>
+        <SolBtn kind="ink" disabled={busy} onClick={() => void handleLogin()}>
           {t.t('cuenta.loginCta')}
         </SolBtn>
         <SolLink onClick={onCreateAccount}>{t.t('cuenta.firstTime')}</SolLink>
@@ -263,19 +310,29 @@ export function CuentaRecuperarScreen({
   onBack: () => void;
   onSent: (email: string) => void;
 }) {
-  const { state } = useSun();
+  const { state, auth } = useSun();
   const { t } = state;
 
   const [email, setEmail] = useState(() => initialEmail || state.prefs.email);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  const handleSend = () => {
+  const handleSend = async () => {
     const clean = email.trim();
     if (!clean.includes('@') || !clean.includes('.')) {
       setError(t.t('cuenta.emailInvalid'));
       return;
     }
     setError(null);
+    if (auth.configured) {
+      setBusy(true);
+      const res = await auth.resetPassword(clean);
+      setBusy(false);
+      if (!res.ok) {
+        setError(res.message);
+        return;
+      }
+    }
     onSent(clean);
   };
 
@@ -330,7 +387,7 @@ export function CuentaRecuperarScreen({
       </SolNote>
 
       <div style={footerStyle}>
-        <SolBtn kind="ink" onClick={handleSend}>
+        <SolBtn kind="ink" disabled={busy} onClick={() => void handleSend()}>
           {t.t('cuenta.sendLink')}
         </SolBtn>
         <SolLink onClick={onBack}>{t.t('cuenta.backToLogin')}</SolLink>
@@ -349,11 +406,12 @@ export function CuentaConfirmarScreen({
   onBack: () => void;
   onChangeEmail: () => void;
 }) {
-  const { state } = useSun();
+  const { state, auth } = useSun();
   const { t } = state;
 
   const [seconds, setSeconds] = useState(42);
   const [soon, setSoon] = useState(false);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
   useEffect(() => {
     if (seconds <= 0) return;
@@ -366,6 +424,27 @@ export function CuentaConfirmarScreen({
   const displayEmail = email.trim() || state.prefs.email || t.t('onb.emailPh');
   const canResend = seconds === 0;
   const timeText = `0:${String(seconds).padStart(2, '0')}`;
+
+  const handleResend = async () => {
+    setSeconds(42);
+    if (auth.configured && displayEmail.includes('@')) {
+      const res = await auth.resendConfirmation(displayEmail);
+      if (!res.ok) setStatusMsg(res.message);
+    }
+  };
+
+  const handleConfirmCheck = async () => {
+    if (!auth.configured) {
+      setSoon(true);
+      return;
+    }
+    const u = await auth.refreshUser();
+    if (u) {
+      onBack();
+    } else {
+      setStatusMsg(t.t('cuenta.notConfirmedYet'));
+    }
+  };
 
   return (
     <div style={pageStyle}>
@@ -460,7 +539,7 @@ export function CuentaConfirmarScreen({
         <button
           type="button"
           disabled={!canResend}
-          onClick={() => setSeconds(42)}
+          onClick={() => void handleResend()}
           style={{
             width: '100%',
             minHeight: 56,
@@ -509,9 +588,10 @@ export function CuentaConfirmarScreen({
       </div>
 
       {soon && <CuentaSoonNote text={t.t('onb.accountSoon')} />}
+      {statusMsg && <CuentaSoonNote text={statusMsg} />}
 
       <div style={footerStyle}>
-        <SolBtn kind="ink" onClick={() => setSoon(true)}>
+        <SolBtn kind="ink" onClick={() => void handleConfirmCheck()}>
           {t.t('cuenta.confirmedCta')}
         </SolBtn>
         <SolLink onClick={onChangeEmail}>{t.t('cuenta.changeEmail')}</SolLink>
