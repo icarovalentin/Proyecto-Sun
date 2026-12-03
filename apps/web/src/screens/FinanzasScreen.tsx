@@ -21,10 +21,13 @@ import {
   visibleBatchesForPeriod,
   type PeriodFilter,
 } from '../finanzas/finanzasModel';
+import { FinanzasDesktop } from '../finanzas/FinanzasDesktop';
+import { useInforme } from '../pdf/useInforme';
 import type { AppRoute } from '../routes';
 import { abbrevName, tinyName } from '../ui/names';
 import { DISPLAY, eyebrow, PATH, Svg } from '../ui/sol';
 import { MiniSplit, StatusChip } from '../ui/parts';
+import { useDesktop } from '../ui/useDesktop';
 
 export interface FinanzasScreenProps {
   activeLens: 'finanzas' | 'guardias';
@@ -61,6 +64,8 @@ export function FinanzasScreen({
 }: FinanzasScreenProps) {
   const { store, state } = useSun();
   const { t, today, institutions, guardias, cobros, batches } = state;
+  const desktop = useDesktop();
+  const { status: pdfStatus, generate: generatePdf } = useInforme();
 
   const currentPeriod = periodOf(today);
   const periods = useMemo(
@@ -95,6 +100,26 @@ export function FinanzasScreen({
         institutions.map((i) => i.id),
       ),
     [batches, periodFilter, institutions],
+  );
+
+  const periodStats = useMemo(
+    () => ({
+      count: visibleBatches.reduce((acc, b) => acc + b.count, 0),
+      hours: visibleBatches.reduce((acc, b) => acc + b.hours, 0),
+      lotesCount: visibleBatches.length,
+      overdueCount: visibleBatches.filter((b) => b.status === 'atrasado').length,
+    }),
+    [visibleBatches],
+  );
+
+  const upcomingBatches = useMemo(
+    () =>
+      batches
+        .filter((b) => b.status !== 'cobrado')
+        .slice()
+        .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+        .slice(0, 3),
+    [batches],
   );
 
   const guardiasFiltered = useMemo(
@@ -190,6 +215,337 @@ export function FinanzasScreen({
       flexShrink: 0,
     }) as const;
 
+  const periodMenuEl = (
+    <div style={{ position: 'relative' }}>
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={periodMenuOpen}
+        aria-label={`${t.t('fin.periodLabel')}: ${formatPeriodButtonLabel(periodFilter)}`}
+        onClick={() => setPeriodMenuOpen((open) => !open)}
+        style={{
+          height: desktop ? 42 : 40,
+          padding: desktop ? '0 16px' : '0px 12px 0px 14px',
+          borderRadius: desktop ? 21 : 20,
+          border: '1.5px solid var(--line)',
+          background: 'transparent',
+          color: 'var(--ink)',
+          font: `800 ${desktop ? 13.5 : 13}px Manrope, sans-serif`,
+          display: 'flex',
+          alignItems: 'center',
+          gap: desktop ? 8 : 6,
+          whiteSpace: 'nowrap',
+        }}
+      >
+        {formatPeriodButtonLabel(periodFilter)}
+        <Svg size={16} sw={2.2}>
+          {PATH.chevronDown}
+        </Svg>
+      </button>
+      {periodMenuOpen && (
+        <div
+          role="listbox"
+          aria-label={t.t('fin.periodLabel')}
+          style={{
+            position: 'absolute',
+            right: 0,
+            top: 46,
+            zIndex: 20,
+            minWidth: 170,
+            maxHeight: 320,
+            overflowY: 'auto',
+            padding: 6,
+            borderRadius: 20,
+            background: 'var(--cell)',
+            boxShadow: '0 12px 32px rgba(29,27,44,0.16)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 2,
+          }}
+        >
+          {(['all', ...periods] as PeriodFilter[]).map((p) => {
+            const on = periodFilter === p;
+            return (
+              <button
+                key={p}
+                type="button"
+                role="option"
+                aria-selected={on}
+                onClick={() => {
+                  setPeriodFilter(p);
+                  setPeriodMenuOpen(false);
+                }}
+                style={{
+                  height: 40,
+                  padding: '0px 12px',
+                  borderRadius: 14,
+                  border: 'none',
+                  textAlign: 'left',
+                  background: on ? 'var(--ink)' : 'transparent',
+                  color: on ? 'var(--bg)' : 'var(--ink)',
+                  font: `${on ? 800 : 700} 13px Manrope, sans-serif`,
+                }}
+              >
+                {formatPeriodButtonLabel(p)}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+
+  const guardiasContentEl = (
+    <>
+      <div
+        role="group"
+        aria-label={t.t('cal.filterLabel')}
+        style={{
+          display: 'flex',
+          gap: 6,
+          padding: desktop ? '4px 0 0' : '14px 16px 0px',
+          overflowX: 'auto',
+        }}
+      >
+        <button
+          type="button"
+          aria-pressed={filterInstitutionId === null}
+          onClick={() => setFilterInstitutionId(null)}
+          style={chip(filterInstitutionId === null)}
+        >
+          {t.t('cal.filterAll')}
+        </button>
+        {institutions.map((inst) => {
+          const on = filterInstitutionId === inst.id;
+          return (
+            <button
+              key={inst.id}
+              type="button"
+              aria-pressed={on}
+              onClick={() => setFilterInstitutionId(on ? null : inst.id)}
+              style={chip(on)}
+            >
+              <span style={{ width: 8, height: 8, borderRadius: '50%', background: inst.color }} />
+              {tinyName(inst.name)}
+            </button>
+          );
+        })}
+      </div>
+
+      <p
+        style={{
+          margin: desktop ? '2px 0 0' : '10px 20px 0px',
+          fontSize: 13,
+          fontWeight: 600,
+          color: 'var(--muted)',
+        }}
+      >
+        {filterInstName
+          ? t.t('fin.showingOnly', { inst: filterInstName })
+          : `${t.t('cal.summaryCounts', { count: guardiasSummary.count, hours: guardiasSummary.hours })} ${t.money(guardiasSummary.total)} ${t.t('cal.projected')}`}
+      </p>
+
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 6,
+          padding: desktop ? '0' : '8px 16px 0px',
+        }}
+      >
+        {weekGroups.length === 0 && (
+          <section
+            style={{
+              marginTop: 8,
+              padding: '14px 16px',
+              borderRadius: 20,
+              background: 'var(--cell)',
+              fontSize: 13,
+              fontWeight: 600,
+              color: 'var(--muted)',
+            }}
+          >
+            {t.t('fin.emptyGuardias')}
+          </section>
+        )}
+        {weekGroups.map((group) => (
+          <Fragment key={group.key}>
+            <span style={{ ...eyebrow, padding: '8px 4px 2px' }}>{group.label}</span>
+            {group.guardias.map((g) => {
+              const inst = institutionsById.get(g.institutionId);
+              const color = inst?.color ?? '#3E3A4D';
+              const isHoliday = g.tipoDia === 'feriado';
+              const locked = isGuardiaLocked(g, cobros);
+              const isDone = locked || g.date < today;
+              const dayTypeLabel =
+                g.tipoDia === 'semana'
+                  ? t.t('fin.dayWorkday')
+                  : t.t(`tipoDia.${g.tipoDia}`).toLowerCase();
+              const detail = `${t.t(`jornada.${g.jornada}`)} ${g.start.slice(0, 2)}–${g.end.slice(0, 2)} · ${dayTypeLabel}`;
+              const statusLabel = locked
+                ? t.t('fin.statusCobrado')
+                : isDone
+                  ? t.t('fin.statusHecha')
+                  : t.t('fin.statusAgendada');
+              return (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => onNavigate('guardia', { guardiaId: g.id, returnTo: 'guardias' })}
+                  style={{
+                    minHeight: 62,
+                    padding: '8px 14px 8px 10px',
+                    borderRadius: 20,
+                    border: 'none',
+                    background: 'var(--cell)',
+                    color: 'var(--ink)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 12,
+                    boxSizing: 'border-box',
+                    textAlign: 'left',
+                    font: 'inherit',
+                    width: '100%',
+                  }}
+                >
+                  <span
+                    style={{
+                      width: 34,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      lineHeight: 1.1,
+                      flexShrink: 0,
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontSize: 10,
+                        fontWeight: 800,
+                        color: isHoliday ? 'var(--sol-ink)' : 'var(--muted)',
+                      }}
+                    >
+                      {shortWeekday2(g.date, t.locale)}
+                    </span>
+                    <span
+                      style={{
+                        fontFamily: DISPLAY,
+                        fontSize: 20,
+                        fontWeight: 800,
+                        color: isHoliday ? 'var(--sol-ink)' : 'var(--ink)',
+                      }}
+                    >
+                      {Number(g.date.slice(8, 10))}
+                    </span>
+                  </span>
+                  <MiniSplit
+                    top={g.jornada === 'diurna' ? color : null}
+                    bottom={g.jornada === 'nocturna' ? color : null}
+                  />
+                  <span
+                    style={{
+                      flex: 1,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 1,
+                      minWidth: 0,
+                    }}
+                  >
+                    <b style={{ fontSize: 14 }}>{inst?.name ?? g.institutionId}</b>
+                    <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)' }}>
+                      {detail}
+                    </span>
+                  </span>
+                  <span
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'flex-end',
+                      gap: 2,
+                    }}
+                  >
+                    <b style={{ fontFamily: DISPLAY, fontSize: 15 }}>{t.money(g.amount)}</b>
+                    <span
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 800,
+                        color: isDone ? 'var(--ok-ink)' : 'var(--muted)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 4,
+                      }}
+                    >
+                      {locked && (
+                        <Svg size={10} sw={2.8}>
+                          {PATH.lock}
+                        </Svg>
+                      )}
+                      {statusLabel}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </Fragment>
+        ))}
+      </div>
+    </>
+  );
+
+  const toastsEl = (
+    <>
+      {pdfStatus.kind !== 'idle' && (
+        <div role="status" aria-live="polite" className="sol-undo-toast">
+          <span>
+            {pdfStatus.kind === 'busy'
+              ? t.t('pdf.generating')
+              : pdfStatus.kind === 'done'
+                ? t.t('pdf.ready', { name: pdfStatus.name })
+                : t.t('pdf.error')}
+          </span>
+        </div>
+      )}
+      {toastBatch && (
+        <div role="status" aria-live="polite" className="sol-undo-toast">
+          <span>{t.t('fin.paidToast', { inst: toastBatch.instName })}</span>
+          <button type="button" className="sol-undo-btn" onClick={() => void handleUndoPaid()}>
+            {t.t('cal.undo')}
+          </button>
+        </div>
+      )}
+    </>
+  );
+
+  if (desktop) {
+    return (
+      <>
+        <FinanzasDesktop
+          t={t}
+          activeLens={activeLens}
+          periodFilter={periodFilter}
+          periodMenu={periodMenuEl}
+          kpi={kpi}
+          periodStats={periodStats}
+          overdue={overdue}
+          batches={batches}
+          visibleBatches={visibleBatches}
+          upcomingBatches={upcomingBatches}
+          institutionsById={institutionsById}
+          formatBatchMeta={formatBatchMeta}
+          monthOnlyLabel={monthOnlyLabel}
+          statusPillLabel={statusPillLabel}
+          onSwitchLens={(lens) => onNavigate(lens)}
+          onOpenLote={(batchKey) => onNavigate('lote', { batchKey })}
+          onMarkPaid={(b) => void handleMarkPaid(b)}
+          onDownloadPdf={(b) => void generatePdf(b.institutionId, b.period)}
+          onStartGuardia={() => onNavigate('registro')}
+          guardiasContent={guardiasContentEl}
+        />
+        {toastsEl}
+      </>
+    );
+  }
+
   return (
     <div
       style={{
@@ -231,82 +587,7 @@ export function FinanzasScreen({
               </button>
             ))}
           </div>
-          <div style={{ position: 'relative' }}>
-            <button
-              type="button"
-              aria-haspopup="listbox"
-              aria-expanded={periodMenuOpen}
-              aria-label={`${t.t('fin.periodLabel')}: ${formatPeriodButtonLabel(periodFilter)}`}
-              onClick={() => setPeriodMenuOpen((open) => !open)}
-              style={{
-                height: 40,
-                padding: '0px 12px 0px 14px',
-                borderRadius: 20,
-                border: '1.5px solid var(--line)',
-                background: 'transparent',
-                color: 'var(--ink)',
-                font: '800 13px Manrope, sans-serif',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-              }}
-            >
-              {formatPeriodButtonLabel(periodFilter)}
-              <Svg size={16} sw={2.2}>
-                {PATH.chevronDown}
-              </Svg>
-            </button>
-            {periodMenuOpen && (
-              <div
-                role="listbox"
-                aria-label={t.t('fin.periodLabel')}
-                style={{
-                  position: 'absolute',
-                  right: 0,
-                  top: 46,
-                  zIndex: 20,
-                  minWidth: 170,
-                  maxHeight: 320,
-                  overflowY: 'auto',
-                  padding: 6,
-                  borderRadius: 20,
-                  background: 'var(--cell)',
-                  boxShadow: '0 12px 32px rgba(29,27,44,0.16)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 2,
-                }}
-              >
-                {(['all', ...periods] as PeriodFilter[]).map((p) => {
-                  const on = periodFilter === p;
-                  return (
-                    <button
-                      key={p}
-                      type="button"
-                      role="option"
-                      aria-selected={on}
-                      onClick={() => {
-                        setPeriodFilter(p);
-                        setPeriodMenuOpen(false);
-                      }}
-                      style={{
-                        height: 40,
-                        padding: '0px 12px',
-                        borderRadius: 14,
-                        border: 'none',
-                        textAlign: 'left',
-                        background: on ? 'var(--ink)' : 'transparent',
-                        color: on ? 'var(--bg)' : 'var(--ink)',
-                        font: `${on ? 800 : 700} 13px Manrope, sans-serif`,
-                      }}
-                    >
-                      {formatPeriodButtonLabel(p)}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+          {periodMenuEl}
         </div>
       </header>
 
@@ -643,204 +924,10 @@ export function FinanzasScreen({
           </>
         )
       ) : (
-        <>
-          <div
-            role="group"
-            aria-label={t.t('cal.filterLabel')}
-            style={{ display: 'flex', gap: 6, padding: '14px 16px 0px', overflowX: 'auto' }}
-          >
-            <button
-              type="button"
-              aria-pressed={filterInstitutionId === null}
-              onClick={() => setFilterInstitutionId(null)}
-              style={chip(filterInstitutionId === null)}
-            >
-              {t.t('cal.filterAll')}
-            </button>
-            {institutions.map((inst) => {
-              const on = filterInstitutionId === inst.id;
-              return (
-                <button
-                  key={inst.id}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => setFilterInstitutionId(on ? null : inst.id)}
-                  style={chip(on)}
-                >
-                  <span
-                    style={{ width: 8, height: 8, borderRadius: '50%', background: inst.color }}
-                  />
-                  {tinyName(inst.name)}
-                </button>
-              );
-            })}
-          </div>
-
-          <p
-            style={{
-              margin: '10px 20px 0px',
-              fontSize: 13,
-              fontWeight: 600,
-              color: 'var(--muted)',
-            }}
-          >
-            {filterInstName
-              ? t.t('fin.showingOnly', { inst: filterInstName })
-              : `${t.t('cal.summaryCounts', { count: guardiasSummary.count, hours: guardiasSummary.hours })} ${t.money(guardiasSummary.total)} ${t.t('cal.projected')}`}
-          </p>
-
-          <div
-            style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 16px 0px' }}
-          >
-            {weekGroups.length === 0 && (
-              <section
-                style={{
-                  marginTop: 8,
-                  padding: '14px 16px',
-                  borderRadius: 20,
-                  background: 'var(--cell)',
-                  fontSize: 13,
-                  fontWeight: 600,
-                  color: 'var(--muted)',
-                }}
-              >
-                {t.t('fin.emptyGuardias')}
-              </section>
-            )}
-            {weekGroups.map((group) => (
-              <Fragment key={group.key}>
-                <span style={{ ...eyebrow, padding: '8px 4px 2px' }}>{group.label}</span>
-                {group.guardias.map((g) => {
-                  const inst = institutionsById.get(g.institutionId);
-                  const color = inst?.color ?? '#3E3A4D';
-                  const isHoliday = g.tipoDia === 'feriado';
-                  const locked = isGuardiaLocked(g, cobros);
-                  const isDone = locked || g.date < today;
-                  const dayTypeLabel =
-                    g.tipoDia === 'semana'
-                      ? t.t('fin.dayWorkday')
-                      : t.t(`tipoDia.${g.tipoDia}`).toLowerCase();
-                  const detail = `${t.t(`jornada.${g.jornada}`)} ${g.start.slice(0, 2)}–${g.end.slice(0, 2)} · ${dayTypeLabel}`;
-                  const statusLabel = locked
-                    ? t.t('fin.statusCobrado')
-                    : isDone
-                      ? t.t('fin.statusHecha')
-                      : t.t('fin.statusAgendada');
-                  return (
-                    <button
-                      key={g.id}
-                      type="button"
-                      onClick={() =>
-                        onNavigate('guardia', { guardiaId: g.id, returnTo: 'guardias' })
-                      }
-                      style={{
-                        minHeight: 62,
-                        padding: '8px 14px 8px 10px',
-                        borderRadius: 20,
-                        border: 'none',
-                        background: 'var(--cell)',
-                        color: 'var(--ink)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 12,
-                        boxSizing: 'border-box',
-                        textAlign: 'left',
-                        font: 'inherit',
-                        width: '100%',
-                      }}
-                    >
-                      <span
-                        style={{
-                          width: 34,
-                          display: 'flex',
-                          flexDirection: 'column',
-                          alignItems: 'center',
-                          lineHeight: 1.1,
-                          flexShrink: 0,
-                        }}
-                      >
-                        <span
-                          style={{
-                            fontSize: 10,
-                            fontWeight: 800,
-                            color: isHoliday ? 'var(--sol-ink)' : 'var(--muted)',
-                          }}
-                        >
-                          {shortWeekday2(g.date, t.locale)}
-                        </span>
-                        <span
-                          style={{
-                            fontFamily: DISPLAY,
-                            fontSize: 20,
-                            fontWeight: 800,
-                            color: isHoliday ? 'var(--sol-ink)' : 'var(--ink)',
-                          }}
-                        >
-                          {Number(g.date.slice(8, 10))}
-                        </span>
-                      </span>
-                      <MiniSplit
-                        top={g.jornada === 'diurna' ? color : null}
-                        bottom={g.jornada === 'nocturna' ? color : null}
-                      />
-                      <span
-                        style={{
-                          flex: 1,
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: 1,
-                          minWidth: 0,
-                        }}
-                      >
-                        <b style={{ fontSize: 14 }}>{inst?.name ?? g.institutionId}</b>
-                        <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)' }}>
-                          {detail}
-                        </span>
-                      </span>
-                      <span
-                        style={{
-                          display: 'flex',
-                          flexDirection: 'column',
-                          alignItems: 'flex-end',
-                          gap: 2,
-                        }}
-                      >
-                        <b style={{ fontFamily: DISPLAY, fontSize: 15 }}>{t.money(g.amount)}</b>
-                        <span
-                          style={{
-                            fontSize: 11,
-                            fontWeight: 800,
-                            color: isDone ? 'var(--ok-ink)' : 'var(--muted)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 4,
-                          }}
-                        >
-                          {locked && (
-                            <Svg size={10} sw={2.8}>
-                              {PATH.lock}
-                            </Svg>
-                          )}
-                          {statusLabel}
-                        </span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </Fragment>
-            ))}
-          </div>
-        </>
+        guardiasContentEl
       )}
 
-      {toastBatch && (
-        <div role="status" aria-live="polite" className="sol-undo-toast">
-          <span>{t.t('fin.paidToast', { inst: toastBatch.instName })}</span>
-          <button type="button" className="sol-undo-btn" onClick={() => void handleUndoPaid()}>
-            {t.t('cal.undo')}
-          </button>
-        </div>
-      )}
+      {toastsEl}
     </div>
   );
 }

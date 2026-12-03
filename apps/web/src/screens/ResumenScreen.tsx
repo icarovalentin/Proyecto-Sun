@@ -6,10 +6,12 @@ import { SolEmptyState } from '../components/Overlays';
 import { useSun } from '../data/SunContext';
 import { availablePeriods } from '../finanzas/finanzasModel';
 import { availableYears, computeResumen, type ResumenScope } from '../resumen/resumenModel';
+import { ResumenDesktop } from '../resumen/ResumenDesktop';
 import type { AppRoute } from '../routes';
 import { instInkStyle } from '../ui/instInk';
 import { shortName } from '../ui/names';
 import { DISPLAY, PATH, Svg, eyebrow } from '../ui/sol';
+import { useDesktop } from '../ui/useDesktop';
 
 const EMPTY_RAY_ANGLES = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330];
 
@@ -24,6 +26,7 @@ export function ResumenScreen({
 } = {}) {
   const { state } = useSun();
   const { t, today, institutions, guardias, batches } = state;
+  const desktop = useDesktop();
 
   const currentYear = today.slice(0, 4);
   const currentPeriod = today.slice(0, 7);
@@ -110,6 +113,287 @@ export function ResumenScreen({
 
   const insts = snap.byInstitution;
 
+  const desktopStats = useMemo(() => {
+    const scoped = guardias.filter((g) => {
+      if (g.deletedAt) return false;
+      if (scope.kind === 'year') return g.date.startsWith(scope.year);
+      if (scope.kind === 'month') return g.date.slice(0, 7) === scope.period;
+      return true;
+    });
+    const months = new Set(scoped.map((g) => g.date.slice(0, 7)));
+    const monthsCount = months.size;
+    const avgPerMonth = monthsCount > 0 ? Math.round(snap.generated / monthsCount) : 0;
+    const dayCount = scoped.filter((g) => g.jornada === 'diurna').length;
+    const nightCount = scoped.filter((g) => g.jornada === 'nocturna').length;
+
+    let bestMonth: { name: string; count: number; total: number } | null = null;
+    const activeRays = snap.rays.filter((r) => !r.isEmpty && !r.isProjected && r.total > 0);
+    for (const r of activeRays) {
+      if (!bestMonth || r.total > bestMonth.total) {
+        const count = guardias.filter(
+          (g) => !g.deletedAt && g.date.slice(0, 7) === r.period,
+        ).length;
+        bestMonth = {
+          name: capitalize(t.date(`${r.period}-01`, { month: 'long' })),
+          count,
+          total: r.total,
+        };
+      }
+    }
+
+    let onTime = 0;
+    let days1to30 = 0;
+    let over30 = 0;
+    for (const b of batches) {
+      if (b.status === 'pendiente') onTime += b.total;
+      else if (b.status === 'atrasado') {
+        if (b.daysOverdue <= 30) days1to30 += b.total;
+        else over30 += b.total;
+      }
+    }
+
+    return {
+      monthsCount,
+      avgPerMonth,
+      dayCount,
+      nightCount,
+      bestMonth,
+      aging: { onTime, days1to30, over30 },
+    };
+  }, [guardias, scope, snap, batches, t]);
+
+  const scopeMenuEl = (
+    <div style={{ position: 'relative' }}>
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={menuOpen}
+        onClick={() => setMenuOpen((o) => !o)}
+        style={{
+          height: desktop ? 42 : 40,
+          padding: desktop ? '0 16px' : '0px 12px 0px 14px',
+          borderRadius: desktop ? 21 : 20,
+          border: '1.5px solid var(--line)',
+          background: 'transparent',
+          color: 'var(--ink)',
+          font: `800 ${desktop ? 13.5 : 13}px Manrope, sans-serif`,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 6,
+          whiteSpace: 'nowrap',
+        }}
+      >
+        {scopeButtonLabel}
+        <Svg size={16} sw={2.2}>
+          {PATH.chevronDown}
+        </Svg>
+      </button>
+      {menuOpen && (
+        <div
+          role="listbox"
+          style={{
+            position: 'absolute',
+            right: 0,
+            top: 46,
+            zIndex: 20,
+            minWidth: 170,
+            maxHeight: 320,
+            overflowY: 'auto',
+            padding: 6,
+            borderRadius: 20,
+            background: 'var(--cell)',
+            boxShadow: '0 12px 32px rgba(29,27,44,0.16)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 2,
+          }}
+        >
+          {years.map((y) => {
+            const selected = scope.kind === 'year' && scope.year === y;
+            return (
+              <button
+                key={y}
+                type="button"
+                role="option"
+                aria-selected={selected}
+                style={menuOpt(selected)}
+                onClick={() => {
+                  setScope({ kind: 'year', year: y });
+                  setMenuOpen(false);
+                }}
+              >
+                {t.t('res.scopeYear')} {y}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            role="option"
+            aria-selected={scope.kind === 'all'}
+            style={menuOpt(scope.kind === 'all')}
+            onClick={() => {
+              setScope({ kind: 'all' });
+              setMenuOpen(false);
+            }}
+          >
+            {t.t('res.scopeAll')}
+          </button>
+          {periods.map((p) => {
+            const selected = scope.kind === 'month' && scope.period === p;
+            return (
+              <button
+                key={p}
+                type="button"
+                role="option"
+                aria-selected={selected}
+                style={menuOpt(selected)}
+                onClick={() => {
+                  setScope({ kind: 'month', period: p });
+                  setMenuOpen(false);
+                }}
+              >
+                {capitalize(t.date(`${p}-01`, { month: 'long', year: 'numeric' }))}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+
+  const emptyArtEl = (
+    <svg width="150" height="150" viewBox="0 0 150 150" aria-hidden="true">
+      {EMPTY_RAY_ANGLES.map((deg, idx) => (
+        <rect
+          key={deg}
+          x="73"
+          y="6"
+          width="4"
+          height={idx % 3 === 0 ? 10 : idx % 3 === 1 ? 16 : 22}
+          rx="2"
+          fill="var(--line)"
+          transform={`rotate(${deg} 75 75)`}
+        />
+      ))}
+      <circle cx="75" cy="75" r="36" fill="var(--soft)" />
+      <path d="M55 70 Q75 98 95 70 Q75 88 55 70 Z" fill="var(--dashed)" />
+    </svg>
+  );
+
+  const sunFigureEl = (
+    <figure
+      role="img"
+      aria-label={t.t('res.sunAriaLabel')}
+      style={{ margin: '4px auto 0px', position: 'relative', width: 300, height: 300 }}
+    >
+      {snap.rays.map((r) => {
+        const hasPending = !r.isEmpty && !r.isProjected && r.pendingHeight > 0;
+        const border = r.isProjected
+          ? '1.5px dashed var(--muted)'
+          : r.isEmpty
+            ? '1.5px dashed var(--line)'
+            : hasPending
+              ? '1.5px solid rgb(255, 122, 26)'
+              : 'none';
+        const muted = r.isProjected || r.isEmpty;
+        return (
+          <div
+            key={r.period}
+            style={{ position: 'absolute', inset: 0, transform: `rotate(${r.deg}deg)` }}
+          >
+            <div
+              style={{
+                position: 'absolute',
+                left: '50%',
+                marginLeft: -8,
+                width: 16,
+                bottom: 196,
+                height: r.height,
+                borderRadius: 8,
+                display: 'flex',
+                flexDirection: 'column',
+                overflow: 'hidden',
+                border,
+                boxSizing: 'border-box',
+              }}
+            >
+              <div style={{ height: r.pendingHeight, background: STRIPE }} />
+              <div
+                style={{
+                  flex: '1 1 0%',
+                  background: muted ? 'transparent' : 'rgb(255, 122, 26)',
+                }}
+              />
+            </div>
+            <span
+              style={{
+                position: 'absolute',
+                left: '50%',
+                bottom: r.labelBottom,
+                width: 24,
+                marginLeft: -12,
+                textAlign: 'center',
+                transform: `rotate(${r.neg}deg)`,
+                fontSize: 10,
+                fontWeight: 800,
+                color: muted ? 'var(--muted)' : 'var(--ink)',
+              }}
+            >
+              {r.letter}
+            </span>
+          </div>
+        );
+      })}
+      <div
+        style={{
+          position: 'absolute',
+          left: '50%',
+          top: '50%',
+          width: 84,
+          height: 84,
+          margin: '-42px 0px 0px -42px',
+          borderRadius: '50%',
+          background: 'var(--hero-bg)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <svg width="54" height="54" viewBox="0 0 30 30" aria-hidden="true">
+          <path d="M7.5 13.5 Q15 25 22.5 13.5 Q15 20 7.5 13.5 Z" fill="#FF7A1A" />
+        </svg>
+      </div>
+    </figure>
+  );
+
+  if (desktop) {
+    const desktopSub =
+      scope.kind === 'year'
+        ? t.t('res.monthsRange', { year: scope.year })
+        : scope.kind === 'month'
+          ? capitalize(t.date(`${scope.period}-01`, { month: 'long', year: 'numeric' }))
+          : t.t('res.generatedAll');
+    return (
+      <ResumenDesktop
+        t={t}
+        subtitle={desktopSub}
+        scopeSelector={scopeMenuEl}
+        sunFigure={sunFigureEl}
+        emptyArt={emptyArtEl}
+        hasGuardias={guardias.length > 0}
+        snap={snap}
+        monthsCount={desktopStats.monthsCount}
+        avgPerMonth={desktopStats.avgPerMonth}
+        dayCount={desktopStats.dayCount}
+        nightCount={desktopStats.nightCount}
+        barDayWidth={barDayWidth}
+        bestMonth={desktopStats.bestMonth}
+        aging={desktopStats.aging}
+        onEmptyAction={() => onNavigate?.('registro', { date: today })}
+      />
+    );
+  }
+
   return (
     <div
       style={{
@@ -139,124 +423,13 @@ export function ResumenScreen({
         >
           {titleNode}
         </h1>
-        <div style={{ position: 'relative' }}>
-          <button
-            type="button"
-            aria-haspopup="listbox"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((o) => !o)}
-            style={{
-              height: 40,
-              padding: '0px 12px 0px 14px',
-              borderRadius: 20,
-              border: '1.5px solid var(--line)',
-              background: 'transparent',
-              color: 'var(--ink)',
-              font: '800 13px Manrope, sans-serif',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-            }}
-          >
-            {scopeButtonLabel}
-            <Svg size={16} sw={2.2}>
-              {PATH.chevronDown}
-            </Svg>
-          </button>
-          {menuOpen && (
-            <div
-              role="listbox"
-              style={{
-                position: 'absolute',
-                right: 0,
-                top: 46,
-                zIndex: 20,
-                minWidth: 170,
-                maxHeight: 320,
-                overflowY: 'auto',
-                padding: 6,
-                borderRadius: 20,
-                background: 'var(--cell)',
-                boxShadow: '0 12px 32px rgba(29,27,44,0.16)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 2,
-              }}
-            >
-              {years.map((y) => {
-                const selected = scope.kind === 'year' && scope.year === y;
-                return (
-                  <button
-                    key={y}
-                    type="button"
-                    role="option"
-                    aria-selected={selected}
-                    style={menuOpt(selected)}
-                    onClick={() => {
-                      setScope({ kind: 'year', year: y });
-                      setMenuOpen(false);
-                    }}
-                  >
-                    {t.t('res.scopeYear')} {y}
-                  </button>
-                );
-              })}
-              <button
-                type="button"
-                role="option"
-                aria-selected={scope.kind === 'all'}
-                style={menuOpt(scope.kind === 'all')}
-                onClick={() => {
-                  setScope({ kind: 'all' });
-                  setMenuOpen(false);
-                }}
-              >
-                {t.t('res.scopeAll')}
-              </button>
-              {periods.map((p) => {
-                const selected = scope.kind === 'month' && scope.period === p;
-                return (
-                  <button
-                    key={p}
-                    type="button"
-                    role="option"
-                    aria-selected={selected}
-                    style={menuOpt(selected)}
-                    onClick={() => {
-                      setScope({ kind: 'month', period: p });
-                      setMenuOpen(false);
-                    }}
-                  >
-                    {capitalize(t.date(`${p}-01`, { month: 'long', year: 'numeric' }))}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
+        {scopeMenuEl}
       </header>
 
       {guardias.length === 0 ? (
         <SolEmptyState
           paddingTop={50}
-          art={
-            <svg width="150" height="150" viewBox="0 0 150 150" aria-hidden="true">
-              {EMPTY_RAY_ANGLES.map((deg, idx) => (
-                <rect
-                  key={deg}
-                  x="73"
-                  y="6"
-                  width="4"
-                  height={idx % 3 === 0 ? 10 : idx % 3 === 1 ? 16 : 22}
-                  rx="2"
-                  fill="var(--line)"
-                  transform={`rotate(${deg} 75 75)`}
-                />
-              ))}
-              <circle cx="75" cy="75" r="36" fill="var(--soft)" />
-              <path d="M55 70 Q75 98 95 70 Q75 88 55 70 Z" fill="var(--dashed)" />
-            </svg>
-          }
+          art={emptyArtEl}
           title={t.t('empty.resTitle')}
           body={t.t('empty.resBody')}
           action={t.t('empty.loadGuardia')}
@@ -289,89 +462,7 @@ export function ResumenScreen({
             </span>
           </section>
 
-          <figure
-            role="img"
-            aria-label={t.t('res.sunAriaLabel')}
-            style={{ margin: '4px auto 0px', position: 'relative', width: 300, height: 300 }}
-          >
-            {snap.rays.map((r) => {
-              const hasPending = !r.isEmpty && !r.isProjected && r.pendingHeight > 0;
-              const border = r.isProjected
-                ? '1.5px dashed var(--muted)'
-                : r.isEmpty
-                  ? '1.5px dashed var(--line)'
-                  : hasPending
-                    ? '1.5px solid rgb(255, 122, 26)'
-                    : 'none';
-              const muted = r.isProjected || r.isEmpty;
-              return (
-                <div
-                  key={r.period}
-                  style={{ position: 'absolute', inset: 0, transform: `rotate(${r.deg}deg)` }}
-                >
-                  <div
-                    style={{
-                      position: 'absolute',
-                      left: '50%',
-                      marginLeft: -8,
-                      width: 16,
-                      bottom: 196,
-                      height: r.height,
-                      borderRadius: 8,
-                      display: 'flex',
-                      flexDirection: 'column',
-                      overflow: 'hidden',
-                      border,
-                      boxSizing: 'border-box',
-                    }}
-                  >
-                    <div style={{ height: r.pendingHeight, background: STRIPE }} />
-                    <div
-                      style={{
-                        flex: '1 1 0%',
-                        background: muted ? 'transparent' : 'rgb(255, 122, 26)',
-                      }}
-                    />
-                  </div>
-                  <span
-                    style={{
-                      position: 'absolute',
-                      left: '50%',
-                      bottom: r.labelBottom,
-                      width: 24,
-                      marginLeft: -12,
-                      textAlign: 'center',
-                      transform: `rotate(${r.neg}deg)`,
-                      fontSize: 10,
-                      fontWeight: 800,
-                      color: muted ? 'var(--muted)' : 'var(--ink)',
-                    }}
-                  >
-                    {r.letter}
-                  </span>
-                </div>
-              );
-            })}
-            <div
-              style={{
-                position: 'absolute',
-                left: '50%',
-                top: '50%',
-                width: 84,
-                height: 84,
-                margin: '-42px 0px 0px -42px',
-                borderRadius: '50%',
-                background: 'var(--hero-bg)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <svg width="54" height="54" viewBox="0 0 30 30" aria-hidden="true">
-                <path d="M7.5 13.5 Q15 25 22.5 13.5 Q15 20 7.5 13.5 Z" fill="#FF7A1A" />
-              </svg>
-            </div>
-          </figure>
+          {sunFigureEl}
 
           <div
             style={{

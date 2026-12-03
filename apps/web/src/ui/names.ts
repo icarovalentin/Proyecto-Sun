@@ -1,3 +1,5 @@
+import type { Translator } from '@sun/i18n';
+
 /** Display helpers shared by every Solsticio screen (names as shown in docs/visual-reference). */
 
 const TITLES = new Set(['dr', 'dra', 'lic', 'lcda', 'lcdo', 'prof', 'enf', 'sr', 'sra']);
@@ -32,4 +34,18 @@ export function tinyName(name: string): string {
 /** List name: "Hospital de Clínicas" → "H. de Clínicas" (Finanzas, desktop "Por cobrar"). */
 export function abbrevName(name: string): string {
   return name.trim().replace(/^Hospital\s+/i, 'H. ');
+}
+
+/** Compact million formatter matching desktop cards ("₲ 5,76 M" / "₲ 152,4 M"). */
+export function compactMoney(t: Translator, amount: number, decimals = 1): string {
+  if (Math.abs(amount) < 1_000_000) return t.money(amount);
+  const sym = t
+    .money(0)
+    .replace(/[\d\s.,-]/g, '')
+    .trim();
+  const num = new Intl.NumberFormat(t.locale, {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: decimals,
+  }).format(amount / 1_000_000);
+  return sym ? `${sym} ${num} M` : `${num} M`;
 }

@@ -78,36 +78,20 @@ address, ruc }`, `installTipDismissed`. Quando ligar o Supabase, crie colunas/ta
 - **Seed de dev:** no `pnpm dev`, rode `await __sunSeed()` no console para carregar os dados da referência (Laura,
   3 instituições, junho–dezembro, lotes cobrados). Só existe em dev (`import.meta.env.DEV`).
 
-**F1-13 em andamento.** Já no app: **25** (aviso âmbar do mesmo dia, no Registro), **27** (folha "Marcar cobrado" com data e valor recebido, no Lote), **28** (diálogo de desmarcar cobro), **29** (diálogo de excluir guardia + toast "Deshacer" no Calendário, via `ui/undo.ts`) e **30** (diálogo de excluir instituição com contagem; `store.removeInstitution` agora apaga também as guardias e recusa se houver lote cobrado). As peças de `sol.py` estão portadas 1:1 em `apps/web/src/components/Overlays.tsx` (`SolIcon`, `SolBtn`, `SolLink`, `SolNote`, `SolBanner`, `SolField`, `SolSheet`, `SolDialog`, `Rich` para `<b>` nos textos do catálogo): use-as nas próximas telas. Cores âmbar: `--amb-bg`, `--amb-ink`, `--amb-icon`.
+**F1 concluída no web (telas 00–45 e 47–51):** todas as telas extra foram portadas para o app (16–18 conta em `CuentaScreens.tsx`, 19–20 passos 4–5 em `OnboardingScreen.tsx`, 21–23 em `GuardiaDetalleScreen.tsx`, 24–24b e 26 em `CalendarioScreen.tsx`, 25 e 27–31 em `RegistroScreen.tsx`, `LoteScreen.tsx` e `Overlays.tsx`, 32–35 estados vazios, 36–39 em `SyncStates.tsx` e `PapeleraScreen.tsx`, 40–43 em `DatosScreens.tsx`, 45 em `InstalarIphoneSheet.tsx`, e 47–51 desktop em `FinanzasDesktop.tsx`, `ResumenDesktop.tsx`, `PerfilDesktop.tsx`, `RegistroScreen.tsx` modal e `LoteDesktop.tsx`). As refs **46/46b** (ícone adaptativo e splash Android) entram na **F2**.
 
-**Falta (F1-13):** todas as outras telas 16–51 (as linhas 25, 27–30 da tabela já foram feitas), cada uma idêntica à sua referência:
+**Falta para F3 (Back-end):**
 
-| Refs    | O que fazer no app                                                                                                                                                                                                                          |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 16–18   | Telas de conta (entrar, recuperar, confirmar). Sem back ainda: visuais, ligadas ao Supabase Auth na F3.                                                                                                                                     |
-| 19–20   | Onboarding passos 4 e 5 em `OnboardingScreen.tsx` (pontinhos passam a 5). Passo 4 usa `store.saveGuardia` e o cálculo de `preview()` do core.                                                                                               |
-| 21–23   | Rota nova `guardia` (detalhe): editar → `registro` com `editId`, duplicar → `duplicateId`, excluir → diálogo 29 + `store.removeGuardia` + desfazer com `restoreGuardia`. Bloqueada quando `isGuardiaLocked`.                                |
-| 24, 24b | Trocar o cartão do dia selecionado em `CalendarioScreen.tsx` pela folha de baixo (com guardias / dia livre).                                                                                                                                |
-| 25      | Aviso âmbar no Registro quando há guardia no mesmo dia sem sobrepor (core: `conflicts.ts`).                                                                                                                                                 |
-| 26      | O toast de desfazer já existe; deixar igual à 26.                                                                                                                                                                                           |
-| 27–31   | Folha de marcar cobrado (data e valor recebido → `markBatchPaid`), diálogos de desmarcar, excluir guardia, excluir instituição (com contagem), sair (só quando houver conta).                                                               |
-| 32–35   | Estados vazios de Calendário, Finanzas, Resumen e Perfil.                                                                                                                                                                                   |
-| 36–39   | Sem internet (`navigator.onLine`), falha de sync e conflito (precisam da sync, F3), carregando (`state.ready` falso), lixeira (guardias com `deletedAt`, restaurar).                                                                        |
-| 40–43   | Editar perfil (campos novos de `prefs`), nova instituição em branco, dados do informe (`institutionInfo`), copia de seguridad (já há `exportBackupJson`/`importBackupJson`), borrar cuenta (apagar dados locais; na F3 também no Supabase). |
-| 45–46   | Dica de instalação no iPhone (Safari, sem `standalone`, respeitar `installTipDismissed`); ícone adaptativo e splash no Capacitor (F2).                                                                                                      |
-| 47–51   | Desktop de Finanzas, Resumen, Perfil, Registro (diálogo) e Lote, com `useDesktop()`.                                                                                                                                                        |
-
-Textos novos: só o PDF tem chaves (`pdf.*`) nos 3 catálogos. As telas 16–51 vão precisar de chaves novas (es-PY com voseo, mesmas chaves em pt-BR e en; há teste).
+- Ligar as telas `16–18` (entrar, recuperar, confirmar), `LogoutSheet` (`31`) e `BorrarCuentaScreen` (`43`) ao Supabase Auth (Google + e-mail/senha).
+- Conectar `SyncEngine` e `SupabaseRemote` (`packages/data`) ao `SunStore` (ao abrir, voltar sinal e após mutações) alimentando `SyncErrorCard` (`37`) e conflitos em `PapeleraScreen` (`39`).
+- Criar nova migração SQL para os campos extras do perfil (`profession`, `city`, `regProf`, `ci`, `phone`, `email`) e `institutionInfo`, além da exclusão real de conta e Sentry.
 
 ## Próximos passos
 
-Front (antes do back):
+Front web 100% concluído (`F1-0` a `F1-13`):
 
-1. **F1-13:** implementar as telas 16–51 (tabela acima). O PDF (F1-9) já está pronto.
-2. **F1-8 Funções da v1.0:** notas, duplicar, vista de lista e antiguidade de cobranças já existem no código; falta conferir no app e marcar no plano.
-3. **F1-12 PWA e iPhone:** ícones PNG, metas de iPhone e `public/sw.js` (registrado só no build de produção em `src/main.tsx`) prontos; o app abre sem conexão depois da primeira visita. Falta a dica "Adicionar à Tela de Início" no iPhone (é tela nova, fica com a thread das telas novas) e testar a instalação em Android e iPhone reais. Ao mudar o que o app precisa offline, suba `CACHE` em `sw.js`.
-4. Testes: só os mais necessários. Os testes mais amplos o Icaro faz com outra IA.
-
-Back (depois do front): 4. **F3** login, sync, backup na nuvem, feriados remotos, apagar conta, importar o protótipo, monitoramento de erros.
+1. **F3 Back-end:** Supabase Auth, sync offline-first nas telas, migração SQL para campos novos, exclusão de conta e Sentry.
+2. **F2 Android & Google Play:** Capacitor `com.kodaapps.sun`, nomes localizados (`F0-7`), ícone e splash (`46`/`46b`), AAB assinado e teste fechado (12+ testadores por 14 dias).
+3. **Instalação real:** validar PWA em Android e iPhone reais após publicação em `sunguardias.vercel.app`.
 
 Sempre: atualize `docs/plan.json` e o painel "Plano Sun Shift" (tema claro) só com fatos comprovados, a cada PR.
