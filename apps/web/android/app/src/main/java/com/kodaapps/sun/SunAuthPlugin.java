@@ -8,17 +8,71 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.Iterator;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 @CapacitorPlugin(name = "SunAuth")
 public class SunAuthPlugin extends Plugin {
-    private volatile String latestCallback;
+    private static final int MAX_PENDING_CALLBACKS = 16;
+    private static final int MAX_HANDLED_URLS = 64;
+
+    private final Object callbackLock = new Object();
+    private final Deque<String> pendingCallbacks = new ArrayDeque<>();
+    private final Set<String> handledUrls = new LinkedHashSet<>();
+
+    @Override
+    @PluginMethod(returnType = PluginMethod.RETURN_NONE)
+    public void addListener(PluginCall call) {
+        synchronized (callbackLock) {
+            super.addListener(call);
+        }
+    }
+
+    @Override
+    @PluginMethod(returnType = PluginMethod.RETURN_NONE)
+    public void removeListener(PluginCall call) {
+        synchronized (callbackLock) {
+            super.removeListener(call);
+        }
+    }
+
+    @Override
+    @PluginMethod(returnType = PluginMethod.RETURN_PROMISE)
+    public void removeAllListeners(PluginCall call) {
+        synchronized (callbackLock) {
+            super.removeAllListeners(call);
+        }
+    }
 
     @PluginMethod
     public void getCallback(PluginCall call) {
+        String pending;
+        synchronized (callbackLock) {
+            pending = pendingCallbacks.peekFirst();
+        }
         JSObject result = new JSObject();
-        result.put("url", latestCallback);
+        result.put("url", pending);
         call.resolve(result);
     }
+
+    @PluginMethod
+    public void ackCallback(PluginCall call) {
+        String url = call.getString("url");
+        String next;
+        synchronized (callbackLock) {
+            if (url != null && url.equals(pendingCallbacks.peekFirst())) {
+                pendingCallbacks.pollFirst();
+            }
+            next = pendingCallbacks.peekFirst();
+        }
+        JSObject result = new JSObject();
+        result.put("url", next);
+        call.resolve(result);
+    }
+
     @PluginMethod
     public void openBrowser(PluginCall call) {
         String url = call.getString("url");
@@ -38,17 +92,44 @@ public class SunAuthPlugin extends Plugin {
         }
     }
 
+    private boolean markHandledUrlLocked(String url) {
+        if (handledUrls.contains(url)) {
+            return false;
+        }
+        if (handledUrls.size() >= MAX_HANDLED_URLS) {
+            Iterator<String> it = handledUrls.iterator();
+            if (it.hasNext()) {
+                it.next();
+                it.remove();
+            }
+        }
+        handledUrls.add(url);
+        return true;
+    }
+
     @Override
     protected void handleOnNewIntent(Intent intent) {
         if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) return;
+        if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
         Uri uri = intent.getData();
         if (uri == null || !"com.kodaapps.sun".equals(uri.getScheme())
                 || !"auth".equals(uri.getEncodedAuthority()) || !"/callback".equals(uri.getEncodedPath())) return;
 
-        latestCallback = uri.toString();
+        String url = uri.toString();
         JSObject callback = new JSObject();
-        callback.put("url", latestCallback);
-        // getCallback() provides the latest intent if the WebView has not attached its listener.
-        notifyListeners("callback", callback);
+        callback.put("url", url);
+        synchronized (callbackLock) {
+            if (pendingCallbacks.size() >= MAX_PENDING_CALLBACKS) {
+                return;
+            }
+            if (!markHandledUrlLocked(url)) {
+                return;
+            }
+            boolean wasEmpty = pendingCallbacks.isEmpty();
+            pendingCallbacks.addLast(url);
+            if (wasEmpty && hasListeners("callback")) {
+                notifyListeners("callback", callback);
+            }
+        }
     }
 }

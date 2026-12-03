@@ -213,6 +213,137 @@ describe('Android and web authentication callbacks', () => {
     expect(auth.exchangeCodeForSession).toHaveBeenCalledTimes(3);
   });
 
+  it('acknowledges cold-start callbacks after exchange, recovers failed ack on same controller, and serializes queued codes', async () => {
+    const { auth, client } = fakeSessionClient();
+    const queue = [`${ANDROID_AUTH_REDIRECT}?code=cold-1`, `${ANDROID_AUTH_REDIRECT}?code=cold-2`];
+    let listener: ((event: { url?: string }) => void) | undefined;
+    const order: string[] = [];
+    const bridge = {
+      getCallback: vi.fn(async () => ({ url: queue[0] })),
+      ackCallback: vi.fn(async ({ url }: { url: string }) => {
+        if (queue[0] === url) queue.shift();
+        return { url: queue[0] };
+      }),
+      openBrowser: vi.fn().mockResolvedValue(undefined),
+      addListener: vi.fn(async (_event: 'callback', fn: (event: { url?: string }) => void) => {
+        listener = fn;
+        return { remove: vi.fn().mockResolvedValue(undefined) };
+      }),
+    };
+
+    let releaseFirst!: () => void;
+    auth.exchangeCodeForSession.mockImplementation(
+      (code: string) =>
+        new Promise((resolve) => {
+          order.push(`start:${code}`);
+          if (code === 'cold-1') {
+            releaseFirst = () => {
+              order.push(`end:${code}`);
+              resolve({ data: { session }, error: null });
+            };
+          } else {
+            order.push(`end:${code}`);
+            resolve({ data: { session }, error: null });
+          }
+        }),
+    );
+
+    // Watcher 1 stops mid-exchange; first ack fails while no watcher is active.
+    bridge.ackCallback.mockRejectedValueOnce(new Error('ack_failed'));
+    const ctrl = createAuthController(client, { native: true, bridge });
+    const stop1 = ctrl.watchCallbacks(vi.fn());
+    await vi.waitFor(() => expect(auth.exchangeCodeForSession).toHaveBeenCalledWith('cold-1'));
+    stop1();
+
+    releaseFirst();
+    await vi.waitFor(() => expect(bridge.ackCallback).toHaveBeenCalledTimes(1));
+
+    // Watcher 2 mounts on the SAME controller: retries failed ack without re-exchanging cold-1, then drains cold-2.
+    const err2 = vi.fn();
+    const stop2 = ctrl.watchCallbacks(err2);
+    await vi.waitFor(() => expect(bridge.ackCallback).toHaveBeenCalledTimes(3));
+    expect(auth.exchangeCodeForSession).toHaveBeenCalledTimes(2);
+    expect(auth.exchangeCodeForSession).toHaveBeenNthCalledWith(1, 'cold-1');
+    expect(auth.exchangeCodeForSession).toHaveBeenNthCalledWith(2, 'cold-2');
+    expect(queue).toEqual([]);
+
+    // Watcher 3 mounting mid-exchange on the SAME controller does not duplicate in-flight exchange.
+    let releaseWarm1!: () => void;
+    queue.push(`${ANDROID_AUTH_REDIRECT}?code=ser-1`, `${ANDROID_AUTH_REDIRECT}?code=ser-2`);
+    auth.exchangeCodeForSession.mockImplementation((code: string) => {
+      order.push(`start:${code}`);
+      if (code === 'ser-1') {
+        return new Promise((resolve) => {
+          releaseWarm1 = () => {
+            order.push(`end:${code}`);
+            resolve({ data: { session }, error: null });
+          };
+        });
+      }
+      order.push(`end:${code}`);
+      return Promise.resolve({ data: { session }, error: null });
+    });
+    listener?.({ url: queue[0] });
+    listener?.({ url: queue[1] });
+    await vi.waitFor(() => expect(order).toContain('start:ser-1'));
+    expect(order).not.toContain('start:ser-2');
+    stop2();
+    const stop3 = ctrl.watchCallbacks(err2);
+    releaseWarm1();
+    await vi.waitFor(() => expect(order).toContain('end:ser-2'));
+    expect(order.indexOf('end:ser-1')).toBeLessThan(order.indexOf('start:ser-2'));
+    expect(order.filter((e) => e === 'start:ser-1')).toHaveLength(1);
+    expect(err2).not.toHaveBeenCalled();
+    stop3();
+  });
+
+  it('drains the next queued native callback when a watcher remounts mid-exchange', async () => {
+    const { auth, client } = fakeSessionClient();
+    const queue = [
+      `${ANDROID_AUTH_REDIRECT}?code=remount-1`,
+      `${ANDROID_AUTH_REDIRECT}?code=remount-2`,
+    ];
+    const bridge = {
+      getCallback: vi.fn(async () => ({ url: queue[0] })),
+      ackCallback: vi.fn(async ({ url }: { url: string }) => {
+        if (queue[0] === url) queue.shift();
+        return { url: queue[0] };
+      }),
+      openBrowser: vi.fn().mockResolvedValue(undefined),
+      addListener: vi.fn(async () => ({ remove: vi.fn().mockResolvedValue(undefined) })),
+    };
+
+    let releaseFirst!: () => void;
+    auth.exchangeCodeForSession.mockImplementation((code: string) => {
+      if (code === 'remount-1') {
+        return new Promise((resolve) => {
+          releaseFirst = () => resolve({ data: { session }, error: null });
+        });
+      }
+      return Promise.resolve({ data: { session }, error: null });
+    });
+
+    const ctrl = createAuthController(client, { native: true, bridge });
+    const errA = vi.fn();
+    const errB = vi.fn();
+    const stopA = ctrl.watchCallbacks(errA);
+    await vi.waitFor(() => expect(auth.exchangeCodeForSession).toHaveBeenCalledWith('remount-1'));
+
+    // Watcher A unmounts and Watcher B mounts while remount-1 is still exchanging.
+    stopA();
+    const stopB = ctrl.watchCallbacks(errB);
+    await vi.waitFor(() => expect(bridge.getCallback).toHaveBeenCalledTimes(2));
+
+    releaseFirst();
+    await vi.waitFor(() => expect(queue).toEqual([]));
+    expect(auth.exchangeCodeForSession).toHaveBeenCalledTimes(2);
+    expect(auth.exchangeCodeForSession).toHaveBeenNthCalledWith(1, 'remount-1');
+    expect(auth.exchangeCodeForSession).toHaveBeenNthCalledWith(2, 'remount-2');
+    expect(errA).not.toHaveBeenCalled();
+    expect(errB).not.toHaveBeenCalled();
+    stopB();
+  });
+
   it('restricts native returns to the exact callback and does not accept tokens or ambiguous codes', () => {
     expect(androidCallback(`${ANDROID_AUTH_REDIRECT}/extra?code=ignore`)).toBeNull();
     expect(androidCallback('com.kodaapps.sun://other/callback?code=ignore')).toBeNull();

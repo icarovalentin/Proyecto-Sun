@@ -90,8 +90,69 @@ export function createAuthController(
   const redirectTo = () =>
     native ? ANDROID_AUTH_REDIRECT : typeof window !== 'undefined' ? window.location.origin : '';
   const attemptedCodes = new Set<string>();
+  const failedAckUrls = new Set<string>();
+  const ackedUrls = new Set<string>();
+  let exchangeQueue: Promise<void> = Promise.resolve();
+  let currentOnError: (() => void) | null = null;
+  let activeWatcherToken = 0;
+  let watcherSeq = 0;
   let rejectedCallback = false;
   let webInitialization: Promise<void> | undefined;
+
+  function rememberBounded(set: Set<string>, value: string, max = 64) {
+    if (set.has(value)) return;
+    if (set.size >= max) {
+      const oldest = set.values().next().value;
+      if (oldest) set.delete(oldest);
+    }
+    set.add(value);
+  }
+
+  async function runAck(url: string) {
+    if (ackedUrls.has(url)) return;
+    try {
+      const next = await bridge.ackCallback?.({ url });
+      rememberBounded(ackedUrls, url);
+      failedAckUrls.delete(url);
+      if (activeWatcherToken !== 0 && next?.url) enqueueCallback(next.url);
+    } catch {
+      rememberBounded(failedAckUrls, url);
+    }
+  }
+
+  async function processCallbackUrl(url: string, code: string) {
+    if (!client) return;
+    if (attemptedCodes.has(code)) {
+      if (failedAckUrls.has(url)) await runAck(url);
+      return;
+    }
+    rememberBounded(attemptedCodes, code, 16);
+    try {
+      const { error } = await client.auth.exchangeCodeForSession(code);
+      if (error) currentOnError?.();
+    } catch {
+      currentOnError?.();
+    }
+    await runAck(url);
+  }
+
+  function enqueueCallback(url?: string) {
+    if (activeWatcherToken === 0 || !url) return;
+    const callback = androidCallback(url);
+    if (!callback) return;
+    if ('invalid' in callback) {
+      if (!rejectedCallback) currentOnError?.();
+      rejectedCallback = true;
+      exchangeQueue = exchangeQueue.then(() => runAck(url));
+      return;
+    }
+    rejectedCallback = false;
+    if (failedAckUrls.has(url)) {
+      exchangeQueue = exchangeQueue.then(() => runAck(url));
+      return;
+    }
+    exchangeQueue = exchangeQueue.then(() => processCallbackUrl(url, callback.code));
+  }
 
   function setRecovery(userId: string | null) {
     recoveryInMemory = userId;
@@ -168,37 +229,29 @@ export function createAuthController(
           active = false;
         };
       }
-      const receive = async ({ url }: { url?: string }) => {
-        if (!active || !url) return;
-        const callback = androidCallback(url);
-        if (!callback) return;
-        if ('invalid' in callback) {
-          if (!rejectedCallback) onError();
-          rejectedCallback = true;
-          return;
-        }
-        rejectedCallback = false;
-        if (attemptedCodes.has(callback.code)) return;
-        const oldestCode = attemptedCodes.values().next().value;
-        if (attemptedCodes.size >= 16 && oldestCode) attemptedCodes.delete(oldestCode);
-        attemptedCodes.add(callback.code);
-        try {
-          const { error } = await client.auth.exchangeCodeForSession(callback.code);
-          if (error && active) onError();
-        } catch {
-          if (active) onError();
-        }
-      };
+      const token = ++watcherSeq;
+      activeWatcherToken = token;
+      currentOnError = onError;
       const handle = bridge.addListener('callback', (event) => {
-        void receive(event);
+        if (active) enqueueCallback(event.url);
       });
       void handle
-        .then(() => (active ? bridge.getCallback().then(receive) : undefined))
+        .then(() =>
+          active
+            ? bridge.getCallback().then((event) => {
+                if (active) enqueueCallback(event.url);
+              })
+            : undefined,
+        )
         .catch(() => {
           if (active) onError();
         });
       return () => {
         active = false;
+        if (activeWatcherToken === token) {
+          activeWatcherToken = 0;
+          currentOnError = null;
+        }
         void handle.then((listener) => listener.remove()).catch(() => {});
       };
     },

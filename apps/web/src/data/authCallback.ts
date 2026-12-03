@@ -5,6 +5,7 @@ export const ANDROID_AUTH_REDIRECT = 'com.kodaapps.sun://auth/callback';
 interface SunAuthPlugin {
   openBrowser(options: { url: string }): Promise<void>;
   getCallback(): Promise<{ url?: string }>;
+  ackCallback?(options: { url: string }): Promise<{ url?: string } | void>;
   addListener(
     name: 'callback',
     listener: (event: { url?: string }) => void,
