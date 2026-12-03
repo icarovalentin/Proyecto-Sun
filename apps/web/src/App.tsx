@@ -89,10 +89,19 @@ function SunShellRouter({
     !state.prefs.onboardingDone &&
     state.institutions.length === 0 &&
     state.guardias.length === 0;
-  if (needsOnboarding && !isAccountRoute) {
+  const [onboardingFlow, setOnboardingFlow] = useState(false);
+
+  useEffect(() => {
+    if (needsOnboarding) setOnboardingFlow(true);
+  }, [needsOnboarding]);
+
+  if ((needsOnboarding || onboardingFlow) && !isAccountRoute) {
     return (
       <OnboardingScreen
-        onDone={() => navigate('calendario')}
+        onDone={() => {
+          setOnboardingFlow(false);
+          navigate('calendario');
+        }}
         onOpenAccount={(r, email) => navigate(r, { email, returnTo: 'onboarding' })}
       />
     );

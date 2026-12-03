@@ -288,7 +288,7 @@ export const ptBR: Catalog = {
   'onb.change': 'Trocar',
   'onb.moreSoon': 'Por enquanto o Sun funciona no Paraguai. Mais países em breve.',
   'onb.start': 'Começar',
-  'onb.step': 'Passo {n} de 3',
+  'onb.step': 'Passo {n} de 5',
   'onb.accountTitle': 'Crie sua conta',
   'onb.accountLead':
     'Assim seus plantões ficam seguros e você vê tudo igual no celular e no computador.',
@@ -313,6 +313,25 @@ export const ptBR: Catalog = {
   'onb.rateHint':
     'Diurno em dia útil. 12 h = {example}. Noite, fim de semana e feriado você cadastra no Perfil.',
   'onb.finish': 'Pronto, ir ao calendário',
+  'onb.skip': 'Pular',
+  'onb.shiftTitle': 'Registre seu próximo plantão',
+  'onb.shiftLead': 'Veja quanto você vai receber antes de salvar.',
+  'onb.shiftWillEarn': 'VOCÊ VAI GERAR',
+  'onb.shiftBreakdown': '{hours} h × {rate} · {jornada}, {dayType}',
+  'onb.shiftDateLabel': 'DATA · {month}',
+  'onb.shiftJornada': 'TURNO',
+  'onb.shiftAutoRate':
+    'Em <b>{inst}</b>. Se cair em feriado ou fim de semana, o Sun usa essa tarifa sozinho.',
+  'onb.shiftSave': 'Salvar e seguir',
+  'onb.shiftLater': 'Faço depois',
+  'onb.doneTitle': 'Tudo pronto!',
+  'onb.doneTitleName': 'Tudo pronto, {name}!',
+  'onb.doneLeadWithShift':
+    'Seu primeiro plantão já está no calendário. Quando {inst} pagar, marque o lote como recebido.',
+  'onb.doneLeadSkip':
+    'Você já criou {inst}. Toque em + no calendário quando quiser registrar seu primeiro plantão.',
+  'onb.doneReadyInst': 'pronta para seus plantões',
+  'onb.goCalendar': 'Ir para o calendário',
   'pdf.title': 'Relatório de plantões',
   'pdf.eyebrow': 'RELATÓRIO DE PLANTÕES PARA COBRANÇA',
   'pdf.totalDue': 'TOTAL A RECEBER',
