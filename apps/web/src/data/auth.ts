@@ -123,7 +123,7 @@ export function createAuthController(
   async function processCallbackUrl(url: string, code: string) {
     if (!client) return;
     if (attemptedCodes.has(code)) {
-      if (failedAckUrls.has(url)) await runAck(url);
+      await runAck(url);
       return;
     }
     rememberBounded(attemptedCodes, code, 16);
@@ -137,7 +137,7 @@ export function createAuthController(
   }
 
   function enqueueCallback(url?: string) {
-    if (activeWatcherToken === 0 || !url) return;
+    if (activeWatcherToken === 0 || !url || ackedUrls.has(url)) return;
     const callback = androidCallback(url);
     if (!callback) return;
     if ('invalid' in callback) {

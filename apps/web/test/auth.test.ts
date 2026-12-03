@@ -344,6 +344,36 @@ describe('Android and web authentication callbacks', () => {
     stopB();
   });
 
+  it('acknowledges a distinct callback URL that reuses an already-attempted code so later items still drain', async () => {
+    const { auth, client } = fakeSessionClient();
+    const queue = [
+      `${ANDROID_AUTH_REDIRECT}?code=dup-1`,
+      `${ANDROID_AUTH_REDIRECT}?code=dup-1&extra=1`,
+      `${ANDROID_AUTH_REDIRECT}?code=next-2`,
+    ];
+    const bridge = {
+      getCallback: vi.fn(async () => ({ url: queue[0] })),
+      ackCallback: vi.fn(async ({ url }: { url: string }) => {
+        if (queue[0] === url) queue.shift();
+        return { url: queue[0] };
+      }),
+      openBrowser: vi.fn().mockResolvedValue(undefined),
+      addListener: vi.fn(async () => ({ remove: vi.fn().mockResolvedValue(undefined) })),
+    };
+
+    const ctrl = createAuthController(client, { native: true, bridge });
+    const onError = vi.fn();
+    const stop = ctrl.watchCallbacks(onError);
+
+    await vi.waitFor(() => expect(queue).toEqual([]));
+    expect(auth.exchangeCodeForSession).toHaveBeenCalledTimes(2);
+    expect(auth.exchangeCodeForSession).toHaveBeenNthCalledWith(1, 'dup-1');
+    expect(auth.exchangeCodeForSession).toHaveBeenNthCalledWith(2, 'next-2');
+    expect(bridge.ackCallback).toHaveBeenCalledTimes(3);
+    expect(onError).not.toHaveBeenCalled();
+    stop();
+  });
+
   it('restricts native returns to the exact callback and does not accept tokens or ambiguous codes', () => {
     expect(androidCallback(`${ANDROID_AUTH_REDIRECT}/extra?code=ignore`)).toBeNull();
     expect(androidCallback('com.kodaapps.sun://other/callback?code=ignore')).toBeNull();
