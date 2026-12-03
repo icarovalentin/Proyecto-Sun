@@ -585,4 +585,11 @@ export const en: Catalog = {
   'deleteAcc.confirmLabel': 'TYPE BORRAR TO CONFIRM',
   'deleteAcc.confirmCta': 'Delete my account forever',
   'deleteAcc.webLink': 'You can also request it at sunguardias.vercel.app/borrar',
+  'ios.title': 'Install Sun on your iPhone',
+  'ios.subtitle': 'Opens like an app, without the Safari bar',
+  'ios.step1': 'Tap <b>Share</b> in the Safari bar',
+  'ios.step2': 'Choose <b>Add to Home Screen</b>',
+  'ios.step3': 'Open Sun from your Home Screen',
+  'ios.later': 'Not now',
+  'ios.gotIt': 'Got it',
 };

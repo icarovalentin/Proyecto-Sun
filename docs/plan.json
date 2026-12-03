@@ -282,7 +282,7 @@
    "title": "Funções da v1.0",
    "what": "Notas por guardia, duplicar guardia, vista de lista, antigüidade de cobranças.",
    "doneWhen": "as quatro funções existem.",
-   "status": "backlog"
+   "status": "concluido"
   },
   {
    "id": "F1-9",
@@ -314,13 +314,13 @@
    "title": "PWA e iPhone",
    "what": "Manifesto, service worker, instalação pelo Safari no iPhone com dica \"Adicionar à Tela de Início\".",
    "doneWhen": "o site instala no Android e no iPhone e abre sem conexão.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "F1-13",
    "phase": "F1",
    "title": "Telas extra 16–51 no app",
-   "what": "Desenhadas em docs/visual-reference (16–51). No app: 16–18 (conta: entrar, recuperar, confirmar), 19–20 (onboarding passos 4 e 5), 21–23 (detalhe de guardia e bloqueio), 24–24b (folha do dia), 25 (aviso âmbar), 26 (toast desfazer), 27 (marcar cobrado), 28 (desmarcar), 29 (excluir guardia + desfazer), 30 (excluir instituição), 31 (diálogo sair), 32–35 (estados vazios), 36–39 (offline, erro sync, carregando, papelera), 40–43 (editar perfil, dados informe, cópia de segurança, apagar conta). Faltam: 45 (dica iPhone), 46 (Android na F2), 47–51 (desktop).",
+   "what": "Desenhadas em docs/visual-reference (16–51). No app: 16–18 (conta: entrar, recuperar, confirmar), 19–20 (onboarding passos 4 e 5), 21–23 (detalhe de guardia e bloqueio), 24–24b (folha do dia), 25 (aviso âmbar), 26 (toast desfazer), 27 (marcar cobrado), 28 (desmarcar), 29 (excluir guardia + desfazer), 30 (excluir instituição), 31 (diálogo sair), 32–35 (estados vazios), 36–39 (offline, erro sync, carregando, papelera), 40–43 (editar perfil, dados informe, cópia de segurança, apagar conta), 45 (dica instalar no iPhone). Faltam: 46 (Android na F2), 47–51 (desktop).",
    "doneWhen": "cada tela do app idêntica à sua referência 16–51.",
    "status": "andamento"
   },
@@ -1004,6 +1004,10 @@
   {
    "date": "2026-12-02",
    "text": "F1-13: telas 40–43 (Editar perfil completo, Dados do informe da instituição, Cópia de seguridad com importar/substituir e Borrar cuenta com wipeLocalData) implementadas."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "F1-8 e F1-12 concluídas: conferidas as 4 funções da v1.0 (notas, duplicar, vista de lista e antigüidade de cobranças) e implementada a dica de instalação no iPhone (ref 45, InstalarIphoneSheet)."
   }
  ]
 }
