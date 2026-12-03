@@ -6,6 +6,7 @@ import { InstalarIphoneSheet, isIosSafariNotStandalone } from './components/Inst
 import { LoadingScreen, OfflineBanner } from './components/SyncStates';
 import { SunProvider, useSun } from './data/SunContext';
 import { initialsFrom } from './ui/names';
+import { useDesktop } from './ui/useDesktop';
 import { useOnline } from './ui/useOnline';
 import type { SunStore } from './data/store';
 import { parseHashRoute, routeHref, type AppRoute } from './routes';
@@ -55,6 +56,7 @@ function SunShellRouter({
   const { state, store } = useSun();
   const t = overrideT ?? state.t;
   const online = useOnline();
+  const desktop = useDesktop();
   const [iosTipEligible] = useState(() => isIosSafariNotStandalone());
 
   const [route, setRoute] = useState<AppRoute>(() => {
@@ -209,13 +211,16 @@ function SunShellRouter({
         />
       )}
       {route === 'registro' && (
-        <RegistroScreen
-          initialDate={navOpts.date}
-          editGuardiaId={navOpts.editId}
-          duplicateFromId={navOpts.duplicateId}
-          initialBlockMode={navOpts.blockMode}
-          onNavigate={(next) => navigate(next)}
-        />
+        <>
+          {desktop && <CalendarioScreen onNavigate={navigate} />}
+          <RegistroScreen
+            initialDate={navOpts.date}
+            editGuardiaId={navOpts.editId}
+            duplicateFromId={navOpts.duplicateId}
+            initialBlockMode={navOpts.blockMode}
+            onNavigate={(next) => navigate(next)}
+          />
+        </>
       )}
       {route === 'guardia' && (
         <GuardiaDetalleScreen

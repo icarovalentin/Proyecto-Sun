@@ -5,6 +5,8 @@ import { useSun } from '../data/SunContext';
 import type { AppRoute } from '../routes';
 import { initialsFrom } from '../ui/names';
 import { DISPLAY, PATH, Svg, circleBtn } from '../ui/sol';
+import { useDesktop } from '../ui/useDesktop';
+import { PerfilDesktop } from './PerfilDesktop';
 
 export interface PerfilScreenProps {
   onNavigate: (route: AppRoute, opts?: { institutionId?: string }) => void;
@@ -29,8 +31,9 @@ const GEAR =
  * Tapping the name block opens the full Editar Perfil screen (ref 40).
  */
 export function PerfilScreen({ onNavigate }: PerfilScreenProps) {
-  const { state } = useSun();
-  const { t, country, profile, prefs, institutions, guardias, today } = state;
+  const { state, store } = useSun();
+  const { t, country, profile, prefs, institutions, guardias, today, pendingChanges } = state;
+  const desktop = useDesktop();
   const cfg = COUNTRIES[country];
 
   const currentYear = today.slice(0, 4);
@@ -39,6 +42,22 @@ export function PerfilScreen({ onNavigate }: PerfilScreenProps) {
   const displayName = profile?.displayName?.trim() || t.t('perfil.defaultName');
   const subtitleParts = [prefs.profession.trim(), prefs.city.trim()].filter(Boolean);
   const subtitle = subtitleParts.length ? subtitleParts.join(' · ') : t.t('perfil.defaultSub');
+
+  if (desktop) {
+    return (
+      <PerfilDesktop
+        t={t}
+        displayName={displayName}
+        prefs={prefs}
+        institutions={institutions}
+        pendingChanges={pendingChanges}
+        minRate={minRate}
+        onNavigate={onNavigate}
+        onSelectTheme={(theme) => void store.savePrefs({ theme })}
+        onConfirmLogout={() => onNavigate('entrar')}
+      />
+    );
+  }
 
   const pill: CSSProperties = {
     height: 28,

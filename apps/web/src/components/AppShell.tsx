@@ -10,6 +10,7 @@ import {
   type AppRoute,
   type TabRoute,
 } from '../routes';
+import { useDesktop } from '../ui/useDesktop';
 import {
   IconCalendario,
   IconEquipos,
@@ -71,8 +72,18 @@ export function AppShell({
   syncStatus,
   children,
 }: AppShellProps) {
+  const desktop = useDesktop();
   const activeTab = activeTabFor(route);
-  const fullscreen = isFullscreenRoute(route);
+  const fullscreen =
+    isFullscreenRoute(route) && !(desktop && (route === 'lote' || route === 'registro'));
+  const bareMain =
+    route === 'calendario' ||
+    route === 'finanzas' ||
+    route === 'guardias' ||
+    route === 'resumen' ||
+    route === 'perfil' ||
+    route === 'lote' ||
+    (desktop && route === 'registro');
   const showFab = showsFloatingAdd(route);
 
   return (
@@ -137,7 +148,7 @@ export function AppShell({
       )}
 
       <div
-        className={`sol-main ${fullscreen ? 'sol-main--fullscreen' : ''} ${route === 'calendario' ? 'sol-main--bare' : ''}`}
+        className={`sol-main ${fullscreen ? 'sol-main--fullscreen' : ''} ${bareMain ? 'sol-main--bare' : ''}`}
       >
         {children}
       </div>

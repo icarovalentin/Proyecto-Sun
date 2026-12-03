@@ -23,6 +23,7 @@ import type { AppRoute } from '../routes';
 import { shortName } from '../ui/names';
 import { circleBtn, DISPLAY, eyebrow, field, PATH, Svg } from '../ui/sol';
 import { offerUndoDelete } from '../ui/undo';
+import { useDesktop } from '../ui/useDesktop';
 import { Rich, SolBanner, SolBtn, SolDialog } from '../components/Overlays';
 
 export interface RegistroScreenProps {
@@ -47,6 +48,47 @@ export function RegistroScreen({
   const { store, state } = useSun();
   const { t, today, country, institutions, guardias, cobros, ratingContext } = state;
   const currency = COUNTRIES[country].currency;
+  const desktop = useDesktop();
+  const pageStyle: CSSProperties = desktop
+    ? { ...page, minHeight: 'auto', paddingBottom: 16 }
+    : page;
+  const wrapDesktop = (content: ReactNode) =>
+    desktop ? (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={editingGuardia ? t.t('reg.titleEdit') : t.t('reg.titleNew')}
+        onClick={() => onNavigate('calendario')}
+        style={{
+          position: 'fixed',
+          inset: 0,
+          zIndex: 40,
+          background: 'rgba(29, 27, 44, 0.45)',
+          display: 'flex',
+          alignItems: 'flex-start',
+          justifyContent: 'center',
+          padding: '28px 16px',
+          overflowY: 'auto',
+        }}
+      >
+        <div
+          onClick={(e) => e.stopPropagation()}
+          style={{
+            width: 390,
+            maxWidth: '100%',
+            maxHeight: 'calc(100vh - 56px)',
+            overflowY: 'auto',
+            borderRadius: 32,
+            boxShadow: '0 24px 60px rgba(29,27,44,.35)',
+            background: 'var(--bg)',
+          }}
+        >
+          {content}
+        </div>
+      </div>
+    ) : (
+      content
+    );
 
   const editingGuardia = useMemo(
     () => (editGuardiaId ? guardias.find((g) => g.id === editGuardiaId) : undefined),
@@ -283,8 +325,8 @@ export function RegistroScreen({
   );
 
   if (!institution || !evaluation) {
-    return (
-      <div style={page}>
+    return wrapDesktop(
+      <div style={pageStyle}>
         {header}
         <section
           style={{
@@ -313,7 +355,7 @@ export function RegistroScreen({
             {t.t('reg.addInstitution')}
           </button>
         </div>
-      </div>
+      </div>,
     );
   }
 
@@ -373,8 +415,8 @@ export function RegistroScreen({
     </section>
   );
 
-  return (
-    <div style={page}>
+  return wrapDesktop(
+    <div style={pageStyle}>
       {header}
 
       <section
@@ -976,7 +1018,7 @@ export function RegistroScreen({
           }
         />
       )}
-    </div>
+    </div>,
   );
 }
 

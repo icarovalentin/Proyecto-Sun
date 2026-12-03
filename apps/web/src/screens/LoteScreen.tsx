@@ -2,10 +2,12 @@ import { useMemo, useState, type CSSProperties } from 'react';
 import { capitalize } from '../calendar/calendarModel';
 import { useSun } from '../data/SunContext';
 import { batchBreakdown, shortDayLower } from '../finanzas/finanzasModel';
+import { LoteDesktop, summarizeBatchRates, type BatchComparison } from '../finanzas/LoteDesktop';
 import { useInforme } from '../pdf/useInforme';
 import type { AppRoute } from '../routes';
 import { MiniSplit } from '../ui/parts';
 import { circleBtn, DISPLAY, eyebrow, PATH, Svg } from '../ui/sol';
+import { useDesktop } from '../ui/useDesktop';
 import {
   DISPLAY as DISPLAY_STYLE,
   Rich,
@@ -37,6 +39,7 @@ function cleanShortDate(text: string): string {
 export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
   const { store, state } = useSun();
   const { t, today, institutions, batches } = state;
+  const desktop = useDesktop();
 
   const [shareToast, setShareToast] = useState(false);
   const [paySheet, setPaySheet] = useState<{ date: string; amount: string; error: boolean } | null>(
@@ -199,6 +202,226 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
     void generatePdf(batch.institutionId, batch.period);
   };
 
+  const shiftRowsEl = (
+    <div
+      style={{
+        margin: desktop ? 0 : '0px 16px',
+        borderRadius: 22,
+        background: 'var(--cell)',
+        overflow: 'hidden',
+      }}
+    >
+      {batch.guardias.map((g, idx) => {
+        const dayType =
+          g.tipoDia === 'semana'
+            ? t.t('fin.dayWorkday')
+            : t.t(`tipoDia.${g.tipoDia}`).toLowerCase();
+        return (
+          <button
+            key={g.id}
+            type="button"
+            onClick={() =>
+              onNavigate('guardia', {
+                guardiaId: g.id,
+                returnTo: 'lote',
+                batchKey: batch.key,
+              })
+            }
+            style={{
+              minHeight: 51,
+              padding: '0px 14px 0px 12px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 12,
+              width: '100%',
+              border: 'none',
+              borderBottom:
+                idx === batch.guardias.length - 1 ? 'none' : '1px solid var(--line-soft)',
+              boxSizing: 'border-box',
+              background: 'transparent',
+              color: 'var(--ink)',
+              font: 'inherit',
+              textAlign: 'left',
+            }}
+          >
+            <span style={{ width: 46, fontSize: 12.5, fontWeight: 800, flexShrink: 0 }}>
+              {shortDayLower(g.date, t.locale)}
+            </span>
+            <MiniSplit
+              width={22}
+              height={26}
+              radius={6}
+              top={g.jornada === 'diurna' ? instColor : null}
+              bottom={g.jornada === 'nocturna' ? instColor : null}
+            />
+            <span style={{ flex: 1, fontSize: 13, fontWeight: 600, color: 'var(--ink-2)' }}>
+              {`${t.t(`jornada.${g.jornada}`)} · ${dayType}`}
+            </span>
+            <b style={{ fontFamily: DISPLAY, fontSize: 14.5 }}>{t.money(g.amount)}</b>
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const overlaysEl = (
+    <>
+      {pdfStatus.kind !== 'idle' && (
+        <div role="status" aria-live="polite" className="sol-undo-toast">
+          <span>
+            {pdfStatus.kind === 'busy'
+              ? t.t('pdf.generating')
+              : pdfStatus.kind === 'done'
+                ? t.t('pdf.ready', { name: pdfStatus.name })
+                : t.t('pdf.error')}
+          </span>
+        </div>
+      )}
+
+      {shareToast && (
+        <div role="status" aria-live="polite" className="sol-undo-toast">
+          <span>{t.t('lote.sharedToast')}</span>
+        </div>
+      )}
+
+      {paySheet && (
+        <SolSheet gap={12} onClose={() => setPaySheet(null)} label={t.t('cobro.sheetTitle')}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span style={{ width: 14, height: 14, borderRadius: '50%', background: instColor }} />
+            <span style={{ fontSize: 15, fontWeight: 800 }}>
+              {instName}{' '}
+              <span style={{ fontWeight: 600, color: 'var(--muted)' }}>· {monthLabel}</span>
+            </span>
+          </div>
+          <h2
+            style={{
+              margin: 0,
+              ...DISPLAY_STYLE,
+              fontSize: 28,
+              fontWeight: 800,
+              letterSpacing: -0.8,
+              lineHeight: 1.1,
+            }}
+          >
+            {t.t('cobro.sheetTitle')}
+          </h2>
+          <div style={{ display: 'flex', gap: 10 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <SolField
+                label={t.t('cobro.date')}
+                type="date"
+                value={paySheet.date}
+                onChange={(v) => setPaySheet({ ...paySheet, date: v, error: false })}
+              />
+            </div>
+            <div style={{ flex: 1.2, minWidth: 0 }}>
+              <SolField
+                label={t.t('cobro.amount')}
+                prefix="₲"
+                inputMode="numeric"
+                value={Number(paySheet.amount || 0).toLocaleString('es-PY')}
+                onChange={(v) =>
+                  setPaySheet({ ...paySheet, amount: v.replace(/\D/g, ''), error: false })
+                }
+                error={paySheet.error ? t.t('error.cobro.amountInvalid') : undefined}
+              />
+            </div>
+          </div>
+          <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
+            {t.t('cobro.diffHint')}
+          </span>
+          <SolNote icon="lock" margin="0px">
+            <Rich text={t.t('cobro.lockNote', { count: batch.count })} />
+          </SolNote>
+          <SolBtn kind="ink" icon="check" onClick={() => void handleMarkPaid()}>
+            {t.t('cobro.confirm')}
+          </SolBtn>
+          <SolLink onClick={() => setPaySheet(null)}>{t.t('common.cancel')}</SolLink>
+        </SolSheet>
+      )}
+
+      {confirmUnmark && batch.cobro && (
+        <SolDialog
+          icon="lock"
+          kind="amb"
+          onClose={() => setConfirmUnmark(false)}
+          title={t.t('cobro.unmarkTitle')}
+          text={
+            <Rich
+              text={t.t('cobro.unmarkText', {
+                inst: instName,
+                month: monthLabel.toLowerCase(),
+                count: batch.count,
+                date: t
+                  .date(batch.cobro.paidOn, { day: 'numeric', month: 'short' })
+                  .replace(/\./g, ''),
+              })}
+            />
+          }
+          actions={
+            <>
+              <SolBtn kind="ink" h={54} onClick={() => void handleUnmark()}>
+                {t.t('cobro.unmarkConfirm')}
+              </SolBtn>
+              <SolBtn kind="ghost" h={54} onClick={() => setConfirmUnmark(false)}>
+                {t.t('cobro.keepPaid')}
+              </SolBtn>
+            </>
+          }
+        />
+      )}
+    </>
+  );
+
+  if (desktop) {
+    const [yStr, mStr] = batch.period.split('-');
+    const y = Number(yStr);
+    const m = Number(mStr);
+    const prevPeriod = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
+    const prevBatch = batches.find(
+      (b) => b.institutionId === batch.institutionId && b.period === prevPeriod,
+    );
+    let comparison: BatchComparison | null = null;
+    if (prevBatch && prevBatch.total > 0) {
+      const diff = batch.total - prevBatch.total;
+      const pct = (diff / prevBatch.total) * 100;
+      const prevMonthName = t.date(`${prevPeriod}-01`, { month: 'long' });
+      comparison = {
+        prevMonthUpper: prevMonthName.toUpperCase(),
+        prevMonthLower: prevMonthName.toLowerCase(),
+        prevTotal: prevBatch.total,
+        diff,
+        pct,
+      };
+    }
+    const { rateLines, ratesSummary } = summarizeBatchRates(batch.guardias, t);
+
+    return (
+      <>
+        <LoteDesktop
+          t={t}
+          batch={batch}
+          instName={instName}
+          instColor={instColor}
+          monthLabel={monthLabel}
+          statusLabel={statusLabel}
+          whenSubtitle={whenSubtitle}
+          breakdown={breakdown}
+          rateLines={rateLines}
+          ratesSummary={ratesSummary}
+          comparison={comparison}
+          pdfBusy={pdfStatus.kind === 'busy'}
+          shiftRows={shiftRowsEl}
+          onBack={() => onNavigate('finanzas')}
+          onTogglePaid={handleTogglePaid}
+          onDownloadPdf={handlePdf}
+          onShare={() => void handleShare()}
+        />
+        {overlaysEl}
+      </>
+    );
+  }
+
   return (
     <div style={page}>
       {header}
@@ -349,73 +572,7 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
       )}
 
       <h2 style={{ margin: '16px 20px 8px', ...eyebrow }}>{t.t('lote.guardiasHeading')}</h2>
-      <div
-        style={{
-          margin: '0px 16px',
-          borderRadius: 22,
-          background: 'var(--cell)',
-          overflow: 'hidden',
-        }}
-      >
-        {batch.guardias.map((g) => {
-          const dayType =
-            g.tipoDia === 'semana'
-              ? t.t('fin.dayWorkday')
-              : t.t(`tipoDia.${g.tipoDia}`).toLowerCase();
-          const rowStyle = {
-            minHeight: 51,
-            padding: '0px 14px 0px 12px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 12,
-            borderBottom: '1px solid var(--line-soft)',
-            boxSizing: 'border-box',
-          } as const;
-          const inner = (
-            <>
-              <span style={{ width: 46, fontSize: 12.5, fontWeight: 800, flexShrink: 0 }}>
-                {shortDayLower(g.date, t.locale)}
-              </span>
-              <MiniSplit
-                width={22}
-                height={26}
-                radius={6}
-                top={g.jornada === 'diurna' ? instColor : null}
-                bottom={g.jornada === 'nocturna' ? instColor : null}
-              />
-              <span style={{ flex: 1, fontSize: 13, fontWeight: 600, color: 'var(--ink-2)' }}>
-                {`${t.t(`jornada.${g.jornada}`)} · ${dayType}`}
-              </span>
-              <b style={{ fontFamily: DISPLAY, fontSize: 14.5 }}>{t.money(g.amount)}</b>
-            </>
-          );
-          return (
-            <button
-              key={g.id}
-              type="button"
-              onClick={() =>
-                onNavigate('guardia', {
-                  guardiaId: g.id,
-                  returnTo: 'lote',
-                  batchKey: batch.key,
-                })
-              }
-              style={{
-                ...rowStyle,
-                width: '100%',
-                border: 'none',
-                borderBottom: rowStyle.borderBottom,
-                background: 'transparent',
-                color: 'var(--ink)',
-                font: 'inherit',
-                textAlign: 'left',
-              }}
-            >
-              {inner}
-            </button>
-          );
-        })}
-      </div>
+      {shiftRowsEl}
 
       <div
         style={{
@@ -474,110 +631,7 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
         </button>
       </div>
 
-      {pdfStatus.kind !== 'idle' && (
-        <div role="status" aria-live="polite" className="sol-undo-toast">
-          <span>
-            {pdfStatus.kind === 'busy'
-              ? t.t('pdf.generating')
-              : pdfStatus.kind === 'done'
-                ? t.t('pdf.ready', { name: pdfStatus.name })
-                : t.t('pdf.error')}
-          </span>
-        </div>
-      )}
-
-      {shareToast && (
-        <div role="status" aria-live="polite" className="sol-undo-toast">
-          <span>{t.t('lote.sharedToast')}</span>
-        </div>
-      )}
-
-      {paySheet && (
-        <SolSheet gap={12} onClose={() => setPaySheet(null)} label={t.t('cobro.sheetTitle')}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span style={{ width: 14, height: 14, borderRadius: '50%', background: instColor }} />
-            <span style={{ fontSize: 15, fontWeight: 800 }}>
-              {instName}{' '}
-              <span style={{ fontWeight: 600, color: 'var(--muted)' }}>· {monthLabel}</span>
-            </span>
-          </div>
-          <h2
-            style={{
-              margin: 0,
-              ...DISPLAY_STYLE,
-              fontSize: 28,
-              fontWeight: 800,
-              letterSpacing: -0.8,
-              lineHeight: 1.1,
-            }}
-          >
-            {t.t('cobro.sheetTitle')}
-          </h2>
-          <div style={{ display: 'flex', gap: 10 }}>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <SolField
-                label={t.t('cobro.date')}
-                type="date"
-                value={paySheet.date}
-                onChange={(v) => setPaySheet({ ...paySheet, date: v, error: false })}
-              />
-            </div>
-            <div style={{ flex: 1.2, minWidth: 0 }}>
-              <SolField
-                label={t.t('cobro.amount')}
-                prefix="₲"
-                inputMode="numeric"
-                value={Number(paySheet.amount || 0).toLocaleString('es-PY')}
-                onChange={(v) =>
-                  setPaySheet({ ...paySheet, amount: v.replace(/\D/g, ''), error: false })
-                }
-                error={paySheet.error ? t.t('error.cobro.amountInvalid') : undefined}
-              />
-            </div>
-          </div>
-          <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
-            {t.t('cobro.diffHint')}
-          </span>
-          <SolNote icon="lock" margin="0px">
-            <Rich text={t.t('cobro.lockNote', { count: batch.count })} />
-          </SolNote>
-          <SolBtn kind="ink" icon="check" onClick={() => void handleMarkPaid()}>
-            {t.t('cobro.confirm')}
-          </SolBtn>
-          <SolLink onClick={() => setPaySheet(null)}>{t.t('common.cancel')}</SolLink>
-        </SolSheet>
-      )}
-
-      {confirmUnmark && batch.cobro && (
-        <SolDialog
-          icon="lock"
-          kind="amb"
-          onClose={() => setConfirmUnmark(false)}
-          title={t.t('cobro.unmarkTitle')}
-          text={
-            <Rich
-              text={t.t('cobro.unmarkText', {
-                inst: instName,
-                month: monthLabel.toLowerCase(),
-                count: batch.count,
-                date: t
-                  .date(batch.cobro.paidOn, { day: 'numeric', month: 'short' })
-                  .replace(/\./g, ''),
-              })}
-            />
-          }
-          actions={
-            <>
-              <SolBtn kind="ink" h={54} onClick={() => void handleUnmark()}>
-                {t.t('cobro.unmarkConfirm')}
-              </SolBtn>
-              <SolBtn kind="ghost" h={54} onClick={() => setConfirmUnmark(false)}>
-                {t.t('cobro.keepPaid')}
-              </SolBtn>
-            </>
-          }
-        />
-      )}
+      {overlaysEl}
     </div>
   );
 }
