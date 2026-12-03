@@ -38,15 +38,7 @@ import { takeUndoDelete } from '../ui/undo';
 import { CalendarioDesktop } from '../calendar/CalendarioDesktop';
 import type { CalendarCell } from '../calendar/calendarModel';
 
-const MONDAY_WEEK: readonly IsoDate[] = [
-  '2026-11-30',
-  '2026-12-01',
-  '2026-12-02',
-  '2026-12-03',
-  '2026-12-04',
-  '2026-12-05',
-  '2026-12-06',
-];
+const WEEKDAY_DATES = weekStripFor('2026-12-01');
 
 export interface CalendarioScreenProps {
   onNavigate: (
@@ -137,7 +129,7 @@ export function CalendarioScreen({
 
   const weekdayLabels = useMemo(
     () =>
-      MONDAY_WEEK.map((d) => ({
+      WEEKDAY_DATES.map((d) => ({
         short: t.date(d, { weekday: 'short' }).replace('.', '').slice(0, 2).toUpperCase(),
         long: t.date(d, { weekday: 'long' }).toUpperCase(),
       })),

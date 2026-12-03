@@ -180,7 +180,7 @@ export function shortDayLower(date: IsoDate, locale: string): string {
   return `${wd} ${dayNum}`;
 }
 
-/** Groups guardias into Monday–Sunday month ranges matching AGuardias.dc.html (e.g. "1 – 6 DIC"). */
+/** Groups guardias into Sunday–Saturday ranges clipped to each month. */
 export function groupGuardiasByWeek(guardias: readonly Guardia[], locale: string): WeekGroup[] {
   const sorted = [...guardias]
     .filter((g) => !g.deletedAt)
@@ -193,7 +193,7 @@ export function groupGuardiasByWeek(guardias: readonly Guardia[], locale: string
     const period = periodOf(g.date);
     const totalDays = daysInMonth(period);
     const dayNum = Number(g.date.slice(8, 10));
-    const offset = (dayOfWeek(g.date) + 6) % 7;
+    const offset = dayOfWeek(g.date);
     const startDay = Math.max(1, dayNum - offset);
     const endDay = Math.min(totalDays, dayNum + (6 - offset));
     const key = `${period}:${startDay}-${endDay}`;

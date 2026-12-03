@@ -92,7 +92,7 @@ async function seedSampleData(store: SunStore) {
   await store.saveGuardia(mig.id, { date: '2026-11-18', start: '19:00', end: '07:00' });
   await store.markBatchPaid(mig.id, '2026-11', { paidOn: '2026-11-28' });
 
-  // Dec shifts (weeks 1-6 DIC & 7-13 DIC + Caacupé holiday)
+  // Dec shifts (weeks 1–5 DIC and 6–12 DIC + Caacupé holiday)
   await store.saveGuardia(ips.id, { date: '2026-12-01', start: '07:00', end: '19:00' });
   await store.saveGuardia(mig.id, { date: '2026-12-03', start: '19:00', end: '07:00' });
   await store.save24hGuardia(cli.id, '2026-12-08', 'diurna');
@@ -142,7 +142,7 @@ describe('finanzasModel (F1-4)', () => {
 
     const decGuardias = snap.guardias.filter((g) => g.date.startsWith('2026-12'));
     const weeks = groupGuardiasByWeek(decGuardias, 'es-PY');
-    expect(weeks.map((w) => w.label)).toEqual(['1 – 6 DIC', '7 – 13 DIC']);
+    expect(weeks.map((w) => w.label)).toEqual(['1 – 5 DIC', '6 – 12 DIC']);
     expect(weeks[0]!.guardias).toHaveLength(2);
     expect(weeks[1]!.guardias).toHaveLength(2);
 
@@ -173,8 +173,8 @@ describe('Finanzas, Guardias and Lote Solsticio screens (F1-4)', () => {
 
     const html = renderToStaticMarkup(<SunApp initialRoute="guardias" store={store} />);
     expect(html).toContain('Todas');
-    expect(html).toContain('1 – 6 DIC');
-    expect(html).toContain('7 – 13 DIC');
+    expect(html).toContain('1 – 5 DIC');
+    expect(html).toContain('6 – 12 DIC');
     // holiday date number is painted with the sol accent (Solsticio AGuardias)
     expect(html).toContain('font-size:20px;font-weight:800;color:var(--sol-ink)');
     expect(html).toContain('Hecha');

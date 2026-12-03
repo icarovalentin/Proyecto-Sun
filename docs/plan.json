@@ -1,6 +1,6 @@
 {
  "project": "Sun Shift",
- "updated": "2026-12-02",
+ "updated": "2026-12-03",
  "statuses": [
   {
    "id": "backlog",
@@ -1060,6 +1060,10 @@
   {
    "date": "2026-12-02",
    "text": "Etapa 1: gravação de cobranças compatível com o esquema publicado enquanto a função sync_cobro estiver ausente. A Etapa 2 inclui as migrações de perfis e confirmação de sync, Google OAuth e homologação dos fluxos no ambiente publicado. Empacotamento Android aguarda validação funcional."
+  },
+  {
+   "date": "2026-12-03",
+   "text": "Por decisão de Icaro, o calendário do Sun começa no domingo no web e no Android. A ordem também se aplica ao seletor semanal, aos agrupamentos de guardias e ao calendário e semanas do PDF."
   }
  ]
 }
