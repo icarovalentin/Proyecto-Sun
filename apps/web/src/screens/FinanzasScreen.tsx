@@ -34,9 +34,11 @@ export interface FinanzasScreenProps {
     opts?: {
       date?: IsoDate;
       editId?: string;
+      guardiaId?: string;
       batchKey?: string;
       institutionId?: string | null;
       periodFilter?: PeriodFilter;
+      returnTo?: AppRoute;
     },
   ) => void;
 }
@@ -76,7 +78,6 @@ export function FinanzasScreen({
     initialInstitutionId,
   );
   const [toastBatch, setToastBatch] = useState<{ cobro: Cobro; instName: string } | null>(null);
-  const [lockedHintKey, setLockedHintKey] = useState<string | null>(null);
 
   const institutionsById = useMemo(
     () => new Map(institutions.map((i) => [i.id, i])),
@@ -649,44 +650,6 @@ export function FinanzasScreen({
               : `${t.t('cal.summaryCounts', { count: guardiasSummary.count, hours: guardiasSummary.hours })} ${t.money(guardiasSummary.total)} ${t.t('cal.projected')}`}
           </p>
 
-          {lockedHintKey && (
-            <section
-              role="alert"
-              style={{
-                margin: '10px 16px 0px',
-                padding: '12px 12px 12px 14px',
-                borderRadius: 20,
-                background: 'var(--ok-bg)',
-                color: 'var(--ok-dark)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
-                fontSize: 12.5,
-                fontWeight: 700,
-              }}
-            >
-              <Svg size={15} sw={2.6}>
-                {PATH.lock}
-              </Svg>
-              <span style={{ flex: 1 }}>{t.t('fin.lockedJumpHint')}</span>
-              <button
-                type="button"
-                onClick={() => onNavigate('lote', { batchKey: lockedHintKey })}
-                style={{
-                  height: 32,
-                  padding: '0px 12px',
-                  borderRadius: 16,
-                  border: 'none',
-                  background: 'var(--ok-dark)',
-                  color: '#FFFFFF',
-                  font: '800 12px Manrope, sans-serif',
-                }}
-              >
-                {t.t('fin.openBatch')}
-              </button>
-            </section>
-          )}
-
           <div
             style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 16px 0px' }}
           >
@@ -728,14 +691,9 @@ export function FinanzasScreen({
                     <button
                       key={g.id}
                       type="button"
-                      onClick={() => {
-                        if (locked) {
-                          setLockedHintKey(`${g.institutionId}|${periodOf(g.date)}`);
-                        } else {
-                          setLockedHintKey(null);
-                          onNavigate('registro', { editId: g.id });
-                        }
-                      }}
+                      onClick={() =>
+                        onNavigate('guardia', { guardiaId: g.id, returnTo: 'guardias' })
+                      }
                       style={{
                         minHeight: 62,
                         padding: '8px 14px 8px 10px',

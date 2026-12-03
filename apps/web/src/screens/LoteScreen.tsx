@@ -19,7 +19,10 @@ import {
 
 export interface LoteScreenProps {
   batchKey?: string | null;
-  onNavigate: (route: AppRoute, opts?: { editId?: string; batchKey?: string }) => void;
+  onNavigate: (
+    route: AppRoute,
+    opts?: { editId?: string; guardiaId?: string; batchKey?: string; returnTo?: AppRoute },
+  ) => void;
 }
 
 function cleanShortDate(text: string): string {
@@ -386,15 +389,17 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
               <b style={{ fontFamily: DISPLAY, fontSize: 14.5 }}>{t.money(g.amount)}</b>
             </>
           );
-          return isPaid ? (
-            <div key={g.id} style={rowStyle}>
-              {inner}
-            </div>
-          ) : (
+          return (
             <button
               key={g.id}
               type="button"
-              onClick={() => onNavigate('registro', { editId: g.id })}
+              onClick={() =>
+                onNavigate('guardia', {
+                  guardiaId: g.id,
+                  returnTo: 'lote',
+                  batchKey: batch.key,
+                })
+              }
               style={{
                 ...rowStyle,
                 width: '100%',
