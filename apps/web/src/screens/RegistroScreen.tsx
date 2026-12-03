@@ -795,6 +795,7 @@ export function RegistroScreen({
   );
   const firstPreview = evaluation.previews[0];
   const secondPreview = evaluation.previews[1];
+  const formattedAmount = t.money(effectiveAmount);
   const isOverlap = evaluation.conflicts.level === 'overlap';
   const isSameDay = evaluation.conflicts.level === 'sameDay';
   const overlapFirst: Guardia | undefined = evaluation.conflicts.overlaps[0];
@@ -889,6 +890,7 @@ export function RegistroScreen({
               alignItems: 'center',
               justifyContent: 'center',
               gap: 3,
+              textAlign: 'center',
               boxShadow: '0 6px 18px rgba(29,27,44,0.08)',
             }}
           >
@@ -896,15 +898,26 @@ export function RegistroScreen({
             <span
               style={{
                 fontFamily: DISPLAY,
-                fontSize: 31,
+                fontSize: Math.max(15, Math.min(31, Math.floor(270 / formattedAmount.length))),
                 fontWeight: 800,
                 letterSpacing: -1,
                 lineHeight: 1.05,
+                maxWidth: 148,
+                overflowWrap: 'anywhere',
               }}
             >
-              {t.money(effectiveAmount)}
+              {formattedAmount}
             </span>
-            <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)' }}>
+            <span
+              style={{
+                maxWidth: 148,
+                fontSize: 12,
+                lineHeight: 1.25,
+                fontWeight: 700,
+                color: 'var(--muted)',
+                overflowWrap: 'anywhere',
+              }}
+            >
               {selectedDates.length === 0
                 ? t.t('reg.pickDateHint')
                 : selectedDates.length > 1
@@ -940,6 +953,8 @@ export function RegistroScreen({
                     background: 'var(--soft)',
                     borderRadius: 999,
                     padding: '2px 8px',
+                    maxWidth: 148,
+                    overflowWrap: 'anywhere',
                   }}
                 >
                   {t.t('reg.bonificacionChip', { amount: t.money(effectiveBonificacion) })}
