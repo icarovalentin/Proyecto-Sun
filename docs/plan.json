@@ -192,9 +192,9 @@
    "id": "F0-7",
    "phase": "F0",
    "title": "Nome do app por idioma",
-   "what": "Marca \"Sun\" (do urso-malaio, sun bear). Título por idioma: \"Sun - Gestor de guardias\" (es), \"Sun - Gestão de Plantões\" (pt), \"Sun - Shift Manager\" (en). Já no catálogo de textos e no manifesto da PWA (nome curto \"Sun\"). Falta o Android (strings por idioma), que entra na F2. Pacote único: com.kodaapps.sun.",
+   "what": "Marca \"Sun\" (do urso-malaio, sun bear). Título por idioma: \"Sun - Gestor de guardias\" (es), \"Sun - Gestão de Plantões\" (pt), \"Sun - Shift Manager\" (en), configurados no catálogo i18n, manifesto PWA e Android (values, values-es, values-pt, values-pt-rBR e values-en). Pacote único: com.kodaapps.sun.",
    "doneWhen": "trocar o idioma do celular muda o título do app.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "F0-6",
@@ -328,9 +328,9 @@
    "id": "F2-1",
    "phase": "F2",
    "title": "Projeto Capacitor",
-   "what": "Gerar o projeto Android a partir do build web.",
+   "what": "Projeto Android Capacitor gerado em apps/web/android (com.kodaapps.sun) a partir do build web, com páginas /privacidad e /borrar na Vercel. Falta gerar e testar AAB no computador com Android SDK.",
    "doneWhen": "o app abre no emulador e num celular real.",
-   "status": "backlog"
+   "status": "andamento"
   },
   {
    "id": "F2-1b",
@@ -352,9 +352,9 @@
    "id": "F2-4",
    "phase": "F2",
    "title": "Ícone, splash e permissões",
-   "what": "Ícone adaptativo com o sol, tela de abertura, permissões mínimas.",
+   "what": "Ícone adaptativo vetorial Solsticio (#1D1B2C + medialuna #FF7A1A + camada monocromo Android 13+, ref 46b) e splash escuro (#1D1B2C, ref 46) configurados em apps/web/android. Falta validar visualmente em aparelho Android 13+.",
    "doneWhen": "ícone correto no Android 13 ou superior.",
-   "status": "backlog"
+   "status": "andamento"
   },
   {
    "id": "F2-5",
@@ -1028,6 +1028,10 @@
   {
    "date": "2026-12-02",
    "text": "F3 Sentry (F3-9): instalado @sentry/react em apps/web com inicialização condicional por VITE_SENTRY_DSN em main.tsx."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "F2 Android & Google Play (F0-7 / F2-1 / F2-4): projeto Capacitor com.kodaapps.sun criado em apps/web/android, nomes localizados (es/pt/en), ícone adaptativo + monocromo + splash Solsticio (refs 46/46b) e páginas públicas /privacidad e /borrar."
   }
  ]
 }

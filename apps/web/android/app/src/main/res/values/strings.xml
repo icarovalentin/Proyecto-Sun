@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sun</string>
+    <string name="title_activity_main">Sun - Gestor de guardias</string>
+    <string name="package_name">com.kodaapps.sun</string>
+    <string name="custom_url_scheme">com.kodaapps.sun</string>
+</resources>

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sun · Eliminar cuenta y datos</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Manrope:wght@400..800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        margin: 0;
+        background: #f6f1e7;
+        color: #1d1b2c;
+        font-family: Manrope, system-ui, sans-serif;
+        line-height: 1.6;
+      }
+      main {
+        max-width: 680px;
+        margin: 0 auto;
+        padding: 36px 20px 64px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 24px;
+      }
+      .brand span {
+        font-family: 'Bricolage Grotesque', sans-serif;
+        font-size: 24px;
+        font-weight: 800;
+      }
+      h1 {
+        font-family: 'Bricolage Grotesque', sans-serif;
+        font-size: 36px;
+        line-height: 1.1;
+        letter-spacing: -1px;
+        margin: 0 0 12px;
+      }
+      section {
+        background: #ffffff;
+        border-radius: 22px;
+        padding: 20px 22px;
+        margin-bottom: 14px;
+      }
+      h2 {
+        font-family: 'Bricolage Grotesque', sans-serif;
+        font-size: 20px;
+        margin: 0 0 8px;
+      }
+      p,
+      li {
+        font-size: 14.5px;
+        color: #3e3a4d;
+        margin: 6px 0;
+      }
+      .cta {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 48px;
+        padding: 0 22px;
+        border-radius: 22px;
+        background: #d6336c;
+        color: #ffffff;
+        font-weight: 800;
+        text-decoration: none;
+        margin-top: 8px;
+      }
+      .back {
+        color: #1d1b2c;
+        font-weight: 800;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="brand">
+        <svg width="34" height="34" viewBox="0 0 30 30" role="img" aria-label="Sun">
+          <circle cx="15" cy="15" r="14" fill="#1D1B2C" />
+          <path d="M7.5 13.5 Q15 25 22.5 13.5 Q15 20 7.5 13.5 Z" fill="#FF7A1A" />
+        </svg>
+        <span>Sun</span>
+      </div>
+      <h1>Eliminar tu cuenta y tus datos</h1>
+
+      <section>
+        <h2>Cómo borrar tu cuenta ahora mismo</h2>
+        <ol>
+          <li>Abrí Sun en la web o en tu celular con tu cuenta iniciada.</li>
+          <li>Andá a <b>Perfil → Ajustes → Borrar cuenta</b>.</li>
+          <li>Si querés guardar respaldo, descargá tu copia JSON antes.</li>
+          <li>Escribí <b>BORRAR</b> y confirmá.</li>
+        </ol>
+        <a class="cta" href="/#/borrar-cuenta">Ir a Borrar cuenta en Sun</a>
+      </section>
+
+      <section>
+        <h2>Qué se elimina</h2>
+        <p>
+          La eliminación borra de forma inmediata e irreversible tu usuario de autenticación, tu
+          perfil, tus instituciones, tus guardias y tus cobros tanto del servidor en Supabase como
+          de este dispositivo.
+        </p>
+        <p>
+          <a class="back" href="/privacidad">Leer Política de privacidad</a> ·
+          <a class="back" href="/">Volver a Sun</a>
+        </p>
+      </section>
+    </main>
+  </body>
+</html>
