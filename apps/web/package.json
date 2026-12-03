@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@react-pdf/renderer": "4.9.2",
+    "@sentry/react": "^11.23.0",
     "@sun/core": "workspace:*",
     "@sun/data": "workspace:*",
     "@sun/i18n": "workspace:*",

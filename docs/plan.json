@@ -432,9 +432,9 @@
    "id": "F3-9",
    "phase": "F3",
    "title": "Monitoramento de erros",
-   "what": "Sentry no plano grátis, na web e no Android.",
+   "what": "SDK @sentry/react integrado em apps/web/src/main.tsx via VITE_SENTRY_DSN (zero segredos no repo); falta criar o projeto no Sentry e cadastrar a variável na Vercel.",
    "doneWhen": "um erro em produção aparece no Sentry.",
-   "status": "backlog"
+   "status": "andamento"
   },
   {
    "id": "F4-1",
@@ -1024,6 +1024,10 @@
   {
    "date": "2026-12-02",
    "text": "F3 Sync e Lixeira (F3-3 / F3-4): conectado syncOnce + SupabaseRemote ao SunStore/SunContext (abertura, evento online e debounce após mutações), SyncErrorCard (37) e resolução de conflitos em PapeleraScreen (39)."
+  },
+  {
+   "date": "2026-12-02",
+   "text": "F3 Sentry (F3-9): instalado @sentry/react em apps/web com inicialização condicional por VITE_SENTRY_DSN em main.tsx."
   }
  ]
 }
