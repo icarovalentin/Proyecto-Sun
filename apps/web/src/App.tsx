@@ -15,6 +15,7 @@ import {
 } from './screens/CuentaScreens';
 import { EquiposScreen } from './screens/EquiposScreen';
 import { FinanzasScreen } from './screens/FinanzasScreen';
+import { GuardiaDetalleScreen } from './screens/GuardiaDetalleScreen';
 import { InstitucionScreen } from './screens/InstitucionScreen';
 import { LoteScreen } from './screens/LoteScreen';
 import { OnboardingScreen } from './screens/OnboardingScreen';
@@ -26,6 +27,7 @@ interface NavOpts {
   date?: IsoDate;
   editId?: string | null;
   duplicateId?: string | null;
+  guardiaId?: string | null;
   institutionId?: string | null;
   batchKey?: string | null;
   email?: string;
@@ -179,6 +181,17 @@ function SunShellRouter({
           editGuardiaId={navOpts.editId}
           duplicateFromId={navOpts.duplicateId}
           onNavigate={(next) => navigate(next)}
+        />
+      )}
+      {route === 'guardia' && (
+        <GuardiaDetalleScreen
+          guardiaId={navOpts.guardiaId}
+          onBack={() =>
+            navOpts.returnTo && navOpts.returnTo !== 'onboarding'
+              ? navigate(navOpts.returnTo, { batchKey: navOpts.batchKey })
+              : navigate('calendario')
+          }
+          onNavigate={(next, opts) => navigate(next, opts)}
         />
       )}
     </AppShell>

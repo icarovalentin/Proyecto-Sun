@@ -4,6 +4,7 @@ export type TabRoute = 'resumen' | 'finanzas' | 'calendario' | 'equipos' | 'perf
 /** Full-screen / detail routes reached from the 5 main tabs or account flow. */
 export type ScreenRoute =
   | 'registro'
+  | 'guardia'
   | 'guardias'
   | 'lote'
   | 'institucion'
@@ -37,6 +38,7 @@ const PARENT_TAB: Record<AppRoute, TabRoute> = {
   lote: 'finanzas',
   calendario: 'calendario',
   registro: 'calendario',
+  guardia: 'calendario',
   equipos: 'equipos',
   perfil: 'perfil',
   institucion: 'perfil',
@@ -48,6 +50,7 @@ const PARENT_TAB: Record<AppRoute, TabRoute> = {
 
 const FULLSCREEN_ROUTES = new Set<AppRoute>([
   'registro',
+  'guardia',
   'lote',
   'institucion',
   'ajustes',
