@@ -3,7 +3,8 @@ import type { IsoDate } from '@sun/core';
 import type { Translator } from '@sun/i18n';
 import { AppShell } from './components/AppShell';
 import { InstalarIphoneSheet, isIosSafariNotStandalone } from './components/InstalarIphoneSheet';
-import { LoadingScreen, OfflineBanner } from './components/SyncStates';
+import { SolSheet } from './components/Overlays';
+import { LoadingScreen, OfflineBanner, SyncErrorCard } from './components/SyncStates';
 import { SunProvider, useSun } from './data/SunContext';
 import { initialsFrom } from './ui/names';
 import { useDesktop } from './ui/useDesktop';
@@ -53,11 +54,12 @@ function SunShellRouter({
   initialRoute?: AppRoute;
   t?: Translator;
 }) {
-  const { state, store } = useSun();
+  const { state, store, auth, sync } = useSun();
   const t = overrideT ?? state.t;
   const online = useOnline();
   const desktop = useDesktop();
   const [iosTipEligible] = useState(() => isIosSafariNotStandalone());
+  const [syncErrorOpen, setSyncErrorOpen] = useState(false);
 
   const [route, setRoute] = useState<AppRoute>(() => {
     if (initialRoute) return initialRoute;
@@ -95,9 +97,13 @@ function SunShellRouter({
   };
 
   const syncStatus =
-    state.pendingChanges > 0
-      ? t.t('sync.pending', { count: state.pendingChanges })
-      : t.t('sync.localOnly');
+    sync.status === 'syncing'
+      ? t.t('sync.syncing')
+      : state.pendingChanges > 0
+        ? t.t('sync.pending', { count: state.pendingChanges })
+        : auth.user && sync.status === 'synced'
+          ? t.t('sync.cloudSynced')
+          : t.t('sync.localOnly');
 
   const isAccountRoute = route === 'entrar' || route === 'recuperar' || route === 'confirmar';
 
@@ -134,6 +140,55 @@ function SunShellRouter({
       syncStatus={syncStatus}
     >
       {!online && <OfflineBanner pendingChanges={state.pendingChanges} t={t} />}
+      {online && sync.error && !syncErrorOpen && (
+        <div
+          role="alert"
+          style={{
+            margin: '10px 16px 0px',
+            padding: '10px 14px',
+            borderRadius: 18,
+            background: 'var(--amb-bg)',
+            color: 'var(--amb-ink)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 10,
+            fontSize: 12.5,
+            fontWeight: 700,
+          }}
+        >
+          <span>{t.t('syncErr.title')}</span>
+          <button
+            type="button"
+            onClick={() => setSyncErrorOpen(true)}
+            style={{
+              height: 30,
+              padding: '0 12px',
+              borderRadius: 15,
+              border: 'none',
+              background: 'var(--ink)',
+              color: 'var(--bg)',
+              font: '800 12px Manrope, sans-serif',
+            }}
+          >
+            {t.t('syncErr.detail')}
+          </button>
+        </div>
+      )}
+      {syncErrorOpen && sync.error && (
+        <SolSheet gap={8} onClose={() => setSyncErrorOpen(false)} label={t.t('syncErr.title')}>
+          <SyncErrorCard
+            t={t}
+            lastAttempt={sync.lastAttempt ?? ''}
+            pendingCount={state.pendingChanges}
+            items={[]}
+            onRetry={() => {
+              setSyncErrorOpen(false);
+              void sync.syncNow();
+            }}
+          />
+        </SolSheet>
+      )}
       {typeof window !== 'undefined' && !state.ready && route === 'calendario' ? (
         <LoadingScreen t={t} />
       ) : (

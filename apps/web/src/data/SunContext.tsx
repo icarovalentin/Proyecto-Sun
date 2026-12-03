@@ -1,12 +1,15 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
+import { SupabaseRemote, type RemoteStore } from '@sun/data';
 import {
   createAuthController,
   createBrowserSupabaseClient,
@@ -31,21 +34,37 @@ export interface SunAuthContext {
   deleteAccount: () => Promise<AuthResult>;
 }
 
+export interface SunSyncContext {
+  status: 'idle' | 'syncing' | 'synced' | 'error';
+  error: string | null;
+  lastAttempt: string | null;
+  syncNow: () => Promise<void>;
+  dismissError: () => void;
+}
+
 interface SunContextValue {
   store: SunStore;
   state: SunState;
   auth: SunAuthContext;
+  sync: SunSyncContext;
 }
 
 const SunContext = createContext<SunContextValue | null>(null);
 
+function nowHHMM(): string {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
 export function SunProvider({
   store: providedStore,
   auth: providedAuth,
+  remote: providedRemote,
   children,
 }: {
   store?: SunStore;
   auth?: AuthController;
+  remote?: RemoteStore | null;
   children: ReactNode;
 }) {
   const store = useMemo(() => providedStore ?? new SunStore(), [providedStore]);
@@ -53,6 +72,16 @@ export function SunProvider({
     () => providedAuth ?? createAuthController(createBrowserSupabaseClient()),
     [providedAuth],
   );
+  const remote = useMemo(
+    () =>
+      providedRemote !== undefined
+        ? providedRemote
+        : authCtrl.client
+          ? new SupabaseRemote(authCtrl.client)
+          : null,
+    [providedRemote, authCtrl.client],
+  );
+
   const state = useSyncExternalStore(
     (listener) => store.subscribe(listener),
     () => store.getSnapshot(),
@@ -61,6 +90,11 @@ export function SunProvider({
 
   const [user, setUser] = useState<AuthUser | null>(null);
   const [authLoading, setAuthLoading] = useState<boolean>(authCtrl.configured);
+  const [syncStatus, setSyncStatus] = useState<SunSyncContext['status']>('idle');
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [lastAttempt, setLastAttempt] = useState<string | null>(null);
+  const syncInFlight = useRef<Promise<void> | null>(null);
+  const initialBootSynced = useRef(false);
 
   useEffect(() => {
     void store.refresh();
@@ -82,6 +116,11 @@ export function SunProvider({
       if (!active) return;
       setUser(u);
       setAuthLoading(false);
+      if (!u) {
+        initialBootSynced.current = false;
+        setSyncStatus('idle');
+        setSyncError(null);
+      }
     });
     return () => {
       active = false;
@@ -98,6 +137,56 @@ export function SunProvider({
       void store.saveProfile({ displayName: user.name });
     }
   }, [state.ready, state.prefs.email, state.profile?.displayName, user, store]);
+
+  const syncNow = useCallback(async () => {
+    if (!remote || !user) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    if (syncInFlight.current) return syncInFlight.current;
+
+    const run = (async () => {
+      setSyncStatus('syncing');
+      setLastAttempt(nowHHMM());
+      try {
+        await store.syncWithRemote(remote);
+        setSyncStatus('synced');
+        setSyncError(null);
+      } catch (err) {
+        setSyncStatus('error');
+        setSyncError(err instanceof Error ? err.message : String(err));
+      } finally {
+        syncInFlight.current = null;
+      }
+    })();
+
+    syncInFlight.current = run;
+    return run;
+  }, [remote, user, store]);
+
+  // Initial sync on open / sign-in
+  useEffect(() => {
+    if (!state.ready || !user || !remote || initialBootSynced.current) return;
+    initialBootSynced.current = true;
+    void syncNow();
+  }, [state.ready, user, remote, syncNow]);
+
+  // Sync when connection comes back
+  useEffect(() => {
+    if (typeof window === 'undefined' || !user || !remote) return;
+    const onOnline = () => {
+      void syncNow();
+    };
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, [user, remote, syncNow]);
+
+  // Debounced sync after local mutations queued in outbox
+  useEffect(() => {
+    if (!state.ready || !user || !remote || state.pendingChanges === 0) return;
+    const id = window.setTimeout(() => {
+      void syncNow();
+    }, 1500);
+    return () => window.clearTimeout(id);
+  }, [state.ready, state.pendingChanges, user, remote, syncNow]);
 
   const auth = useMemo<SunAuthContext>(
     () => ({
@@ -129,7 +218,18 @@ export function SunProvider({
     [authCtrl, authLoading, user],
   );
 
-  const value = useMemo(() => ({ store, state, auth }), [store, state, auth]);
+  const sync = useMemo<SunSyncContext>(
+    () => ({
+      status: syncStatus,
+      error: syncError,
+      lastAttempt,
+      syncNow,
+      dismissError: () => setSyncError(null),
+    }),
+    [syncStatus, syncError, lastAttempt, syncNow],
+  );
+
+  const value = useMemo(() => ({ store, state, auth, sync }), [store, state, auth, sync]);
   return <SunContext.Provider value={value}>{children}</SunContext.Provider>;
 }
 

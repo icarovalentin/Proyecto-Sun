@@ -648,4 +648,8 @@ export const ptBR: Catalog = {
   'cuenta.notConfirmedYet': 'Ainda não recebemos a confirmação. Abra o link enviado no seu e-mail.',
   'cuenta.signedIn': 'Conta conectada',
   'cuenta.signedInSub': 'Seus plantões sincronizam com {email}.',
+  'sync.syncing': 'Sincronizando…',
+  'sync.cloudSynced': 'Na nuvem',
+  'sync.serverSource': 'Na nuvem',
+  'sync.deviceSource': 'Sua versão anterior',
 };

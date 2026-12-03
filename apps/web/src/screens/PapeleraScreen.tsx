@@ -74,15 +74,45 @@ export function PapeleraScreen({
   conflict?: ConflictVersionPair | null;
 }) {
   const { store, state } = useSun();
-  const { t, institutions, deletedGuardias } = state;
-  const [conflict, setConflict] = useState<ConflictVersionPair | null>(initialConflict);
+  const { t, institutions, guardias, deletedGuardias, conflicts } = state;
+  const [manualConflict, setManualConflict] = useState<ConflictVersionPair | null>(initialConflict);
 
   const instById = useMemo(() => new Map(institutions.map((i) => [i.id, i])), [institutions]);
 
+  const storedConflict = useMemo(() => {
+    const first = conflicts.find((c) => c.entity === 'guardias');
+    if (!first || first.seq === undefined) return null;
+    const lost = first.record as Guardia;
+    const kept = guardias.find((g) => g.id === lost.id) ?? lost;
+    return {
+      seq: first.seq,
+      pair: {
+        kept,
+        keptSource: t.t('sync.serverSource'),
+        lost,
+        lostSource: t.t('sync.deviceSource'),
+      },
+    };
+  }, [conflicts, guardias, t]);
+
+  const conflict = manualConflict ?? storedConflict?.pair ?? null;
+
   const handleUseLost = async () => {
     if (!conflict) return;
+    if (storedConflict && !manualConflict) {
+      await store.resolveConflict(storedConflict.seq, true);
+      return;
+    }
     await store.restoreGuardia(conflict.lost);
-    setConflict(null);
+    setManualConflict(null);
+  };
+
+  const handleDiscardConflict = async () => {
+    if (storedConflict && !manualConflict) {
+      await store.resolveConflict(storedConflict.seq, false);
+      return;
+    }
+    setManualConflict(null);
   };
 
   return (
@@ -194,7 +224,7 @@ export function PapeleraScreen({
               </button>
               <button
                 type="button"
-                onClick={() => setConflict(null)}
+                onClick={() => void handleDiscardConflict()}
                 style={{
                   flex: 1,
                   height: 42,

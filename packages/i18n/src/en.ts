@@ -640,4 +640,8 @@ export const en: Catalog = {
   'cuenta.notConfirmedYet': 'We have not received confirmation yet. Open the link in your email.',
   'cuenta.signedIn': 'Account connected',
   'cuenta.signedInSub': 'Your shifts sync with {email}.',
+  'sync.syncing': 'Syncing…',
+  'sync.cloudSynced': 'In the cloud',
+  'sync.serverSource': 'In the cloud',
+  'sync.deviceSource': 'Your previous version',
 };
