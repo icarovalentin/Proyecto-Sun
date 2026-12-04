@@ -1,4 +1,5 @@
-import { useMemo, useState, type CSSProperties } from 'react';
+import { COUNTRIES, formatNumber, parseMoney } from '@sun/core';
+import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { capitalize } from '../calendar/calendarModel';
 import { useSun } from '../data/SunContext';
 import { batchBreakdown, shortDayLower } from '../finanzas/finanzasModel';
@@ -39,13 +40,19 @@ function cleanShortDate(text: string): string {
  */
 export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
   const { store, state } = useSun();
-  const { t, today, institutions, batches } = state;
+  const { t, today, country, institutions, batches } = state;
+  const currency = COUNTRIES[country].currency;
   const desktop = useDesktop();
 
+  const dateInput = useRef<HTMLInputElement>(null);
+  const amountInput = useRef<HTMLInputElement>(null);
   const [shareToast, setShareToast] = useState(false);
-  const [paySheet, setPaySheet] = useState<{ date: string; amount: string; error: boolean } | null>(
-    null,
-  );
+  const [paySheet, setPaySheet] = useState<{
+    date: string;
+    amount: string;
+    dateError: boolean;
+    amountError: boolean;
+  } | null>(null);
   const [confirmUnmark, setConfirmUnmark] = useState(false);
   const { status: pdfStatus, generate: generatePdf } = useInforme();
 
@@ -153,7 +160,12 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
     if (isPaid && batch.cobro) {
       setConfirmUnmark(true);
     } else {
-      setPaySheet({ date: today, amount: String(batch.total), error: false });
+      setPaySheet({
+        date: today,
+        amount: formatNumber(batch.total, currency),
+        dateError: false,
+        amountError: false,
+      });
     }
   };
 
@@ -164,11 +176,15 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
 
   const handleMarkPaid = async () => {
     if (!paySheet) return;
-    const amount = Number(paySheet.amount.replace(/\D/g, ''));
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(paySheet.date) || !Number.isFinite(amount) || amount <= 0) {
-      setPaySheet({ ...paySheet, error: true });
+    const amount = parseMoney(paySheet.amount, currency);
+    const dateError = !/^\d{4}-\d{2}-\d{2}$/.test(paySheet.date);
+    const amountError = amount === null || amount <= 0;
+    if (dateError || amountError) {
+      setPaySheet({ ...paySheet, dateError, amountError });
+      (dateError ? dateInput : amountInput).current?.focus();
       return;
     }
+    if (amount === null) return;
     await store.markBatchPaid(batch.institutionId, batch.period, {
       paidOn: paySheet.date,
       amountReceived: amount === batch.total ? null : amount,
@@ -314,21 +330,22 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
             <div style={{ flex: 1, minWidth: 0 }}>
               <SolField
                 label={t.t('cobro.date')}
+                inputRef={dateInput}
+                error={paySheet.dateError ? t.t('error.guardia.dateInvalid') : undefined}
                 type="date"
                 value={paySheet.date}
-                onChange={(v) => setPaySheet({ ...paySheet, date: v, error: false })}
+                onChange={(v) => setPaySheet({ ...paySheet, date: v, dateError: false })}
               />
             </div>
             <div style={{ flex: 1.2, minWidth: 0 }}>
               <SolField
                 label={t.t('cobro.amount')}
-                prefix="₲"
+                inputRef={amountInput}
+                prefix={currency.symbol}
                 inputMode="numeric"
-                value={Number(paySheet.amount || 0).toLocaleString('es-PY')}
-                onChange={(v) =>
-                  setPaySheet({ ...paySheet, amount: v.replace(/\D/g, ''), error: false })
-                }
-                error={paySheet.error ? t.t('error.cobro.amountInvalid') : undefined}
+                value={paySheet.amount}
+                onChange={(v) => setPaySheet({ ...paySheet, amount: v, amountError: false })}
+                error={paySheet.amountError ? t.t('error.cobro.amountInvalid') : undefined}
               />
             </div>
           </div>

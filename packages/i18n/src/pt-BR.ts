@@ -485,7 +485,7 @@ export const ptBR: Catalog = {
   'error.cobro.institutionRequired': 'Escolha uma instituição.',
   'error.cobro.periodInvalid': 'O período não é válido.',
   'error.cobro.paidOnInvalid': 'A data de pagamento não é válida.',
-  'error.cobro.amountInvalid': 'O valor recebido deve ser um número inteiro.',
+  'error.cobro.amountInvalid': 'Informe um valor válido maior que zero.',
 
   'dev.engine.title': 'Motor de cálculo',
   'dev.engine.subtitle': 'Exemplos reais do IPS Ingavi calculados pelo núcleo.',

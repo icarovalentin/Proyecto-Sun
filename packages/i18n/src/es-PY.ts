@@ -487,7 +487,7 @@ export const esPY = {
   'error.cobro.institutionRequired': 'Elegí una institución.',
   'error.cobro.periodInvalid': 'El período no es válido.',
   'error.cobro.paidOnInvalid': 'La fecha de pago no es válida.',
-  'error.cobro.amountInvalid': 'El monto recibido tiene que ser un número entero.',
+  'error.cobro.amountInvalid': 'Ingresá un monto válido mayor que cero.',
 
   'dev.engine.title': 'Motor de cálculo',
   'dev.engine.subtitle': 'Ejemplos reales de IPS Ingavi calculados por el núcleo.',
