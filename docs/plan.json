@@ -811,6 +811,10 @@
  "log": [
   {
    "date": "2026-12-03",
+   "text": "Calendário: cabeçalho mantém mês e ano em linhas separadas; turnos noturnos usam tom da instituição mais suave e cadeado com suporte contrastante. Teste em aparelho ainda pendente."
+  },
+  {
+   "date": "2026-12-03",
    "text": "Calendário: distinção de turnos e navegação por deslize com testes automatizados; validação em aparelho permanece pendente. Assinatura Android: validação de certificado configurada, pendente conferência da referência para release."
   },
   {

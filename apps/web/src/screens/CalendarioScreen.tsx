@@ -844,7 +844,8 @@ export function CalendarioScreen({
   const titleRow = (
     <div className="sol-cal-title-row">
       <h1 className="sol-h1 sol-h1-lg">
-        {monthName} <span className="sol-cal-year">{yearLabel}</span>
+        <span className="sol-cal-month">{monthName}</span>{' '}
+        <span className="sol-cal-year">{yearLabel}</span>
       </h1>
       <div className="sol-cal-nav-btns">
         <button type="button" className="sol-hoy-btn sol-hoy-btn--desktop" onClick={goToToday}>
@@ -1236,7 +1237,7 @@ export function CalendarioScreen({
                           c.bottomColor ?? (c.bottomInstitutions.length ? 'var(--line)' : null)
                         }
                         topBackground={calendarBandBackground(c.topInstitutions)}
-                        bottomBackground={calendarBandBackground(c.bottomInstitutions)}
+                        bottomBackground={calendarBandBackground(c.bottomInstitutions, 'nocturna')}
                         topOmitted={Math.max(0, c.topInstitutions.length - 2)}
                         bottomOmitted={Math.max(0, c.bottomInstitutions.length - 2)}
                         topLabel={c.topLabel}

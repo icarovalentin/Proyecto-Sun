@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DEFAULT_TIMES, holidayLookup, type Clock, type Period } from '@sun/core';
 import { SunDatabase } from '@sun/data';
@@ -43,10 +43,42 @@ function createStore(clock: Clock) {
 }
 
 afterEach(async () => {
+  vi.unstubAllGlobals();
   for (const db of dbs.splice(0)) await db.delete();
 });
 
 describe('calendarModel (F1-2)', () => {
+  it('uses the profile shade for night while keeping each institution color', () => {
+    vi.stubGlobal('CSS', { supports: () => true });
+    const groups = [
+      { id: 'a', name: 'A', color: '#CE8D00', count: 1 },
+      { id: 'b', name: 'B', color: '#316EE9', count: 1 },
+    ];
+    expect(calendarBandBackground(groups.slice(0, 1))).toBe('#CE8D00');
+    expect(calendarBandBackground(groups.slice(0, 1), 'nocturna')).toBe(
+      'color-mix(in srgb, #CE8D00 55%, var(--cell))',
+    );
+    expect(calendarBandBackground(groups, 'nocturna')).toBe(
+      'linear-gradient(90deg, color-mix(in srgb, #CE8D00 55%, var(--cell)) 0%, color-mix(in srgb, #CE8D00 55%, var(--cell)) 50%, color-mix(in srgb, #316EE9 55%, var(--cell)) 50%, color-mix(in srgb, #316EE9 55%, var(--cell)) 100%)',
+    );
+    expect(calendarBandBackground([], 'nocturna')).toBe('transparent');
+    expect(calendarBandBackground([{ ...groups[0]!, color: null }], 'nocturna')).toContain(
+      'var(--line)',
+    );
+  });
+  it('keeps institution colors visible when color-mix is unsupported', () => {
+    vi.stubGlobal('CSS', { supports: () => false });
+    const groups = [
+      { id: 'a', name: 'A', color: '#CE8D00', count: 1 },
+      { id: 'b', name: 'B', color: '#316EE9', count: 1 },
+    ];
+    expect(calendarBandBackground(groups.slice(0, 1), 'nocturna')).toBe(
+      'linear-gradient(90deg, rgba(206, 141, 0, 0.55), rgba(206, 141, 0, 0.55)), var(--cell)',
+    );
+    expect(calendarBandBackground(groups, 'nocturna')).toBe(
+      'linear-gradient(90deg, rgba(206, 141, 0, 0.55) 0%, rgba(206, 141, 0, 0.55) 50%, rgba(49, 110, 233, 0.55) 50%, rgba(49, 110, 233, 0.55) 100%), var(--cell)',
+    );
+  });
   it('retains each institution and shift count separately for day and night', async () => {
     const { store } = createStore(fakeClock('2026-12-02T12:00:00Z'));
     await store.refresh();

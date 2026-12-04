@@ -943,8 +943,17 @@ button {
 }
 
 .sol-cal-year {
+  display: block;
+  font-size: 0.55em;
+  line-height: 1.2;
+  letter-spacing: 0;
   font-weight: 400;
   color: var(--muted);
+}
+
+.sol-cal-month {
+  display: block;
+  white-space: nowrap;
 }
 
 .sol-cal-nav-btns {

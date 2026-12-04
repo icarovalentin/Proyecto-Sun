@@ -109,8 +109,8 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
                 letterSpacing: -1.6,
               }}
             >
-              {p.monthName}{' '}
-              <span style={{ fontWeight: 400, color: 'var(--muted)' }}>{p.yearLabel}</span>
+              <span className="sol-cal-month">{p.monthName}</span>{' '}
+              <span className="sol-cal-year">{p.yearLabel}</span>
             </h1>
             <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--muted)' }}>
               {t.t('cal.summaryCounts', { count: p.summary.count, hours: p.summary.hours })}{' '}
@@ -355,7 +355,7 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
                       style={{
                         flex: 1,
                         width: '100%',
-                        background: calendarBandBackground(c.bottomInstitutions),
+                        background: calendarBandBackground(c.bottomInstitutions, 'nocturna'),
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'flex-end',
@@ -423,8 +423,14 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
                           position: 'absolute',
                           bottom: 6,
                           left: 8,
-                          color: 'var(--cell)',
+                          color: 'var(--ink)',
+                          background: 'var(--cell)',
+                          width: 18,
+                          height: 18,
+                          borderRadius: '50%',
                           display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
                         }}
                       >
                         <svg

@@ -64,11 +64,37 @@ function institutionsForShifts(
 }
 
 /** The first two institution colors stay visible; additional institutions are counted separately. */
-export function calendarBandBackground(groups: readonly CalendarInstitution[]): string {
-  const colors = groups.slice(0, 2).map((group) => group.color ?? 'var(--line)');
+export function calendarBandBackground(
+  groups: readonly CalendarInstitution[],
+  shift: 'diurna' | 'nocturna' = 'diurna',
+): string {
+  const canMix =
+    shift === 'nocturna' &&
+    typeof CSS !== 'undefined' &&
+    typeof CSS.supports === 'function' &&
+    CSS.supports('color', 'color-mix(in srgb, red 55%, white)');
+  const colors = groups.slice(0, 2).map((group) => {
+    const color = group.color ?? 'var(--line)';
+    return canMix ? `color-mix(in srgb, ${color} 55%, var(--cell))` : color;
+  });
   if (colors.length === 0) return 'transparent';
+  if (shift === 'nocturna' && !canMix) {
+    const rgba = colors.map((color) => {
+      const match = /^#([0-9a-f]{6})$/i.exec(color);
+      if (!match) return null;
+      const value = Number.parseInt(match[1]!, 16);
+      return `rgba(${value >> 16}, ${(value >> 8) & 255}, ${value & 255}, 0.55)`;
+    });
+    if (rgba.every(Boolean)) {
+      const stops =
+        rgba.length === 1
+          ? `${rgba[0]}, ${rgba[0]}`
+          : `${rgba[0]} 0%, ${rgba[0]} 50%, ${rgba[1]} 50%, ${rgba[1]} 100%`;
+      return `linear-gradient(90deg, ${stops}), var(--cell)`;
+    }
+  }
   if (colors.length === 1) return colors[0]!;
-  return `linear-gradient(90deg, ${colors[0]} 0 50%, ${colors[1]} 50% 100%)`;
+  return `linear-gradient(90deg, ${colors[0]} 0%, ${colors[0]} 50%, ${colors[1]} 50%, ${colors[1]} 100%)`;
 }
 
 export interface MonthSummary {
