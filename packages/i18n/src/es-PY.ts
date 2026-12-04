@@ -768,6 +768,12 @@ export const esPY = {
   'trash.discard': 'Descartar',
   'trash.deletedHeading': 'ELIMINADAS (30 DÍAS)',
   'trash.deletedMeta': '{jornada} · eliminada el {date}',
+  'trash.restoreConflict':
+    'La guardia cambió. Volvé a abrir la papelera para revisar la versión actual.',
+  'trash.restoreLocked': 'No se puede restaurar porque la guardia está bloqueada por un cobro.',
+  'trash.restoreFailed': 'No se pudo restaurar la guardia. Intentá de nuevo.',
+  'trash.refreshFailed':
+    'No se pudo actualizar la papelera. Volvé a abrirla para intentar de nuevo.',
   'trash.restore': 'Restaurar',
   'trash.empty':
     'La papelera está vacía. Las guardias eliminadas quedan acá por si querés recuperarlas.',

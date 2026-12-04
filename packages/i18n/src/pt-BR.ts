@@ -761,6 +761,13 @@ export const ptBR: Catalog = {
   'trash.discard': 'Descartar',
   'trash.deletedHeading': 'EXCLUÍDOS (30 DIAS)',
   'trash.deletedMeta': '{jornada} · excluído em {date}',
+  'trash.restoreConflict':
+    'O plantão mudou. Abra a lixeira novamente para conferir a versão atual.',
+  'trash.restoreLocked':
+    'Não é possível restaurar porque o plantão está bloqueado por um pagamento.',
+  'trash.restoreFailed': 'Não foi possível restaurar o plantão. Tente novamente.',
+  'trash.refreshFailed':
+    'Não foi possível atualizar a lixeira. Abra-a novamente para tentar de novo.',
   'trash.restore': 'Restaurar',
   'trash.empty': 'A lixeira está vazia. Os plantões excluídos ficam aqui caso queira recuperá-los.',
   'editPerfil.title': 'Seu perfil',
