@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as matchers from '@testing-library/jest-dom/matchers';
 import { render, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
 import { DEFAULT_TIMES, type Clock } from '@sun/core';
-import { GuardiaConflictError, LockedError, SunDatabase } from '@sun/data';
+import { SunDatabase } from '@sun/data';
 import { createTranslator } from '@sun/i18n';
 import { SunProvider } from '../src/data/SunContext';
 import { SunStore } from '../src/data/store';
@@ -74,7 +74,7 @@ describe('Papelera restore validation (F1/F2 fixes)', () => {
   it('F1: restore focus returns to deleted heading (not body) after successful restore', async () => {
     const { store } = await setupPapeleraWithDeletedGuardia();
 
-    const { container, unmount, getByRole, getByText } = renderPapelera(store);
+    const { container, getByRole, unmount } = renderPapelera(store);
 
     try {
       // Wait for initial render and button to be enabled
@@ -90,11 +90,14 @@ describe('Papelera restore validation (F1/F2 fixes)', () => {
       fireEvent.click(restoreButton);
 
       // Wait for restore to complete by checking store state (deletedGuardias becomes empty)
-      await waitFor(async () => {
-        await store.refresh();
-        expect(store.getSnapshot().deletedGuardias).toHaveLength(0);
-        expect(store.getSnapshot().guardias).toHaveLength(1);
-      }, { timeout: 10000 });
+      await waitFor(
+        async () => {
+          await store.refresh();
+          expect(store.getSnapshot().deletedGuardias).toHaveLength(0);
+          expect(store.getSnapshot().guardias).toHaveLength(1);
+        },
+        { timeout: 10000 },
+      );
 
       // Verify focus moved to deleted heading
       const deletedHeading = container.querySelector('h2[tabIndex="-1"]');
@@ -113,7 +116,9 @@ describe('Papelera restore validation (F1/F2 fixes)', () => {
 
     try {
       await waitFor(() => {
-        expect(container.querySelector('h2[tabIndex="-1"]')).toHaveTextContent('ELIMINADAS (30 DÍAS)');
+        expect(container.querySelector('h2[tabIndex="-1"]')).toHaveTextContent(
+          'ELIMINADAS (30 DÍAS)',
+        );
         // shortName strips "Hospital" -> "Test"
         expect(getByText((content) => content.includes('Test'))).toBeInTheDocument();
       });
@@ -126,15 +131,24 @@ describe('Papelera restore validation (F1/F2 fixes)', () => {
     await store.restoreGuardia(deletedSnap.deletedGuardias[0]!, deletedSnap.deletedGuardias[0]!);
 
     // Remount PapeleraScreen (same session, no app reload)
-    const { container: container2, unmount: unmount2, getByText: getByText2, queryByText } = renderPapelera(store);
+    const {
+      container: container2,
+      unmount: unmount2,
+      getByText: getByText2,
+      queryByText,
+    } = renderPapelera(store);
 
     try {
       // Verify the list reflects the restoration (empty state)
       await waitFor(() => {
-        expect(container2.querySelector('h2[tabIndex="-1"]')).toHaveTextContent('ELIMINADAS (30 DÍAS)');
+        expect(container2.querySelector('h2[tabIndex="-1"]')).toHaveTextContent(
+          'ELIMINADAS (30 DÍAS)',
+        );
         expect(queryByText((content) => content.includes('Test'))).not.toBeInTheDocument();
         // Use partial text match for empty state message
-        expect(getByText2((content) => content.includes('La papelera está vacía'))).toBeInTheDocument();
+        expect(
+          getByText2((content) => content.includes('La papelera está vacía')),
+        ).toBeInTheDocument();
       });
 
       // Verify store state is consistent
@@ -174,7 +188,7 @@ describe('Papelera restore validation (F1/F2 fixes)', () => {
     await store.markBatchPaid(inst.id, '2026-11', { paidOn: '2026-12-02' });
 
     // Render Papelera
-    const { container, unmount, getByRole, getByText } = renderPapelera(store);
+    const { unmount, getByRole, getByText } = renderPapelera(store);
 
     try {
       await waitFor(() => {
@@ -196,7 +210,9 @@ describe('Papelera restore validation (F1/F2 fixes)', () => {
       await waitFor(() => {
         const alert = getByRole('alert');
         expect(alert).toBeInTheDocument();
-        expect(alert).toHaveTextContent('No se puede restaurar porque la guardia está bloqueada por un cobro.');
+        expect(alert).toHaveTextContent(
+          'No se puede restaurar porque la guardia está bloqueada por un cobro.',
+        );
       });
 
       // Verify the guardia is still in deleted state (not restored)
@@ -213,7 +229,7 @@ describe('Papelera restore validation (F1/F2 fixes)', () => {
     // Spy on the store's restoreGuardia method
     const restoreSpy = vi.spyOn(store, 'restoreGuardia');
 
-    const { container, unmount, getByRole, getByText } = renderPapelera(store);
+    const { getByRole, getByText, unmount } = renderPapelera(store);
 
     try {
       await waitFor(() => {
@@ -235,11 +251,14 @@ describe('Papelera restore validation (F1/F2 fixes)', () => {
       expect(restoreSpy).toHaveBeenCalledTimes(1);
 
       // Wait for store to refresh and verify the guardia was restored
-      await waitFor(async () => {
-        await store.refresh();
-        expect(store.getSnapshot().deletedGuardias).toHaveLength(0);
-        expect(store.getSnapshot().guardias).toHaveLength(1);
-      }, { timeout: 10000 });
+      await waitFor(
+        async () => {
+          await store.refresh();
+          expect(store.getSnapshot().deletedGuardias).toHaveLength(0);
+          expect(store.getSnapshot().guardias).toHaveLength(1);
+        },
+        { timeout: 10000 },
+      );
     } finally {
       unmount();
     }
@@ -273,7 +292,7 @@ describe('Papelera restore validation (F1/F2 fixes)', () => {
     expect(store.getSnapshot().deletedGuardias).toHaveLength(1);
 
     // Render Papelera
-    const { container, unmount, getByRole, getByText } = renderPapelera(store);
+    const { unmount, getByRole, getByText } = renderPapelera(store);
 
     try {
       // Wait for the deleted guardia to appear in the UI and for refreshing to complete
@@ -299,7 +318,9 @@ describe('Papelera restore validation (F1/F2 fixes)', () => {
       await waitFor(() => {
         const alert = getByRole('alert');
         expect(alert).toBeInTheDocument();
-        expect(alert).toHaveTextContent('La guardia cambió. Volvé a abrir la papelera para revisar la versión actual.');
+        expect(alert).toHaveTextContent(
+          'La guardia cambió. Volvé a abrir la papelera para revisar la versión actual.',
+        );
       });
 
       // Verify the concurrent edit is preserved in DB
@@ -313,11 +334,13 @@ describe('Papelera restore validation (F1/F2 fixes)', () => {
   it('Restore button is disabled during restore operation (restoring state)', async () => {
     const { store } = await setupPapeleraWithDeletedGuardia();
 
-    const { container, unmount, getByRole, getByText } = renderPapelera(store);
+    const { container, getByRole, unmount } = renderPapelera(store);
 
     try {
       await waitFor(() => {
-        expect(container.querySelector('h2[tabIndex="-1"]')).toHaveTextContent('ELIMINADAS (30 DÍAS)');
+        expect(container.querySelector('h2[tabIndex="-1"]')).toHaveTextContent(
+          'ELIMINADAS (30 DÍAS)',
+        );
       });
 
       const restoreButton = getByRole('button', { name: t.t('trash.restore') });
@@ -337,10 +360,13 @@ describe('Papelera restore validation (F1/F2 fixes)', () => {
       });
 
       // Wait for restore to complete
-      await waitFor(async () => {
-        await store.refresh();
-        expect(store.getSnapshot().deletedGuardias).toHaveLength(0);
-      }, { timeout: 10000 });
+      await waitFor(
+        async () => {
+          await store.refresh();
+          expect(store.getSnapshot().deletedGuardias).toHaveLength(0);
+        },
+        { timeout: 10000 },
+      );
     } finally {
       unmount();
     }
@@ -354,14 +380,16 @@ describe('Papelera restore validation (F1/F2 fixes)', () => {
     // Close the database to cause refresh to fail
     await store.db.delete();
 
-    const { container, unmount, getByRole } = renderPapelera(store);
+    const { unmount, getByRole } = renderPapelera(store);
 
     try {
       // Wait for the alert to appear with exact i18n text
       await waitFor(() => {
         const alert = getByRole('alert');
         expect(alert).toBeInTheDocument();
-        expect(alert).toHaveTextContent('No se pudo actualizar la papelera. Volvé a abrirla para intentar de nuevo.');
+        expect(alert).toHaveTextContent(
+          'No se pudo actualizar la papelera. Volvé a abrirla para intentar de nuevo.',
+        );
       });
     } finally {
       unmount();
