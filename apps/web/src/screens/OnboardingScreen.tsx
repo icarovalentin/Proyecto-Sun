@@ -431,7 +431,15 @@ export function OnboardingScreen({
                 {t.t('onb.change')}
               </button>
             </div>
-            <button type="button" onClick={() => setStep(auth.user ? 3 : 2)} style={cta(false)}>
+            <button
+              type="button"
+              onClick={() => {
+                if (auth.user) setStep(3);
+                else if (onOpenAccount) onOpenAccount('entrar');
+                else setStep(2);
+              }}
+              style={cta(false)}
+            >
               {t.t('onb.start')}
             </button>
             <div style={{ display: 'flex', justifyContent: 'center' }}>

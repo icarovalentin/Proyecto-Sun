@@ -1,6 +1,6 @@
 {
  "project": "Sun Shift",
- "updated": "2026-12-03",
+ "updated": "2026-12-04",
  "statuses": [
   {
    "id": "backlog",
@@ -811,6 +811,10 @@
  "log": [
   {
    "date": "2026-12-04",
+   "text": "Calendário: tons de instituição ajustados para turnos diurnos mais claros e noturnos mais escuros, incluindo alternativa para navegadores antigos; teste em aparelho pendente."
+  },
+  {
+   "date": "2026-12-04",
    "text": "Navegação entre telas por gesto em área livre, preservando o gesto mensal e o estado de desfazer local; validação em aparelho e concorrência entre dispositivos ainda pendentes."
   },
   {
@@ -1180,6 +1184,10 @@
   {
    "date": "2026-12-03",
    "text": "A candidata isolada reúne Registro, feriado manual, acesso por conta, calendário e atualização PWA. Teclado percorre a grade e retorna ao controle após fechar a recuperação. Revisão da integração pendente."
+  },
+  {
+   "date": "2026-12-04",
+   "text": "Candidata isolada ajusta Empezar para abrir login e destaca acesso ao cadastro; aguardando revisão antes da integração."
   }
  ]
 }

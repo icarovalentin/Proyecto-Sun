@@ -7,6 +7,7 @@ import { SunApp } from '../src/App';
 import {
   buildMonthGrid,
   calendarBandBackground,
+  calendarShiftColor,
   calendarArrowDate,
   defaultDateForPeriod,
   findNextGuardia,
@@ -48,36 +49,61 @@ afterEach(async () => {
 });
 
 describe('calendarModel (F1-2)', () => {
-  it('uses the profile shade for night while keeping each institution color', () => {
-    vi.stubGlobal('CSS', { supports: () => true });
-    const groups = [
-      { id: 'a', name: 'A', color: '#CE8D00', count: 1 },
-      { id: 'b', name: 'B', color: '#316EE9', count: 1 },
+  it('composes lighter days and darker nights for each institution in both themes without color-mix', () => {
+    const luminance = (hex: string) => {
+      const rgb = [1, 3, 5]
+        .map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255)
+        .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * rgb[0]! + 0.7152 * rgb[1]! + 0.0722 * rgb[2]!;
+    };
+    const colors = [
+      '#FDE68A',
+      '#1D1B2C',
+      '#2374D9',
+      '#000000',
+      '#FFFFFF',
+      '#FF0000',
+      '#00FF00',
+      '#0000FF',
     ];
-    expect(calendarBandBackground(groups.slice(0, 1))).toBe('#CE8D00');
-    expect(calendarBandBackground(groups.slice(0, 1), 'nocturna')).toBe(
-      'color-mix(in srgb, #CE8D00 55%, var(--cell))',
-    );
-    expect(calendarBandBackground(groups, 'nocturna')).toBe(
-      'linear-gradient(90deg, color-mix(in srgb, #CE8D00 55%, var(--cell)) 0%, color-mix(in srgb, #CE8D00 55%, var(--cell)) 50%, color-mix(in srgb, #316EE9 55%, var(--cell)) 50%, color-mix(in srgb, #316EE9 55%, var(--cell)) 100%)',
-    );
-    expect(calendarBandBackground([], 'nocturna')).toBe('transparent');
-    expect(calendarBandBackground([{ ...groups[0]!, color: null }], 'nocturna')).toContain(
-      'var(--line)',
-    );
+    for (const theme of ['light', 'dark']) {
+      for (const supported of [true, false]) {
+        vi.stubGlobal('CSS', { supports: () => supported });
+        for (const color of colors) {
+          const day = calendarShiftColor(color, 'diurna');
+          const night = calendarShiftColor(color, 'nocturna');
+          const light = luminance(day),
+            dark = luminance(night);
+          expect(light, theme + color).toBeGreaterThan(dark);
+          expect((light + 0.05) / (dark + 0.05), theme + color).toBeGreaterThan(1.5);
+          expect(calendarBandBackground([{ id: 'x', name: 'X', color, count: 1 }], 'diurna')).toBe(
+            day,
+          );
+          expect(
+            calendarBandBackground([{ id: 'x', name: 'X', color, count: 1 }], 'nocturna'),
+          ).toBe(night);
+        }
+      }
+    }
   });
-  it('keeps institution colors visible when color-mix is unsupported', () => {
-    vi.stubGlobal('CSS', { supports: () => false });
+  it('preserves each segment and uses neutral opaque fallback for missing, invalid and alpha colors', () => {
     const groups = [
-      { id: 'a', name: 'A', color: '#CE8D00', count: 1 },
-      { id: 'b', name: 'B', color: '#316EE9', count: 1 },
+      { id: 'a', name: 'A', color: '#2374D9', count: 1 },
+      { id: 'b', name: 'B', color: '#FDE68A', count: 1 },
     ];
-    expect(calendarBandBackground(groups.slice(0, 1), 'nocturna')).toBe(
-      'linear-gradient(90deg, rgba(206, 141, 0, 0.55), rgba(206, 141, 0, 0.55)), var(--cell)',
+    expect(calendarShiftColor(null, 'diurna')).not.toBe(calendarShiftColor(null, 'nocturna'));
+    const same = [groups[0]!, { ...groups[0]!, id: 'other' }];
+    expect(calendarBandBackground(same, 'diurna')).toContain(
+      calendarShiftColor(groups[0]!.color, 'diurna'),
     );
-    expect(calendarBandBackground(groups, 'nocturna')).toBe(
-      'linear-gradient(90deg, rgba(206, 141, 0, 0.55) 0%, rgba(206, 141, 0, 0.55) 50%, rgba(49, 110, 233, 0.55) 50%, rgba(49, 110, 233, 0.55) 100%), var(--cell)',
-    );
+    for (const shift of ['diurna', 'nocturna'] as const) {
+      const bg = calendarBandBackground(groups, shift);
+      for (const group of groups) expect(bg).toContain(calendarShiftColor(group.color, shift));
+      expect(calendarBandBackground([], shift)).toBe('transparent');
+      expect(calendarShiftColor(null, shift)).toBe(calendarShiftColor('not-a-color', shift));
+      expect(calendarShiftColor('#12345680', shift)).toBe(calendarShiftColor(null, shift));
+      expect(calendarShiftColor('#abc', shift)).toBe(calendarShiftColor('#aabbcc', shift));
+    }
   });
   it('retains each institution and shift count separately for day and night', async () => {
     const { store } = createStore(fakeClock('2026-12-02T12:00:00Z'));
@@ -124,7 +150,9 @@ describe('calendarModel (F1-2)', () => {
       { id: b.id, name: 'Clínica B', color: '#D6336C', count: 1 },
     ]);
     for (const group of day.topInstitutions.slice(0, 2)) {
-      expect(calendarBandBackground(day.topInstitutions)).toContain(group.color);
+      expect(calendarBandBackground(day.topInstitutions)).toContain(
+        calendarShiftColor(group.color, 'diurna'),
+      );
     }
     expect(makeGrid(b.id).topInstitutions).toHaveLength(1);
     const missing = buildMonthGrid({

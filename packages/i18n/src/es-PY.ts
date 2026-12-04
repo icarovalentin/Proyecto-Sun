@@ -675,7 +675,7 @@ export const esPY = {
   'cuenta.hidePassword': 'Ocultar contraseña',
   'cuenta.forgotLink': '¿Olvidaste tu contraseña?',
   'cuenta.loginCta': 'Entrar',
-  'cuenta.firstTime': '¿Primera vez? · Crear cuenta',
+  'cuenta.firstTime': 'Primera vez, crear cuenta',
   'cuenta.newPasswordTitle': 'Creá una contraseña nueva',
   'cuenta.newPasswordLead': 'Elegí una contraseña para volver a entrar a tu cuenta.',
   'cuenta.newPasswordLabel': 'NUEVA CONTRASEÑA',

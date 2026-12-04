@@ -63,36 +63,31 @@ function institutionsForShifts(
   return [...groups.values()];
 }
 
+/** Colors are rendered as opaque sRGB; invalid or transparent input uses a neutral base. */
+export function calendarShiftColor(
+  color: string | null | undefined,
+  shift: 'diurna' | 'nocturna',
+): string {
+  const match = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color?.trim() ?? '');
+  const hex = match
+    ? match[1]!.length === 3
+      ? [...match[1]!].map((c) => c + c).join('')
+      : match[1]!
+    : '6b7280';
+  const overlay = shift === 'diurna' ? 255 : 0;
+  const channels = [0, 2, 4].map((i) =>
+    Math.round(Number.parseInt(hex.slice(i, i + 2), 16) * 0.55 + overlay * 0.45),
+  );
+  return '#' + channels.map((c) => c.toString(16).padStart(2, '0')).join('');
+}
+
 /** The first two institution colors stay visible; additional institutions are counted separately. */
 export function calendarBandBackground(
   groups: readonly CalendarInstitution[],
   shift: 'diurna' | 'nocturna' = 'diurna',
 ): string {
-  const canMix =
-    shift === 'nocturna' &&
-    typeof CSS !== 'undefined' &&
-    typeof CSS.supports === 'function' &&
-    CSS.supports('color', 'color-mix(in srgb, red 55%, white)');
-  const colors = groups.slice(0, 2).map((group) => {
-    const color = group.color ?? 'var(--line)';
-    return canMix ? `color-mix(in srgb, ${color} 55%, var(--cell))` : color;
-  });
+  const colors = groups.slice(0, 2).map((group) => calendarShiftColor(group.color, shift));
   if (colors.length === 0) return 'transparent';
-  if (shift === 'nocturna' && !canMix) {
-    const rgba = colors.map((color) => {
-      const match = /^#([0-9a-f]{6})$/i.exec(color);
-      if (!match) return null;
-      const value = Number.parseInt(match[1]!, 16);
-      return `rgba(${value >> 16}, ${(value >> 8) & 255}, ${value & 255}, 0.55)`;
-    });
-    if (rgba.every(Boolean)) {
-      const stops =
-        rgba.length === 1
-          ? `${rgba[0]}, ${rgba[0]}`
-          : `${rgba[0]} 0%, ${rgba[0]} 50%, ${rgba[1]} 50%, ${rgba[1]} 100%`;
-      return `linear-gradient(90deg, ${stops}), var(--cell)`;
-    }
-  }
   if (colors.length === 1) return colors[0]!;
   return `linear-gradient(90deg, ${colors[0]} 0%, ${colors[0]} 50%, ${colors[1]} 50%, ${colors[1]} 100%)`;
 }

@@ -665,7 +665,7 @@ export const en: Catalog = {
   'cuenta.hidePassword': 'Hide password',
   'cuenta.forgotLink': 'Forgot your password?',
   'cuenta.loginCta': 'Sign in',
-  'cuenta.firstTime': 'First time? · Create account',
+  'cuenta.firstTime': 'First time, create an account',
   'cuenta.newPasswordTitle': 'Create a new password',
   'cuenta.newPasswordLead': 'Choose a password to get back into your account.',
   'cuenta.newPasswordLabel': 'NEW PASSWORD',

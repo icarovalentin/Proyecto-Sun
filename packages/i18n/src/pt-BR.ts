@@ -671,7 +671,7 @@ export const ptBR: Catalog = {
   'cuenta.hidePassword': 'Ocultar senha',
   'cuenta.forgotLink': 'Esqueceu sua senha?',
   'cuenta.loginCta': 'Entrar',
-  'cuenta.firstTime': 'Primeira vez? · Criar conta',
+  'cuenta.firstTime': 'Primeira vez, criar conta',
   'cuenta.newPasswordTitle': 'Crie uma nova senha',
   'cuenta.newPasswordLead': 'Escolha uma senha para voltar a entrar na sua conta.',
   'cuenta.newPasswordLabel': 'NOVA SENHA',

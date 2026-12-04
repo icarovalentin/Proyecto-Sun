@@ -1,4 +1,11 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { useSun } from '../data/SunContext';
 import { DISPLAY, Rich, SolBtn, SolField, SolIcon, SolLink, SolNote } from '../components/Overlays';
 import { useDirtyForm } from '../pwa/swUpdate';
@@ -66,11 +73,13 @@ function TitleBlock({
   lead,
   padding = '26px 22px 0px',
   center = false,
+  headingRef,
 }: {
   title: string;
   lead: ReactNode;
   padding?: string;
   center?: boolean;
+  headingRef?: RefObject<HTMLHeadingElement | null>;
 }) {
   return (
     <section
@@ -83,6 +92,8 @@ function TitleBlock({
       }}
     >
       <h1
+        ref={headingRef}
+        tabIndex={headingRef ? -1 : undefined}
         style={{
           margin: 0,
           ...DISPLAY,
@@ -131,6 +142,12 @@ export function CuentaEntrarScreen({
   const [password, setPassword] = useState('');
   const [showPwd, setShowPwd] = useState(false);
   const [creatingAccount, setCreatingAccount] = useState(initialCreateAccount);
+  const fieldsRef = useRef<HTMLElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, []);
+  const focusAfterSwitch = useRef(false);
   const [soon, setSoon] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -141,7 +158,15 @@ export function CuentaEntrarScreen({
     if (auth.user) onBack();
   }, [auth.user, onBack]);
 
+  useEffect(() => {
+    if (focusAfterSwitch.current) {
+      fieldsRef.current?.querySelector<HTMLInputElement>('input[type=email]')?.focus();
+      focusAfterSwitch.current = false;
+    }
+  }, [creatingAccount]);
+
   const switchMode = () => {
+    focusAfterSwitch.current = true;
     setCreatingAccount((current) => !current);
     setPassword('');
     setShowPwd(false);
@@ -186,11 +211,13 @@ export function CuentaEntrarScreen({
     <div style={pageStyle}>
       <CuentaHeader backLabel={t.t('nav.back')} onBack={onBack} />
       <TitleBlock
+        headingRef={headingRef}
         title={t.t(creatingAccount ? 'onb.accountTitle' : 'cuenta.loginTitle')}
         lead={t.t(creatingAccount ? 'onb.accountLead' : 'cuenta.loginLead')}
       />
 
       <section
+        ref={fieldsRef}
         style={{ padding: '22px 22px 0px', display: 'flex', flexDirection: 'column', gap: 14 }}
       >
         <SolField
@@ -264,10 +291,12 @@ export function CuentaEntrarScreen({
         <SolBtn kind="ink" disabled={busy} onClick={() => void handleSubmit()}>
           {t.t(creatingAccount ? 'onb.createAccount' : 'cuenta.loginCta')}
         </SolBtn>
-        {!busy && (
-          <SolLink onClick={switchMode}>
-            {t.t(creatingAccount ? 'cuenta.backToLogin' : 'cuenta.firstTime')}
-          </SolLink>
+        {creatingAccount ? (
+          !busy && <SolLink onClick={switchMode}>{t.t('cuenta.backToLogin')}</SolLink>
+        ) : (
+          <SolBtn kind="outline" disabled={busy} onClick={switchMode}>
+            {t.t('cuenta.firstTime')}
+          </SolBtn>
         )}
       </div>
     </div>

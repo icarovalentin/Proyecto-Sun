@@ -49,7 +49,7 @@ it('renders local calendar and finance projections without querying or changing 
       <ScreenSwipePreview tab="equipos" label="Teams" data={data} />,
     );
     expect(cal).toContain('data-availability="loaded"');
-    expect(cal).toContain('#316EE9');
+    expect(cal).toContain('#8eaff3');
     expect(fin).toContain('data-availability="loaded"');
     expect(fin).toContain(state.t.money(state.batches[0]!.total));
     expect(team).toContain('data-availability="placeholder"');
@@ -62,7 +62,7 @@ it('renders local calendar and finance projections without querying or changing 
       />,
     );
     expect(unready).toContain('data-availability="placeholder"');
-    expect(unready).not.toContain('#316EE9');
+    expect(unready).not.toContain('#8eaff3');
     const filtered = renderToStaticMarkup(
       <ScreenSwipePreview
         tab="calendario"
@@ -70,7 +70,7 @@ it('renders local calendar and finance projections without querying or changing 
         data={{ ...data, institutionFilter: 'other' }}
       />,
     );
-    expect(filtered).not.toContain('#316EE9');
+    expect(filtered).not.toContain('#8eaff3');
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(store.getSnapshot()).toBe(state);
   } finally {

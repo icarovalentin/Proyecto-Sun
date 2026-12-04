@@ -28,7 +28,7 @@ describe('Cuenta screens (refs 16–18)', () => {
     expect(html).toMatch(/autocomplete="email"/i);
     expect(html).toMatch(/autocomplete="current-password"/i);
     expect(html).toContain('¿Olvidaste tu contraseña?');
-    expect(html).toContain('¿Primera vez? · Crear cuenta');
+    expect(html).toContain('Primera vez, crear cuenta');
   });
 
   it('renders password recovery by email without Google instructions', () => {
