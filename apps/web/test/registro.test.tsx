@@ -323,7 +323,11 @@ describe('RegistroScreen rendering (F1-3)', () => {
     expect(parseWholeAmount('0', pyCurrency)).toBe(0);
     expect(parseWholeAmount('10.5', pyCurrency)).toBeNull();
     expect(parseWholeAmount('-500', pyCurrency)).toBeNull();
+    expect(parseWholeAmount('-₲ 0', pyCurrency)).toBeNull();
+    expect(parseWholeAmount('1₲2', pyCurrency)).toBeNull();
     expect(parseWholeAmount('abc', pyCurrency)).toBeNull();
+    expect(parseWholeAmount('R$ 1.000,00', COUNTRIES.BR.currency)).toBe(100_000);
+    expect(parseWholeAmount('R$ 1,00,90', COUNTRIES.BR.currency)).toBeNull();
   });
 
   it('evaluates per-date rates + bonificación across multiple dates and renders edit bonificación controls', async () => {

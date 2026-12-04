@@ -35,22 +35,40 @@ export function formatNumber(amount: Amount, currency: CurrencyFormat): string {
  * Returns null when the text is not a valid amount for this currency.
  */
 export function parseMoney(input: string, currency: CurrencyFormat): Amount | null {
-  let s = input.trim().replace(currency.symbol, '').replace(/\s/g, '');
+  let s = input.trim();
   if (!s) return null;
-  const negative = s.startsWith('-');
-  if (negative) s = s.slice(1);
-  s = s.split(currency.thousandsSeparator).join('');
-  let whole = s;
-  let minor = '';
-  if (currency.decimals > 0 && s.includes(currency.decimalSeparator)) {
-    [whole = '', minor = ''] = s.split(currency.decimalSeparator);
-    if (minor.length > currency.decimals) return null;
+  let negative = false;
+  if (s.startsWith('-')) {
+    negative = true;
+    s = s.slice(1).trimStart();
   }
-  if (!/^\d+$/.test(whole) || (minor && !/^\d+$/.test(minor))) return null;
+  if (currency.symbol && s.startsWith(currency.symbol)) {
+    s = s.slice(currency.symbol.length).trimStart();
+    if (!negative && s.startsWith('-')) {
+      negative = true;
+      s = s.slice(1).trimStart();
+    }
+  }
+  if (!s || /\s/.test(s)) return null;
+  const parts = s.split(currency.decimalSeparator);
+  if (parts.length > 2 || (parts.length === 2 && currency.decimals === 0)) return null;
+  let whole = parts[0] ?? '';
+  let minor = '';
+  if (parts.length === 2) {
+    minor = parts[1] ?? '';
+    if (!/^\d+$/.test(minor) || minor.length > currency.decimals) return null;
+  }
+  if (whole.includes(currency.thousandsSeparator)) {
+    const groups = whole.split(currency.thousandsSeparator);
+    if (!/^\d{1,3}$/.test(groups[0] ?? '') || groups.slice(1).some((g) => !/^\d{3}$/.test(g)))
+      return null;
+    whole = groups.join('');
+  }
+  if (!/^\d+$/.test(whole)) return null;
   const value =
     Number(whole) * 10 ** currency.decimals + Number(minor.padEnd(currency.decimals, '0') || 0);
   if (!Number.isSafeInteger(value)) return null;
-  return negative ? -value : value;
+  return negative && value !== 0 ? -value : value;
 }
 
 /** Rounds a computed value to a whole minor unit (half away from zero). */
