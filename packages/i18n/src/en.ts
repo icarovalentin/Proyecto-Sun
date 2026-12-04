@@ -56,6 +56,7 @@ export const en: Catalog = {
   'cal.movedToast': 'Shift moved to {date} · {amount}',
   'cal.undo': 'Undo',
   'cal.lockedBadge': 'Paid',
+  'cal.containsPaidShifts': 'Contains paid shifts',
   'cal.lockedHint': 'Batch locked. Unmark payment in Finances to move or edit.',
   'cal.porCobrar': 'Owed to you',
   'cal.noDebts': 'All paid here.',

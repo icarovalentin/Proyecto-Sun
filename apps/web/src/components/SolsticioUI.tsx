@@ -9,6 +9,10 @@ export interface SplitDayCellProps {
   showIcons?: boolean;
   topLabel?: string;
   bottomLabel?: string;
+  topBackground?: string;
+  bottomBackground?: string;
+  topOmitted?: number;
+  bottomOmitted?: number;
   dayNumber?: number;
   isToday?: boolean;
   isHoliday?: boolean;
@@ -27,6 +31,10 @@ export function SplitDayCell({
   showIcons = false,
   topLabel,
   bottomLabel,
+  topBackground,
+  bottomBackground,
+  topOmitted = 0,
+  bottomOmitted = 0,
   dayNumber,
   isToday = false,
   isHoliday = false,
@@ -51,7 +59,7 @@ export function SplitDayCell({
     >
       <span
         className="sol-split-half sol-split-half--top"
-        style={{ background: topColor ?? 'transparent' }}
+        style={{ background: topBackground ?? topColor ?? 'transparent' }}
       >
         {hasTop && topLabel && (
           <span className="sol-split-chip">
@@ -62,6 +70,7 @@ export function SplitDayCell({
         {hasTop && showIcons && (
           <span className={topLabel ? 'sol-split-icon sol-split-icon--mobile' : 'sol-split-icon'}>
             <IconSun size={size === 'calendar' ? 12 : 10} strokeWidth={2.8} />
+            {topOmitted > 0 && <span>+{topOmitted}</span>}
           </span>
         )}
       </span>
@@ -71,7 +80,7 @@ export function SplitDayCell({
       />
       <span
         className="sol-split-half sol-split-half--bottom"
-        style={{ background: bottomColor ?? 'transparent' }}
+        style={{ background: bottomBackground ?? bottomColor ?? 'transparent' }}
       >
         {hasBottom && bottomLabel && (
           <span className="sol-split-chip">
@@ -84,6 +93,7 @@ export function SplitDayCell({
             className={bottomLabel ? 'sol-split-icon sol-split-icon--mobile' : 'sol-split-icon'}
           >
             <IconMoon size={size === 'calendar' ? 11 : 9} strokeWidth={2.8} />
+            {bottomOmitted > 0 && <span>+{bottomOmitted}</span>}
           </span>
         )}
       </span>

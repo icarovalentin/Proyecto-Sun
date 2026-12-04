@@ -20,6 +20,7 @@ import {
 import { LockedError } from '@sun/data';
 import {
   buildMonthGrid,
+  calendarBandBackground,
   calendarArrowDate,
   calendarWeeks,
   capitalize,
@@ -47,6 +48,7 @@ import { abbrevName, shortName } from '../ui/names';
 import { useDesktop } from '../ui/useDesktop';
 import { takeUndoDelete } from '../ui/undo';
 import { CalendarioDesktop } from '../calendar/CalendarioDesktop';
+import { useMonthSwipe } from '../calendar/useMonthSwipe';
 import type { CalendarCell } from '../calendar/calendarModel';
 
 const WEEKDAY_DATES = weekStripFor('2026-12-01');
@@ -89,6 +91,9 @@ export function CalendarioScreen({
   const [localPeriod, setLocalPeriod] = useState<Period>(() => initialPeriod ?? periodOf(today));
   const period = viewPeriod ?? localPeriod;
   const setPeriod = onPeriodChange ?? setLocalPeriod;
+  const monthSwipe = useMonthSwipe((direction) =>
+    setPeriod(direction === 1 ? nextPeriod(period) : prevPeriod(period)),
+  );
   const [selectedDate, setSelectedDate] = useState<IsoDate | null>(
     () => initialSelectedDate ?? null,
   );
@@ -292,8 +297,16 @@ export function CalendarioScreen({
     'aria-label': [
       t.date(c.date),
       c.holidayName ?? '',
-      c.diurnas.length ? `${c.diurnas.length} ${t.t('jornada.diurna')}` : '',
-      c.nocturnas.length ? `${c.nocturnas.length} ${t.t('jornada.nocturna')}` : '',
+      t.t('pdf.guardiasCount', { count: c.diurnas.length + c.nocturnas.length }),
+      c.locked ? t.t('cal.containsPaidShifts') : '',
+      ...c.topInstitutions.map(
+        (group) =>
+          `${group.name} · ${t.t('jornada.diurna')} · ${t.t('pdf.guardiasCount', { count: group.count })}`,
+      ),
+      ...c.bottomInstitutions.map(
+        (group) =>
+          `${group.name} · ${t.t('jornada.nocturna')} · ${t.t('pdf.guardiasCount', { count: group.count })}`,
+      ),
     ]
       .filter(Boolean)
       .join(' · '),
@@ -506,7 +519,9 @@ export function CalendarioScreen({
                           gap: 6,
                         }}
                       >
-                        {inst?.name ?? g.institutionId}
+                        <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                          {inst?.name ?? g.institutionId}
+                        </span>
                         {locked && (
                           <span className="sol-pill sol-pill--cobrado">
                             <SolIcon name="lock" size={10} sw={2.6} />
@@ -515,7 +530,12 @@ export function CalendarioScreen({
                         )}
                       </span>
                       <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
-                        {`${t.t(`jornada.${g.jornada}`)} · ${g.start.slice(0, 2)}–${g.end.slice(0, 2)} · ${dayTypeText}`}
+                        {g.jornada === 'diurna' ? (
+                          <IconSun size={12} strokeWidth={2.4} />
+                        ) : (
+                          <IconMoon size={12} strokeWidth={2.4} />
+                        )}{' '}
+                        {`${t.t(`jornada.${g.jornada}`)} · ${g.start}–${g.end} · ${t.t('guardia.hours', { hours: g.hours })} · ${dayTypeText}`}
                         {nextDay ? ` · ${t.t('guardia.nextDay')}` : ''}
                       </span>
                     </div>
@@ -795,6 +815,7 @@ export function CalendarioScreen({
           onCell={onCellClick}
           cellProps={cellProps}
           gridRef={gridRef}
+          monthSwipe={monthSwipe}
           nextShift={nextShift}
           nextEyebrow={nextShift ? nextEyebrow(nextShift.kind, nextShift.guardia.date) : ''}
           onNextShift={() => {
@@ -881,9 +902,11 @@ export function CalendarioScreen({
           art={
             <div
               ref={gridRef}
+              {...monthSwipe}
               role="group"
               aria-label={`${monthName} ${yearLabel}`}
               style={{
+                ...monthSwipe.style,
                 width: 250,
                 padding: 14,
                 borderRadius: 24,
@@ -1129,6 +1152,7 @@ export function CalendarioScreen({
         {/* Legend (Main.dc.html / AEscritorio.dc.html) */}
         <div className="sol-cal-legend">
           <span className="sol-cal-legend-item">
+            <IconSun size={13} strokeWidth={2.4} />
             <span className="sol-legend-mini" aria-hidden="true">
               <span className="sol-legend-mini-fill" />
               <span />
@@ -1136,6 +1160,7 @@ export function CalendarioScreen({
             {t.t('cal.legendDay', { times: '07–19' })}
           </span>
           <span className="sol-cal-legend-item">
+            <IconMoon size={13} strokeWidth={2.4} />
             <span className="sol-legend-mini" aria-hidden="true">
               <span />
               <span className="sol-legend-mini-fill" />
@@ -1178,6 +1203,7 @@ export function CalendarioScreen({
           <div
             key={period}
             ref={gridRef}
+            {...monthSwipe}
             className="sol-cal-grid"
             role="grid"
             aria-label={`${monthName} ${yearLabel}`}
@@ -1205,8 +1231,14 @@ export function CalendarioScreen({
                       <SplitDayCell
                         size="calendar"
                         showIcons
-                        topColor={c.topColor}
-                        bottomColor={c.bottomColor}
+                        topColor={c.topColor ?? (c.topInstitutions.length ? 'var(--line)' : null)}
+                        bottomColor={
+                          c.bottomColor ?? (c.bottomInstitutions.length ? 'var(--line)' : null)
+                        }
+                        topBackground={calendarBandBackground(c.topInstitutions)}
+                        bottomBackground={calendarBandBackground(c.bottomInstitutions)}
+                        topOmitted={Math.max(0, c.topInstitutions.length - 2)}
+                        bottomOmitted={Math.max(0, c.bottomInstitutions.length - 2)}
                         topLabel={c.topLabel}
                         bottomLabel={c.bottomLabel}
                         dayNumber={c.dayNumber}

@@ -17,6 +17,13 @@ import {
   type Period,
 } from '@sun/core';
 
+export interface CalendarInstitution {
+  id: string;
+  name: string;
+  color: string | null;
+  count: number;
+}
+
 export interface CalendarCell {
   date: IsoDate;
   dayNumber: number;
@@ -29,7 +36,39 @@ export interface CalendarCell {
   bottomColor: string | null;
   topLabel: string | undefined;
   bottomLabel: string | undefined;
+  topInstitutions: readonly CalendarInstitution[];
+  bottomInstitutions: readonly CalendarInstitution[];
   locked: boolean;
+}
+
+function institutionsForShifts(
+  shifts: readonly Guardia[],
+  institutionsById: ReadonlyMap<string, Institution>,
+): CalendarInstitution[] {
+  const groups = new Map<string, CalendarInstitution>();
+  for (const shift of shifts) {
+    const group = groups.get(shift.institutionId);
+    if (group) {
+      group.count++;
+    } else {
+      const institution = institutionsById.get(shift.institutionId);
+      groups.set(shift.institutionId, {
+        id: shift.institutionId,
+        name: institution?.name ?? shift.institutionId,
+        color: institution?.color ?? null,
+        count: 1,
+      });
+    }
+  }
+  return [...groups.values()];
+}
+
+/** The first two institution colors stay visible; additional institutions are counted separately. */
+export function calendarBandBackground(groups: readonly CalendarInstitution[]): string {
+  const colors = groups.slice(0, 2).map((group) => group.color ?? 'var(--line)');
+  if (colors.length === 0) return 'transparent';
+  if (colors.length === 1) return colors[0]!;
+  return `linear-gradient(90deg, ${colors[0]} 0 50%, ${colors[1]} 50% 100%)`;
 }
 
 export interface MonthSummary {
@@ -155,6 +194,8 @@ export function buildMonthGrid({
       bottomColor: instN?.color ?? null,
       topLabel: instD ? tinyName(instD.name) : undefined,
       bottomLabel: instN ? tinyName(instN.name) : undefined,
+      topInstitutions: institutionsForShifts(diurnas, institutionsById),
+      bottomInstitutions: institutionsForShifts(nocturnas, institutionsById),
       locked: list.some((g) => isGuardiaLocked(g, cobros)),
     });
   }

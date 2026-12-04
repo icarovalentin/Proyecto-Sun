@@ -611,6 +611,61 @@ button {
   justify-content: center;
 }
 
+.sol-split--calendar .sol-split-icon {
+  min-width: 17px;
+  min-height: 17px;
+  gap: 1px;
+  padding: 1px 2px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--cell);
+  color: var(--ink);
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+@media (forced-colors: active) {
+  .sol-split--calendar .sol-split-icon,
+  .sol-cal-shift-pill {
+    border: 1px solid ButtonText;
+    background: ButtonFace !important;
+    color: ButtonText !important;
+  }
+
+  .sol-split--calendar .sol-split-half {
+    outline: 1px solid ButtonText;
+    outline-offset: -1px;
+  }
+}
+
+@media (max-width: 959px) {
+  .sol-split--calendar {
+    height: 80px;
+  }
+
+  .sol-split--calendar .sol-split-half--top {
+    align-items: flex-end;
+    padding-bottom: 1px;
+  }
+
+  .sol-split--calendar .sol-split-num {
+    top: 0;
+    left: 2px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 3px;
+    font-size: 12px;
+  }
+
+  .sol-split--calendar .sol-split-lock {
+    left: 1px;
+    bottom: 1px;
+    width: 12px;
+    height: 12px;
+  }
+}
+
 @media (min-width: 960px) {
   .sol-split--calendar {
     height: 104px;
@@ -872,6 +927,21 @@ button {
   gap: 12px;
 }
 
+.sol-cal-title-row h1 {
+  min-width: 0;
+  overflow-wrap: normal;
+}
+
+@media (max-width: 360px) {
+  .sol-cal-title-row .sol-h1-lg {
+    font-size: 30px;
+  }
+}
+
+.sol-cal-shift-pill svg {
+  flex-shrink: 0;
+}
+
 .sol-cal-year {
   font-weight: 400;
   color: var(--muted);
@@ -881,6 +951,7 @@ button {
   display: flex;
   gap: 6px;
   align-items: center;
+  flex-shrink: 0;
 }
 
 .sol-arrow-btn {

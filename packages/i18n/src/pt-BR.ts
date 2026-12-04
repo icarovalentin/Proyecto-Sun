@@ -57,6 +57,7 @@ export const ptBR: Catalog = {
   'cal.movedToast': 'Plantão movido para {date} · {amount}',
   'cal.undo': 'Desfazer',
   'cal.lockedBadge': 'Recebido',
+  'cal.containsPaidShifts': 'Contém plantões recebidos',
   'cal.lockedHint': 'Lote fechado. Para mover ou editar, desmarque em Finanças.',
   'cal.porCobrar': 'A receber',
   'cal.noDebts': 'Tudo recebido por aqui.',

@@ -6,6 +6,7 @@ import { SunDatabase } from '@sun/data';
 import { SunApp } from '../src/App';
 import {
   buildMonthGrid,
+  calendarBandBackground,
   calendarArrowDate,
   defaultDateForPeriod,
   findNextGuardia,
@@ -46,6 +47,83 @@ afterEach(async () => {
 });
 
 describe('calendarModel (F1-2)', () => {
+  it('retains each institution and shift count separately for day and night', async () => {
+    const { store } = createStore(fakeClock('2026-12-02T12:00:00Z'));
+    await store.refresh();
+    const createInstitution = (name: string, color: string) =>
+      store.saveInstitution({
+        name,
+        color,
+        rates: {
+          diurna: { semana: 50_000, finde: null, feriado: null },
+          nocturna: { semana: null, finde: null, feriado: null },
+        },
+        times: DEFAULT_TIMES,
+        diaPago: 10,
+      });
+    const a = await createInstitution('Clínica A', '#0F9D8A');
+    const b = await createInstitution('Clínica B', '#D6336C');
+    const c = await createInstitution('Clínica C', '#0F9D8A');
+    await store.saveGuardia(a.id, { date: '2026-12-03', start: '07:00', end: '19:00' });
+    await store.saveGuardia(a.id, { date: '2026-12-03', start: '08:00', end: '20:00' });
+    await store.saveGuardia(b.id, { date: '2026-12-03', start: '07:00', end: '19:00' });
+    await store.saveGuardia(c.id, { date: '2026-12-03', start: '07:00', end: '19:00' });
+    await store.saveGuardia(b.id, { date: '2026-12-03', start: '19:00', end: '07:00' });
+    const snap = store.getSnapshot();
+    const makeGrid = (filterInstitutionId: string | null) =>
+      buildMonthGrid({
+        period: '2026-12',
+        guardias: snap.guardias,
+        institutionsById: new Map(snap.institutions.map((i) => [i.id, i])),
+        cobros: snap.cobros,
+        today: '2026-12-02',
+        holidays: holidayLookup('PY'),
+        filterInstitutionId,
+      }).find((cell) => cell.date === '2026-12-03')!;
+    const day = makeGrid(null);
+    expect(day.topInstitutions).toEqual(
+      expect.arrayContaining([
+        { id: a.id, name: 'Clínica A', color: '#0F9D8A', count: 2 },
+        { id: b.id, name: 'Clínica B', color: '#D6336C', count: 1 },
+        { id: c.id, name: 'Clínica C', color: '#0F9D8A', count: 1 },
+      ]),
+    );
+    expect(day.bottomInstitutions).toEqual([
+      { id: b.id, name: 'Clínica B', color: '#D6336C', count: 1 },
+    ]);
+    for (const group of day.topInstitutions.slice(0, 2)) {
+      expect(calendarBandBackground(day.topInstitutions)).toContain(group.color);
+    }
+    expect(makeGrid(b.id).topInstitutions).toHaveLength(1);
+    const missing = buildMonthGrid({
+      period: '2026-12',
+      guardias: snap.guardias,
+      institutionsById: new Map(
+        snap.institutions.filter((i) => i.id !== a.id).map((i) => [i.id, i]),
+      ),
+      cobros: snap.cobros,
+      today: '2026-12-02',
+      holidays: holidayLookup('PY'),
+      filterInstitutionId: null,
+    }).find((cell) => cell.date === '2026-12-03')!;
+    expect(missing.topInstitutions).toContainEqual({ id: a.id, name: a.id, color: null, count: 2 });
+    await store.saveGuardia(b.id, { date: '2026-12-04', start: '07:00', end: '19:00' });
+    await store.markBatchPaid(a.id, '2026-12', { paidOn: '2026-12-28' });
+    const html = renderToStaticMarkup(
+      <SunProvider store={store}>
+        <CalendarioScreen onNavigate={() => {}} />
+      </SunProvider>,
+    );
+    const cell = html.match(/<button[^>]*data-date="2026-12-03"[^>]*>/)?.[0];
+    expect(cell).toContain('5 guardias');
+    expect(cell).toContain('Contiene guardias cobradas');
+    expect(cell).toContain('Clínica A · Diurna · 2 guardias');
+    expect(cell).toContain('Clínica B · Nocturna · 1 guardia');
+    expect(cell).toContain('Clínica C · Diurna · 1 guardia');
+    const unpaidCell = html.match(/<button[^>]*data-date="2026-12-04"[^>]*>/)?.[0];
+    expect(unpaidCell).toContain('Clínica B');
+    expect(unpaidCell).not.toContain('Contiene guardias cobradas');
+  });
   it.each([
     ['2026-02', 0, 28, '2026-02-01', '2026-02-28'],
     ['2027-02', 1, 35, '2027-01-31', '2027-03-06'],

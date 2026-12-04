@@ -811,6 +811,10 @@
  "log": [
   {
    "date": "2026-12-03",
+   "text": "Calendário: distinção de turnos e navegação por deslize com testes automatizados; validação em aparelho permanece pendente. Assinatura Android: validação de certificado configurada, pendente conferência da referência para release."
+  },
+  {
+   "date": "2026-12-03",
    "text": "Registro em revisão local: após limpar datas ou restaurar o valor sugerido, o foco volta ao controle que permite continuar a edição."
   },
   {

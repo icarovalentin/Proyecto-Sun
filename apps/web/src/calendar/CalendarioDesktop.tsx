@@ -1,7 +1,13 @@
-import type { ComponentProps, ReactNode, Ref } from 'react';
+import type { ComponentProps, HTMLAttributes, ReactNode, Ref } from 'react';
 import type { Amount, Batch, Institution } from '@sun/core';
 import type { Translator } from '@sun/i18n';
-import { calendarWeeks, type CalendarCell, type NextGuardiaInfo } from './calendarModel';
+import {
+  calendarBandBackground,
+  calendarWeeks,
+  type CalendarCell,
+  type NextGuardiaInfo,
+} from './calendarModel';
+import { IconMoon, IconSun } from '../components/Icons';
 
 /**
  * Desktop calendar, ported 1:1 from docs/visual-reference/html/15-escritorio.html
@@ -20,6 +26,8 @@ const pill = {
   display: 'flex',
   alignItems: 'center',
   gap: 4,
+  minWidth: 0,
+  maxWidth: '100%',
 } as const;
 
 export interface CalendarioDesktopProps {
@@ -37,6 +45,7 @@ export interface CalendarioDesktopProps {
   onNext: () => void;
   onCell: (cell: CalendarCell) => void;
   gridRef: Ref<HTMLDivElement>;
+  monthSwipe: HTMLAttributes<HTMLDivElement>;
   cellProps: (cell: CalendarCell) => ComponentProps<'button'>;
   nextShift: NextGuardiaInfo | null;
   nextEyebrow: string;
@@ -178,6 +187,7 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
         >
           {[true, false].map((top) => (
             <span key={String(top)} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              {top ? <IconSun size={13} /> : <IconMoon size={13} />}
               <span
                 style={{
                   width: 14,
@@ -253,9 +263,10 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
 
         <div
           ref={p.gridRef}
+          {...p.monthSwipe}
           role="grid"
           aria-label={`${p.monthName} ${p.yearLabel}`}
-          style={{ display: 'grid', gap: 6 }}
+          style={{ ...p.monthSwipe.style, display: 'grid', gap: 6 }}
         >
           {calendarWeeks(p.cells).map((week) => (
             <div
@@ -264,8 +275,8 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
               style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 6 }}
             >
               {week.map((c) => {
-                const hasD = Boolean(c.topColor);
-                const hasN = Boolean(c.bottomColor);
+                const hasD = c.topInstitutions.length > 0;
+                const hasN = c.bottomInstitutions.length > 0;
                 const holiday = !c.isOutsideMonth && Boolean(c.holidayName);
                 return (
                   <button
@@ -276,7 +287,7 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
                     {...p.cellProps(c)}
                     style={{
                       position: 'relative',
-                      height: 104,
+                      height: 128,
                       borderRadius: 16,
                       overflow: 'hidden',
                       display: 'flex',
@@ -295,7 +306,7 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
                       style={{
                         flex: 1,
                         width: '100%',
-                        background: c.topColor ?? 'transparent',
+                        background: calendarBandBackground(c.topInstitutions),
                         display: 'flex',
                         alignItems: 'flex-end',
                         justifyContent: 'flex-end',
@@ -303,14 +314,14 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
                         boxSizing: 'border-box',
                       }}
                     >
-                      {hasD && c.topLabel && (
-                        <span style={pill}>
+                      {hasD && (
+                        <span className="sol-cal-shift-pill" style={pill}>
                           <svg
                             width="11"
                             height="11"
                             viewBox="0 0 24 24"
                             fill="none"
-                            stroke="#B54A00"
+                            stroke="currentColor"
                             strokeWidth="2.8"
                             strokeLinecap="round"
                             aria-hidden="true"
@@ -318,7 +329,18 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
                             <circle cx="12" cy="12" r="4" />
                             <path d="M12 2v2M12 20v2M2 12h2M20 12h2" />
                           </svg>
-                          {c.topLabel}
+                          <span
+                            style={{
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {c.topLabel ?? c.topInstitutions[0]?.name}
+                          </span>
+                          {c.topInstitutions.length > 1 && (
+                            <span style={{ flexShrink: 0 }}>+{c.topInstitutions.length - 1}</span>
+                          )}
                         </span>
                       )}
                     </div>
@@ -333,7 +355,7 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
                       style={{
                         flex: 1,
                         width: '100%',
-                        background: c.bottomColor ?? 'transparent',
+                        background: calendarBandBackground(c.bottomInstitutions),
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'flex-end',
@@ -341,14 +363,14 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
                         boxSizing: 'border-box',
                       }}
                     >
-                      {hasN && c.bottomLabel && (
-                        <span style={pill}>
+                      {hasN && (
+                        <span className="sol-cal-shift-pill" style={pill}>
                           <svg
                             width="10"
                             height="10"
                             viewBox="0 0 24 24"
                             fill="none"
-                            stroke="#1D1B2C"
+                            stroke="currentColor"
                             strokeWidth="2.8"
                             strokeLinecap="round"
                             strokeLinejoin="round"
@@ -356,7 +378,20 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
                           >
                             <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />
                           </svg>
-                          {c.bottomLabel}
+                          <span
+                            style={{
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {c.bottomLabel ?? c.bottomInstitutions[0]?.name}
+                          </span>
+                          {c.bottomInstitutions.length > 1 && (
+                            <span style={{ flexShrink: 0 }}>
+                              +{c.bottomInstitutions.length - 1}
+                            </span>
+                          )}
                         </span>
                       )}
                     </div>

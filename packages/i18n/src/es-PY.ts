@@ -59,6 +59,7 @@ export const esPY = {
   'cal.movedToast': 'Guardia movida al {date} · {amount}',
   'cal.undo': 'Deshacer',
   'cal.lockedBadge': 'Cobrado',
+  'cal.containsPaidShifts': 'Contiene guardias cobradas',
   'cal.lockedHint': 'Lote cerrado. Para mover o editar, desmarcá el cobro en Finanzas.',
   'cal.porCobrar': 'Por cobrar',
   'cal.noDebts': 'Todo cobrado por acá.',
