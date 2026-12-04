@@ -1,3 +1,6 @@
+import java.security.KeyStore
+import java.security.MessageDigest
+
 apply plugin: 'com.android.application'
 
 def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
@@ -6,6 +9,176 @@ def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
 def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
+
+def resolveReleaseSigning = {
+    def propsFile = rootProject.file('keystore.properties')
+    def source
+    def storeFilePath
+    def storePassword
+    def keyAlias
+    def keyPassword
+    def certSha256Raw
+
+    if (propsFile.exists()) {
+        source = 'keystore.properties'
+        if (!propsFile.isFile() || !propsFile.canRead()) {
+            return [source: source, error: "Release signing config 'keystore.properties' is not a readable file."]
+        }
+        def props = new Properties()
+        try {
+            propsFile.withReader('UTF-8') { props.load(it) }
+        } catch (Exception ex) {
+            return [source: source, error: "Unable to read release signing config 'keystore.properties'."]
+        }
+        storeFilePath = props.getProperty('storeFile')?.trim()
+        storePassword = props.getProperty('storePassword')
+        keyAlias = props.getProperty('keyAlias')?.trim()
+        keyPassword = props.getProperty('keyPassword')
+        certSha256Raw = props.getProperty('certSha256')?.trim()
+    } else {
+        source = 'environment'
+        storeFilePath = System.getenv('SUN_UPLOAD_STORE_FILE')?.trim()
+        storePassword = System.getenv('SUN_UPLOAD_STORE_PASSWORD')
+        keyAlias = System.getenv('SUN_UPLOAD_KEY_ALIAS')?.trim()
+        keyPassword = System.getenv('SUN_UPLOAD_KEY_PASSWORD')
+        certSha256Raw = System.getenv('SUN_UPLOAD_CERT_SHA256')?.trim()
+    }
+
+    def missing = []
+    if (!storeFilePath) missing << 'storeFile'
+    if (storePassword == null || storePassword.isEmpty()) missing << 'storePassword'
+    if (!keyAlias) missing << 'keyAlias'
+    if (keyPassword == null || keyPassword.isEmpty()) missing << 'keyPassword'
+    if (!missing.isEmpty()) {
+        return [
+            source: source,
+            error: "Missing release signing settings (${missing.join(', ')}) in ${source}."
+        ]
+    }
+
+    def storeFileObj = rootProject.file(storeFilePath)
+    if (!storeFileObj.exists() || !storeFileObj.isFile() || !storeFileObj.canRead()) {
+        return [
+            source: source,
+            error: "Release keystore is missing, not a regular file, or unreadable (source=${source})."
+        ]
+    }
+
+    if (!certSha256Raw) {
+        return [source: source, error: "Missing release signing certSha256 (source=${source})."]
+    }
+    def normalizedCertSha256 = certSha256Raw.replaceAll(/[:\s]/, '').toUpperCase(Locale.ROOT)
+    if (!(normalizedCertSha256 ==~ /^[0-9A-F]{64}$/)) {
+        return [
+            source: source,
+            error: "Invalid release signing certSha256 format (expected 64 hex chars, source=${source})."
+        ]
+    }
+
+    return [
+        source: source,
+        storeFile: storeFileObj,
+        storePassword: storePassword,
+        keyAlias: keyAlias,
+        keyPassword: keyPassword,
+        expectedCertSha256: normalizedCertSha256,
+        error: null
+    ]
+}
+
+def releaseSigning = resolveReleaseSigning()
+
+def verifyReleaseSigning = tasks.register('verifyReleaseSigning') {
+    doLast {
+        if (releaseSigning.error != null) {
+            throw new GradleException(releaseSigning.error)
+        }
+        KeyStore ks
+        try {
+            ks = KeyStore.getInstance(releaseSigning.storeFile, releaseSigning.storePassword.toCharArray())
+        } catch (Exception ex) {
+            throw new GradleException("Unable to open release keystore (source=${releaseSigning.source}).")
+        }
+        if (!ks.containsAlias(releaseSigning.keyAlias)) {
+            throw new GradleException("Release keystore alias not found (source=${releaseSigning.source}).")
+        }
+        try {
+            def key = ks.getKey(releaseSigning.keyAlias, releaseSigning.keyPassword.toCharArray())
+            if (key == null) {
+                throw new GradleException("Release keystore entry has no private key.")
+            }
+        } catch (Exception ex) {
+            throw new GradleException("Unable to unlock release key (source=${releaseSigning.source}).")
+        }
+        def cert = ks.getCertificate(releaseSigning.keyAlias)
+        if (cert == null) {
+            throw new GradleException("Release keystore certificate missing.")
+        }
+        def actualSha256 = MessageDigest.getInstance('SHA-256')
+            .digest(cert.encoded)
+            .collect { String.format('%02X', it & 0xff) }
+            .join('')
+        if (actualSha256 != releaseSigning.expectedCertSha256) {
+            throw new GradleException(
+                "Release certificate SHA-256 mismatch (source=${releaseSigning.source})."
+            )
+        }
+        logger.lifecycle("Verified release signing certificate (source=${releaseSigning.source}).")
+    }
+}
+
+def releaseTaskNamesForSuffix = { String suffix ->
+    [
+        "assemble${suffix}",
+        "bundle${suffix}",
+        "package${suffix}",
+        "package${suffix}Bundle",
+        "package${suffix}UniversalApk",
+        "sign${suffix}Bundle",
+        "validateSigning${suffix}",
+        "install${suffix}",
+        "makeApkFromBundleFor${suffix}",
+        "extractApksFor${suffix}",
+        "extractApksFromBundleFor${suffix}",
+        "zipApksFor${suffix}",
+        "build${suffix}PreBundle",
+        "signingConfigWriter${suffix}",
+        "write${suffix}SigningConfigVersions",
+        "create${suffix}ApkListingFileRedirect",
+        "create${suffix}BundleListingFileRedirect",
+        "create${suffix}ApksFromBundleListingFileRedirect",
+        "produce${suffix}BundleIdeListingFile"
+    ].collect { it.toString() }
+}
+
+def releaseGatedTasks = (releaseTaskNamesForSuffix('Release')) as Set
+def releaseGatedTaskPattern = ~/^(assemble|bundle|package|sign|validateSigning|install|makeApkFromBundleFor|extractApksFor|extractApksFromBundleFor|zipApksFor|signingConfigWriter|build|write|create|produce).*Release(Bundle|UniversalApk|PreBundle|SigningConfigVersions|ApkListingFileRedirect|BundleListingFileRedirect|ApksFromBundleListingFileRedirect|BundleIdeListingFile)?$/
+def isReleaseGatedTask = { String taskName ->
+    (taskName in releaseGatedTasks) || (taskName ==~ releaseGatedTaskPattern)
+}
+
+tasks.matching { isReleaseGatedTask(it.name) }.configureEach {
+    dependsOn verifyReleaseSigning
+}
+
+gradle.taskGraph.whenReady { graph ->
+    def gatedInGraph = graph.allTasks.findAll { task ->
+        task.project == project && isReleaseGatedTask(task.name)
+    }
+    def hasVerifyTask = graph.allTasks.any { task ->
+        task.project == project && task.name == 'verifyReleaseSigning'
+    }
+    if (!gatedInGraph.isEmpty() || hasVerifyTask) {
+        if (releaseSigning.error != null) {
+            throw new GradleException(releaseSigning.error)
+        }
+        if (!gatedInGraph.isEmpty() && !hasVerifyTask) {
+            throw new GradleException(
+                "Release signing verification task 'verifyReleaseSigning' cannot be excluded for release tasks: ${gatedInGraph*.name.join(', ')}."
+            )
+        }
+    }
+}
 
 android {
     namespace = "com.kodaapps.sun"
@@ -23,10 +196,39 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (releaseSigning.error == null) {
+                storeFile releaseSigning.storeFile
+                storePassword releaseSigning.storePassword
+                keyAlias releaseSigning.keyAlias
+                keyPassword releaseSigning.keyPassword
+            }
+        }
+    }
     buildTypes {
         release {
+            signingConfig signingConfigs.release
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        def buildTypeObj = android.buildTypes.findByName(variant.buildType)
+        def usesReleaseSigning = (variant.buildType == 'release') ||
+            (buildTypeObj?.signingConfig?.name == 'release') ||
+            variant.productFlavors.any { pair ->
+                android.productFlavors.findByName(pair.second)?.signingConfig?.name == 'release'
+            }
+        if (usesReleaseSigning) {
+            def variantGatedNames = releaseTaskNamesForSuffix(variant.name.capitalize()) as Set
+            releaseGatedTasks.addAll(variantGatedNames)
+            tasks.matching { it.name in variantGatedNames }.configureEach {
+                dependsOn verifyReleaseSigning
+            }
         }
     }
 }
