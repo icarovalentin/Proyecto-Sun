@@ -9,6 +9,17 @@ insert into auth.users (id, raw_user_meta_data) values
 do $$ begin
   assert (select count(*) from public.profiles) = 2, 'a profile is created for each new user';
   assert (select count(*) from public.holidays where country_code = 'PY') = 24, 'PY holidays seeded';
+  assert (select 'search_path=pg_catalog' = any(proconfig)
+    from pg_proc where oid = 'sun_private.touch_server_updated_at()'::regprocedure),
+    'sync trigger uses a fixed search path';
+  assert not has_schema_privilege('anon', 'sun_teams_private', 'USAGE'),
+    'anon has no direct access to team storage';
+  assert not has_schema_privilege('authenticated', 'sun_teams_private', 'USAGE'),
+    'authenticated has no direct access to team storage';
+  assert not has_function_privilege('anon', 'public.sun_team_snapshot(uuid)', 'EXECUTE'),
+    'team snapshot requires a signed-in user';
+  assert not has_function_privilege('anon', 'public.sun_team_action(text,jsonb)', 'EXECUTE'),
+    'team actions require a signed-in user';
 end $$;
 
 set role authenticated;
