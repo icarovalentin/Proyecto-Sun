@@ -8,7 +8,7 @@
     "build": "tsc -p tsconfig.json && vite build && node ./scripts/emit-plan.mjs",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run && vitest run --config vitest.offline-worker.config.ts"
   },
   "dependencies": {
     "@capacitor/android": "^9.0.0",
