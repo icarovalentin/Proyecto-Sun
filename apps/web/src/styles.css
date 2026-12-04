@@ -4358,3 +4358,28 @@ button {
   white-space: nowrap;
   border: 0;
 }
+
+.sol-sheet-drag-header {
+  flex: none;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  touch-action: pan-x;
+}
+.sol-sheet-grip {
+  width: 40px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--dashed);
+}
+.sol-sheet-drag-header button {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--cell);
+  color: var(--ink);
+  font: inherit;
+}
