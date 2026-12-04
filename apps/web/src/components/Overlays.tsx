@@ -598,7 +598,9 @@ export function SolSheet({
       </section>
     </>
   );
-  return draggableLabels && typeof document !== 'undefined' ? createPortal(content, document.body) : content;
+  return draggableLabels && typeof document !== 'undefined'
+    ? createPortal(content, document.body)
+    : content;
 }
 
 export type DialogKind = 'bad' | 'ok' | 'amb' | 'ink';
