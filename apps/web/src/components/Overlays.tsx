@@ -6,6 +6,7 @@ import {
   type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
+  type Ref,
 } from 'react';
 import { SOL_PATHS, type SolIconName } from './solPaths';
 
@@ -306,6 +307,7 @@ export function SolField({
   type = 'text',
   inputMode,
   autoComplete,
+  inputRef,
 }: {
   label: string;
   value: string;
@@ -319,7 +321,9 @@ export function SolField({
   type?: string;
   inputMode?: 'text' | 'numeric' | 'email' | 'tel';
   autoComplete?: string;
+  inputRef?: Ref<HTMLInputElement>;
 }) {
+  const descriptionId = useId();
   const [isFocused, setIsFocused] = useState(false);
   const border = error
     ? '1.5px solid var(--bad)'
@@ -334,6 +338,8 @@ export function SolField({
           height: 52,
           borderRadius: 16,
           border,
+          outline: isFocused ? '2px solid var(--ink)' : undefined,
+          outlineOffset: 2,
           background: 'var(--cell)',
           padding: '0px 14px',
           font: '700 15px Manrope, sans-serif',
@@ -346,6 +352,9 @@ export function SolField({
         {prefix && <span style={{ color: 'var(--muted)', fontWeight: 800 }}>{prefix}</span>}
         <input
           type={type}
+          ref={inputRef}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error || hint ? descriptionId : undefined}
           value={value}
           placeholder={placeholder}
           inputMode={inputMode}
@@ -379,9 +388,13 @@ export function SolField({
         )}
       </span>
       {error ? (
-        <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--bad-ink)' }}>{error}</span>
+        <span id={descriptionId} style={{ fontSize: 12, fontWeight: 700, color: 'var(--bad-ink)' }}>
+          {error}
+        </span>
       ) : hint ? (
-        <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)' }}>{hint}</span>
+        <span id={descriptionId} style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)' }}>
+          {hint}
+        </span>
       ) : null}
     </label>
   );

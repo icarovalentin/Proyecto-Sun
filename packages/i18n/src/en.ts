@@ -481,7 +481,7 @@ export const en: Catalog = {
   'error.cobro.institutionRequired': 'Pick an institution.',
   'error.cobro.periodInvalid': 'The period is not valid.',
   'error.cobro.paidOnInvalid': 'The payment date is not valid.',
-  'error.cobro.amountInvalid': 'The received amount must be a whole number.',
+  'error.cobro.amountInvalid': 'Enter a valid amount greater than zero.',
 
   'dev.engine.title': 'Calculation engine',
   'dev.engine.subtitle': 'Real IPS Ingavi examples computed by the core.',
