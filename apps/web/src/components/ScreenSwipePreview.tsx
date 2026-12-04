@@ -28,7 +28,7 @@ export function ScreenSwipePreview({
   unavailableLabel?: string;
 }) {
   const state = data?.state;
-  if (!state?.ready || !data || tab === 'equipos') {
+  if (!state?.ready || !data || tab === 'equipos' || tab === 'resumen' || tab === 'perfil') {
     return (
       <div className="sol-screen-preview-art" data-preview={tab} data-availability="placeholder">
         <strong>{label}</strong>

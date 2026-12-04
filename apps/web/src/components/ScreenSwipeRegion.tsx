@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode, type TouchEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import type { Translator } from '@sun/i18n';
 import type { AppRoute } from '../routes';
 import { isPageFormDirty } from '../pwa/swUpdate';
@@ -18,28 +18,39 @@ type Props = {
   onNavigate: (route: AppRoute) => void;
   t: Translator;
   previewData?: PreviewData;
+  barRef: RefObject<HTMLElement | null>;
   children: ReactNode;
 };
 
 /** Gesture surface is separate from the content, so controls and nested gestures keep priority. */
-export function ScreenSwipeRegion({ route, onNavigate, t, children, previewData }: Props) {
+export function ScreenSwipeRegion({ route, onNavigate, t, children, previewData, barRef }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   const ghost = useRef<HTMLDivElement>(null);
   const session = useRef<SwipeSession | null>(null);
+  const suppressTouchSequence = useRef(false);
   const originOffset = useRef(0);
   const headers = useRef<Array<{ node: HTMLElement; transform: string; transition: string }>>([]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const restoreFocus = useRef(false);
+  const pendingAnnouncement = useRef<SwipeTab | null>(null);
   const [neighbor, setNeighbor] = useState<SwipeTab | null>(null);
   const [announcement, setAnnouncement] = useState('');
-  const isEnabled = route === 'finanzas' || route === 'calendario' || route === 'equipos';
+  const isEnabled =
+    route === 'resumen' ||
+    route === 'finanzas' ||
+    route === 'calendario' ||
+    route === 'equipos' ||
+    route === 'perfil';
   const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  const navigationBlocked = () =>
+    Boolean(document.querySelector('[role="dialog"][aria-modal="true"]')) ||
+    isPageFormDirty(document);
   const label = useCallback(
     (tab: SwipeTab) => t.t(tab === 'finanzas' ? 'nav.finanzasShort' : `nav.${tab}`),
     [t],
   );
 
-  function clearVisual() {
+  const clearVisual = useCallback(() => {
     originOffset.current = 0;
     for (const { node, transform, transition } of headers.current) {
       node.style.transform = transform;
@@ -54,8 +65,13 @@ export function ScreenSwipeRegion({ route, onNavigate, t, children, previewData 
       ghost.current.style.transition = '';
       ghost.current.style.transform = '';
     }
+    const indicator = barRef.current?.querySelector<HTMLElement>('.sol-nav-swipe-indicator');
+    if (indicator) {
+      indicator.style.transition = '';
+      indicator.style.transform = '';
+    }
     setNeighbor(null);
-  }
+  }, [barRef]);
   useEffect(
     () => () => {
       if (timer.current) clearTimeout(timer.current);
@@ -67,27 +83,48 @@ export function ScreenSwipeRegion({ route, onNavigate, t, children, previewData 
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
     clearVisual();
+    const announced = pendingAnnouncement.current;
+    pendingAnnouncement.current = null;
+    setAnnouncement(announced === route ? label(announced) : '');
     if (restoreFocus.current) {
       restoreFocus.current = false;
       const heading = panel.current?.querySelector<HTMLElement>('h1');
       if (heading) {
         heading.setAttribute('tabindex', '-1');
         heading.focus({ preventScroll: true });
-      } else if (route === 'finanzas' || route === 'calendario' || route === 'equipos') {
+      } else if (
+        route === 'resumen' ||
+        route === 'finanzas' ||
+        route === 'calendario' ||
+        route === 'equipos' ||
+        route === 'perfil'
+      ) {
         setAnnouncement(label(route));
       }
     }
-  }, [route, label]);
+  }, [route, label, clearVisual]);
 
-  function start(event: TouchEvent<HTMLDivElement>) {
+  function start(event: TouchEvent) {
+    if (event.touches.length !== 1) {
+      if (session.current?.intent === 'horizontal') suppressTouchSequence.current = true;
+      session.current = null;
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = null;
+      clearVisual();
+      return;
+    }
+    if (!isEnabled || navigationBlocked()) return;
+    suppressTouchSequence.current = false;
+    const touch = event.touches[0]!;
+    const bounds = barRef.current?.getBoundingClientRect();
     if (
-      !isEnabled ||
-      event.touches.length !== 1 ||
-      document.querySelector('[role="dialog"][aria-modal="true"]') ||
-      isPageFormDirty(document)
+      !bounds ||
+      touch.clientX < bounds.left ||
+      touch.clientX > bounds.right ||
+      touch.clientY < bounds.top ||
+      touch.clientY > bounds.bottom
     )
       return;
-    const touch = event.touches[0]!;
     const initial = beginScreenSwipe(
       { x: touch.clientX, y: touch.clientY },
       event.timeStamp,
@@ -108,6 +145,11 @@ export function ScreenSwipeRegion({ route, onNavigate, t, children, previewData 
         ghost.current.style.transition = 'none';
         ghost.current.style.transform = `translateX(${offset + (offset < 0 ? panel.current.clientWidth : -panel.current.clientWidth)}px)`;
       }
+      const indicator = barRef.current?.querySelector<HTMLElement>('.sol-nav-swipe-indicator');
+      if (indicator) {
+        indicator.style.transition = 'none';
+        indicator.style.transform = `translateX(${offset * 0.18}px)`;
+      }
       originOffset.current = offset;
     } else {
       const nodes =
@@ -122,14 +164,21 @@ export function ScreenSwipeRegion({ route, onNavigate, t, children, previewData 
     }
     session.current = initial;
   }
-  function move(event: TouchEvent<HTMLDivElement>) {
+  function move(event: TouchEvent) {
     if (!session.current || event.touches.length !== 1) {
+      if (session.current?.intent === 'horizontal') suppressTouchSequence.current = true;
       session.current = null;
       clearVisual();
       return;
     }
     const touch = event.touches[0]!;
     const next = moveScreenSwipe(session.current, { x: touch.clientX, y: touch.clientY });
+    if (navigationBlocked()) {
+      if (next.intent === 'horizontal') suppressTouchSequence.current = true;
+      session.current = null;
+      clearVisual();
+      return;
+    }
     session.current = next;
     if (next.intent !== 'horizontal') return;
     const dx = originOffset.current + next.current.x - next.start.x;
@@ -138,6 +187,8 @@ export function ScreenSwipeRegion({ route, onNavigate, t, children, previewData 
       if (panel.current) panel.current.style.transform = '';
       if (ghost.current) ghost.current.style.transform = '';
       for (const { node, transform } of headers.current) node.style.transform = transform;
+      const indicator = barRef.current?.querySelector<HTMLElement>('.sol-nav-swipe-indicator');
+      if (indicator) indicator.style.transform = '';
       setNeighbor(null);
       return;
     }
@@ -145,23 +196,35 @@ export function ScreenSwipeRegion({ route, onNavigate, t, children, previewData 
     const width = panel.current?.clientWidth ?? 0;
     const offset = Math.max(-width, Math.min(width, dx));
     if (panel.current) panel.current.style.transform = `translateX(${offset}px)`;
+    const indicator = barRef.current?.querySelector<HTMLElement>('.sol-nav-swipe-indicator');
+    if (indicator) indicator.style.transform = `translateX(${offset * 0.18}px)`;
     for (const { node } of headers.current) node.style.transform = `translateX(${-offset}px)`;
     if (ghost.current)
       ghost.current.style.transform = `translateX(${offset + (dx < 0 ? width : -width)}px)`;
   }
-  function finish(event: TouchEvent<HTMLDivElement>, cancelled = false) {
+  function finish(event: TouchEvent, cancelled = false) {
     const current = session.current;
     session.current = null;
     if (!current) {
+      if (suppressTouchSequence.current) event.preventDefault();
+      if (!event.touches.length || cancelled) suppressTouchSequence.current = false;
       clearVisual();
       return;
     }
+    if (current.intent === 'horizontal') event.preventDefault();
+    if (event.touches.length && current.intent === 'horizontal')
+      suppressTouchSequence.current = true;
     if (cancelled || event.touches.length || event.changedTouches.length !== 1) {
       settleBack();
       return;
     }
     const touch = event.changedTouches[0]!;
     const ended = moveScreenSwipe(current, { x: touch.clientX, y: touch.clientY });
+    if (ended.intent === 'horizontal') event.preventDefault();
+    if (navigationBlocked()) {
+      settleBack();
+      return;
+    }
     const width = panel.current?.clientWidth ?? 0;
     const direction = endScreenSwipe(ended, event.timeStamp, width, originOffset.current);
     const destination = direction ? screenNeighbor(route, direction) : null;
@@ -170,11 +233,16 @@ export function ScreenSwipeRegion({ route, onNavigate, t, children, previewData 
       return;
     }
     event.preventDefault();
+    const focusAtRelease = document.activeElement;
     const navigate = () => {
       timer.current = null;
+      if (navigationBlocked() || document.activeElement !== focusAtRelease) {
+        clearVisual();
+        return;
+      }
       clearVisual();
       restoreFocus.current = !!panel.current?.contains(document.activeElement);
-      setAnnouncement(restoreFocus.current ? '' : label(destination));
+      pendingAnnouncement.current = restoreFocus.current ? null : destination;
       onNavigate(destination);
     };
     if (reduced()) {
@@ -182,6 +250,11 @@ export function ScreenSwipeRegion({ route, onNavigate, t, children, previewData 
       return;
     }
     const easing = 'transform 180ms cubic-bezier(0.23, 1, 0.32, 1)';
+    const indicator = barRef.current?.querySelector<HTMLElement>('.sol-nav-swipe-indicator');
+    if (indicator) {
+      indicator.style.transition = easing;
+      indicator.style.transform = `translateX(${-direction * width * 0.18}px)`;
+    }
     if (panel.current) {
       panel.current.style.transition = easing;
       panel.current.style.transform = `translateX(${-direction * width}px)`;
@@ -205,6 +278,11 @@ export function ScreenSwipeRegion({ route, onNavigate, t, children, previewData 
     const easing = 'transform 180ms cubic-bezier(0.23, 1, 0.32, 1)';
     panel.current.style.transition = easing;
     panel.current.style.transform = 'translateX(0)';
+    const indicator = barRef.current?.querySelector<HTMLElement>('.sol-nav-swipe-indicator');
+    if (indicator) {
+      indicator.style.transition = easing;
+      indicator.style.transform = 'translateX(0)';
+    }
     for (const { node } of headers.current) {
       node.style.transition = easing;
       node.style.transform = 'translateX(0)';
@@ -218,21 +296,29 @@ export function ScreenSwipeRegion({ route, onNavigate, t, children, previewData 
       clearVisual();
     }, 180);
   }
+  const handlers = useRef({ start, move, finish });
+  handlers.current = { start, move, finish };
+  useEffect(() => {
+    const bar = barRef.current;
+    if (!bar || !isEnabled) return;
+    const onStart = (event: TouchEvent) => handlers.current.start(event);
+    const onMove = (event: TouchEvent) => handlers.current.move(event);
+    const onEnd = (event: TouchEvent) => handlers.current.finish(event);
+    const onCancel = (event: TouchEvent) => handlers.current.finish(event, true);
+    bar.addEventListener('touchstart', onStart, { passive: true });
+    bar.addEventListener('touchmove', onMove, { passive: true });
+    bar.addEventListener('touchend', onEnd, { passive: false });
+    bar.addEventListener('touchcancel', onCancel, { passive: false });
+    return () => {
+      bar.removeEventListener('touchstart', onStart);
+      bar.removeEventListener('touchmove', onMove);
+      bar.removeEventListener('touchend', onEnd);
+      bar.removeEventListener('touchcancel', onCancel);
+    };
+  }, [barRef, isEnabled]);
   if (!isEnabled) return <>{children}</>;
   return (
     <>
-      <div
-        className="sol-screen-swipe-handle"
-        aria-hidden="true"
-        onTouchStart={start}
-        onTouchMove={move}
-        onTouchEnd={(event) => finish(event)}
-        onTouchCancel={(event) => finish(event, true)}
-      >
-        <span>‹</span>
-        <span className="sol-screen-swipe-grip" />
-        <span>›</span>
-      </div>
       <div className="sol-screen-swipe-viewport">
         <div ref={panel} className="sol-screen-swipe-panel">
           {children}

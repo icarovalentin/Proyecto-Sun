@@ -8,7 +8,7 @@ import { ScreenSwipePreview } from '../src/components/ScreenSwipePreview';
 import type { SwipeTab } from '../src/navigation/screenSwipe';
 
 describe('screen swipe placeholder', () => {
-  it.each(['finanzas', 'calendario', 'equipos'] as SwipeTab[])(
+  it.each(['resumen', 'finanzas', 'calendario', 'equipos', 'perfil'] as SwipeTab[])(
     'renders a neutral %s illustration without live screen elements',
     (tab) => {
       const html = renderToStaticMarkup(<ScreenSwipePreview tab={tab} label="Preview" />);
@@ -54,6 +54,13 @@ it('renders local calendar and finance projections without querying or changing 
     expect(fin).toContain(state.t.money(state.batches[0]!.total));
     expect(team).toContain('data-availability="placeholder"');
     expect(team).not.toContain('Fixture A');
+    for (const tab of ['resumen', 'perfil'] as const) {
+      const placeholder = renderToStaticMarkup(
+        <ScreenSwipePreview tab={tab} label="Preview" data={data} />,
+      );
+      expect(placeholder).toContain('data-availability="placeholder"');
+      expect(placeholder).not.toContain('Fixture A');
+    }
     const unready = renderToStaticMarkup(
       <ScreenSwipePreview
         tab="calendario"

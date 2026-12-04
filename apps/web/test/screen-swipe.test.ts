@@ -17,14 +17,17 @@ describe('screen navigation gesture model', () => {
     );
     expect(translateXFromMatrix('none')).toBe(0);
   });
-  it('follows the three adjacent mobile tabs without wrapping', () => {
-    expect(screenNeighbor('finanzas', -1)).toBeNull();
+  it('follows all five adjacent mobile tabs without wrapping', () => {
+    expect(screenNeighbor('resumen', -1)).toBeNull();
+    expect(screenNeighbor('resumen', 1)).toBe('finanzas');
+    expect(screenNeighbor('finanzas', -1)).toBe('resumen');
     expect(screenNeighbor('finanzas', 1)).toBe('calendario');
     expect(screenNeighbor('calendario', -1)).toBe('finanzas');
     expect(screenNeighbor('calendario', 1)).toBe('equipos');
     expect(screenNeighbor('equipos', -1)).toBe('calendario');
-    expect(screenNeighbor('equipos', 1)).toBeNull();
-    expect(screenNeighbor('perfil', -1)).toBeNull();
+    expect(screenNeighbor('equipos', 1)).toBe('perfil');
+    expect(screenNeighbor('perfil', -1)).toBe('equipos');
+    expect(screenNeighbor('perfil', 1)).toBeNull();
     expect(screenNeighbor('registro', 1)).toBeNull();
   });
   it('recognizes horizontal intent and yields to vertical movement', () => {

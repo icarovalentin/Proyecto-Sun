@@ -1,7 +1,7 @@
 import type { AppRoute } from '../routes';
 
-// Deliberately limited to the three screens specified for this gesture.
-const SWIPE_TABS = ['finanzas', 'calendario', 'equipos'] as const;
+// Follow the visible bottom menu, without wrapping at either end.
+const SWIPE_TABS = ['resumen', 'finanzas', 'calendario', 'equipos', 'perfil'] as const;
 export type SwipeTab = (typeof SWIPE_TABS)[number];
 export type Point = { x: number; y: number };
 

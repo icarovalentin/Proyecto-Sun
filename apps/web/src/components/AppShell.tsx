@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { ScreenSwipeRegion } from './ScreenSwipeRegion';
 import type { PreviewData } from './ScreenSwipePreview';
 import type { Translator } from '@sun/i18n';
@@ -81,6 +81,7 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const desktop = useDesktop();
+  const barRef = useRef<HTMLElement>(null);
   const activeTab = activeTabFor(route);
   const fullscreen =
     isFullscreenRoute(route) && !(desktop && (route === 'lote' || route === 'registro'));
@@ -167,6 +168,7 @@ export function AppShell({
             onNavigate={onNavigate}
             t={t}
             previewData={previewData}
+            barRef={barRef}
           >
             {children}
           </ScreenSwipeRegion>
@@ -189,6 +191,7 @@ export function AppShell({
 
       {!fullscreen && (
         <nav
+          ref={barRef}
           className="sol-bottom-nav"
           aria-label={t.t('nav.mainLabel')}
           style={
@@ -197,6 +200,11 @@ export function AppShell({
               : undefined
           }
         >
+          <span
+            className="sol-nav-swipe-indicator"
+            aria-hidden="true"
+            style={{ left: `calc(${(BOTTOM_TABS.indexOf(activeTab) + 0.5) * 20}% - 12px)` }}
+          />
           {BOTTOM_TABS.map((tab) => {
             const active = activeTab === tab;
             if (tab === 'calendario') {

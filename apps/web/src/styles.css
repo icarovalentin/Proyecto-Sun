@@ -141,6 +141,7 @@ button {
   align-items: center;
   padding: 0 6px;
   z-index: 30;
+  touch-action: pan-y pinch-zoom;
 }
 
 .sol-nav-item {
@@ -4248,22 +4249,19 @@ button {
   cursor: pointer;
 }
 
-.sol-screen-swipe-handle {
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  color: var(--ink-2);
-  touch-action: pan-y pinch-zoom;
-  user-select: none;
+.sol-nav-swipe-indicator {
+  position: absolute;
+  bottom: 2px;
+  width: 24px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--nav-active);
+  pointer-events: none;
 }
-.sol-screen-swipe-grip {
-  width: 42px;
-  height: 4px;
-  border-radius: 4px;
-  background: currentColor;
-  opacity: 0.45;
+@media (forced-colors: active) {
+  .sol-nav-swipe-indicator {
+    background: Highlight;
+  }
 }
 .sol-screen-swipe-viewport {
   position: relative;
