@@ -995,7 +995,9 @@ export class SunStore {
     await withSyncLock(this.db, () =>
       this.db.transaction('rw', this.db.tables, async () => {
         const institutionIds = new Set([
-          ...(await this.db.institutions.toArray()).map((record) => record.id),
+          ...(opts?.replace
+            ? []
+            : (await this.db.institutions.toArray()).map((record) => record.id)),
           ...backup.institutions.map((record) => record.id),
         ]);
         if (
