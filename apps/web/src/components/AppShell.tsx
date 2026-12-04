@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { ScreenSwipeRegion } from './ScreenSwipeRegion';
+import type { PreviewData } from './ScreenSwipePreview';
 import type { Translator } from '@sun/i18n';
 import {
   activeTabFor,
@@ -30,6 +32,8 @@ export interface AppShellProps {
   userInitials?: string;
   syncStatus?: string;
   equiposAvailable?: boolean;
+  previewData?: PreviewData;
+  previewIdentity?: string;
   children: ReactNode;
 }
 
@@ -72,6 +76,8 @@ export function AppShell({
   userInitials = '☀',
   syncStatus,
   equiposAvailable = false,
+  previewData,
+  previewIdentity,
   children,
 }: AppShellProps) {
   const desktop = useDesktop();
@@ -152,7 +158,19 @@ export function AppShell({
       <div
         className={`sol-main ${fullscreen ? 'sol-main--fullscreen' : ''} ${bareMain ? 'sol-main--bare' : ''}`}
       >
-        {children}
+        {desktop ? (
+          children
+        ) : (
+          <ScreenSwipeRegion
+            key={previewIdentity}
+            route={route}
+            onNavigate={onNavigate}
+            t={t}
+            previewData={previewData}
+          >
+            {children}
+          </ScreenSwipeRegion>
+        )}
       </div>
 
       {showFab && (

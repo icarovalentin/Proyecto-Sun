@@ -752,7 +752,11 @@ export class SunStore {
   }
 
   /** Restores a previous guardia snapshot (e.g. Undo move) while bumping updatedAt for LWW sync. */
-  async restoreGuardia(snapshot: Guardia): Promise<Guardia> {
+  async restoreGuardia(
+    snapshot: Guardia,
+    expected?: Guardia,
+    expiresAt?: number,
+  ): Promise<Guardia> {
     const restored = touch(
       { ...snapshot, deletedAt: null },
       {
@@ -774,7 +778,8 @@ export class SunStore {
       },
       this.clock,
     );
-    await this.repo.saveGuardia(restored);
+    if (expected) await this.repo.restoreGuardiaIfUnchanged(restored, expected, expiresAt);
+    else await this.repo.saveGuardia(restored);
     await this.refreshAndPersist();
     return restored;
   }
@@ -782,6 +787,14 @@ export class SunStore {
   async removeGuardia(id: string): Promise<void> {
     await this.repo.removeGuardia(id);
     await this.refreshAndPersist();
+  }
+
+  async removeGuardiaForUndo(
+    expected: Guardia,
+  ): Promise<{ before: Guardia; deleted: Guardia; expiresAt: number }> {
+    const offer = await this.repo.removeGuardiaForUndo(expected);
+    await this.refreshAndPersist();
+    return offer;
   }
 
   async markBatchPaid(institutionId: string, period: Period, draft: CobroDraft): Promise<Cobro> {

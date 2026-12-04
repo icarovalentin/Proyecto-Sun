@@ -58,6 +58,7 @@ import { Rich, SolBanner, SolBtn, SolDialog } from '../components/Overlays';
 import { useDirtyForm } from '../pwa/swUpdate';
 
 export interface RegistroScreenProps {
+  isSessionCurrent?: () => boolean;
   initialDate?: IsoDate;
   editGuardiaId?: string | null;
   duplicateFromId?: string | null;
@@ -75,8 +76,9 @@ export function RegistroScreen({
   duplicateFromId,
   initialBlockMode,
   onNavigate,
+  isSessionCurrent,
 }: RegistroScreenProps) {
-  const { store, state } = useSun();
+  const { store, state, auth } = useSun();
   const { t, today, country, institutions, guardias, cobros, ratingContext } = state;
   const currency = COUNTRIES[country].currency;
   const desktop = useDesktop();
@@ -570,8 +572,9 @@ export function RegistroScreen({
     if (!editingGuardia) return;
     setErrorMsg(null);
     try {
-      await store.removeGuardia(editingGuardia.id);
-      offerUndoDelete(editingGuardia);
+      const offer = await store.removeGuardiaForUndo(editingGuardia);
+      if (isSessionCurrent && !isSessionCurrent()) return;
+      offerUndoDelete(offer, `${store.db.name}:${auth.user?.id ?? 'guest'}`);
       onNavigate('calendario');
     } catch (err) {
       if (err instanceof LockedError) {

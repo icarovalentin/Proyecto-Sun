@@ -1,5 +1,5 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
-import { periodOf, type IsoDate, type Period } from '@sun/core';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { periodOf, type Guardia, type IsoDate, type Period } from '@sun/core';
 import type { Translator } from '@sun/i18n';
 import { defaultDateForPeriod } from './calendar/calendarModel';
 import { AppShell } from './components/AppShell';
@@ -26,6 +26,14 @@ import { isValidInviteToken } from './equipos/equiposClient';
 import { initialsFrom } from './ui/names';
 import { useDesktop } from './ui/useDesktop';
 import { useOnline } from './ui/useOnline';
+import { useRouteScroll } from './ui/useRouteScroll';
+import { advanceSessionEpoch, isCurrentEpoch } from './ui/sessionEpoch';
+import {
+  discardOtherOwnersUndo,
+  sameDeletedGuardia,
+  sameMovedGuardia,
+  type UndoDeleteOffer,
+} from './ui/undo';
 import type { SunStore } from './data/store';
 import {
   equiposV2Enabled,
@@ -111,21 +119,138 @@ function SunShellRouter({
       : (inviteIntent?.token ?? null);
   useDirtyForm(equiposV2Enabled && Boolean(invite));
   const [calendarPeriod, setCalendarPeriod] = useState<Period | null>(null);
+  const [calendarInstitutionFilter, setCalendarInstitutionFilter] = useState<string | null>(null);
+  const owner = `${store.db.name}:${auth.user?.id ?? 'guest'}`;
+  const currentSession = useRef({ owner, generation: 0 });
+  currentSession.current = advanceSessionEpoch(currentSession.current, owner);
+  const capturedSession = currentSession.current;
+  const isSessionCurrent = useCallback(
+    () => isCurrentEpoch(currentSession.current, capturedSession),
+    [capturedSession],
+  );
+  const [movedUndo, setMovedUndo] = useState<{
+    owner: string;
+    generation: number;
+    value: { before: Guardia; after: Guardia };
+  } | null>(null);
+  const [deletedUndo, setDeletedUndo] = useState<{
+    owner: string;
+    generation: number;
+    value: UndoDeleteOffer;
+  } | null>(null);
+  const activeMoved =
+    movedUndo?.owner === owner && movedUndo.generation === capturedSession.generation
+      ? movedUndo.value
+      : null;
+  const activeDeleted =
+    deletedUndo?.owner === owner && deletedUndo.generation === capturedSession.generation
+      ? deletedUndo.value
+      : null;
+  const setSessionMoved = useCallback(
+    (value: { before: Guardia; after: Guardia } | null) => {
+      if (isSessionCurrent())
+        setMovedUndo(value ? { owner, generation: capturedSession.generation, value } : null);
+    },
+    [owner, capturedSession.generation, isSessionCurrent],
+  );
+  const setSessionDeleted = useCallback(
+    (value: UndoDeleteOffer | null) => {
+      if (isSessionCurrent())
+        setDeletedUndo(value ? { owner, generation: capturedSession.generation, value } : null);
+    },
+    [owner, capturedSession.generation, isSessionCurrent],
+  );
+  const clearSessionMoved = useCallback(
+    (expected: { before: Guardia; after: Guardia }) => {
+      if (!isSessionCurrent()) return;
+      setMovedUndo((current) =>
+        current?.owner === owner &&
+        current.generation === capturedSession.generation &&
+        current.value === expected
+          ? null
+          : current,
+      );
+    },
+    [owner, capturedSession.generation, isSessionCurrent],
+  );
+  const clearSessionDeleted = useCallback(
+    (expected: UndoDeleteOffer) => {
+      if (!isSessionCurrent()) return;
+      setDeletedUndo((current) =>
+        current?.owner === owner &&
+        current.generation === capturedSession.generation &&
+        current.value === expected
+          ? null
+          : current,
+      );
+    },
+    [owner, capturedSession.generation, isSessionCurrent],
+  );
+  const captureRouteScroll = useRouteScroll(route, owner);
   const visibleCalendarPeriod = calendarPeriod ?? periodOf(state.today);
+
+  useEffect(() => {
+    setCalendarPeriod(null);
+    setCalendarInstitutionFilter(null);
+  }, [owner]);
+
+  useEffect(() => {
+    if (!deletedUndo || deletedUndo.owner !== owner) return;
+    const timer = setTimeout(
+      () => setDeletedUndo((current) => (current === deletedUndo ? null : current)),
+      Math.max(0, deletedUndo.value.expiresAt - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [deletedUndo, owner]);
+
+  useEffect(() => {
+    discardOtherOwnersUndo(owner);
+    setMovedUndo((current) => (current && current.owner !== owner ? null : current));
+    setDeletedUndo((current) => (current && current.owner !== owner ? null : current));
+  }, [owner]);
+
+  useEffect(() => {
+    if (!state.ready) return;
+    if (activeMoved && !state.guardias.some((item) => sameMovedGuardia(item, activeMoved.after)))
+      clearSessionMoved(activeMoved);
+    if (
+      activeDeleted &&
+      !state.deletedGuardias.some((item) => sameDeletedGuardia(item, activeDeleted))
+    )
+      clearSessionDeleted(activeDeleted);
+  }, [
+    state.ready,
+    state.guardias,
+    state.deletedGuardias,
+    activeMoved,
+    activeDeleted,
+    clearSessionMoved,
+    clearSessionDeleted,
+  ]);
+
+  useEffect(() => {
+    if (
+      state.ready &&
+      calendarInstitutionFilter &&
+      !state.institutions.some((institution) => institution.id === calendarInstitutionFilter)
+    ) {
+      setCalendarInstitutionFilter(null);
+    }
+  }, [state.ready, state.institutions, calendarInstitutionFilter]);
 
   useEffect(() => {
     const onHash = () => {
       const nextInvite = takeEquiposInviteFromUrl();
       if (nextInvite !== null) setInviteIntent(rememberIncomingInvite(nextInvite));
-      setRoute(
-        window.location.hash
-          ? parseHashRoute(window.location.hash)
-          : (initialRoute ?? 'calendario'),
-      );
+      const next = window.location.hash
+        ? parseHashRoute(window.location.hash)
+        : (initialRoute ?? 'calendario');
+      captureRouteScroll(next);
+      setRoute(next);
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
-  }, [initialRoute]);
+  }, [initialRoute, captureRouteScroll]);
 
   useEffect(() => {
     if (!inviteIntent || !authKnown) return;
@@ -158,12 +283,6 @@ function SunShellRouter({
   }, [inviteIntent]);
 
   useEffect(() => {
-    if (route !== 'calendario' && route !== 'guardia' && route !== 'registro') {
-      setCalendarPeriod(null);
-    }
-  }, [route]);
-
-  useEffect(() => {
     const root = document.documentElement;
     const mode = state.prefs.theme;
     if (mode === 'oscuro') {
@@ -178,6 +297,7 @@ function SunShellRouter({
   }, [state.prefs.theme]);
 
   const navigate = (next: AppRoute, opts: NavOpts = {}) => {
+    captureRouteScroll(next);
     setNavOpts(opts);
     setRoute(next);
     if (typeof window !== 'undefined' && window.location.hash !== routeHref(next)) {
@@ -333,6 +453,16 @@ function SunShellRouter({
       userInitials={initialsFrom(state.profile?.displayName)}
       syncStatus={syncStatus}
       equiposAvailable={equiposV2Enabled && auth.configured}
+      previewIdentity={`${store.db.name}:${auth.user?.id ?? 'guest'}:${auth.loading}`}
+      previewData={
+        auth.loading
+          ? undefined
+          : {
+              state,
+              calendarPeriod: visibleCalendarPeriod,
+              institutionFilter: calendarInstitutionFilter,
+            }
+      }
     >
       {!online && <OfflineBanner pendingChanges={state.pendingChanges} t={t} />}
       {showGuestMigrationBanner && (
@@ -468,6 +598,17 @@ function SunShellRouter({
             onNavigate={navigate}
             viewPeriod={visibleCalendarPeriod}
             onPeriodChange={setCalendarPeriod}
+            institutionFilter={calendarInstitutionFilter}
+            onInstitutionFilterChange={setCalendarInstitutionFilter}
+            isSessionCurrent={isSessionCurrent}
+            undoSession={{
+              moved: activeMoved,
+              deleted: activeDeleted,
+              setMoved: setSessionMoved,
+              clearMoved: clearSessionMoved,
+              setDeleted: setSessionDeleted,
+              clearDeleted: clearSessionDeleted,
+            }}
           />
         )
       )}
@@ -588,9 +729,21 @@ function SunShellRouter({
               onNavigate={navigate}
               viewPeriod={visibleCalendarPeriod}
               onPeriodChange={setCalendarPeriod}
+              institutionFilter={calendarInstitutionFilter}
+              onInstitutionFilterChange={setCalendarInstitutionFilter}
+              isSessionCurrent={isSessionCurrent}
+              undoSession={{
+                moved: activeMoved,
+                deleted: activeDeleted,
+                setMoved: setSessionMoved,
+                clearMoved: clearSessionMoved,
+                setDeleted: setSessionDeleted,
+                clearDeleted: clearSessionDeleted,
+              }}
             />
           )}
           <RegistroScreen
+            isSessionCurrent={isSessionCurrent}
             key={`${store.db.name}:${navOpts.editId ?? ''}:${navOpts.duplicateId ?? ''}`}
             initialDate={navOpts.date}
             editGuardiaId={navOpts.editId}
@@ -602,6 +755,7 @@ function SunShellRouter({
       )}
       {route === 'guardia' && (
         <GuardiaDetalleScreen
+          isSessionCurrent={isSessionCurrent}
           guardiaId={navOpts.guardiaId}
           onBack={() =>
             navOpts.returnTo && navOpts.returnTo !== 'onboarding'

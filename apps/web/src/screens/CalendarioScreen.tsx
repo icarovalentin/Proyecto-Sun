@@ -6,6 +6,7 @@ import {
   useState,
   type DragEvent,
   type KeyboardEvent,
+  type SetStateAction,
 } from 'react';
 import {
   crossesMidnight,
@@ -17,7 +18,7 @@ import {
   type IsoDate,
   type Period,
 } from '@sun/core';
-import { LockedError } from '@sun/data';
+import { GuardiaConflictError, LockedError, UndoExpiredError } from '@sun/data';
 import {
   buildMonthGrid,
   calendarBandBackground,
@@ -46,7 +47,7 @@ import { useSun } from '../data/SunContext';
 import type { AppRoute } from '../routes';
 import { abbrevName, shortName } from '../ui/names';
 import { useDesktop } from '../ui/useDesktop';
-import { takeUndoDelete } from '../ui/undo';
+import { takeUndoDelete, type UndoDeleteOffer } from '../ui/undo';
 import { CalendarioDesktop } from '../calendar/CalendarioDesktop';
 import { useMonthSwipe } from '../calendar/useMonthSwipe';
 import type { CalendarCell } from '../calendar/calendarModel';
@@ -54,6 +55,7 @@ import type { CalendarCell } from '../calendar/calendarModel';
 const WEEKDAY_DATES = weekStripFor('2026-12-01');
 
 export interface CalendarioScreenProps {
+  isSessionCurrent?: () => boolean;
   onNavigate: (
     route: AppRoute,
     opts?: {
@@ -70,6 +72,16 @@ export interface CalendarioScreenProps {
   viewPeriod?: Period;
   onPeriodChange?: (period: Period) => void;
   initialSelectedDate?: IsoDate;
+  institutionFilter?: string | null;
+  onInstitutionFilterChange?: (id: string | null) => void;
+  undoSession?: {
+    moved: { before: Guardia; after: Guardia } | null;
+    deleted: UndoDeleteOffer | null;
+    setMoved: (value: { before: Guardia; after: Guardia } | null) => void;
+    clearMoved: (expected: { before: Guardia; after: Guardia }) => void;
+    setDeleted: (value: UndoDeleteOffer | null) => void;
+    clearDeleted: (expected: UndoDeleteOffer) => void;
+  };
 }
 
 /**
@@ -83,34 +95,85 @@ export function CalendarioScreen({
   viewPeriod,
   onPeriodChange,
   initialSelectedDate,
+  institutionFilter,
+  onInstitutionFilterChange,
+  undoSession,
+  isSessionCurrent,
 }: CalendarioScreenProps) {
-  const { store, state } = useSun();
+  const { store, state, auth } = useSun();
+  const undoOwner = `${store.db.name}:${auth.user?.id ?? 'guest'}`;
   const { t, today, institutions, guardias, cobros, batches, ratingContext } = state;
   const isDesktop = useDesktop();
 
+  const navigationRevision = useRef(0);
+  const calendarMounted = useRef(true);
+  useEffect(() => {
+    calendarMounted.current = true;
+    return () => {
+      calendarMounted.current = false;
+    };
+  }, []);
   const [localPeriod, setLocalPeriod] = useState<Period>(() => initialPeriod ?? periodOf(today));
   const period = viewPeriod ?? localPeriod;
-  const setPeriod = onPeriodChange ?? setLocalPeriod;
+  const latestPeriod = useRef(period);
+  latestPeriod.current = period;
+  const setPeriod = (next: Period) => {
+    navigationRevision.current++;
+    (onPeriodChange ?? setLocalPeriod)(next);
+  };
   const monthSwipe = useMonthSwipe((direction) =>
     setPeriod(direction === 1 ? nextPeriod(period) : prevPeriod(period)),
   );
-  const [selectedDate, setSelectedDate] = useState<IsoDate | null>(
+  const [selectedDate, setSelectedDateValue] = useState<IsoDate | null>(
     () => initialSelectedDate ?? null,
   );
+  const setSelectedDate = (next: SetStateAction<IsoDate | null>) => {
+    navigationRevision.current++;
+    setSelectedDateValue(next);
+  };
   const gridRef = useRef<HTMLDivElement>(null);
   const [keyboardDate, setKeyboardDate] = useState<IsoDate | null>(null);
   const [focusRequest, setFocusRequest] = useState<IsoDate | null>(null);
-  const [filterInstitutionId, setFilterInstitutionId] = useState<string | null>(null);
+  const [localInstitutionFilter, setLocalInstitutionFilter] = useState<string | null>(null);
+  const filterInstitutionId =
+    institutionFilter === undefined ? localInstitutionFilter : institutionFilter;
+  const setFilterInstitutionId = onInstitutionFilterChange ?? setLocalInstitutionFilter;
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dragTargetDate, setDragTargetDate] = useState<IsoDate | null>(null);
   const [lockAlert, setLockAlert] = useState<string | null>(null);
-  const [undoState, setUndoState] = useState<{ before: Guardia; after: Guardia } | null>(null);
-  const [deletedUndo, setDeletedUndo] = useState<Guardia | null>(() => takeUndoDelete());
+  const undoBusyRef = useRef(false);
+  const [undoBusy, setUndoBusy] = useState(false);
+  const [localUndoState, setLocalUndoState] = useState<{ before: Guardia; after: Guardia } | null>(
+    null,
+  );
+  const [localDeletedUndo, setLocalDeletedUndo] = useState<UndoDeleteOffer | null>(() =>
+    undoSession ? null : takeUndoDelete(undoOwner),
+  );
+  const undoState = undoSession ? undoSession.moved : localUndoState;
+  const setUndoState = undoSession ? undoSession.setMoved : setLocalUndoState;
+  const deletedUndo = undoSession ? undoSession.deleted : localDeletedUndo;
+  const clearMoved =
+    undoSession?.clearMoved ??
+    ((expected: { before: Guardia; after: Guardia }) =>
+      setLocalUndoState((current) => (current === expected ? null : current)));
+  const clearDeleted =
+    undoSession?.clearDeleted ??
+    ((expected: UndoDeleteOffer) =>
+      setLocalDeletedUndo((current) => (current === expected ? null : current)));
+  const offerDeleted = undoSession?.setDeleted;
   useEffect(() => {
-    if (!deletedUndo) return;
-    const id = setTimeout(() => setDeletedUndo(null), 6000);
+    if (!offerDeleted) return;
+    const offer = takeUndoDelete(undoOwner);
+    if (offer) offerDeleted(offer);
+  }, [undoOwner, offerDeleted]);
+  useEffect(() => {
+    if (!deletedUndo || undoSession) return;
+    const id = setTimeout(
+      () => setLocalDeletedUndo((current) => (current === deletedUndo ? null : current)),
+      Math.max(0, deletedUndo.expiresAt - Date.now()),
+    );
     return () => clearTimeout(id);
-  }, [deletedUndo]);
+  }, [deletedUndo, undoSession]);
 
   const institutionsById = useMemo(
     () => new Map(institutions.map((i) => [i.id, i])),
@@ -237,6 +300,7 @@ export function CalendarioScreen({
     if (!g || g.date === targetDate) return;
     try {
       const result = await store.moveGuardia(guardiaId, targetDate);
+      if (isSessionCurrent && !isSessionCurrent()) return;
       setUndoState(result);
       setSelectedDate(targetDate);
       setPeriod(periodOf(targetDate));
@@ -250,19 +314,57 @@ export function CalendarioScreen({
   };
 
   const handleUndo = async () => {
-    if (!undoState) return;
+    if (!undoState || undoBusyRef.current) return;
+    undoBusyRef.current = true;
+    setUndoBusy(true);
     setLockAlert(null);
+    const revisionAtStart = navigationRevision.current;
+    const periodAtStart = period;
     try {
-      await store.restoreGuardia(undoState.before);
-      setSelectedDate(undoState.before.date);
-      setPeriod(periodOf(undoState.before.date));
-      setUndoState(null);
+      await store.restoreGuardia(undoState.before, undoState.after);
+      if (isSessionCurrent && !isSessionCurrent()) return;
+      if (
+        calendarMounted.current &&
+        navigationRevision.current === revisionAtStart &&
+        latestPeriod.current === periodAtStart
+      ) {
+        setSelectedDate(undoState.before.date);
+        setPeriod(periodOf(undoState.before.date));
+      }
+      clearMoved(undoState);
     } catch (err) {
+      if (isSessionCurrent && !isSessionCurrent()) return;
       if (err instanceof LockedError) {
         setLockAlert(t.t('cal.lockedHint'));
+      } else if (err instanceof GuardiaConflictError) {
+        clearMoved(undoState);
+        setLockAlert(t.t('cal.undoUnavailable'));
       } else {
-        throw err;
+        setLockAlert(t.t('cal.undoUnavailable'));
       }
+    } finally {
+      undoBusyRef.current = false;
+      setUndoBusy(false);
+    }
+  };
+
+  const handleUndoDelete = async () => {
+    if (!deletedUndo || undoBusyRef.current) return;
+    undoBusyRef.current = true;
+    setUndoBusy(true);
+    setLockAlert(null);
+    try {
+      await store.restoreGuardia(deletedUndo.before, deletedUndo.deleted, deletedUndo.expiresAt);
+      if (isSessionCurrent && !isSessionCurrent()) return;
+      clearDeleted(deletedUndo);
+    } catch (err) {
+      if (isSessionCurrent && !isSessionCurrent()) return;
+      if (err instanceof GuardiaConflictError || err instanceof UndoExpiredError)
+        clearDeleted(deletedUndo);
+      setLockAlert(err instanceof LockedError ? t.t('cal.lockedHint') : t.t('cal.undoUnavailable'));
+    } finally {
+      undoBusyRef.current = false;
+      setUndoBusy(false);
     }
   };
 
@@ -740,11 +842,8 @@ export function CalendarioScreen({
           <button
             type="button"
             style={toastBtnStyle}
-            onClick={() => {
-              const g = deletedUndo;
-              setDeletedUndo(null);
-              void store.restoreGuardia(g);
-            }}
+            disabled={undoBusy}
+            onClick={() => void handleUndoDelete()}
           >
             {t.t('cal.undo')}
           </button>
@@ -765,7 +864,12 @@ export function CalendarioScreen({
               })}
             />
           </span>
-          <button type="button" style={toastBtnStyle} onClick={() => void handleUndo()}>
+          <button
+            type="button"
+            style={toastBtnStyle}
+            disabled={undoBusy}
+            onClick={() => void handleUndo()}
+          >
             {t.t('cal.undo')}
           </button>
         </div>

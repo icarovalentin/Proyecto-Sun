@@ -1,5 +1,6 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { crossesMidnight, isGuardiaLocked } from '@sun/core';
+import { GuardiaConflictError, LockedError } from '@sun/data';
 import { capitalize } from '../calendar/calendarModel';
 import { DISPLAY, Rich, SolBanner, SolBtn, SolDialog, SolIcon } from '../components/Overlays';
 import { useSun } from '../data/SunContext';
@@ -8,6 +9,7 @@ import { circleBtn, eyebrow } from '../ui/sol';
 import { offerUndoDelete } from '../ui/undo';
 
 export interface GuardiaDetalleScreenProps {
+  isSessionCurrent?: () => boolean;
   guardiaId?: string | null;
   onBack: () => void;
   onNavigate: (
@@ -88,10 +90,16 @@ function DetailRow({
  * Full-screen Solsticio shift detail (refs 21 and 23).
  * Shows locked banner + actions when in a paid batch (R12), or Edit / Duplicate / Delete (ref 29).
  */
-export function GuardiaDetalleScreen({ guardiaId, onBack, onNavigate }: GuardiaDetalleScreenProps) {
-  const { store, state } = useSun();
+export function GuardiaDetalleScreen({
+  guardiaId,
+  onBack,
+  onNavigate,
+  isSessionCurrent,
+}: GuardiaDetalleScreenProps) {
+  const { store, state, auth } = useSun();
   const { t, institutions, guardias, cobros, batches } = state;
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const guardia = useMemo(
     () => (guardiaId ? guardias.find((g) => g.id === guardiaId) : guardias[0]) ?? null,
@@ -200,9 +208,24 @@ export function GuardiaDetalleScreen({ guardiaId, onBack, onNavigate }: GuardiaD
 
   const handleDelete = async () => {
     setConfirmDelete(false);
-    await store.removeGuardia(guardia.id);
-    offerUndoDelete(guardia);
-    onNavigate('calendario');
+    setDeleteError(null);
+    try {
+      const offer = await store.removeGuardiaForUndo(guardia);
+      if (isSessionCurrent && !isSessionCurrent()) return;
+      offerUndoDelete(offer, `${store.db.name}:${auth.user?.id ?? 'guest'}`);
+      onNavigate('calendario');
+    } catch (err) {
+      if (isSessionCurrent && !isSessionCurrent()) return;
+      setDeleteError(
+        t.t(
+          err instanceof LockedError
+            ? 'cal.lockedHint'
+            : err instanceof GuardiaConflictError
+              ? 'guardia.deleteConflict'
+              : 'guardia.deleteFailed',
+        ),
+      );
+    }
   };
 
   return (
@@ -326,6 +349,12 @@ export function GuardiaDetalleScreen({ guardiaId, onBack, onNavigate }: GuardiaD
         >
           {t.t('guardia.lockedText', { month: monthLabelLower })}
         </SolBanner>
+      )}
+
+      {deleteError && (
+        <div role="alert" style={{ margin: '14px 16px 0', color: 'var(--bad-ink)' }}>
+          {deleteError}
+        </div>
       )}
 
       <h2 style={{ ...eyebrow, margin: '16px 20px 8px' }}>{t.t('guardia.sectionDetail')}</h2>

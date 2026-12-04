@@ -26,6 +26,25 @@ export class LockedError extends Error {
 }
 
 export class IncompleteGuardiasReceiptError extends Error {}
+export class GuardiaConflictError extends Error {}
+export class UndoExpiredError extends Error {}
+
+/** Equality includes every stored field and ignores object key order. */
+export function sameStoredValue(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const left = Object.keys(a).sort();
+  const right = Object.keys(b).sort();
+  return (
+    left.length === right.length &&
+    left.every(
+      (key, index) =>
+        key === right[index] &&
+        sameStoredValue((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]),
+    )
+  );
+}
 
 export const guardiasBatchReceiptKey = (key: string) => `idemp:guardias:${key}`;
 export const guardiasBatchCommitKey = (key: string) => `commit:guardias:${key}`;
@@ -90,6 +109,69 @@ export class LocalRepository {
       throw new LockedError(guardia.id);
     }
     return this.save('guardias', guardia);
+  }
+
+  /** Deletes the exact version the user saw and returns the committed tombstone for undo. */
+  async removeGuardiaForUndo(
+    expected: Guardia,
+  ): Promise<{ before: Guardia; deleted: Guardia; expiresAt: number }> {
+    return this.db.transaction(
+      'rw',
+      [this.db.guardias, this.db.cobros, this.db.outbox, this.db.meta],
+      async () => {
+        if (this.db.accountId && (await this.db.meta.get(ACCOUNT_DELETION_KEY)))
+          throw new Error('account_deleted');
+        const current = await this.db.guardias.get(expected.id);
+        if (!current || current.deletedAt || !sameStoredValue(current, expected))
+          throw new GuardiaConflictError('guardia_changed');
+        const cobros = await this.db.cobros.filter((c) => c.deletedAt === null).toArray();
+        if (isGuardiaLocked(current, cobros)) throw new LockedError(current.id);
+        const deleted = softDelete(current, this.clock);
+        const expiresAt = Date.now() + 6000;
+        await this.db.guardias.put(deleted);
+        await this.db.outbox.add({
+          entity: 'guardias',
+          id: deleted.id,
+          queuedAt: this.clock.now(),
+        });
+        return { before: current, deleted, expiresAt };
+      },
+    );
+  }
+
+  /** Compare, check paid locks and enqueue the restored record in one IndexedDB transaction. */
+  async restoreGuardiaIfUnchanged(
+    restored: Guardia,
+    expected: Guardia,
+    expiresAt?: number,
+  ): Promise<Guardia> {
+    return this.db.transaction(
+      'rw',
+      [this.db.guardias, this.db.cobros, this.db.outbox, this.db.meta],
+      async () => {
+        if (this.db.accountId && (await this.db.meta.get(ACCOUNT_DELETION_KEY)))
+          throw new Error('account_deleted');
+        if (expiresAt !== undefined && Date.now() >= expiresAt)
+          throw new UndoExpiredError('undo_expired');
+        const current = await this.db.guardias.get(expected.id);
+        if (!current || !sameStoredValue(current, expected) || restored.id !== expected.id)
+          throw new GuardiaConflictError('guardia_changed');
+        const cobros = await this.db.cobros.filter((c) => c.deletedAt === null).toArray();
+        if (isGuardiaLocked(current, cobros) || isGuardiaLocked(restored, cobros))
+          throw new LockedError(expected.id);
+        if (expiresAt !== undefined && Date.now() >= expiresAt)
+          throw new UndoExpiredError('undo_expired');
+        await this.db.guardias.put(restored);
+        await this.db.outbox.add({
+          entity: 'guardias',
+          id: restored.id,
+          queuedAt: this.clock.now(),
+        });
+        if (expiresAt !== undefined && Date.now() >= expiresAt)
+          throw new UndoExpiredError('undo_expired');
+        return restored;
+      },
+    );
   }
 
   /** Reads a previously committed batch by idempotency key if present. */

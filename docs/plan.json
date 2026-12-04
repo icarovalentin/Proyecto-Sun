@@ -810,6 +810,10 @@
  ],
  "log": [
   {
+   "date": "2026-12-04",
+   "text": "Navegação entre telas por gesto em área livre, preservando o gesto mensal e o estado de desfazer local; validação em aparelho e concorrência entre dispositivos ainda pendentes."
+  },
+  {
    "date": "2026-12-03",
    "text": "Calendário: cabeçalho mantém mês e ano em linhas separadas; turnos noturnos usam tom da instituição mais suave e cadeado com suporte contrastante. Teste em aparelho ainda pendente."
   },
