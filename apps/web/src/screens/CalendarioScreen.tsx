@@ -136,6 +136,11 @@ export function CalendarioScreen({
     const measure = () => {
       const main = layout.closest<HTMLElement>('.sol-main');
       if (!main) return;
+      const nav = document.querySelector<HTMLElement>('.sol-bottom-nav');
+      if (nav && getComputedStyle(nav).position !== 'fixed') {
+        setFitsPinnedLayout(false);
+        return;
+      }
       const style = getComputedStyle(main);
       const railStyle = getComputedStyle(rail);
       const reserved = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
@@ -151,6 +156,8 @@ export function CalendarioScreen({
     observer?.observe(title);
     observer?.observe(rail);
     observer?.observe(document.documentElement);
+    const shell = layout.closest<HTMLElement>('.sol-shell');
+    if (shell) observer?.observe(shell);
     window.addEventListener('resize', measure);
     return () => {
       observer?.disconnect();

@@ -2,7 +2,7 @@
 import '@testing-library/jest-dom/vitest';
 import { useState } from 'react';
 import { afterEach, beforeAll, expect, it } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createTranslator } from '@sun/i18n';
 import { MonthPicker } from '../src/calendar/MonthPicker';
 import type { Period } from '@sun/core';
@@ -18,7 +18,7 @@ beforeAll(() => {
   };
 });
 afterEach(cleanup);
-it('selects any month and year and cancels without changing the calendar', () => {
+it('selects any month and year and cancels without changing the calendar', async () => {
   const t = createTranslator('PY');
   function Fixture() {
     const [period, setPeriod] = useState<Period>('2026-12');
@@ -36,7 +36,9 @@ it('selects any month and year and cancels without changing the calendar', () =>
   fireEvent.click(screen.getByRole('button', { name: /2026.*cambiar mes/i }));
   fireEvent.change(screen.getByLabelText(/mes y año/i), { target: { value: '2035-07' } });
   fireEvent.click(screen.getByRole('button', { name: /cancelar/i }));
-  expect(screen.getByRole('button', { name: /2026.*cambiar mes/i })).toBeInTheDocument();
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: /2026.*cambiar mes/i })).toHaveFocus(),
+  );
   fireEvent.click(screen.getByRole('button', { name: /2026.*cambiar mes/i }));
   fireEvent.change(screen.getByLabelText(/mes y año/i), { target: { value: '2035-07' } });
   fireEvent.click(screen.getByRole('button', { name: /ver mes/i }));
