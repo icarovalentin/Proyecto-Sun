@@ -768,6 +768,11 @@ export const ptBR: Catalog = {
   'trash.restoreFailed': 'Não foi possível restaurar o plantão. Tente novamente.',
   'trash.refreshFailed':
     'Não foi possível atualizar a lixeira. Abra-a novamente para tentar de novo.',
+  'localRefresh.title': 'Alteração salva',
+  'localRefresh.description':
+    'A alteração foi salva neste dispositivo, mas não foi possível atualizar a tela. Atualize antes de continuar; não é necessário salvar de novo.',
+  'localRefresh.retry': 'Atualizar tela',
+  'localRefresh.retrying': 'Atualizando…',
   'trash.restore': 'Restaurar',
   'trash.empty': 'A lixeira está vazia. Os plantões excluídos ficam aqui caso queira recuperá-los.',
   'editPerfil.title': 'Seu perfil',

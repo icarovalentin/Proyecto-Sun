@@ -756,6 +756,11 @@ export const en: Catalog = {
   'trash.restoreLocked': 'The shift cannot be restored because it is locked by a payment.',
   'trash.restoreFailed': 'The shift could not be restored. Try again.',
   'trash.refreshFailed': 'The trash could not be refreshed. Reopen it to try again.',
+  'localRefresh.title': 'Change saved',
+  'localRefresh.description':
+    'The change was saved on this device, but the screen could not be refreshed. Refresh before continuing; there is no need to save again.',
+  'localRefresh.retry': 'Refresh screen',
+  'localRefresh.retrying': 'Refreshing…',
   'trash.restore': 'Restore',
   'trash.empty': 'Trash is empty. Deleted shifts stay here in case you want to restore them.',
   'editPerfil.title': 'Your profile',

@@ -257,3 +257,114 @@ it('releases a stalled refresh, completes a committed restore and ignores the la
     await db.delete();
   }
 });
+
+it('acknowledges a saved institution and reconciles a timed-out post-commit refresh without rewriting', async () => {
+  const db = new SunDatabase('qa-postcommit-save-' + crypto.randomUUID());
+  const store = new SunStore({ db, nativeBridge: null, refreshTimeoutMs: 100 });
+  try {
+    await store.refresh();
+    const repo = (store as unknown as { repo: import('@sun/data').LocalRepository }).repo;
+    const list = repo.list.bind(repo);
+    let release!: () => void;
+    let captured!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const ready = new Promise<void>((resolve) => (captured = resolve));
+    let first = true;
+    vi.spyOn(repo, 'list').mockImplementation(
+      async (kind: Parameters<typeof list>[0], opts?: { includeDeleted?: boolean }) => {
+        const rows = await list(kind, opts);
+        if (kind === 'institutions' && first) {
+          first = false;
+          captured();
+          await gate;
+        }
+        return rows;
+      },
+    );
+    const writes = vi.spyOn(repo, 'save');
+    const saving = store.saveInstitution({
+      name: 'Fake postcommit',
+      color: '#123456',
+      rates: {
+        diurna: { semana: 10, finde: null, feriado: null },
+        nocturna: { semana: null, finde: null, feriado: null },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: 10,
+    });
+    await ready;
+    const saved = await saving;
+    expect((await db.institutions.get(saved.id))?.name).toBe('Fake postcommit');
+    expect(writes).toHaveBeenCalledTimes(1);
+    expect(store.getSnapshot().postCommitRefreshFailed).toBe(true);
+    await store.refresh();
+    expect(store.getSnapshot().postCommitRefreshFailed).toBe(false);
+    expect(store.getSnapshot().institutions.some((item) => item.id === saved.id)).toBe(true);
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(store.getSnapshot().institutions.some((item) => item.id === saved.id)).toBe(true);
+    expect(writes).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.restoreAllMocks();
+    await db.delete();
+  }
+});
+
+it('acknowledges a restored shift after a post-commit refresh timeout and reconciles it', async () => {
+  const db = new SunDatabase('qa-postcommit-restore-' + crypto.randomUUID());
+  const store = new SunStore({ db, nativeBridge: null, refreshTimeoutMs: 100 });
+  try {
+    await store.refresh();
+    const inst = await store.saveInstitution({
+      name: 'Fake',
+      color: '#123456',
+      rates: {
+        diurna: { semana: 10, finde: null, feriado: null },
+        nocturna: { semana: null, finde: null, feriado: null },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: 10,
+    });
+    const shift = await store.saveGuardia(inst.id, {
+      date: '2026-12-03',
+      start: '07:00',
+      end: '19:00',
+    });
+    await store.removeGuardia(shift.id);
+    const tombstone = store.getSnapshot().deletedGuardias[0]!;
+    const repo = (store as unknown as { repo: import('@sun/data').LocalRepository }).repo;
+    const list = repo.list.bind(repo);
+    let release!: () => void;
+    let captured!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const ready = new Promise<void>((resolve) => (captured = resolve));
+    let first = true;
+    vi.spyOn(repo, 'list').mockImplementation(
+      async (kind: Parameters<typeof list>[0], opts?: { includeDeleted?: boolean }) => {
+        const rows = await list(kind, opts);
+        if (kind === 'guardias' && first) {
+          first = false;
+          captured();
+          await gate;
+        }
+        return rows;
+      },
+    );
+    const writes = vi.spyOn(repo, 'restoreGuardiaIfUnchanged');
+    const restoring = store.restoreGuardia(tombstone, tombstone);
+    await ready;
+    await expect(restoring).resolves.toMatchObject({ id: shift.id, deletedAt: null });
+    expect(writes).toHaveBeenCalledTimes(1);
+    expect(store.getSnapshot().postCommitRefreshFailed).toBe(true);
+    await store.refresh();
+    expect(store.getSnapshot().postCommitRefreshFailed).toBe(false);
+    expect(store.getSnapshot().guardias.some((item) => item.id === shift.id)).toBe(true);
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(store.getSnapshot().guardias.some((item) => item.id === shift.id)).toBe(true);
+    expect(writes).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.restoreAllMocks();
+    await db.delete();
+  }
+});

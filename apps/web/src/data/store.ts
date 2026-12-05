@@ -178,6 +178,7 @@ export interface SunBackup {
 
 export interface SunState {
   ready: boolean;
+  postCommitRefreshFailed: boolean;
   profile: Profile | null;
   prefs: DevicePrefs;
   signupProgress: SignupProgress | null;
@@ -209,6 +210,7 @@ function buildInitialState(nowDate: () => Date): SunState {
   const cfg = COUNTRIES[country];
   return {
     ready: false,
+    postCommitRefreshFailed: false,
     profile: null,
     prefs: { ...DEFAULT_PREFS },
     signupProgress: null,
@@ -291,9 +293,14 @@ export class SunStore {
   }
 
   private async refreshAndPersist(): Promise<SunState> {
-    const next = await this.refresh();
+    try {
+      await this.refresh();
+    } catch {
+      this.state = { ...this.state, postCommitRefreshFailed: true };
+      this.emit();
+    }
     await this.persistNative();
-    return next;
+    return this.state;
   }
 
   getSnapshot(): SunState {
@@ -406,6 +413,7 @@ export class SunStore {
 
     const next: SunState = {
       ready: true,
+      postCommitRefreshFailed: false,
       profile,
       prefs: syncedPrefs,
       signupProgress:
