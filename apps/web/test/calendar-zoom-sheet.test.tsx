@@ -76,4 +76,3 @@ it('keeps the last day sheet within a 200% scaled viewport and returns focus fro
     await db.delete();
   }
 });
-
