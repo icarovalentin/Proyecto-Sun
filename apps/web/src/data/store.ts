@@ -243,6 +243,7 @@ export class SunStore {
   private readonly nowDate: () => Date;
   private readonly nativeBridge: NativeSqliteBridge | null;
   private state: SunState;
+  private refreshSeq = 0;
   private listeners = new Set<() => void>();
   private readonly inFlightBatchKeys = new Map<string, Promise<Guardia[]>>();
 
@@ -306,6 +307,7 @@ export class SunStore {
   }
 
   async refresh(): Promise<SunState> {
+    const seq = ++this.refreshSeq;
     const [
       profiles,
       institutions,
@@ -372,7 +374,7 @@ export class SunStore {
       today,
     });
 
-    this.state = {
+    const next: SunState = {
       ready: true,
       profile,
       prefs: syncedPrefs,
@@ -394,6 +396,8 @@ export class SunStore {
       pendingChanges,
       conflicts,
     };
+    if (seq !== this.refreshSeq) return this.state;
+    this.state = next;
     this.emit();
     return this.state;
   }

@@ -238,6 +238,10 @@ describe('Papelera restore validation (F1/F2 fixes)', () => {
 
       const restoreButton = getByRole('button', { name: t.t('trash.restore') });
 
+      // The screen refreshes on mount and keeps restore disabled until it settles; clicking
+      // earlier would exercise the disabled state instead of the dedup guard.
+      await waitFor(() => expect(restoreButton).toBeEnabled());
+
       // Rapid double click
       fireEvent.click(restoreButton);
       fireEvent.click(restoreButton);
