@@ -538,6 +538,7 @@ export function CalendarioScreen({
     <>
       {selectedDate && (
         <SolSheet
+          className="sol-calendar-day-sheet"
           gap={12}
           label={daySheetTitle}
           manageFocus
@@ -554,6 +555,7 @@ export function CalendarioScreen({
           {selectedDayGuardias.length > 0 ? (
             <>
               <div
+                className="sol-day-heading"
                 style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}
               >
                 <div>
@@ -595,6 +597,7 @@ export function CalendarioScreen({
                 return (
                   <button
                     key={g.id}
+                    className="sol-day-guardia"
                     type="button"
                     draggable={!locked}
                     onDragStart={(e) => {
@@ -709,7 +712,7 @@ export function CalendarioScreen({
                 {t.t('cal.dragHint')}
               </span>
 
-              <div style={{ display: 'flex', gap: 8 }}>
+              <div className="sol-day-actions" style={{ display: 'flex', gap: 8 }}>
                 <button
                   type="button"
                   onClick={() => onNavigate('registro', { date: selectedDate })}
@@ -797,7 +800,7 @@ export function CalendarioScreen({
                 {institutions.length === 0 ? t.t('cal.emptyInstitutions') : t.t('cal.freeDayLead')}
               </p>
 
-              <div style={{ display: 'flex', gap: 10 }}>
+              <div className="sol-day-actions" style={{ display: 'flex', gap: 10 }}>
                 <button
                   type="button"
                   onClick={() =>

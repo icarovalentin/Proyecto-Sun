@@ -490,6 +490,7 @@ export function SolSheet({
   label,
   manageFocus = false,
   draggableLabels,
+  className,
 }: {
   children: ReactNode;
   gap?: number;
@@ -497,6 +498,7 @@ export function SolSheet({
   label?: string;
   manageFocus?: boolean;
   draggableLabels?: { expand: string; collapse: string; close: string };
+  className?: string;
 }) {
   const [expanded, setExpanded] = useState(false);
   const drag = useRef<{ id: number; y: number } | null>(null);
@@ -543,6 +545,7 @@ export function SolSheet({
       <Backdrop onClose={onClose} />
       <section
         ref={overlayRef}
+        className={className}
         role="dialog"
         aria-modal="true"
         aria-label={label}

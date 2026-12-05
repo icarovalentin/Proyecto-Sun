@@ -4517,3 +4517,70 @@ button {
   color: var(--ink);
   font: inherit;
 }
+
+/* Reflow content rather than clipping it when the usable width is very small. */
+.sol-calendar-day-sheet {
+  container: day-sheet / inline-size;
+}
+
+.sol-calendar-day-sheet h2,
+.sol-calendar-day-sheet p,
+.sol-calendar-day-sheet span,
+.sol-calendar-day-sheet b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sol-day-heading > div {
+  min-width: 0;
+}
+
+@container day-sheet (max-width: 240px) {
+  .sol-day-heading,
+  .sol-day-guardia,
+  .sol-day-actions {
+    flex-direction: column;
+    align-items: stretch !important;
+  }
+
+  .sol-day-guardia > b {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .sol-day-actions > button {
+    flex: none !important;
+    width: 100%;
+    min-height: 48px;
+    height: auto !important;
+    padding: 12px !important;
+  }
+}
+
+@container (max-width: 300px) {
+  .sol-hero-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .sol-hero-body {
+    flex: none;
+    width: 100%;
+  }
+
+  .sol-hero-title,
+  .sol-hero-bottom {
+    flex-wrap: wrap;
+  }
+
+  .sol-hero-title,
+  .sol-hero-eyebrow,
+  .sol-hero-inst,
+  .sol-hero-amount,
+  .sol-hero-empty-sub {
+    min-width: 0;
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+  }
+}
