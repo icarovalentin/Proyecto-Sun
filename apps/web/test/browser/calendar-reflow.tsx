@@ -97,7 +97,13 @@ async function checkCalendarReflow() {
     close.focus();
     if (document.activeElement !== close) throw new Error('Close cannot receive focus');
     close.click();
-    await settle();
+    const closeStarted = performance.now();
+    while (
+      document.querySelector('.sol-calendar-day-sheet') &&
+      performance.now() - closeStarted < 2000
+    ) {
+      await new Promise<void>((resolve) => setTimeout(resolve, 20));
+    }
     if (document.querySelector('.sol-calendar-day-sheet')) throw new Error('Panel did not close');
     if (document.activeElement !== day) throw new Error(`Focus did not return to ${date}`);
   }

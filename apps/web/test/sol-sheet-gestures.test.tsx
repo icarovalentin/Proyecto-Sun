@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
-import { afterEach, describe, expect, it, beforeEach } from 'vitest';
-import { render, fireEvent, cleanup, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, beforeEach, vi } from 'vitest';
+import { render, fireEvent, cleanup, screen, waitFor } from '@testing-library/react';
 import { SolSheet } from '../src/components/Overlays';
 
 beforeEach(() => {
@@ -44,16 +44,12 @@ describe('calendar bottom sheet gestures (PR #40)', () => {
     expect(dialog.querySelector('button[aria-expanded]')).toHaveAttribute('aria-expanded', 'true');
   });
 
-  it('drag down beyond the threshold collapses an expanded sheet', () => {
+  it('drag down beyond the threshold dismisses an expanded sheet', () => {
     let closeCalls = 0;
     const { header } = openSheet(() => closeCalls++);
     drag(header, 400, 280);
     drag(header, 280, 400);
-    expect(screen.getByRole('dialog').querySelector('button[aria-expanded]')).toHaveAttribute(
-      'aria-expanded',
-      'false',
-    );
-    expect(closeCalls).toBe(0);
+    expect(closeCalls).toBe(1);
   });
 
   it('drag down beyond the threshold on a collapsed sheet closes it', () => {
@@ -73,6 +69,41 @@ describe('calendar bottom sheet gestures (PR #40)', () => {
       'aria-expanded',
       'false',
     );
+  });
+
+  it('moves the collapsed sheet with a downward drag', () => {
+    const { dialog, header } = openSheet();
+    fireEvent.pointerDown(header, { pointerId: 9, clientY: 300 });
+    fireEvent.pointerMove(header, { pointerId: 9, clientY: 340 });
+    expect(dialog.style.transform).toBe('translateY(40px)');
+  });
+
+  it('keeps the sheet mounted until the exit animation completes', async () => {
+    const original = Element.prototype.animate;
+    let finishExit = () => {};
+    const animations: { finished: Promise<void>; cancel: () => void }[] = [];
+    Element.prototype.animate = vi.fn(() => {
+      const animation = {
+        finished: new Promise<void>((resolve) => {
+          finishExit = resolve;
+        }),
+        cancel: vi.fn(),
+      };
+      animations.push(animation);
+      return animation as unknown as Animation;
+    });
+    try {
+      const close = vi.fn();
+      openSheet(close);
+      fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+      expect(animations).toHaveLength(2);
+      expect(close).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+      finishExit();
+      await waitFor(() => expect(close).toHaveBeenCalledTimes(1));
+    } finally {
+      Element.prototype.animate = original;
+    }
   });
 
   it('pointer cancel restores the transform without changing state or closing', () => {
