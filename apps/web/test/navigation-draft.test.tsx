@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
 import { afterEach, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { SunDatabase } from '@sun/data';
 import { DEFAULT_TIMES } from '@sun/core';
 import { SunStore } from '../src/data/store';
 import { SunApp } from '../src/App';
-import { isPageFormDirty } from '../src/pwa/swUpdate';
+import { createSwUpdateController, isPageFormDirty } from '../src/pwa/swUpdate';
 vi.mock('../src/screens/CalendarioScreen', () => ({
   CalendarioScreen: ({
     onNavigate,
@@ -93,6 +93,80 @@ it('can resume a draft after a new route replaces the forward history', async ()
     expect(
       ((await screen.findByPlaceholderText(/Opcional:|Optional:/i)) as HTMLInputElement).value,
     ).toBe('outra nota ficticia');
+  } finally {
+    cleanup();
+    await db.delete();
+  }
+});
+
+it('asks before discarding and releases the update guard after confirmation', async () => {
+  const { db, store } = await setup('#/calendario');
+  try {
+    render(<SunApp store={store} />);
+    fireEvent.click(await screen.findByText('Abrir registro'));
+    fireEvent.click(await screen.findByText(/MÁS OPCIONES|MAIS OPÇÕES|MORE OPTIONS/i));
+    fireEvent.change(screen.getByPlaceholderText(/Opcional:|Optional:/i), {
+      target: { value: 'nota para descartar' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Cerrar|Fechar|Close/i }));
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: /Descartar borrador|Descartar rascunho|Discard draft/i,
+      }),
+    );
+    let dialog = await screen.findByRole('alertdialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: /Cancelar|Cancel/i }));
+    expect(isPageFormDirty(document)).toBe(true);
+    expect(createSwUpdateController({ doc: document, isOnline: () => true }).applyUpdate()).toBe(
+      'confirm-dirty',
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Continuar registro|Continue shift/i }));
+    expect(
+      ((await screen.findByPlaceholderText(/Opcional:|Optional:/i)) as HTMLInputElement).value,
+    ).toBe('nota para descartar');
+    fireEvent.click(screen.getByRole('button', { name: /Cerrar|Fechar|Close/i }));
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: /Descartar borrador|Descartar rascunho|Discard draft/i,
+      }),
+    );
+    dialog = await screen.findByRole('alertdialog');
+    fireEvent.click(
+      within(dialog).getByRole('button', {
+        name: /Descartar borrador|Descartar rascunho|Discard draft/i,
+      }),
+    );
+    await waitFor(() => expect(isPageFormDirty(document)).toBe(false));
+    expect(createSwUpdateController({ doc: document, isOnline: () => true }).applyUpdate()).toBe(
+      'no-waiting',
+    );
+    expect(screen.queryByRole('button', { name: /Continuar registro|Continue shift/i })).toBeNull();
+    expect(await db.guardias.count()).toBe(0);
+  } finally {
+    cleanup();
+    await db.delete();
+  }
+});
+
+it('removes the pending draft after saving the actual registro', async () => {
+  const { db, store } = await setup('#/calendario');
+  try {
+    render(<SunApp store={store} />);
+    fireEvent.click(await screen.findByText('Abrir registro'));
+    fireEvent.click(await screen.findByText(/MÁS OPCIONES|MAIS OPÇÕES|MORE OPTIONS/i));
+    fireEvent.change(screen.getByPlaceholderText(/Opcional:|Optional:/i), {
+      target: { value: 'nota guardada' },
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: /Guardar guardia|Salvar plantão|Save shift/i }),
+    );
+    await waitFor(async () => expect(await db.guardias.count()).toBe(1));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: /Continuar registro|Continue shift/i }),
+      ).toBeNull(),
+    );
+    await waitFor(() => expect(isPageFormDirty(document)).toBe(false));
   } finally {
     cleanup();
     await db.delete();

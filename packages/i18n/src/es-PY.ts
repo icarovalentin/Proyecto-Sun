@@ -27,6 +27,9 @@ export const esPY = {
   'nav.close': 'Cerrar',
   'reg.draftPending': 'Tenés un registro sin guardar.',
   'reg.resumeDraft': 'Continuar registro',
+  'reg.discardDraft': 'Descartar borrador',
+  'reg.discardDraftTitle': '¿Descartar este borrador?',
+  'reg.discardDraftText': 'Se perderán los cambios no guardados de este registro.',
 
   'sync.localOnly': 'Guardado en este dispositivo',
   'sync.pending':

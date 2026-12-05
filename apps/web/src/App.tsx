@@ -5,7 +5,7 @@ import { defaultDateForPeriod } from './calendar/calendarModel';
 import { AppShell } from './components/AppShell';
 import { LegacyRecovery } from './components/LegacyRecovery';
 import { InstalarIphoneSheet, isIosSafariNotStandalone } from './components/InstalarIphoneSheet';
-import { SolBtn, SolSheet } from './components/Overlays';
+import { SolBtn, SolDialog, SolSheet } from './components/Overlays';
 import {
   LoadingScreen,
   OfflineBanner,
@@ -99,6 +99,7 @@ function SunShellRouter({
   const [iosTipEligible] = useState(() => isIosSafariNotStandalone());
   const [syncErrorOpen, setSyncErrorOpen] = useState(false);
   const [guestPromptDismissed, setGuestPromptDismissed] = useState(false);
+  const [pendingDraftDiscard, setPendingDraftDiscard] = useState<string | null>(null);
 
   const [route, setRoute] = useState<AppRoute>(() => {
     if (initialRoute) return initialRoute;
@@ -725,8 +726,40 @@ function SunShellRouter({
               >
                 {t.t('reg.resumeDraft')}
               </SolBtn>
+              <SolBtn kind="ghost" onClick={() => setPendingDraftDiscard(entry.key)}>
+                {t.t('reg.discardDraft')}
+              </SolBtn>
             </section>
           ))}
+      {pendingDraftDiscard &&
+        currentRegistroEntries.some((entry) => entry.key === pendingDraftDiscard) && (
+          <SolDialog
+            icon="trash"
+            kind="bad"
+            manageFocus
+            title={t.t('reg.discardDraftTitle')}
+            text={t.t('reg.discardDraftText')}
+            onClose={() => setPendingDraftDiscard(null)}
+            actions={
+              <>
+                <SolBtn
+                  kind="bad"
+                  onClick={() => {
+                    setRegistroEntries((entries) =>
+                      entries.filter((entry) => entry.key !== pendingDraftDiscard),
+                    );
+                    setPendingDraftDiscard(null);
+                  }}
+                >
+                  {t.t('reg.discardDraft')}
+                </SolBtn>
+                <SolBtn kind="ghost" onClick={() => setPendingDraftDiscard(null)}>
+                  {t.t('common.cancel')}
+                </SolBtn>
+              </>
+            }
+          />
+        )}
       {typeof window !== 'undefined' && !state.ready && route === 'calendario' ? (
         <LoadingScreen t={t} />
       ) : (

@@ -26,6 +26,9 @@ export const en: Catalog = {
   'nav.close': 'Close',
   'reg.draftPending': 'You have an unsaved shift.',
   'reg.resumeDraft': 'Continue shift',
+  'reg.discardDraft': 'Discard draft',
+  'reg.discardDraftTitle': 'Discard this draft?',
+  'reg.discardDraftText': 'Unsaved changes to this shift will be lost.',
 
   'sync.localOnly': 'Saved on this device',
   'sync.pending': '{count, plural, one {# change} other {# changes}} saved offline',
