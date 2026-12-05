@@ -508,6 +508,8 @@ export function SolSheet({
     lastY: number;
     lastTime: number;
     velocity: number;
+    baseTransform: string;
+    scale: number;
   } | null>(null);
   const closing = useRef(false);
   const pendingTop = useRef<number | null>(null);
@@ -677,6 +679,16 @@ export function SolSheet({
                 (event.pointerType === 'mouse' && event.button !== 0)
               )
                 return;
+              const sheet = overlayRef.current;
+              if (!sheet) return;
+              const computed = getComputedStyle(sheet).transform;
+              const baseTransform = computed && computed !== 'none' ? computed : '';
+              const measuredScale = sheet.offsetWidth
+                ? sheet.getBoundingClientRect().width / sheet.offsetWidth
+                : 1;
+              const scale = Number.isFinite(measuredScale) && measuredScale > 0 ? measuredScale : 1;
+              // Preserve the currently painted position before cancelling an in-flight animation.
+              sheet.style.transform = baseTransform;
               activeAnimation.current?.cancel();
               drag.current = {
                 id: event.pointerId,
@@ -684,6 +696,8 @@ export function SolSheet({
                 lastY: event.clientY,
                 lastTime: event.timeStamp,
                 velocity: 0,
+                baseTransform,
+                scale,
               };
               event.currentTarget.setPointerCapture(event.pointerId);
             }}
@@ -695,7 +709,9 @@ export function SolSheet({
                 drag.current.velocity = (event.clientY - drag.current.lastY) / elapsed;
               drag.current.lastY = event.clientY;
               drag.current.lastTime = event.timeStamp;
-              overlayRef.current.style.transform = `translateY(${Math.max(-window.innerHeight * 0.3, delta)}px)`;
+              const offset = Math.max(-window.innerHeight * 0.3, delta) / drag.current.scale;
+              overlayRef.current.style.transform =
+                `${drag.current.baseTransform} translateY(${offset}px)`.trim();
             }}
             onPointerUp={(event) => {
               if (drag.current?.id !== event.pointerId) return;

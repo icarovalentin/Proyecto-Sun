@@ -78,6 +78,21 @@ describe('calendar bottom sheet gestures (PR #40)', () => {
     expect(dialog.style.transform).toBe('translateY(40px)');
   });
 
+  it('starts an interrupted drag at the position currently painted on screen', () => {
+    const { dialog, header } = openSheet();
+    const getStyle = vi.spyOn(window, 'getComputedStyle').mockReturnValue({
+      transform: 'matrix(1, 0, 0, 1, 0, 120)',
+    } as CSSStyleDeclaration);
+    try {
+      fireEvent.pointerDown(header, { pointerId: 4, clientY: 300 });
+      expect(dialog.style.transform).toBe('matrix(1, 0, 0, 1, 0, 120)');
+      fireEvent.pointerMove(header, { pointerId: 4, clientY: 320 });
+      expect(dialog.style.transform).toBe('matrix(1, 0, 0, 1, 0, 120) translateY(20px)');
+    } finally {
+      getStyle.mockRestore();
+    }
+  });
+
   it('keeps the sheet mounted until the exit animation completes', async () => {
     const original = Element.prototype.animate;
     let finishExit = () => {};
