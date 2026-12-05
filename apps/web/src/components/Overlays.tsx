@@ -412,6 +412,8 @@ function Backdrop({ onClose, dim = 0.42 }: { onClose?: () => void; dim?: number 
 }
 
 const managedOverlays: HTMLElement[] = [];
+let bodyScrollLocks = 0;
+let bodyScrollPrevious = '';
 
 function overlayControls(overlay: HTMLElement) {
   return Array.from(
@@ -503,10 +505,12 @@ export function SolSheet({
   const isDraggable = Boolean(draggableLabels);
   useLayoutEffect(() => {
     if (!isDraggable) return;
-    const previousOverflow = document.body.style.overflow;
+    if (bodyScrollLocks === 0) bodyScrollPrevious = document.body.style.overflow;
+    bodyScrollLocks += 1;
     document.body.style.overflow = 'hidden';
     return () => {
-      document.body.style.overflow = previousOverflow;
+      bodyScrollLocks -= 1;
+      if (bodyScrollLocks === 0) document.body.style.overflow = bodyScrollPrevious;
     };
   }, [isDraggable]);
 
