@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Translator } from '@sun/i18n';
 import type { Period } from '@sun/core';
@@ -21,12 +21,19 @@ export function MonthPicker({
   const [draftYear, setDraftYear] = useState<string>(period.slice(0, 4));
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const restoreFocusRef = useRef(false);
   useEffect(() => {
     if (open) dialogRef.current?.showModal();
   }, [open]);
+  useLayoutEffect(() => {
+    if (!open && restoreFocusRef.current) {
+      restoreFocusRef.current = false;
+      buttonRef.current?.focus();
+    }
+  }, [open]);
   const close = () => {
+    restoreFocusRef.current = true;
     setOpen(false);
-    requestAnimationFrame(() => buttonRef.current?.focus());
   };
   return (
     <>

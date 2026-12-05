@@ -128,9 +128,15 @@ async function checkCalendarReflow() {
     throw new Error('Month apply action cannot be scrolled into view');
   }
   cancel.click();
-  await settle();
-  if (document.activeElement !== picker) throw new Error('Month picker focus did not return');
-  results.dialog = 'fits; apply scrolls into view; cancel restores focus';
+  const started = performance.now();
+  while (document.activeElement !== picker && performance.now() - started < 2000) {
+    await new Promise<void>((resolve) => setTimeout(resolve, 20));
+  }
+  const focusDelay = Math.round(performance.now() - started);
+  if (document.activeElement !== picker) {
+    throw new Error(`Month picker focus did not return within 2000ms (elapsed ${focusDelay}ms)`);
+  }
+  results.dialog = `fits; apply scrolls into view; cancel restores focus in ${focusDelay}ms`;
   return results;
 }
 Object.assign(window, { checkCalendarReflow });
