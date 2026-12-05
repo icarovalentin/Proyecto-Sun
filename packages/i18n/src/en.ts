@@ -24,6 +24,8 @@ export const en: Catalog = {
   'nav.mainLabel': 'Main navigation',
   'nav.back': 'Back',
   'nav.close': 'Close',
+  'reg.draftPending': 'You have an unsaved shift.',
+  'reg.resumeDraft': 'Continue shift',
 
   'sync.localOnly': 'Saved on this device',
   'sync.pending': '{count, plural, one {# change} other {# changes}} saved offline',

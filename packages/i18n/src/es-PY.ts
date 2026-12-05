@@ -25,6 +25,8 @@ export const esPY = {
   'nav.mainLabel': 'Navegación principal',
   'nav.back': 'Volver',
   'nav.close': 'Cerrar',
+  'reg.draftPending': 'Tenés un registro sin guardar.',
+  'reg.resumeDraft': 'Continuar registro',
 
   'sync.localOnly': 'Guardado en este dispositivo',
   'sync.pending':

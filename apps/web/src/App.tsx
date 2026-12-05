@@ -5,7 +5,7 @@ import { defaultDateForPeriod } from './calendar/calendarModel';
 import { AppShell } from './components/AppShell';
 import { LegacyRecovery } from './components/LegacyRecovery';
 import { InstalarIphoneSheet, isIosSafariNotStandalone } from './components/InstalarIphoneSheet';
-import { SolSheet } from './components/Overlays';
+import { SolBtn, SolSheet } from './components/Overlays';
 import {
   LoadingScreen,
   OfflineBanner,
@@ -126,19 +126,25 @@ function SunShellRouter({
   const [calendarInstitutionFilter, setCalendarInstitutionFilter] = useState<string | null>(null);
   const owner = `${store.db.name}:${auth.user?.id ?? 'guest'}`;
   const [registroEntries, setRegistroEntries] = useState<
-    { owner: string; key: string; opts: NavOpts }[]
+    { owner: string; key: string; historyKey: string; opts: NavOpts; dirty: boolean }[]
   >([]);
   const registroKey = route === 'registro' ? historyKeys.current.at(-1) : undefined;
   const currentRegistroEntries = registroEntries.filter((entry) => entry.owner === owner);
   const displayedRegistroEntries =
-    registroKey && !currentRegistroEntries.some((entry) => entry.key === registroKey)
-      ? [...currentRegistroEntries, { owner, key: registroKey, opts: navOpts }]
+    registroKey && !currentRegistroEntries.some((entry) => entry.historyKey === registroKey)
+      ? [
+          ...currentRegistroEntries,
+          { owner, key: registroKey, historyKey: registroKey, opts: navOpts, dirty: false },
+        ]
       : currentRegistroEntries;
   useEffect(() => {
     setRegistroEntries((entries) => {
       const current = entries.filter((entry) => entry.owner === owner);
-      if (!registroKey || current.some((entry) => entry.key === registroKey)) return current;
-      return [...current, { owner, key: registroKey, opts: navOpts }];
+      if (!registroKey || current.some((entry) => entry.historyKey === registroKey)) return current;
+      return [
+        ...current,
+        { owner, key: registroKey, historyKey: registroKey, opts: navOpts, dirty: false },
+      ];
     });
   }, [owner, registroKey, navOpts]);
   const currentSession = useRef({ owner, generation: 0 });
@@ -689,6 +695,38 @@ function SunShellRouter({
           />
         </SolSheet>
       )}
+      {route !== 'registro' &&
+        currentRegistroEntries
+          .filter((entry) => entry.dirty)
+          .map((entry) => (
+            <section
+              key={entry.key}
+              aria-label={t.t('reg.draftPending')}
+              style={{
+                margin: '12px 16px',
+                padding: 12,
+                border: '1px solid var(--line-soft)',
+                borderRadius: 16,
+                background: 'var(--bg)',
+              }}
+            >
+              <p>{t.t('reg.draftPending')}</p>
+              <SolBtn
+                onClick={() => {
+                  navigate('registro', entry.opts);
+                  const nextKey = historyKeys.current.at(-1);
+                  if (nextKey)
+                    setRegistroEntries((entries) =>
+                      entries.map((item) =>
+                        item.key === entry.key ? { ...item, historyKey: nextKey } : item,
+                      ),
+                    );
+                }}
+              >
+                {t.t('reg.resumeDraft')}
+              </SolBtn>
+            </section>
+          ))}
       {typeof window !== 'undefined' && !state.ready && route === 'calendario' ? (
         <LoadingScreen t={t} />
       ) : (
@@ -844,9 +882,16 @@ function SunShellRouter({
         </>
       )}
       {displayedRegistroEntries.map((entry) => (
-        <div key={entry.key} hidden={entry.key !== registroKey}>
+        <div key={entry.key} hidden={entry.historyKey !== registroKey}>
           <RegistroScreen
-            active={entry.key === registroKey}
+            active={entry.historyKey === registroKey}
+            onDirtyChange={(dirty) =>
+              setRegistroEntries((entries) =>
+                entries.some((item) => item.key === entry.key && item.dirty !== dirty)
+                  ? entries.map((item) => (item.key === entry.key ? { ...item, dirty } : item))
+                  : entries,
+              )
+            }
             isSessionCurrent={isSessionCurrent}
             initialDate={entry.opts.date}
             editGuardiaId={entry.opts.editId}

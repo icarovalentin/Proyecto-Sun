@@ -73,6 +73,32 @@ it('observes what browser back and forward do to an unsaved real Registro note',
   }
 });
 
+it('can resume a draft after a new route replaces the forward history', async () => {
+  const { db, store } = await setup('#/calendario');
+  try {
+    render(<SunApp store={store} />);
+    fireEvent.click(await screen.findByText('Abrir registro'));
+    fireEvent.click(await screen.findByText(/MÁS OPCIONES|MAIS OPÇÕES|MORE OPTIONS/i));
+    fireEvent.change(screen.getByPlaceholderText(/Opcional:|Optional:/i), {
+      target: { value: 'outra nota ficticia' },
+    });
+    window.history.back();
+    await screen.findByText('Abrir registro');
+    window.history.pushState({}, '', '#/ajustes');
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    await screen.findByText('Destino ajustes');
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Continuar registro|Continue shift/i }),
+    );
+    expect(
+      ((await screen.findByPlaceholderText(/Opcional:|Optional:/i)) as HTMLInputElement).value,
+    ).toBe('outra nota ficticia');
+  } finally {
+    cleanup();
+    await db.delete();
+  }
+});
+
 it('extracts a valid invite deep link and removes it from the visible URL', async () => {
   const { takeEquiposInviteFromUrl } = await import('../src/routes');
   const token = 'a'.repeat(64);
