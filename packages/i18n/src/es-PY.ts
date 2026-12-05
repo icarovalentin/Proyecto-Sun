@@ -26,6 +26,8 @@ export const esPY = {
   'nav.back': 'Volver',
   'nav.close': 'Cerrar',
   'cal.chooseMonth': 'Cambiar mes',
+  'cal.monthYear': 'Mes y año',
+  'cal.applyMonth': 'Ver mes',
   'reg.draftPending': 'Tenés un registro sin guardar.',
   'reg.resumeDraft': 'Continuar registro',
   'reg.discardDraft': 'Descartar borrador',

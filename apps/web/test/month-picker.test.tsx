@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { useState } from 'react';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, beforeAll, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createTranslator } from '@sun/i18n';
 import { MonthPicker } from '../src/calendar/MonthPicker';
-import { nextPeriod, prevPeriod } from '../src/calendar/calendarModel';
 import type { Period } from '@sun/core';
 import 'fake-indexeddb/auto';
 import { SunDatabase } from '@sun/data';
@@ -13,35 +12,38 @@ import { SunStore } from '../src/data/store';
 import { SunProvider } from '../src/data/SunContext';
 import { CalendarioScreen } from '../src/screens/CalendarioScreen';
 
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute('open', '');
+  };
+});
 afterEach(cleanup);
-it('allows keyboard-accessible month selection across years and retains focus', () => {
+it('selects any month and year and cancels without changing the calendar', () => {
   const t = createTranslator('PY');
   function Fixture() {
     const [period, setPeriod] = useState<Period>('2026-12');
-    const month = t.date(`${period}-01`, { month: 'long' });
     return (
       <MonthPicker
-        month={month}
+        month={t.date(`${period}-01`, { month: 'long' })}
         period={period}
         year={period.slice(0, 4)}
         t={t}
-        previous={() => setPeriod(prevPeriod(period))}
-        next={() => setPeriod(nextPeriod(period))}
+        onSelect={setPeriod}
       />
     );
   }
   render(<Fixture />);
-  const picker = screen.getByRole('combobox', { name: /2026.*cambiar mes/i });
-  picker.focus();
-  fireEvent.change(picker, { target: { value: '2027-01' } });
-  expect(picker).toHaveFocus();
-  expect(picker).toHaveAccessibleName(/2027.*cambiar mes/i);
-  expect(screen.getByRole('status')).toHaveTextContent(/2027/);
-  fireEvent.change(picker, { target: { value: '2026-12' } });
-  expect(picker).toHaveAccessibleName(/2026.*cambiar mes/i);
+  fireEvent.click(screen.getByRole('button', { name: /2026.*cambiar mes/i }));
+  fireEvent.change(screen.getByLabelText(/mes y año/i), { target: { value: '2035-07' } });
+  fireEvent.click(screen.getByRole('button', { name: /cancelar/i }));
+  expect(screen.getByRole('button', { name: /2026.*cambiar mes/i })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: /2026.*cambiar mes/i }));
+  fireEvent.change(screen.getByLabelText(/mes y año/i), { target: { value: '2035-07' } });
+  fireEvent.click(screen.getByRole('button', { name: /ver mes/i }));
+  expect(screen.getByRole('button', { name: /2035.*cambiar mes/i })).toBeInTheDocument();
+  expect(screen.getByRole('status')).toHaveTextContent(/2035/);
 });
-
-it('keeps month control focused when the empty screen changes to a calendar', async () => {
+it('restores focus when selecting a month changes empty view to grid', async () => {
   const db = new SunDatabase(`calendar-picker-${crypto.randomUUID()}`);
   const store = new SunStore({
     db,
@@ -55,11 +57,11 @@ it('keeps month control focused when the empty screen changes to a calendar', as
         <CalendarioScreen onNavigate={() => {}} />
       </SunProvider>,
     );
-    const picker = screen.getByRole('combobox', { name: /2026.*cambiar mes/i });
-    picker.focus();
-    fireEvent.change(picker, { target: { value: '2027-01' } });
-    expect(screen.getByRole('combobox', { name: /2027.*cambiar mes/i })).toHaveFocus();
-    expect(screen.getByRole('grid', { name: /2027/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /2026.*cambiar mes/i }));
+    fireEvent.change(screen.getByLabelText(/mes y año/i), { target: { value: '2027-01' } });
+    fireEvent.click(screen.getByRole('button', { name: /ver mes/i }));
+    expect(screen.getByRole('button', { name: /2027.*cambiar mes/i })).toHaveFocus();
+    expect(screen.getByRole('grid', { name: /2027/i })).toBeInTheDocument();
   } finally {
     cleanup();
     await db.delete();

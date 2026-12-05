@@ -119,12 +119,44 @@ export function CalendarioScreen({
   useLayoutEffect(() => {
     if (!restoreMonthFocus.current) return;
     restoreMonthFocus.current = false;
-    document.querySelector<HTMLSelectElement>('.sol-cal-month-picker')?.focus();
+    document.querySelector<HTMLButtonElement>('.sol-cal-month-picker')?.focus();
   }, [period]);
   const choosePeriod = (next: Period) => {
     restoreMonthFocus.current = true;
     setPeriod(next);
   };
+  const layoutRef = useRef<HTMLDivElement>(null);
+  const [fitsPinnedLayout, setFitsPinnedLayout] = useState(false);
+  useLayoutEffect(() => {
+    const layout = layoutRef.current;
+    if (!layout || isDesktop) return;
+    const title = layout.querySelector<HTMLElement>('.sol-cal-title-wrap');
+    const rail = layout.querySelector<HTMLElement>('.sol-cal-rail');
+    if (!title || !rail) return;
+    const measure = () => {
+      const main = layout.closest<HTMLElement>('.sol-main');
+      if (!main) return;
+      const style = getComputedStyle(main);
+      const railStyle = getComputedStyle(rail);
+      const reserved = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+      const fixed =
+        title.getBoundingClientRect().height +
+        rail.getBoundingClientRect().height +
+        parseFloat(railStyle.marginTop) +
+        parseFloat(railStyle.marginBottom);
+      setFitsPinnedLayout(window.innerHeight - reserved - fixed >= 160);
+    };
+    measure();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    observer?.observe(title);
+    observer?.observe(rail);
+    observer?.observe(document.documentElement);
+    window.addEventListener('resize', measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  });
   const monthSwipe = useMonthSwipe((direction) =>
     setPeriod(direction === 1 ? nextPeriod(period) : prevPeriod(period)),
   );
@@ -924,8 +956,7 @@ export function CalendarioScreen({
           filterInstitutionId={filterInstitutionId}
           onFilter={setFilterInstitutionId}
           onToday={goToToday}
-          onPrev={() => choosePeriod(prevPeriod(period))}
-          onNext={() => choosePeriod(nextPeriod(period))}
+          onSelectPeriod={choosePeriod}
           onCell={onCellClick}
           cellProps={cellProps}
           gridRef={gridRef}
@@ -967,8 +998,7 @@ export function CalendarioScreen({
           period={period}
           year={yearLabel}
           t={t}
-          previous={() => choosePeriod(prevPeriod(period))}
-          next={() => choosePeriod(nextPeriod(period))}
+          onSelect={choosePeriod}
         />
       </h1>
     </div>
@@ -1076,7 +1106,10 @@ export function CalendarioScreen({
   }
 
   return (
-    <div className="sol-cal-layout sol-cal-layout--pinned">
+    <div
+      ref={layoutRef}
+      className={`sol-cal-layout ${fitsPinnedLayout ? 'sol-cal-layout--pinned' : ''}`}
+    >
       {/* Title row (row 1 col 1 on desktop; right below Sun/Hoy header on mobile) */}
       <section className="sol-cal-title-wrap">
         {titleRow}

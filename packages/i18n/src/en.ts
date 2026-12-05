@@ -25,6 +25,8 @@ export const en: Catalog = {
   'nav.back': 'Back',
   'nav.close': 'Close',
   'cal.chooseMonth': 'Change month',
+  'cal.monthYear': 'Month and year',
+  'cal.applyMonth': 'View month',
   'reg.draftPending': 'You have an unsaved shift.',
   'reg.resumeDraft': 'Continue shift',
   'reg.discardDraft': 'Discard draft',

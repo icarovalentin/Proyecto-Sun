@@ -940,6 +940,8 @@ button {
   color: var(--ink);
   font: inherit;
   text-align: right;
+  white-space: normal;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
@@ -966,10 +968,10 @@ button {
   font-size: 20px;
 }
 
-/* On short viewports let the entire page scroll instead of trapping the grid. */
-@media (max-width: 959px) and (min-height: 620px) {
+/* Pin only when measured content leaves enough room for the calendar body. */
+@media (max-width: 959px) {
   .sol-cal-layout--pinned {
-    height: calc(100dvh - 100px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    height: calc(100dvh - 112px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   }
   .sol-cal-layout--pinned .sol-cal-body {
     min-height: 160px;
@@ -977,17 +979,49 @@ button {
     overflow-y: auto;
     overscroll-behavior-y: contain;
   }
-}
-
-.sol-cal-title-row h1 {
-  min-width: 0;
-  overflow-wrap: normal;
-}
-
-@media (max-width: 360px) {
-  .sol-cal-title-row .sol-h1-lg {
-    font-size: 30px;
+  .sol-cal-title-row h1 {
+    max-width: none;
+    min-width: 0;
   }
+  .sol-cal-title-row .sol-h1-lg {
+    font-size: clamp(22px, 7vw, 32px);
+  }
+  .sol-brand-inline {
+    flex: 0 0 auto;
+  }
+}
+.sol-month-dialog {
+  max-width: min(90vw, 360px);
+  border: 0;
+  border-radius: 20px;
+  padding: 24px;
+  color: var(--ink);
+  background: var(--bg);
+}
+.sol-month-dialog::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+.sol-month-dialog form {
+  display: grid;
+  gap: 16px;
+}
+.sol-month-dialog h2 {
+  margin: 0;
+  font-size: 22px;
+}
+.sol-month-dialog input {
+  min-width: 0;
+  font-size: 16px;
+  padding: 10px;
+}
+.sol-month-dialog form > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.sol-month-dialog button {
+  min-height: 44px;
+  padding: 0 14px;
 }
 
 .sol-cal-shift-pill svg {

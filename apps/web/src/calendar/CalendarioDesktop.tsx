@@ -42,9 +42,8 @@ export interface CalendarioDesktopProps {
   filterInstitutionId: string | null;
   onFilter: (id: string | null) => void;
   onToday: () => void;
-  onPrev: () => void;
+  onSelectPeriod: (period: Period) => void;
   period: Period;
-  onNext: () => void;
   onCell: (cell: CalendarCell) => void;
   gridRef: Ref<HTMLDivElement>;
   monthSwipe: HTMLAttributes<HTMLDivElement>;
@@ -116,8 +115,7 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
                 period={p.period}
                 year={p.yearLabel}
                 t={t}
-                previous={p.onPrev}
-                next={p.onNext}
+                onSelect={p.onSelectPeriod}
               />{' '}
               <span className="sol-cal-year">{p.yearLabel}</span>
             </h1>
