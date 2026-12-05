@@ -5,7 +5,8 @@ import { defaultDateForPeriod } from './calendar/calendarModel';
 import { AppShell } from './components/AppShell';
 import { LegacyRecovery } from './components/LegacyRecovery';
 import { InstalarIphoneSheet, isIosSafariNotStandalone } from './components/InstalarIphoneSheet';
-import { SolBtn, SolDialog, SolSheet } from './components/Overlays';
+import { SolBtn, SolSheet } from './components/Overlays';
+import { SolDialog } from './components/Overlays';
 import {
   LoadingScreen,
   OfflineBanner,
