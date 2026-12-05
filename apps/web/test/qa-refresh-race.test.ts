@@ -50,10 +50,11 @@ it('stale refresh does not republish older state after a completed restore', asy
 
     const stale = store.refresh();
     await ready;
-    await store.restoreGuardia(tombstone, tombstone);
-    expect(store.getSnapshot().guardias.some((g) => g.id === shift.id)).toBe(true);
+    const restore = store.restoreGuardia(tombstone, tombstone);
+    await vi.waitFor(async () => expect((await db.guardias.get(shift.id))?.deletedAt).toBe(null));
     unblock();
     await stale;
+    await restore;
 
     expect((await db.guardias.get(shift.id))?.deletedAt).toBe(null);
     expect(store.getSnapshot().guardias.some((g) => g.id === shift.id)).toBe(true);
@@ -104,13 +105,66 @@ it('publishes an earlier successful refresh when a later refresh fails', async (
       );
     const older = store.refresh();
     await ready;
-    await expect(store.refresh()).rejects.toThrow('simulated later read failure');
+    const newer = store.refresh();
     release();
     await older;
+    await expect(newer).rejects.toThrow('simulated later read failure');
     expect(store.getSnapshot().institutions.find((item) => item.id === inst.id)?.name).toBe(
       'Clinica Nova',
     );
     spy.mockRestore();
+  } finally {
+    vi.restoreAllMocks();
+    await db.delete();
+  }
+});
+
+it('serializes overlapping reads so a later refresh cannot publish an older snapshot', async () => {
+  const db = new SunDatabase('qa-ordered-refresh-' + crypto.randomUUID());
+  const store = new SunStore({ db, nativeBridge: null });
+  try {
+    await store.refresh();
+    const inst = await store.saveInstitution({
+      name: 'Clinica Alfa',
+      color: '#123456',
+      rates: {
+        diurna: { semana: 10, finde: null, feriado: null },
+        nocturna: { semana: null, finde: null, feriado: null },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: 10,
+    });
+    let release!: () => void;
+    let captured!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const ready = new Promise<void>((resolve) => (captured = resolve));
+    const repo = (store as unknown as { repo: import('@sun/data').LocalRepository }).repo;
+    const list = repo.list.bind(repo);
+    let reads = 0;
+    vi.spyOn(repo, 'list').mockImplementation(
+      async (kind: Parameters<typeof list>[0], opts?: { includeDeleted?: boolean }) => {
+        if (kind === 'institutions') {
+          reads += 1;
+          if (reads === 1) {
+            captured();
+            await gate;
+          }
+        }
+        return list(kind, opts);
+      },
+    );
+    const first = store.refresh();
+    await ready;
+    const second = store.refresh();
+    await Promise.resolve();
+    expect(reads).toBe(1);
+    await db.institutions.put({ ...inst, name: 'Clinica Nova' });
+    release();
+    await Promise.all([first, second]);
+    expect(reads).toBe(2);
+    expect(store.getSnapshot().institutions.find((item) => item.id === inst.id)?.name).toBe(
+      'Clinica Nova',
+    );
   } finally {
     vi.restoreAllMocks();
     await db.delete();
