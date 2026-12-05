@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import { periodOf, type Guardia, type IsoDate, type Period } from '@sun/core';
 import type { Translator } from '@sun/i18n';
 import { defaultDateForPeriod } from './calendar/calendarModel';
 import { AppShell } from './components/AppShell';
 import { LegacyRecovery } from './components/LegacyRecovery';
 import { InstalarIphoneSheet, isIosSafariNotStandalone } from './components/InstalarIphoneSheet';
-import { SolSheet } from './components/Overlays';
+import { SolBtn, SolSheet } from './components/Overlays';
 import {
   LoadingScreen,
   OfflineBanner,
@@ -809,6 +810,33 @@ function SwUpdateGate({ t: overrideT }: { t?: Translator }) {
   );
 }
 
+function PostCommitRecoveryGate() {
+  const { state, store } = useSun();
+  const [retrying, setRetrying] = useState(false);
+  if (!state.postCommitRefreshFailed || typeof document === 'undefined') return null;
+  const retry = async () => {
+    if (retrying) return;
+    setRetrying(true);
+    try {
+      await store.refresh();
+    } catch {
+      // Keep the warning visible until a full refresh succeeds.
+    } finally {
+      setRetrying(false);
+    }
+  };
+  return createPortal(
+    <SolSheet label={state.t.t('localRefresh.title')} manageFocus>
+      <h2>{state.t.t('localRefresh.title')}</h2>
+      <p>{state.t.t('localRefresh.description')}</p>
+      <SolBtn disabled={retrying} onClick={() => void retry()}>
+        {retrying ? state.t.t('localRefresh.retrying') : state.t.t('localRefresh.retry')}
+      </SolBtn>
+    </SolSheet>,
+    document.body,
+  );
+}
+
 export function SunApp({
   initialRoute,
   initialEquiposInvite,
@@ -829,6 +857,7 @@ export function SunApp({
       />
       <RecoveryGate />
       <SwUpdateGate t={t} />
+      <PostCommitRecoveryGate />
     </SunProvider>
   );
 }

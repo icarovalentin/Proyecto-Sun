@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DEFAULT_TIMES, type Clock } from '@sun/core';
-import { SunDatabase } from '@sun/data';
+import { GuardiaConflictError, SunDatabase } from '@sun/data';
 import { createTranslator } from '@sun/i18n';
 import { SunProvider } from '../src/data/SunContext';
 import { SunStore } from '../src/data/store';
@@ -87,8 +87,37 @@ describe('Sync, loading, offline & Papelera states (refs 36–39)', () => {
     expect(html).toContain('IPS Ingavi');
     expect(html).toContain('Restaurar');
 
-    await store.restoreGuardia(deletedSnap.deletedGuardias[0]!);
+    await store.restoreGuardia(deletedSnap.deletedGuardias[0]!, deletedSnap.deletedGuardias[0]!);
     expect(store.getSnapshot().guardias).toHaveLength(1);
     expect(store.getSnapshot().deletedGuardias).toHaveLength(0);
+  });
+  it('rejects a stale deleted version without overwriting a concurrent change', async () => {
+    const store = createStore();
+    await store.refresh();
+    const inst = await store.saveInstitution({
+      name: 'Ficticia',
+      color: '#123456',
+      rates: {
+        diurna: { semana: 10, finde: null, feriado: null },
+        nocturna: { semana: null, finde: null, feriado: null },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: 10,
+    });
+    const shift = await store.saveGuardia(inst.id, {
+      date: '2026-12-03',
+      start: '07:00',
+      end: '19:00',
+    });
+    await store.removeGuardiaForUndo(shift);
+    const shown = store.getSnapshot().deletedGuardias[0]!;
+    await store.db.guardias.put({ ...shown, note: 'edición concurrente' });
+    const queuedBefore = await store.db.outbox.count();
+    await expect(store.restoreGuardia(shown, shown)).rejects.toBeInstanceOf(GuardiaConflictError);
+    expect(await store.db.guardias.get(shift.id)).toMatchObject({
+      note: 'edición concurrente',
+      deletedAt: shown.deletedAt,
+    });
+    expect(await store.db.outbox.count()).toBe(queuedBefore);
   });
 });
