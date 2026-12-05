@@ -20,10 +20,19 @@ type Props = {
   previewData?: PreviewData;
   barRef: RefObject<HTMLElement | null>;
   children: ReactNode;
+  disabled?: boolean;
 };
 
 /** Gesture surface is separate from the content, so controls and nested gestures keep priority. */
-export function ScreenSwipeRegion({ route, onNavigate, t, children, previewData, barRef }: Props) {
+export function ScreenSwipeRegion({
+  route,
+  onNavigate,
+  t,
+  children,
+  previewData,
+  barRef,
+  disabled,
+}: Props) {
   const panel = useRef<HTMLDivElement>(null);
   const ghost = useRef<HTMLDivElement>(null);
   const session = useRef<SwipeSession | null>(null);
@@ -36,15 +45,17 @@ export function ScreenSwipeRegion({ route, onNavigate, t, children, previewData,
   const [neighbor, setNeighbor] = useState<SwipeTab | null>(null);
   const [announcement, setAnnouncement] = useState('');
   const isEnabled =
-    route === 'resumen' ||
-    route === 'finanzas' ||
-    route === 'calendario' ||
-    route === 'equipos' ||
-    route === 'perfil';
+    !disabled &&
+    (route === 'resumen' ||
+      route === 'finanzas' ||
+      route === 'calendario' ||
+      route === 'equipos' ||
+      route === 'perfil');
   const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   const navigationBlocked = () =>
-    Boolean(document.querySelector('[role="dialog"][aria-modal="true"]')) ||
-    isPageFormDirty(document);
+    Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"]')).some(
+      (dialog) => !dialog.closest('[hidden]'),
+    ) || isPageFormDirty(document, true);
   const label = useCallback(
     (tab: SwipeTab) => t.t(tab === 'finanzas' ? 'nav.finanzasShort' : `nav.${tab}`),
     [t],
@@ -316,33 +327,43 @@ export function ScreenSwipeRegion({ route, onNavigate, t, children, previewData,
       bar.removeEventListener('touchcancel', onCancel);
     };
   }, [barRef, isEnabled]);
-  if (!isEnabled) return <>{children}</>;
   return (
     <>
-      <div className="sol-screen-swipe-viewport">
-        <div ref={panel} className="sol-screen-swipe-panel">
+      <div
+        className={isEnabled ? 'sol-screen-swipe-viewport' : undefined}
+        style={isEnabled ? undefined : { display: 'contents' }}
+      >
+        <div
+          ref={panel}
+          className={isEnabled ? 'sol-screen-swipe-panel' : undefined}
+          style={isEnabled ? undefined : { display: 'contents' }}
+        >
           {children}
         </div>
-        <div
-          ref={ghost}
-          className="sol-screen-swipe-preview"
-          aria-hidden="true"
-          inert
-          style={{ visibility: neighbor ? 'visible' : 'hidden' }}
-        >
-          {neighbor ? (
-            <ScreenSwipePreview
-              tab={neighbor}
-              label={label(neighbor)}
-              data={previewData}
-              unavailableLabel={t.t('nav.previewUnavailable')}
-            />
-          ) : null}
-        </div>
+        {isEnabled && (
+          <div
+            ref={ghost}
+            className="sol-screen-swipe-preview"
+            aria-hidden="true"
+            inert
+            style={{ visibility: neighbor ? 'visible' : 'hidden' }}
+          >
+            {neighbor ? (
+              <ScreenSwipePreview
+                tab={neighbor}
+                label={label(neighbor)}
+                data={previewData}
+                unavailableLabel={t.t('nav.previewUnavailable')}
+              />
+            ) : null}
+          </div>
+        )}
       </div>
-      <span className="sol-screen-swipe-live" role="status" aria-live="polite">
-        {announcement}
-      </span>
+      {isEnabled && (
+        <span className="sol-screen-swipe-live" role="status" aria-live="polite">
+          {announcement}
+        </span>
+      )}
     </>
   );
 }

@@ -125,6 +125,22 @@ function SunShellRouter({
   const [calendarPeriod, setCalendarPeriod] = useState<Period | null>(null);
   const [calendarInstitutionFilter, setCalendarInstitutionFilter] = useState<string | null>(null);
   const owner = `${store.db.name}:${auth.user?.id ?? 'guest'}`;
+  const [registroEntries, setRegistroEntries] = useState<
+    { owner: string; key: string; opts: NavOpts }[]
+  >([]);
+  const registroKey = route === 'registro' ? historyKeys.current.at(-1) : undefined;
+  const currentRegistroEntries = registroEntries.filter((entry) => entry.owner === owner);
+  const displayedRegistroEntries =
+    registroKey && !currentRegistroEntries.some((entry) => entry.key === registroKey)
+      ? [...currentRegistroEntries, { owner, key: registroKey, opts: navOpts }]
+      : currentRegistroEntries;
+  useEffect(() => {
+    setRegistroEntries((entries) => {
+      const current = entries.filter((entry) => entry.owner === owner);
+      if (!registroKey || current.some((entry) => entry.key === registroKey)) return current;
+      return [...current, { owner, key: registroKey, opts: navOpts }];
+    });
+  }, [owner, registroKey, navOpts]);
   const currentSession = useRef({ owner, generation: 0 });
   currentSession.current = advanceSessionEpoch(currentSession.current, owner);
   const capturedSession = currentSession.current;
@@ -825,17 +841,24 @@ function SunShellRouter({
               }}
             />
           )}
-          <RegistroScreen
-            isSessionCurrent={isSessionCurrent}
-            key={`${store.db.name}:${navOpts.editId ?? ''}:${navOpts.duplicateId ?? ''}`}
-            initialDate={navOpts.date}
-            editGuardiaId={navOpts.editId}
-            duplicateFromId={navOpts.duplicateId}
-            initialBlockMode={navOpts.blockMode}
-            onNavigate={(next) => navigate(next)}
-          />
         </>
       )}
+      {displayedRegistroEntries.map((entry) => (
+        <div key={entry.key} hidden={entry.key !== registroKey}>
+          <RegistroScreen
+            active={entry.key === registroKey}
+            isSessionCurrent={isSessionCurrent}
+            initialDate={entry.opts.date}
+            editGuardiaId={entry.opts.editId}
+            duplicateFromId={entry.opts.duplicateId}
+            initialBlockMode={entry.opts.blockMode}
+            onComplete={() =>
+              setRegistroEntries((entries) => entries.filter((item) => item.key !== entry.key))
+            }
+            onNavigate={(next) => navigate(next)}
+          />
+        </div>
+      ))}
       {route === 'guardia' && (
         <GuardiaDetalleScreen
           isSessionCurrent={isSessionCurrent}

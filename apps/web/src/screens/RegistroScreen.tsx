@@ -63,6 +63,8 @@ export interface RegistroScreenProps {
   editGuardiaId?: string | null;
   duplicateFromId?: string | null;
   initialBlockMode?: BlockMode;
+  active?: boolean;
+  onComplete?: () => void;
   onNavigate: (route: AppRoute) => void;
 }
 
@@ -75,8 +77,10 @@ export function RegistroScreen({
   editGuardiaId,
   duplicateFromId,
   initialBlockMode,
+  active = true,
   onNavigate,
   isSessionCurrent,
+  onComplete,
 }: RegistroScreenProps) {
   const { store, state, auth } = useSun();
   const { t, today, country, institutions, guardias, cobros, ratingContext } = state;
@@ -256,6 +260,7 @@ export function RegistroScreen({
       end !== initialSnapshot.end ||
       manualAmountText !== initialSnapshot.manualAmountText ||
       note !== initialSnapshot.note,
+    active,
   );
 
   const institution = useMemo(
@@ -549,6 +554,7 @@ export function RegistroScreen({
         if (submission.idempotencyKey !== idempotencyKey) return;
         await finishSubmission(submission);
       }
+      onComplete?.();
       onNavigate('calendario');
     } catch (err) {
       if (err instanceof LockedError) {
@@ -575,6 +581,7 @@ export function RegistroScreen({
       const offer = await store.removeGuardiaForUndo(editingGuardia);
       if (isSessionCurrent && !isSessionCurrent()) return;
       offerUndoDelete(offer, `${store.db.name}:${auth.user?.id ?? 'guest'}`);
+      onComplete?.();
       onNavigate('calendario');
     } catch (err) {
       if (err instanceof LockedError) {
@@ -1906,7 +1913,7 @@ export function RegistroScreen({
           </button>
         </div>
       )}
-      {confirmDelete && editingGuardia && (
+      {active && confirmDelete && editingGuardia && (
         <SolDialog
           icon="trash"
           kind="bad"
