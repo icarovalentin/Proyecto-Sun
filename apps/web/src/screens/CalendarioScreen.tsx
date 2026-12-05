@@ -32,14 +32,7 @@ import {
   nextPeriod,
   prevPeriod,
 } from '../calendar/calendarModel';
-import {
-  IconAlert,
-  IconChevronLeft,
-  IconChevronRight,
-  IconMoon,
-  IconSun,
-  SunMark,
-} from '../components/Icons';
+import { IconAlert, IconMoon, IconSun, SunMark } from '../components/Icons';
 import { DISPLAY, Rich, SolEmptyState, SolIcon, SolSheet } from '../components/Overlays';
 import { weekStripFor } from '../guardias/registroModel';
 import { ClockDial, SplitDayCell } from '../components/SolsticioUI';
@@ -50,6 +43,7 @@ import { useDesktop } from '../ui/useDesktop';
 import { takeUndoDelete, type UndoDeleteOffer } from '../ui/undo';
 import { CalendarioDesktop } from '../calendar/CalendarioDesktop';
 import { useMonthSwipe } from '../calendar/useMonthSwipe';
+import { MonthPicker } from '../calendar/MonthPicker';
 import type { CalendarCell } from '../calendar/calendarModel';
 
 const WEEKDAY_DATES = weekStripFor('2026-12-01');
@@ -115,11 +109,21 @@ export function CalendarioScreen({
   }, []);
   const [localPeriod, setLocalPeriod] = useState<Period>(() => initialPeriod ?? periodOf(today));
   const period = viewPeriod ?? localPeriod;
+  const restoreMonthFocus = useRef(false);
   const latestPeriod = useRef(period);
   latestPeriod.current = period;
   const setPeriod = (next: Period) => {
     navigationRevision.current++;
     (onPeriodChange ?? setLocalPeriod)(next);
+  };
+  useLayoutEffect(() => {
+    if (!restoreMonthFocus.current) return;
+    restoreMonthFocus.current = false;
+    document.querySelector<HTMLSelectElement>('.sol-cal-month-picker')?.focus();
+  }, [period]);
+  const choosePeriod = (next: Period) => {
+    restoreMonthFocus.current = true;
+    setPeriod(next);
   };
   const monthSwipe = useMonthSwipe((direction) =>
     setPeriod(direction === 1 ? nextPeriod(period) : prevPeriod(period)),
@@ -911,6 +915,7 @@ export function CalendarioScreen({
         <CalendarioDesktop
           t={t}
           monthName={monthName}
+          period={period}
           yearLabel={yearLabel}
           summary={summary}
           weekdays={weekdayLabels.map((w) => w.long)}
@@ -919,8 +924,8 @@ export function CalendarioScreen({
           filterInstitutionId={filterInstitutionId}
           onFilter={setFilterInstitutionId}
           onToday={goToToday}
-          onPrev={() => setPeriod(prevPeriod(period))}
-          onNext={() => setPeriod(nextPeriod(period))}
+          onPrev={() => choosePeriod(prevPeriod(period))}
+          onNext={() => choosePeriod(nextPeriod(period))}
           onCell={onCellClick}
           cellProps={cellProps}
           gridRef={gridRef}
@@ -952,31 +957,20 @@ export function CalendarioScreen({
 
   const titleRow = (
     <div className="sol-cal-title-row">
-      <h1 className="sol-h1 sol-h1-lg">
-        <span className="sol-cal-month">{monthName}</span>{' '}
-        <span className="sol-cal-year">{yearLabel}</span>
-      </h1>
-      <div className="sol-cal-nav-btns">
-        <button type="button" className="sol-hoy-btn sol-hoy-btn--desktop" onClick={goToToday}>
-          {t.t('cal.hoy')}
-        </button>
-        <button
-          type="button"
-          className="sol-arrow-btn"
-          aria-label={t.t('cal.prevMonth')}
-          onClick={() => setPeriod(prevPeriod(period))}
-        >
-          <IconChevronLeft size={18} />
-        </button>
-        <button
-          type="button"
-          className="sol-arrow-btn"
-          aria-label={t.t('cal.nextMonth')}
-          onClick={() => setPeriod(nextPeriod(period))}
-        >
-          <IconChevronRight size={18} />
-        </button>
+      <div className="sol-brand-inline">
+        <SunMark size={30} label={t.t('app.name')} />
+        <span className="sol-brand-wordmark">{t.t('app.name')}</span>
       </div>
+      <h1 className="sol-h1 sol-h1-lg">
+        <MonthPicker
+          month={monthName}
+          period={period}
+          year={yearLabel}
+          t={t}
+          previous={() => choosePeriod(prevPeriod(period))}
+          next={() => choosePeriod(nextPeriod(period))}
+        />
+      </h1>
     </div>
   );
 
@@ -984,18 +978,9 @@ export function CalendarioScreen({
     const emptyWeek = weekStripFor(today);
     return (
       <div className="sol-cal-layout">
-        <header className="sol-cal-mobile-top">
-          <div className="sol-brand-inline">
-            <SunMark size={30} label={t.t('app.name')} />
-            <span className="sol-brand-wordmark">{t.t('app.name')}</span>
-          </div>
-          <button type="button" className="sol-hoy-btn" onClick={goToToday}>
-            {t.t('cal.hoy')}
-          </button>
-        </header>
-
         <section style={{ padding: '14px 20px 0px' }}>
           {titleRow}
+          <span className="sol-cal-year">{yearLabel}</span>
           <p
             style={{
               margin: '8px 0px 0px',
@@ -1091,21 +1076,11 @@ export function CalendarioScreen({
   }
 
   return (
-    <div className="sol-cal-layout">
-      {/* Mobile-only top brand bar (Main.dc.html) */}
-      <header className="sol-cal-mobile-top">
-        <div className="sol-brand-inline">
-          <SunMark size={30} label={t.t('app.name')} />
-          <span className="sol-brand-wordmark">{t.t('app.name')}</span>
-        </div>
-        <button type="button" className="sol-hoy-btn" onClick={goToToday}>
-          {t.t('cal.hoy')}
-        </button>
-      </header>
-
+    <div className="sol-cal-layout sol-cal-layout--pinned">
       {/* Title row (row 1 col 1 on desktop; right below Sun/Hoy header on mobile) */}
       <section className="sol-cal-title-wrap">
         {titleRow}
+        <span className="sol-cal-year">{yearLabel}</span>
         <p className="sol-cal-summary">
           {t.t('cal.summaryCounts', { count: summary.count, hours: summary.hours })}{' '}
           <strong className="sol-cal-summary-amount">{t.money(summary.total)}</strong>{' '}

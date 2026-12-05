@@ -24,6 +24,7 @@ export const ptBR: Catalog = {
   'nav.mainLabel': 'Navegação principal',
   'nav.back': 'Voltar',
   'nav.close': 'Fechar',
+  'cal.chooseMonth': 'Alterar mês',
   'reg.draftPending': 'Você tem um registro não salvo.',
   'reg.resumeDraft': 'Continuar registro',
   'reg.discardDraft': 'Descartar rascunho',

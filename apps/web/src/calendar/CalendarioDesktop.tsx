@@ -1,6 +1,7 @@
 import type { ComponentProps, HTMLAttributes, ReactNode, Ref } from 'react';
-import type { Amount, Batch, Institution } from '@sun/core';
+import type { Amount, Batch, Institution, Period } from '@sun/core';
 import type { Translator } from '@sun/i18n';
+import { MonthPicker } from './MonthPicker';
 import {
   calendarBandBackground,
   calendarWeeks,
@@ -42,6 +43,7 @@ export interface CalendarioDesktopProps {
   onFilter: (id: string | null) => void;
   onToday: () => void;
   onPrev: () => void;
+  period: Period;
   onNext: () => void;
   onCell: (cell: CalendarCell) => void;
   gridRef: Ref<HTMLDivElement>;
@@ -109,7 +111,14 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
                 letterSpacing: -1.6,
               }}
             >
-              <span className="sol-cal-month">{p.monthName}</span>{' '}
+              <MonthPicker
+                month={p.monthName}
+                period={p.period}
+                year={p.yearLabel}
+                t={t}
+                previous={p.onPrev}
+                next={p.onNext}
+              />{' '}
               <span className="sol-cal-year">{p.yearLabel}</span>
             </h1>
             <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--muted)' }}>
@@ -117,61 +126,6 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
               <b style={{ color: 'var(--ink)' }}>{t.money(p.summary.total)}</b>{' '}
               {t.t('cal.projected')}
             </span>
-          </div>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <button
-              type="button"
-              onClick={p.onToday}
-              style={{
-                height: 40,
-                padding: '0px 16px',
-                borderRadius: 20,
-                border: '1.5px solid var(--line)',
-                background: 'transparent',
-                font: '700 13px Manrope, sans-serif',
-                color: 'var(--ink)',
-              }}
-            >
-              {t.t('cal.hoy')}
-            </button>
-            {(
-              [
-                [t.t('cal.prevMonth'), p.onPrev, 'M15 6l-6 6 6 6'],
-                [t.t('cal.nextMonth'), p.onNext, 'M9 6l6 6-6 6'],
-              ] as const
-            ).map(([label, onClick, d]) => (
-              <button
-                key={d}
-                type="button"
-                aria-label={label}
-                onClick={onClick}
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: '50%',
-                  border: 'none',
-                  background: 'var(--soft)',
-                  color: 'var(--ink)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d={d} />
-                </svg>
-              </button>
-            ))}
           </div>
         </div>
 
