@@ -93,6 +93,110 @@ describe('calendar bottom sheet gestures (PR #40)', () => {
     }
   });
 
+  it('cancels an active sheet animation before measuring expand and collapse layout', () => {
+    const original = Element.prototype.animate;
+    const animations: {
+      keyframes: Keyframe[];
+      cancelled: boolean;
+      cancel: ReturnType<typeof vi.fn>;
+      finished: Promise<void>;
+    }[] = [];
+    Element.prototype.animate = vi.fn((keyframes) => {
+      const entry = {
+        keyframes: Array.isArray(keyframes) ? keyframes : [],
+        cancelled: false,
+        cancel: vi.fn(() => {
+          entry.cancelled = true;
+        }),
+        finished: Promise.resolve(),
+      };
+      animations.push(entry);
+      return entry as unknown as Animation;
+    });
+    try {
+      const { dialog, header } = openSheet();
+      const toggle = header.querySelector('button[aria-expanded]') as HTMLButtonElement;
+      Object.defineProperty(dialog, 'offsetWidth', { configurable: true, value: 375 });
+      vi.spyOn(dialog, 'getBoundingClientRect').mockImplementation(() => {
+        const expanded = toggle.getAttribute('aria-expanded') === 'true';
+        let top = expanded ? 0 : 240;
+        if (animations[0] && !animations[0].cancelled) top += expanded ? 180 : 130;
+        if (animations[1] && !animations[1].cancelled) top += 54;
+        return { top, width: 375 } as DOMRect;
+      });
+
+      fireEvent.click(toggle);
+      expect(animations[0]?.cancel).toHaveBeenCalledTimes(1);
+      expect(animations[1]?.keyframes).toEqual([
+        { transform: 'translateY(370px)' },
+        { transform: 'translateY(0)' },
+      ]);
+
+      fireEvent.click(toggle);
+      expect(animations[1]?.cancel).toHaveBeenCalledTimes(1);
+      expect(animations[2]?.keyframes).toEqual([
+        { transform: 'translateY(-186px)' },
+        { transform: 'translateY(0)' },
+      ]);
+    } finally {
+      Element.prototype.animate = original;
+    }
+  });
+
+  it('divides expand, collapse, and upward-drag deltas by CSS visual scale', () => {
+    const original = Element.prototype.animate;
+    const animations: {
+      keyframes: Keyframe[];
+      cancel: ReturnType<typeof vi.fn>;
+      finished: Promise<void>;
+    }[] = [];
+    Element.prototype.animate = vi.fn((keyframes) => {
+      const entry = {
+        keyframes: Array.isArray(keyframes) ? keyframes : [],
+        cancel: vi.fn(),
+        finished: Promise.resolve(),
+      };
+      animations.push(entry);
+      return entry as unknown as Animation;
+    });
+    try {
+      const { dialog, header } = openSheet();
+      const toggle = header.querySelector('button[aria-expanded]') as HTMLButtonElement;
+      Object.defineProperty(dialog, 'offsetWidth', { configurable: true, value: 160 });
+      vi.spyOn(dialog, 'getBoundingClientRect').mockImplementation(() => {
+        const expanded = toggle.getAttribute('aria-expanded') === 'true';
+        const match = dialog.style.transform.match(/translateY\((-?\d+(?:\.\d+)?)px\)/);
+        const inlineY = match ? Number(match[1]) : 0;
+        const restingTop = expanded ? 2 : 172;
+        return { top: restingTop + 2 * inlineY, width: 320 } as DOMRect;
+      });
+
+      fireEvent.click(toggle);
+      expect(animations[1]?.keyframes).toEqual([
+        { transform: 'translateY(85px)' },
+        { transform: 'translateY(0)' },
+      ]);
+
+      fireEvent.click(toggle);
+      expect(animations[2]?.keyframes).toEqual([
+        { transform: 'translateY(-85px)' },
+        { transform: 'translateY(0)' },
+      ]);
+
+      fireEvent.pointerDown(header, { pointerId: 7, clientY: 300 });
+      fireEvent.pointerMove(header, { pointerId: 7, clientY: 240 });
+      fireEvent.pointerUp(header, { pointerId: 7, clientY: 240 });
+      expect(dialog.style.transform).toBe('');
+      expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      expect(animations[3]?.keyframes).toEqual([
+        { transform: 'translateY(55px)' },
+        { transform: 'translateY(0)' },
+      ]);
+    } finally {
+      Element.prototype.animate = original;
+    }
+  });
+
   it('keeps the sheet mounted until the exit animation completes', async () => {
     const original = Element.prototype.animate;
     let finishExit = () => {};

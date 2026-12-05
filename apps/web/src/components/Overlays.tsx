@@ -522,6 +522,11 @@ export function SolSheet({
 
   const reducedMotion = () =>
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  const getVisualScale = (sheet: HTMLElement) => {
+    const layoutWidth = parseFloat(getComputedStyle(sheet).width) || sheet.offsetWidth;
+    const measured = layoutWidth ? sheet.getBoundingClientRect().width / layoutWidth : 1;
+    return Number.isFinite(measured) && measured > 0 ? measured : 1;
+  };
   const animateSheet = (from: string, to: string) => {
     const sheet = overlayRef.current;
     if (!sheet || reducedMotion() || typeof sheet.animate !== 'function') return null;
@@ -577,7 +582,11 @@ export function SolSheet({
     pendingTop.current = null;
     const sheet = overlayRef.current;
     if (previousTop === null || !sheet) return;
-    const delta = previousTop - sheet.getBoundingClientRect().top;
+    activeAnimation.current?.cancel();
+    activeAnimation.current = null;
+    sheet.style.transform = '';
+    const scale = getVisualScale(sheet);
+    const delta = (previousTop - sheet.getBoundingClientRect().top) / scale;
     animateSheet(`translateY(${delta}px)`, 'translateY(0)');
     // The measured position is captured immediately before changing expanded.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -585,7 +594,6 @@ export function SolSheet({
   const changeExpanded = (next: boolean) => {
     if (closing.current || next === expanded) return;
     pendingTop.current = overlayRef.current?.getBoundingClientRect().top ?? null;
-    if (overlayRef.current) overlayRef.current.style.transform = '';
     setExpanded(next);
   };
   const [scaledViewport, setScaledViewport] = useState<number | null>(null);
@@ -683,10 +691,7 @@ export function SolSheet({
               if (!sheet) return;
               const computed = getComputedStyle(sheet).transform;
               const baseTransform = computed && computed !== 'none' ? computed : '';
-              const measuredScale = sheet.offsetWidth
-                ? sheet.getBoundingClientRect().width / sheet.offsetWidth
-                : 1;
-              const scale = Number.isFinite(measuredScale) && measuredScale > 0 ? measuredScale : 1;
+              const scale = getVisualScale(sheet);
               // Preserve the currently painted position before cancelling an in-flight animation.
               sheet.style.transform = baseTransform;
               activeAnimation.current?.cancel();
