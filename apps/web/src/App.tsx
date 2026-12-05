@@ -6,7 +6,6 @@ import { AppShell } from './components/AppShell';
 import { LegacyRecovery } from './components/LegacyRecovery';
 import { InstalarIphoneSheet, isIosSafariNotStandalone } from './components/InstalarIphoneSheet';
 import { SolBtn, SolSheet } from './components/Overlays';
-import { SolDialog } from './components/Overlays';
 import {
   LoadingScreen,
   OfflineBanner,
@@ -69,6 +68,7 @@ import { PapeleraScreen } from './screens/PapeleraScreen';
 import { PerfilScreen } from './screens/PerfilScreen';
 import { RegistroScreen } from './screens/RegistroScreen';
 import { ResumenScreen } from './screens/ResumenScreen';
+import { SolDialog } from './components/Overlays';
 
 interface NavOpts {
   date?: IsoDate;
