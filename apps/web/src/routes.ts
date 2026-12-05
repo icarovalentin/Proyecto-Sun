@@ -79,9 +79,10 @@ export function activeTabFor(route: AppRoute): TabRoute {
   return PARENT_TAB[route];
 }
 
-/** Rule §8: the floating "+" button appears exclusively on Calendario. */
+/** The floating add button is no longer displayed. */
 export function showsFloatingAdd(route: AppRoute): boolean {
-  return route === 'calendario';
+  void route;
+  return false;
 }
 
 /** Detail screens render without the mobile bottom bar (e.g. Nueva guardia, Lote, Editar institución). */

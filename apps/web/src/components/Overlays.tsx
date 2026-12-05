@@ -8,6 +8,7 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { SOL_PATHS, type SolIconName } from './solPaths';
 
 /**
@@ -411,6 +412,8 @@ function Backdrop({ onClose, dim = 0.42 }: { onClose?: () => void; dim?: number 
 }
 
 const managedOverlays: HTMLElement[] = [];
+let bodyScrollLocks = 0;
+let bodyScrollPrevious = '';
 
 function overlayControls(overlay: HTMLElement) {
   return Array.from(
@@ -486,16 +489,32 @@ export function SolSheet({
   onClose,
   label,
   manageFocus = false,
+  draggableLabels,
 }: {
   children: ReactNode;
   gap?: number;
   onClose?: () => void;
   label?: string;
   manageFocus?: boolean;
+  draggableLabels?: { expand: string; collapse: string; close: string };
 }) {
+  const [expanded, setExpanded] = useState(false);
+  const drag = useRef<{ id: number; y: number } | null>(null);
   const { overlayRef, onKeyDown } = useManagedOverlayFocus(manageFocus, 'container', onClose);
 
-  return (
+  const isDraggable = Boolean(draggableLabels);
+  useLayoutEffect(() => {
+    if (!isDraggable) return;
+    if (bodyScrollLocks === 0) bodyScrollPrevious = document.body.style.overflow;
+    bodyScrollLocks += 1;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      bodyScrollLocks -= 1;
+      if (bodyScrollLocks === 0) document.body.style.overflow = bodyScrollPrevious;
+    };
+  }, [isDraggable]);
+
+  const content = (
     <>
       <Backdrop onClose={onClose} />
       <section
@@ -521,24 +540,71 @@ export function SolSheet({
           gap,
           boxShadow: '0 -12px 40px rgba(29,27,44,.18)',
           zIndex: 81,
-          maxHeight: '92vh',
+          maxHeight: draggableLabels ? 'calc(100dvh - env(safe-area-inset-top, 0px))' : '92vh',
+          height: draggableLabels
+            ? expanded
+              ? 'calc(100dvh - env(safe-area-inset-top, 0px))'
+              : 'min(70dvh, 620px)'
+            : undefined,
           overflowY: 'auto',
           boxSizing: 'border-box',
         }}
       >
-        <span
-          style={{
-            alignSelf: 'center',
-            width: 40,
-            height: 5,
-            borderRadius: 3,
-            background: 'var(--dashed)',
-          }}
-        />
+        {draggableLabels ? (
+          <div
+            className="sol-sheet-drag-header"
+            onPointerDown={(event) => {
+              if ((event.target as HTMLElement).closest('button')) return;
+              drag.current = { id: event.pointerId, y: event.clientY };
+              event.currentTarget.setPointerCapture(event.pointerId);
+            }}
+            onPointerMove={(event) => {
+              if (drag.current?.id !== event.pointerId || !overlayRef.current) return;
+              const delta = event.clientY - drag.current.y;
+              overlayRef.current.style.transform = `translateY(${expanded ? Math.max(0, delta) : Math.max(-window.innerHeight * 0.3, Math.min(0, delta))}px)`;
+            }}
+            onPointerUp={(event) => {
+              if (drag.current?.id !== event.pointerId) return;
+              const delta = event.clientY - drag.current.y;
+              drag.current = null;
+              if (overlayRef.current) overlayRef.current.style.transform = '';
+              if (delta < -50) setExpanded(true);
+              if (delta > 50) {
+                if (expanded) setExpanded(false);
+                else onClose?.();
+              }
+            }}
+            onPointerCancel={() => {
+              drag.current = null;
+              if (overlayRef.current) overlayRef.current.style.transform = '';
+            }}
+          >
+            <span className="sol-sheet-grip" aria-hidden="true" />
+            <button type="button" onClick={() => setExpanded(!expanded)} aria-expanded={expanded}>
+              {expanded ? draggableLabels.collapse : draggableLabels.expand}
+            </button>
+            <button type="button" onClick={onClose}>
+              {draggableLabels.close}
+            </button>
+          </div>
+        ) : (
+          <span
+            style={{
+              alignSelf: 'center',
+              width: 40,
+              height: 5,
+              borderRadius: 3,
+              background: 'var(--dashed)',
+            }}
+          />
+        )}
         {children}
       </section>
     </>
   );
+  return draggableLabels && typeof document !== 'undefined'
+    ? createPortal(content, document.body)
+    : content;
 }
 
 export type DialogKind = 'bad' | 'ok' | 'amb' | 'ink';

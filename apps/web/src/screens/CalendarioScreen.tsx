@@ -498,6 +498,11 @@ export function CalendarioScreen({
           gap={12}
           label={daySheetTitle}
           manageFocus
+          draggableLabels={{
+            expand: t.t('cal.expandSheet'),
+            collapse: t.t('cal.collapseSheet'),
+            close: t.t('nav.close'),
+          }}
           onClose={() => {
             setFocusRequest(selectedDate);
             setSelectedDate(null);
