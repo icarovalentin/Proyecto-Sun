@@ -242,6 +242,7 @@ export class SunStore {
   private readonly ids: IdSource;
   private readonly nowDate: () => Date;
   private readonly nativeBridge: NativeSqliteBridge | null;
+  private readonly refreshTimeoutMs: number;
   private state: SunState;
   private refreshTail: Promise<void> = Promise.resolve();
   private listeners = new Set<() => void>();
@@ -254,6 +255,7 @@ export class SunStore {
       ids?: IdSource;
       nowDate?: () => Date;
       nativeBridge?: NativeSqliteBridge | null;
+      refreshTimeoutMs?: number;
     } = {},
   ) {
     this.db = opts.db ?? new SunDatabase();
@@ -262,6 +264,7 @@ export class SunStore {
     this.nowDate = opts.nowDate ?? (() => new Date());
     this.nativeBridge =
       opts.nativeBridge !== undefined ? opts.nativeBridge : getNativeSqliteBridge();
+    this.refreshTimeoutMs = opts.refreshTimeoutMs ?? 10_000;
     this.repo = new LocalRepository(this.db, this.clock);
     this.state = buildInitialState(this.nowDate);
   }
@@ -307,7 +310,7 @@ export class SunStore {
   }
 
   refresh(): Promise<SunState> {
-    const refresh = this.refreshTail.then(() => this.readAndPublishState());
+    const refresh = this.refreshTail.then(() => this.readAndPublishWithTimeout());
     this.refreshTail = refresh.then(
       () => undefined,
       () => undefined,
@@ -315,7 +318,26 @@ export class SunStore {
     return refresh;
   }
 
-  private async readAndPublishState(): Promise<SunState> {
+  private async readAndPublishWithTimeout(): Promise<SunState> {
+    let active = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([
+        this.readAndPublishState(() => active),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => {
+            active = false;
+            reject(new Error('Timed out while refreshing local data'));
+          }, this.refreshTimeoutMs);
+        }),
+      ]);
+    } finally {
+      active = false;
+      if (timer !== undefined) clearTimeout(timer);
+    }
+  }
+
+  private async readAndPublishState(isActive: () => boolean): Promise<SunState> {
     const [
       profiles,
       institutions,
@@ -404,6 +426,7 @@ export class SunStore {
       pendingChanges,
       conflicts,
     };
+    if (!isActive()) return this.state;
     this.state = next;
     this.emit();
     return this.state;
