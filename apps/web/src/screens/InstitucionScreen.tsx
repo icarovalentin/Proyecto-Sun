@@ -67,6 +67,15 @@ export function InstitucionScreen({ institutionId, onNavigate }: InstitucionScre
   const { t, country, institutions, guardias } = state;
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteLocked, setDeleteLocked] = useState(false);
+  const [rateWarning, setRateWarning] = useState<{
+    key: string;
+    tipoDia: string;
+    jornada: string;
+    rate: Amount;
+    baseRate: Amount;
+    ratio: number;
+  } | null>(null);
+  const [showRateConfirm, setShowRateConfirm] = useState(false);
   const currency = COUNTRIES[country].currency;
 
   const existing = useMemo(
@@ -165,6 +174,27 @@ export function InstitucionScreen({ institutionId, onNavigate }: InstitucionScre
       return;
     }
 
+    // Pre-confirmation: validate draft for rate warnings
+    const validation = store.validateInstitutionDraft({
+      name: name.trim(),
+      color,
+      rates: liveRates,
+      times: {
+        diurna: { start: diurnaStart, end: diurnaEnd },
+        nocturna: { start: nocturnaStart, end: nocturnaEnd },
+      },
+      diaPago,
+    });
+    if (validation.rateWarning) {
+      setRateWarning(validation.rateWarning);
+      setShowRateConfirm(true);
+      return;
+    }
+
+    await doSave();
+  };
+
+  const doSave = async () => {
     try {
       await store.saveInstitution(
         {
@@ -723,6 +753,41 @@ export function InstitucionScreen({ institutionId, onNavigate }: InstitucionScre
                 </SolBtn>
               )}
               <SolBtn kind="ghost" h={54} onClick={() => setConfirmDelete(false)}>
+                {t.t('common.cancel')}
+              </SolBtn>
+            </>
+          }
+        />
+      )}
+      {showRateConfirm && rateWarning && (
+        <SolDialog
+          icon="alert"
+          kind="bad"
+          onClose={() => setShowRateConfirm(false)}
+          title={t.t('inst.rateWarningTitle')}
+          text={
+            <Rich
+              text={t.t('inst.rateWarningText', {
+                tipoDia: t.t(`tipoDia.${rateWarning.tipoDia}`),
+                rate: t.money(rateWarning.rate),
+                ratio: rateWarning.ratio,
+                baseRate: t.money(rateWarning.baseRate),
+              })}
+            />
+          }
+          actions={
+            <>
+              <SolBtn
+                kind="ink"
+                h={54}
+                onClick={() => {
+                  setShowRateConfirm(false);
+                  doSave();
+                }}
+              >
+                {t.t('inst.rateWarningConfirm')}
+              </SolBtn>
+              <SolBtn kind="ghost" h={54} onClick={() => setShowRateConfirm(false)}>
                 {t.t('common.cancel')}
               </SolBtn>
             </>

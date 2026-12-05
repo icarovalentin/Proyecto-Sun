@@ -498,6 +498,15 @@ export const ptBR: Catalog = {
   'error.cobro.periodInvalid': 'O período não é válido.',
   'error.cobro.paidOnInvalid': 'A data de pagamento não é válida.',
   'error.cobro.amountInvalid': 'Informe um valor válido maior que zero.',
+  'error.recalculate.cobroExists': 'Já existe cobrança para {period}. Recálculo não permitido.',
+  'error.recalculate.concurrentEdit':
+    'Um plantão foi editado por outra sessão. Recarregue e tente novamente.',
+  'error.recalculate.ratesChanged':
+    'As tarifas da instituição foram alteradas após a prévia. Recarregue e tente novamente.',
+  'error.recalculate.institutionNotFound':
+    'Instituição não encontrada. Recarregue e tente novamente.',
+  'error.recalculate.calculationInputsChanged':
+    'Dados de cálculo (país, feriados ou fim de semana) mudaram após a prévia. Recarregue e tente novamente.',
 
   'dev.engine.title': 'Motor de cálculo',
   'dev.engine.subtitle': 'Exemplos reais do IPS Ingavi calculados pelo núcleo.',
@@ -915,4 +924,38 @@ export const ptBR: Catalog = {
   'legacy.error': 'Não foi possível ler ou importar esta cópia. Baixe-a ou tente novamente.',
   'legacy.later': 'Mais tarde',
   'legacy.open': 'Recuperar dados anteriores',
+
+  'inst.rateWarningTitle': 'Atenção: tarifa alta',
+  'inst.rateWarningText':
+    'A tarifa de {tipoDia} ({rate}) está {ratio}x acima da base de dia útil ({baseRate}). Confirma mesmo assim?',
+  'inst.rateWarningConfirm': 'Salvar instituição',
+
+  'reg.batchRateWarningTitle': 'Atenção: tarifas altas no lote',
+  'reg.batchRateWarningText':
+    'Algumas datas têm tarifa {ratio}x acima da base de dia útil ({baseRate}): {details}. Confirma o lote mesmo assim?',
+  'reg.batchRateWarningConfirm': 'Salvar lote ({count})',
+
+  'cal.rateWarning': 'Tarifa {tipoDia} ({rate}) está {ratio}x acima da base ({baseRate})',
+
+  'fin.rateWarning':
+    'Tarifa {tipoDia} ({rate}) está {ratio}x acima da base de dia útil ({baseRate})',
+
+  'res.rateWarning': 'Tarifa {tipoDia} ({rate}) está {ratio}x acima da base ({baseRate})',
+
+  'recal.title': 'Recalcular plantões com tarifas atuais',
+  'recal.preview': 'Prévia (não grava)',
+  'recal.apply': 'Aplicar recálculo',
+  'recal.cancel': 'Cancelar',
+  'recal.previewTitle': 'Prévia do recálculo',
+  'recal.previewText':
+    'O recálculo atualiza {count} plantões: {details}. Total: {oldTotal} → {newTotal}. Plantões manuais/bloqueados não mudam.',
+  'recal.confirmTitle': 'Confirmar recálculo?',
+  'recal.confirmText':
+    'Isso vai gravar as novas tarifas em {count} plantões e criar histórico. Plantões manuais/bloqueados não mudam.',
+  'recal.applied': 'Recálculo aplicado a {count} plantões. Total: {oldTotal} → {newTotal}.',
+  'recal.noChanges': 'Nenhum plantão precisa de recálculo.',
+  'recal.error': 'Erro ao recalcular. Tente novamente.',
+  'recal.selectInstTitle': 'Escolher instituição',
+  'recal.selectInstText':
+    'Há várias instituições com plantões neste período. Selecione uma para recalcular:',
 };

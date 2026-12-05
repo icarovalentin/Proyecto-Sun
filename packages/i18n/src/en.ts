@@ -494,6 +494,15 @@ export const en: Catalog = {
   'error.cobro.periodInvalid': 'The period is not valid.',
   'error.cobro.paidOnInvalid': 'The payment date is not valid.',
   'error.cobro.amountInvalid': 'Enter a valid amount greater than zero.',
+  'error.recalculate.cobroExists':
+    'A cobro already exists for {period}. Recalculation not allowed.',
+  'error.recalculate.concurrentEdit':
+    'A shift was edited by another session. Reload and try again.',
+  'error.recalculate.ratesChanged':
+    'Institution rates changed after preview. Reload and try again.',
+  'error.recalculate.institutionNotFound': 'Institution not found. Reload and try again.',
+  'error.recalculate.calculationInputsChanged':
+    'Calculation inputs (country, holidays, weekend) changed after preview. Reload and try again.',
 
   'dev.engine.title': 'Calculation engine',
   'dev.engine.subtitle': 'Real IPS Ingavi examples computed by the core.',
@@ -903,4 +912,37 @@ export const en: Catalog = {
   'legacy.error': 'Could not read or import this copy. Download it or try again.',
   'legacy.later': 'Later',
   'legacy.open': 'Recover earlier data',
+
+  'inst.rateWarningTitle': 'Warning: high rate',
+  'inst.rateWarningText':
+    'The {tipoDia} rate ({rate}) is {ratio}x above the weekday base ({baseRate}). Save anyway?',
+  'inst.rateWarningConfirm': 'Save institution',
+
+  'reg.batchRateWarningTitle': 'Warning: high rates in batch',
+  'reg.batchRateWarningText':
+    'Some dates have rates {ratio}x above the weekday base ({baseRate}): {details}. Save batch anyway?',
+  'reg.batchRateWarningConfirm': 'Save batch ({count})',
+
+  'cal.rateWarning': '{tipoDia} rate ({rate}) is {ratio}x above base ({baseRate})',
+
+  'fin.rateWarning': '{tipoDia} rate ({rate}) is {ratio}x above weekday base ({baseRate})',
+
+  'res.rateWarning': '{tipoDia} rate ({rate}) is {ratio}x above base ({baseRate})',
+
+  'recal.title': 'Recalculate shifts with current rates',
+  'recal.preview': 'Preview (no write)',
+  'recal.apply': 'Apply recalculation',
+  'recal.cancel': 'Cancel',
+  'recal.previewTitle': 'Recalculation preview',
+  'recal.previewText':
+    'Recalculation updates {count} shifts: {details}. Total: {oldTotal} → {newTotal}. Manual/blocked shifts unchanged.',
+  'recal.confirmTitle': 'Confirm recalculation?',
+  'recal.confirmText':
+    'This will write new rates to {count} shifts and create history. Manual/blocked shifts unchanged.',
+  'recal.applied': 'Recalculation applied to {count} shifts. Total: {oldTotal} → {newTotal}.',
+  'recal.noChanges': 'No shifts need recalculation.',
+  'recal.error': 'Error recalculating. Try again.',
+  'recal.selectInstTitle': 'Choose institution',
+  'recal.selectInstText':
+    'Multiple institutions have shifts in this period. Select one to recalculate:',
 };

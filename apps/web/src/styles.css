@@ -873,6 +873,12 @@ button {
   }
 }
 
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .sol-cal-layout {
   max-width: 480px;
   margin-inline: auto;

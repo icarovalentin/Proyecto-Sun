@@ -268,8 +268,8 @@ export function CalendarioScreen({
   };
 
   const summary = useMemo(
-    () => monthSummary(period, guardias, filterInstitutionId),
-    [period, guardias, filterInstitutionId],
+    () => monthSummary(period, guardias, filterInstitutionId, institutions),
+    [period, guardias, filterInstitutionId, institutions],
   );
 
   const nextShift = useMemo(
@@ -1133,6 +1133,35 @@ export function CalendarioScreen({
 
       {/* Hero Next Guardia + Desktop Right Rail (directly under month summary on mobile; right col on desktop) */}
       <aside className="sol-cal-rail">
+        {summary.rateWarning && (
+          <div
+            role="alert"
+            aria-live="polite"
+            style={{
+              marginBottom: 12,
+              padding: '10px 12px',
+              borderRadius: 12,
+              background: 'var(--warn-bg)',
+              border: '1.5px solid var(--warn-line)',
+              color: 'var(--warn-ink)',
+              fontSize: 12.5,
+              fontWeight: 700,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+            }}
+          >
+            <SolIcon name="alert" size={16} sw={2.4} color="var(--warn-ink)" />
+            <span>
+              {t.t('cal.rateWarning', {
+                tipoDia: t.t(`tipoDia.${summary.rateWarning.tipoDia}`),
+                rate: t.money(summary.rateWarning.rate),
+                baseRate: t.money(summary.rateWarning.baseRate),
+                ratio: summary.rateWarning.maxRatio.toFixed(1),
+              })}
+            </span>
+          </div>
+        )}
         {nextShift ? (
           <button
             type="button"

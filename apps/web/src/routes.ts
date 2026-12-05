@@ -16,7 +16,8 @@ export type ScreenRoute =
   | 'papelera'
   | 'entrar'
   | 'recuperar'
-  | 'confirmar';
+  | 'confirmar'
+  | 'recalculacao';
 
 export type AppRoute = TabRoute | ScreenRoute;
 
@@ -56,6 +57,7 @@ const PARENT_TAB: Record<AppRoute, TabRoute> = {
   entrar: 'perfil',
   recuperar: 'perfil',
   confirmar: 'perfil',
+  recalculacao: 'finanzas',
 };
 
 const FULLSCREEN_ROUTES = new Set<AppRoute>([
@@ -72,6 +74,7 @@ const FULLSCREEN_ROUTES = new Set<AppRoute>([
   'entrar',
   'recuperar',
   'confirmar',
+  'recalculacao',
 ]);
 
 /** Maps any route (including detail views) to its active navigation tab. */
