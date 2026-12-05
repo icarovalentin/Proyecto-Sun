@@ -244,6 +244,7 @@ export class SunStore {
   private readonly nativeBridge: NativeSqliteBridge | null;
   private state: SunState;
   private refreshSeq = 0;
+  private publishedRefreshSeq = 0;
   private listeners = new Set<() => void>();
   private readonly inFlightBatchKeys = new Map<string, Promise<Guardia[]>>();
 
@@ -396,7 +397,8 @@ export class SunStore {
       pendingChanges,
       conflicts,
     };
-    if (seq !== this.refreshSeq) return this.state;
+    if (seq < this.publishedRefreshSeq) return this.state;
+    this.publishedRefreshSeq = seq;
     this.state = next;
     this.emit();
     return this.state;
