@@ -156,20 +156,17 @@ export function AppShell({
       <div
         className={`sol-main ${fullscreen ? 'sol-main--fullscreen' : ''} ${bareMain ? 'sol-main--bare' : ''}`}
       >
-        {desktop ? (
-          children
-        ) : (
-          <ScreenSwipeRegion
-            key={previewIdentity}
-            route={route}
-            onNavigate={onNavigate}
-            t={t}
-            previewData={previewData}
-            barRef={barRef}
-          >
-            {children}
-          </ScreenSwipeRegion>
-        )}
+        <ScreenSwipeRegion
+          disabled={desktop}
+          key={previewIdentity}
+          route={route}
+          onNavigate={onNavigate}
+          t={t}
+          previewData={previewData}
+          barRef={barRef}
+        >
+          {children}
+        </ScreenSwipeRegion>
       </div>
 
       {!fullscreen && (

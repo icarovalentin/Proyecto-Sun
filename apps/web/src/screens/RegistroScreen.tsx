@@ -63,6 +63,9 @@ export interface RegistroScreenProps {
   editGuardiaId?: string | null;
   duplicateFromId?: string | null;
   initialBlockMode?: BlockMode;
+  active?: boolean;
+  onComplete?: () => void;
+  onDirtyChange?: (dirty: boolean) => void;
   onNavigate: (route: AppRoute) => void;
 }
 
@@ -75,8 +78,11 @@ export function RegistroScreen({
   editGuardiaId,
   duplicateFromId,
   initialBlockMode,
+  active = true,
   onNavigate,
   isSessionCurrent,
+  onComplete,
+  onDirtyChange,
 }: RegistroScreenProps) {
   const { store, state, auth } = useSun();
   const { t, today, country, institutions, guardias, cobros, ratingContext } = state;
@@ -240,23 +246,24 @@ export function RegistroScreen({
     }
   }, [institutionId, institutions, templateGuardia]);
 
-  useDirtyForm(
+  const dirty =
     institutionId !== initialSnapshot.institutionId ||
-      selectedDates.length !== 1 ||
-      selectedDates[0] !== initialSnapshot.date ||
-      startWith24 !== 'diurna' ||
-      holidayOverride !== initialSnapshot.holidayOverride ||
-      bonificacionEnabled !== initialSnapshot.bonificacionEnabled ||
-      bonificacionText !== initialSnapshot.bonificacionText ||
-      isSaving ||
-      pendingSubmission !== undefined ||
-      revisingKey !== undefined ||
-      blockMode !== initialSnapshot.blockMode ||
-      start !== initialSnapshot.start ||
-      end !== initialSnapshot.end ||
-      manualAmountText !== initialSnapshot.manualAmountText ||
-      note !== initialSnapshot.note,
-  );
+    selectedDates.length !== 1 ||
+    selectedDates[0] !== initialSnapshot.date ||
+    startWith24 !== 'diurna' ||
+    holidayOverride !== initialSnapshot.holidayOverride ||
+    bonificacionEnabled !== initialSnapshot.bonificacionEnabled ||
+    bonificacionText !== initialSnapshot.bonificacionText ||
+    isSaving ||
+    pendingSubmission !== undefined ||
+    revisingKey !== undefined ||
+    blockMode !== initialSnapshot.blockMode ||
+    start !== initialSnapshot.start ||
+    end !== initialSnapshot.end ||
+    manualAmountText !== initialSnapshot.manualAmountText ||
+    note !== initialSnapshot.note;
+  useDirtyForm(dirty, active);
+  useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
 
   const institution = useMemo(
     () => institutions.find((i) => i.id === institutionId) ?? institutions[0],
@@ -549,6 +556,7 @@ export function RegistroScreen({
         if (submission.idempotencyKey !== idempotencyKey) return;
         await finishSubmission(submission);
       }
+      onComplete?.();
       onNavigate('calendario');
     } catch (err) {
       if (err instanceof LockedError) {
@@ -575,6 +583,7 @@ export function RegistroScreen({
       const offer = await store.removeGuardiaForUndo(editingGuardia);
       if (isSessionCurrent && !isSessionCurrent()) return;
       offerUndoDelete(offer, `${store.db.name}:${auth.user?.id ?? 'guest'}`);
+      onComplete?.();
       onNavigate('calendario');
     } catch (err) {
       if (err instanceof LockedError) {
@@ -1906,7 +1915,7 @@ export function RegistroScreen({
           </button>
         </div>
       )}
-      {confirmDelete && editingGuardia && (
+      {active && confirmDelete && editingGuardia && (
         <SolDialog
           icon="trash"
           kind="bad"

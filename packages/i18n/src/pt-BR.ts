@@ -24,6 +24,11 @@ export const ptBR: Catalog = {
   'nav.mainLabel': 'Navegação principal',
   'nav.back': 'Voltar',
   'nav.close': 'Fechar',
+  'reg.draftPending': 'Você tem um registro não salvo.',
+  'reg.resumeDraft': 'Continuar registro',
+  'reg.discardDraft': 'Descartar rascunho',
+  'reg.discardDraftTitle': 'Descartar este rascunho?',
+  'reg.discardDraftText': 'As alterações não salvas deste registro serão perdidas.',
 
   'sync.localOnly': 'Salvo neste aparelho',
   'sync.pending': '{count, plural, one {# alteração salva} other {# alterações salvas}} offline',
