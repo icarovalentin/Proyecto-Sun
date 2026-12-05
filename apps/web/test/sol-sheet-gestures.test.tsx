@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it, beforeEach } from 'vitest';
 import { render, fireEvent, cleanup, screen } from '@testing-library/react';
 import { SolSheet } from '../src/components/Overlays';
