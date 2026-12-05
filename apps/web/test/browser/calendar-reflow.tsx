@@ -101,6 +101,36 @@ async function checkCalendarReflow() {
     if (document.querySelector('.sol-calendar-day-sheet')) throw new Error('Panel did not close');
     if (document.activeElement !== day) throw new Error(`Focus did not return to ${date}`);
   }
+  const picker = document.querySelector<HTMLButtonElement>('.sol-cal-month-picker');
+  if (!picker) throw new Error('Missing month picker');
+  picker.click();
+  await settle();
+  const dialog = document.querySelector<HTMLDialogElement>('.sol-month-dialog');
+  if (!dialog) throw new Error('Month dialog did not open');
+  fits(dialog, 'Month dialog');
+  const bounds = dialog.getBoundingClientRect();
+  if (bounds.left < 0 || bounds.right > document.documentElement.clientWidth + 0.5) {
+    throw new Error('Month dialog is outside viewport');
+  }
+  for (const element of dialog.querySelectorAll<HTMLElement>('h2, label, select, input, button')) {
+    fits(element, `Month dialog content ${element.textContent?.slice(0, 30)}`);
+    const rect = element.getBoundingClientRect();
+    if (rect.left < bounds.left || rect.right > bounds.right + 0.5) {
+      throw new Error(`Month dialog content is clipped: ${element.textContent}`);
+    }
+  }
+  const apply = dialog.querySelector<HTMLButtonElement>('button[type="submit"]');
+  const cancel = dialog.querySelector<HTMLButtonElement>('button[type="button"]');
+  if (!apply || !cancel) throw new Error('Missing month dialog actions');
+  apply.scrollIntoView({ block: 'nearest' });
+  const applyRect = apply.getBoundingClientRect();
+  if (applyRect.bottom > bounds.bottom + 0.5 || applyRect.top < bounds.top - 0.5) {
+    throw new Error('Month apply action cannot be scrolled into view');
+  }
+  cancel.click();
+  await settle();
+  if (document.activeElement !== picker) throw new Error('Month picker focus did not return');
+  results.dialog = 'fits; apply scrolls into view; cancel restores focus';
   return results;
 }
 Object.assign(window, { checkCalendarReflow });

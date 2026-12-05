@@ -26,6 +26,8 @@ export const en: Catalog = {
   'nav.close': 'Close',
   'cal.chooseMonth': 'Change month',
   'cal.monthYear': 'Month and year',
+  'cal.monthNumber': 'Month (01–12)',
+  'cal.yearNumber': 'Year',
   'cal.applyMonth': 'View month',
   'reg.draftPending': 'You have an unsaved shift.',
   'reg.resumeDraft': 'Continue shift',

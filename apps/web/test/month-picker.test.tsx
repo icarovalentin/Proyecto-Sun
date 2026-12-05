@@ -34,13 +34,15 @@ it('selects any month and year and cancels without changing the calendar', async
   }
   render(<Fixture />);
   fireEvent.click(screen.getByRole('button', { name: /2026.*cambiar mes/i }));
-  fireEvent.change(screen.getByLabelText(/mes y año/i), { target: { value: '2035-07' } });
+  fireEvent.change(screen.getByLabelText(/mes \(01/i), { target: { value: '07' } });
+  fireEvent.change(screen.getByLabelText(/^año$/i), { target: { value: '2035' } });
   fireEvent.click(screen.getByRole('button', { name: /cancelar/i }));
   await waitFor(() =>
     expect(screen.getByRole('button', { name: /2026.*cambiar mes/i })).toHaveFocus(),
   );
   fireEvent.click(screen.getByRole('button', { name: /2026.*cambiar mes/i }));
-  fireEvent.change(screen.getByLabelText(/mes y año/i), { target: { value: '2035-07' } });
+  fireEvent.change(screen.getByLabelText(/mes \(01/i), { target: { value: '07' } });
+  fireEvent.change(screen.getByLabelText(/^año$/i), { target: { value: '2035' } });
   fireEvent.click(screen.getByRole('button', { name: /ver mes/i }));
   expect(screen.getByRole('button', { name: /2035.*cambiar mes/i })).toBeInTheDocument();
   expect(screen.getByRole('status')).toHaveTextContent(/2035/);
@@ -60,7 +62,8 @@ it('restores focus when selecting a month changes empty view to grid', async () 
       </SunProvider>,
     );
     fireEvent.click(screen.getByRole('button', { name: /2026.*cambiar mes/i }));
-    fireEvent.change(screen.getByLabelText(/mes y año/i), { target: { value: '2027-01' } });
+    fireEvent.change(screen.getByLabelText(/mes \(01/i), { target: { value: '01' } });
+    fireEvent.change(screen.getByLabelText(/^año$/i), { target: { value: '2027' } });
     fireEvent.click(screen.getByRole('button', { name: /ver mes/i }));
     expect(screen.getByRole('button', { name: /2027.*cambiar mes/i })).toHaveFocus();
     expect(screen.getByRole('grid', { name: /2027/i })).toBeInTheDocument();

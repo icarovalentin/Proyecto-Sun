@@ -1053,10 +1053,15 @@ button {
 }
 
 .sol-month-dialog {
-  max-width: min(90vw, 360px);
+  box-sizing: border-box;
+  width: min(360px, calc(100% - 24px));
+  max-width: calc(100% - 24px);
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
   border: 0;
   border-radius: 20px;
-  padding: 24px;
+  padding: 8px;
   color: var(--ink);
   background: var(--bg);
 }
@@ -1065,19 +1070,25 @@ button {
 }
 .sol-month-dialog form {
   display: grid;
+  min-width: 0;
   gap: 16px;
 }
 .sol-month-dialog h2 {
   margin: 0;
   font-size: 22px;
+  overflow-wrap: anywhere;
 }
-.sol-month-dialog input {
+.sol-month-dialog input,
+.sol-month-dialog select {
+  box-sizing: border-box;
+  width: 100%;
   min-width: 0;
   font-size: 16px;
   padding: 10px;
 }
 .sol-month-dialog form > div {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 12px;
 }

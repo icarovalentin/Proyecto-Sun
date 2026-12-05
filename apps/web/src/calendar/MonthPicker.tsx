@@ -18,6 +18,7 @@ export function MonthPicker({
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<string>(period);
+  const [draftYear, setDraftYear] = useState<string>(period.slice(0, 4));
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -39,6 +40,7 @@ export function MonthPicker({
         aria-label={`${month} ${year} · ${t.t('cal.chooseMonth')}`}
         onClick={() => {
           setDraft(period);
+          setDraftYear(period.slice(0, 4));
           setOpen(true);
         }}
       >
@@ -58,21 +60,33 @@ export function MonthPicker({
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(draft) || draft.startsWith('0000')) return;
+                if (!/^\d{1,4}$/.test(draftYear) || Number(draftYear) < 1) return;
+                const selected = `${draftYear.padStart(4, '0')}-${draft.slice(5, 7)}` as Period;
                 close();
-                if (draft !== period) onSelect(draft as Period);
+                if (selected !== period) onSelect(selected);
               }}
             >
               <h2 id="sol-month-dialog-title">{t.t('cal.chooseMonth')}</h2>
-              <label htmlFor="sol-month-input">{t.t('cal.monthYear')}</label>
-              <input
+              <label htmlFor="sol-month-input">{t.t('cal.monthNumber')}</label>
+              <select
                 id="sol-month-input"
-                type="month"
-                min="0001-01"
-                max="9999-12"
+                value={draft.slice(5, 7)}
+                onChange={(e) => setDraft(`${draft.slice(0, 4)}-${e.target.value}`)}
+              >
+                {Array.from({ length: 12 }, (_, index) => {
+                  const value = String(index + 1).padStart(2, '0');
+                  return <option key={value} value={value}>{value}</option>;
+                })}
+              </select>
+              <label htmlFor="sol-year-input">{t.t('cal.yearNumber')}</label>
+              <input
+                id="sol-year-input"
+                type="number"
+                min="1"
+                max="9999"
                 required
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
+                value={draftYear}
+                onChange={(e) => setDraftYear(e.target.value)}
               />
               <div>
                 <button type="button" onClick={close}>
