@@ -51,10 +51,33 @@ async function checkCalendarReflow() {
     }
     return `${element.scrollWidth}/${element.clientWidth}`;
   };
+  const numbers = [...document.querySelectorAll<HTMLElement>('.sol-cal-grid .sol-split-num')];
+  const twoDigitNumbers = numbers.filter((number) => /^\d{2}$/.test(number.textContent ?? ''));
+  if (twoDigitNumbers.length < 20) throw new Error('Expected two-digit calendar days');
+  for (const number of twoDigitNumbers) {
+    const cell = number.closest<HTMLElement>('.sol-split');
+    if (!cell) throw new Error('Missing day cell');
+    const range = document.createRange();
+    range.selectNodeContents(number);
+    const text = range.getBoundingClientRect();
+    const box = number.getBoundingClientRect();
+    const cellBox = cell.getBoundingClientRect();
+    if (
+      text.left < box.left - 0.5 ||
+      text.right > box.right + 0.5 ||
+      text.left < cellBox.left ||
+      text.right > cellBox.right
+    ) {
+      throw new Error('Date ' + number.textContent + ' is clipped in its cell');
+    }
+  }
   const card = document.querySelector<HTMLElement>('.sol-hero-card');
   if (!card) throw new Error('Missing next shift card');
   const cardSize = fits(card, 'Next shift card');
-  const results: Record<string, string> = { card: cardSize };
+  const results: Record<string, string> = {
+    card: cardSize,
+    twoDigitDates: String(twoDigitNumbers.length),
+  };
   for (const date of ['2026-12-31', '2026-12-30']) {
     const day = document.querySelector<HTMLButtonElement>(`button[data-date="${date}"]`);
     if (!day) throw new Error(`Missing day ${date}`);

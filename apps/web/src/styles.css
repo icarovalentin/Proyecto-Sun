@@ -1023,6 +1023,20 @@ button {
   .sol-nav-swipe-indicator {
     display: none;
   }
+  /* Preserve the seven weekdays while giving two-digit dates their full width. */
+  .sol-cal-grid-wrap {
+    padding-inline: 0;
+  }
+  .sol-cal-grid-row,
+  .sol-cal-weekdays {
+    column-gap: 0;
+  }
+  .sol-split--calendar .sol-split-num {
+    left: 0;
+    min-width: 0;
+    width: 100%;
+    padding-inline: 0;
+  }
   .sol-cal-title-wrap {
     padding-inline: 12px;
   }
