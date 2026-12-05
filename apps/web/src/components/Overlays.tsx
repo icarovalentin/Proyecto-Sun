@@ -490,6 +490,7 @@ export function SolSheet({
   label,
   manageFocus = false,
   draggableLabels,
+  className,
 }: {
   children: ReactNode;
   gap?: number;
@@ -497,12 +498,37 @@ export function SolSheet({
   label?: string;
   manageFocus?: boolean;
   draggableLabels?: { expand: string; collapse: string; close: string };
+  className?: string;
 }) {
   const [expanded, setExpanded] = useState(false);
   const drag = useRef<{ id: number; y: number } | null>(null);
   const { overlayRef, onKeyDown } = useManagedOverlayFocus(manageFocus, 'container', onClose);
 
   const isDraggable = Boolean(draggableLabels);
+  const [scaledViewport, setScaledViewport] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const overlay = overlayRef.current;
+    if (!isDraggable || !overlay) return;
+    const measure = () => {
+      const width = overlay.offsetWidth;
+      if (!width) return;
+      const scale = overlay.getBoundingClientRect().width / width;
+      if (!Number.isFinite(scale) || scale <= 0) return;
+      const height = window.visualViewport?.height ?? window.innerHeight;
+      const limit = Math.abs(scale - 1) > 0.01 ? height / scale : null;
+      setScaledViewport((previous) => (previous === limit ? previous : limit));
+    };
+    measure();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    observer?.observe(overlay);
+    window.addEventListener('resize', measure);
+    window.visualViewport?.addEventListener('resize', measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', measure);
+      window.visualViewport?.removeEventListener('resize', measure);
+    };
+  }, [isDraggable, overlayRef]);
   useLayoutEffect(() => {
     if (!isDraggable) return;
     if (bodyScrollLocks === 0) bodyScrollPrevious = document.body.style.overflow;
@@ -519,6 +545,7 @@ export function SolSheet({
       <Backdrop onClose={onClose} />
       <section
         ref={overlayRef}
+        className={className}
         role="dialog"
         aria-modal="true"
         aria-label={label}
@@ -540,11 +567,19 @@ export function SolSheet({
           gap,
           boxShadow: '0 -12px 40px rgba(29,27,44,.18)',
           zIndex: 81,
-          maxHeight: draggableLabels ? 'calc(100dvh - env(safe-area-inset-top, 0px))' : '92vh',
+          maxHeight: draggableLabels
+            ? scaledViewport === null
+              ? 'calc(100dvh - env(safe-area-inset-top, 0px))'
+              : `calc(${scaledViewport}px - env(safe-area-inset-top, 0px))`
+            : '92vh',
           height: draggableLabels
             ? expanded
-              ? 'calc(100dvh - env(safe-area-inset-top, 0px))'
-              : 'min(70dvh, 620px)'
+              ? scaledViewport === null
+                ? 'calc(100dvh - env(safe-area-inset-top, 0px))'
+                : `calc(${scaledViewport}px - env(safe-area-inset-top, 0px))`
+              : scaledViewport === null
+                ? 'min(70dvh, 620px)'
+                : `${Math.min(scaledViewport * 0.7, 620)}px`
             : undefined,
           overflowY: 'auto',
           boxSizing: 'border-box',

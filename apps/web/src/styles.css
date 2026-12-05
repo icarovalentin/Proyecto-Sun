@@ -106,6 +106,7 @@ button {
 
 .sol-shell {
   min-height: 100dvh;
+  container-type: inline-size;
   background: var(--bg);
   color: var(--ink);
   display: flex;
@@ -131,7 +132,7 @@ button {
   position: fixed;
   left: max(14px, env(safe-area-inset-left, 0px));
   right: max(14px, env(safe-area-inset-right, 0px));
-  bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
   max-width: 480px;
   margin-inline: auto;
   height: 70px;
@@ -928,15 +929,172 @@ button {
   gap: 12px;
 }
 
-.sol-cal-title-row h1 {
-  min-width: 0;
-  overflow-wrap: normal;
+.sol-cal-month-picker {
+  display: block;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  appearance: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: right;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
 }
 
-@media (max-width: 360px) {
-  .sol-cal-title-row .sol-h1-lg {
-    font-size: 30px;
+.sol-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sol-cal-month-picker:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.sol-cal-title-row h1 {
+  max-width: 60%;
+}
+.sol-cal-title-wrap > .sol-cal-year {
+  font-size: 20px;
+}
+
+/* Pin only when measured content leaves enough room for the calendar body. */
+@media (max-width: 959px) {
+  .sol-cal-layout--pinned {
+    height: calc(100dvh - 112px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   }
+  .sol-cal-layout--pinned .sol-cal-body {
+    min-height: 160px;
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+  .sol-cal-title-row h1 {
+    max-width: none;
+    min-width: 0;
+  }
+  .sol-cal-title-row .sol-h1-lg {
+    font-size: clamp(22px, 7vw, 32px);
+  }
+  .sol-brand-inline {
+    flex: 0 0 auto;
+  }
+}
+/* When zoom or a narrow viewport leaves too little inline space, keep navigation in the document flow. */
+@container (max-width: 300px) {
+  .sol-main {
+    padding-bottom: 16px;
+  }
+  .sol-bottom-nav {
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    height: auto;
+    width: auto;
+    margin: 0 12px calc(8px + env(safe-area-inset-bottom, 0px));
+    padding: 8px;
+    gap: 4px;
+  }
+  .sol-nav-item,
+  .sol-nav-center {
+    min-width: 0;
+    min-height: 56px;
+    height: auto;
+    margin: 0;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .sol-nav-center-orb {
+    width: 44px;
+    height: 44px;
+    box-shadow: none;
+  }
+  .sol-nav-swipe-indicator {
+    display: none;
+  }
+  /* Preserve the seven weekdays while giving two-digit dates their full width. */
+  .sol-cal-grid-wrap {
+    padding-inline: 0;
+  }
+  .sol-cal-grid-row,
+  .sol-cal-weekdays {
+    column-gap: 0;
+  }
+  .sol-split--calendar .sol-split-num {
+    left: 0;
+    min-width: 0;
+    width: 100%;
+    padding-inline: 0;
+  }
+  .sol-cal-title-wrap {
+    padding-inline: 12px;
+  }
+  .sol-cal-title-row {
+    flex-wrap: wrap;
+  }
+  .sol-cal-title-row h1 {
+    flex: 1 0 100%;
+  }
+  .sol-cal-title-row .sol-cal-month-picker {
+    text-align: left;
+    overflow-wrap: normal;
+  }
+}
+
+.sol-month-dialog {
+  box-sizing: border-box;
+  width: min(360px, calc(100% - 24px));
+  max-width: calc(100% - 24px);
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 20px;
+  padding: 8px;
+  color: var(--ink);
+  background: var(--bg);
+}
+.sol-month-dialog::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+.sol-month-dialog form {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+}
+.sol-month-dialog h2 {
+  margin: 0;
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+.sol-month-dialog input,
+.sol-month-dialog select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
+  padding: 10px;
+}
+.sol-month-dialog form > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.sol-month-dialog button {
+  min-height: 44px;
+  padding: 0 14px;
 }
 
 .sol-cal-shift-pill svg {
@@ -4363,6 +4521,7 @@ button {
   flex: none;
   min-height: 48px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -4382,4 +4541,71 @@ button {
   background: var(--cell);
   color: var(--ink);
   font: inherit;
+}
+
+/* Reflow content rather than clipping it when the usable width is very small. */
+.sol-calendar-day-sheet {
+  container: day-sheet / inline-size;
+}
+
+.sol-calendar-day-sheet h2,
+.sol-calendar-day-sheet p,
+.sol-calendar-day-sheet span,
+.sol-calendar-day-sheet b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sol-day-heading > div {
+  min-width: 0;
+}
+
+@container day-sheet (max-width: 240px) {
+  .sol-day-heading,
+  .sol-day-guardia,
+  .sol-day-actions {
+    flex-direction: column;
+    align-items: stretch !important;
+  }
+
+  .sol-day-guardia > b {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .sol-day-actions > button {
+    flex: none !important;
+    width: 100%;
+    min-height: 48px;
+    height: auto !important;
+    padding: 12px !important;
+  }
+}
+
+@container (max-width: 300px) {
+  .sol-hero-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .sol-hero-body {
+    flex: none;
+    width: 100%;
+  }
+
+  .sol-hero-title,
+  .sol-hero-bottom {
+    flex-wrap: wrap;
+  }
+
+  .sol-hero-title,
+  .sol-hero-eyebrow,
+  .sol-hero-inst,
+  .sol-hero-amount,
+  .sol-hero-empty-sub {
+    min-width: 0;
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+  }
 }
