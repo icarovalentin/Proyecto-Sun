@@ -82,7 +82,11 @@ export function MonthPicker({
               >
                 {Array.from({ length: 12 }, (_, index) => {
                   const value = String(index + 1).padStart(2, '0');
-                  return <option key={value} value={value}>{value}</option>;
+                  return (
+                    <option key={value} value={value}>
+                      {value}
+                    </option>
+                  );
                 })}
               </select>
               <label htmlFor="sol-year-input">{t.t('cal.yearNumber')}</label>
