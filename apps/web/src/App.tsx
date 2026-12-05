@@ -28,6 +28,7 @@ import { useDesktop } from './ui/useDesktop';
 import { useOnline } from './ui/useOnline';
 import { useRouteScroll } from './ui/useRouteScroll';
 import { advanceSessionEpoch, isCurrentEpoch } from './ui/sessionEpoch';
+import { applyNavigationPlan, planNavigation, syncBackStack } from './navigation/backStack';
 import {
   discardOtherOwnersUndo,
   sameDeletedGuardia,
@@ -104,11 +105,14 @@ function SunShellRouter({
     if (typeof window !== 'undefined') return parseHashRoute(window.location.hash);
     return 'calendario';
   });
+  const backStack = useRef<readonly AppRoute[]>([route]);
+  const historyKeys = useRef<readonly string[]>([`${Date.now()}-${Math.random()}`]);
   const [navOpts, setNavOpts] = useState<NavOpts>(() =>
     initialEquiposInvite?.token && ['equipos', 'entrar', 'confirmar', 'recuperar'].includes(route)
       ? { returnTo: 'equipos' }
       : {},
   );
+  const initialNavigation = useRef({ route, navOpts });
   const [inviteIntent, setInviteIntent] = useState(initialEquiposInvite ?? null);
   const inviteOwner = inviteIntent?.userId;
   const authUserId = auth.user?.id ?? null;
@@ -246,10 +250,54 @@ function SunShellRouter({
         ? parseHashRoute(window.location.hash)
         : (initialRoute ?? 'calendario');
       captureRouteScroll(next);
+      const saved = window.history.state?.sunNavigation;
+      if (saved?.route === next && typeof saved.key === 'string') {
+        setNavOpts(saved.opts ?? {});
+        const index = historyKeys.current.lastIndexOf(saved.key);
+        if (index >= 0) {
+          historyKeys.current = historyKeys.current.slice(0, index + 1);
+          backStack.current = backStack.current.slice(0, index + 1);
+        } else {
+          historyKeys.current = [...historyKeys.current, saved.key];
+          backStack.current = [...backStack.current, next];
+        }
+      } else {
+        backStack.current = syncBackStack(backStack.current, next);
+        historyKeys.current = backStack.current.map(() => `${Date.now()}-${Math.random()}`);
+        window.history.replaceState(
+          {
+            ...window.history.state,
+            sunNavigation: { route: next, opts: {}, key: historyKeys.current.at(-1) },
+          },
+          '',
+        );
+        setNavOpts({});
+      }
       setRoute(next);
     };
+    const existing = window.history.state?.sunNavigation;
+    if (existing?.route === initialNavigation.current.route && typeof existing.key === 'string') {
+      historyKeys.current = [existing.key];
+      setNavOpts(existing.opts ?? {});
+    } else {
+      window.history.replaceState(
+        {
+          ...window.history.state,
+          sunNavigation: {
+            route: initialNavigation.current.route,
+            opts: initialNavigation.current.navOpts,
+            key: historyKeys.current[0],
+          },
+        },
+        '',
+      );
+    }
     window.addEventListener('hashchange', onHash);
-    return () => window.removeEventListener('hashchange', onHash);
+    window.addEventListener('popstate', onHash);
+    return () => {
+      window.removeEventListener('hashchange', onHash);
+      window.removeEventListener('popstate', onHash);
+    };
   }, [initialRoute, captureRouteScroll]);
 
   useEffect(() => {
@@ -297,12 +345,47 @@ function SunShellRouter({
   }, [state.prefs.theme]);
 
   const navigate = (next: AppRoute, opts: NavOpts = {}) => {
+    const plan = planNavigation(
+      backStack.current,
+      next,
+      next === 'guardia' && Boolean(opts.guardiaId),
+    );
+    if (plan.action === 'noop') {
+      setNavOpts(opts);
+      return;
+    }
     captureRouteScroll(next);
     setNavOpts(opts);
     setRoute(next);
-    if (typeof window !== 'undefined' && window.location.hash !== routeHref(next)) {
-      window.location.hash = routeHref(next);
+    backStack.current = applyNavigationPlan(backStack.current, plan, next);
+    if (plan.action === 'push')
+      historyKeys.current = [...historyKeys.current, `${Date.now()}-${Math.random()}`];
+    if (plan.action === 'back') historyKeys.current = historyKeys.current.slice(0, -plan.steps);
+    if (typeof window === 'undefined') return;
+    const href = routeHref(next);
+    if (plan.action === 'replace') {
+      window.history.replaceState(
+        {
+          ...window.history.state,
+          sunNavigation: { route: next, opts, key: historyKeys.current.at(-1) },
+        },
+        '',
+        href,
+      );
+      return;
     }
+    if (plan.action === 'push') {
+      window.history.pushState(
+        {
+          ...window.history.state,
+          sunNavigation: { route: next, opts, key: historyKeys.current.at(-1) },
+        },
+        '',
+        href,
+      );
+      return;
+    }
+    window.history.go(-plan.steps);
   };
 
   const syncStatus =
