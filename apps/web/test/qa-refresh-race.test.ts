@@ -170,3 +170,30 @@ it('serializes overlapping reads so a later refresh cannot publish an older snap
     await db.delete();
   }
 });
+
+it('continues the refresh queue after an earlier read fails', async () => {
+  const db = new SunDatabase('qa-recover-refresh-' + crypto.randomUUID());
+  const store = new SunStore({ db, nativeBridge: null });
+  try {
+    await store.refresh();
+    const repo = (store as unknown as { repo: import('@sun/data').LocalRepository }).repo;
+    const list = repo.list.bind(repo);
+    let fail = true;
+    vi.spyOn(repo, 'list').mockImplementation(
+      async (kind: Parameters<typeof list>[0], opts?: { includeDeleted?: boolean }) => {
+        if (kind === 'institutions' && fail) {
+          fail = false;
+          throw new Error('first read failed');
+        }
+        return list(kind, opts);
+      },
+    );
+    const first = store.refresh();
+    const second = store.refresh();
+    await expect(first).rejects.toThrow('first read failed');
+    await expect(second).resolves.toMatchObject({ ready: true });
+  } finally {
+    vi.restoreAllMocks();
+    await db.delete();
+  }
+});
