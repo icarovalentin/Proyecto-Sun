@@ -1011,6 +1011,7 @@ export function CalendarioScreen({
           onSelect={choosePeriod}
         />
       </h1>
+      <span className="sol-cal-year">{yearLabel}</span>
     </div>
   );
 
@@ -1020,7 +1021,6 @@ export function CalendarioScreen({
       <div className="sol-cal-layout">
         <section style={{ padding: '14px 20px 0px' }}>
           {titleRow}
-          <span className="sol-cal-year">{yearLabel}</span>
           <p
             style={{
               margin: '8px 0px 0px',
@@ -1123,7 +1123,6 @@ export function CalendarioScreen({
       {/* Title row (row 1 col 1 on desktop; right below Sun/Hoy header on mobile) */}
       <section className="sol-cal-title-wrap">
         {titleRow}
-        <span className="sol-cal-year">{yearLabel}</span>
         <p className="sol-cal-summary">
           {t.t('cal.summaryCounts', { count: summary.count, hours: summary.hours })}{' '}
           <strong className="sol-cal-summary-amount">{t.money(summary.total)}</strong>{' '}

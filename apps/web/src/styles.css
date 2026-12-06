@@ -929,10 +929,22 @@ button {
 }
 
 .sol-cal-title-row {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  column-gap: 12px;
+}
+
+.sol-cal-title-row .sol-brand-inline {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+
+.sol-cal-title-row .sol-cal-year {
+  grid-column: 2;
+  grid-row: 2;
+  font-size: 20px;
+  justify-self: end;
 }
 
 .sol-cal-month-picker {
@@ -946,7 +958,7 @@ button {
   background: transparent;
   color: var(--ink);
   font: inherit;
-  text-align: right;
+  text-align: left;
   white-space: normal;
   overflow-wrap: anywhere;
   cursor: pointer;
@@ -969,10 +981,10 @@ button {
 }
 
 .sol-cal-title-row h1 {
-  max-width: 60%;
-}
-.sol-cal-title-wrap > .sol-cal-year {
-  font-size: 20px;
+  grid-column: 1;
+  grid-row: 2;
+  min-width: 0;
+  justify-self: start;
 }
 
 /* Pin only when measured content leaves enough room for the calendar body. */
@@ -986,15 +998,8 @@ button {
     overflow-y: auto;
     overscroll-behavior-y: contain;
   }
-  .sol-cal-title-row h1 {
-    max-width: none;
-    min-width: 0;
-  }
   .sol-cal-title-row .sol-h1-lg {
     font-size: clamp(22px, 7vw, 32px);
-  }
-  .sol-brand-inline {
-    flex: 0 0 auto;
   }
 }
 /* When zoom or a narrow viewport leaves too little inline space, keep navigation in the document flow. */
@@ -1046,11 +1051,22 @@ button {
   .sol-cal-title-wrap {
     padding-inline: 12px;
   }
+}
+
+/* Stack month and year only on extreme narrow widths or high zoom, keeping 320px+ on one row. */
+@container (max-width: 260px) {
   .sol-cal-title-row {
-    flex-wrap: wrap;
+    grid-template-columns: minmax(0, 1fr);
   }
   .sol-cal-title-row h1 {
-    flex: 1 0 100%;
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
+  }
+  .sol-cal-title-row .sol-cal-year {
+    grid-column: 1;
+    grid-row: 3;
+    justify-self: start;
   }
   .sol-cal-title-row .sol-cal-month-picker {
     text-align: left;
