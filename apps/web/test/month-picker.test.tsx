@@ -72,3 +72,32 @@ it('restores focus when selecting a month changes empty view to grid', async () 
     await db.delete();
   }
 });
+it('orders brand, month picker heading, and single year in the mobile calendar header', async () => {
+  const db = new SunDatabase(`calendar-header-order-${crypto.randomUUID()}`);
+  const store = new SunStore({
+    db,
+    nowDate: () => new Date('2026-12-02T12:00:00Z'),
+    nativeBridge: null,
+  });
+  await store.refresh();
+  try {
+    const { container } = render(
+      <SunProvider store={store} remote={null}>
+        <CalendarioScreen initialPeriod="2026-12" onNavigate={() => {}} />
+      </SunProvider>,
+    );
+    const titleRow = container.querySelector('.sol-cal-title-row');
+    expect(titleRow).not.toBeNull();
+    const children = [...titleRow!.children];
+    expect(children).toHaveLength(3);
+    expect(children[0]).toHaveClass('sol-brand-inline');
+    expect(children[1]?.tagName).toBe('H1');
+    expect(children[1]?.querySelector('button.sol-cal-month-picker')).toBeInTheDocument();
+    expect(children[2]).toHaveClass('sol-cal-year');
+    expect(children[2]).toHaveTextContent('2026');
+    expect(container.querySelectorAll('.sol-cal-year')).toHaveLength(1);
+  } finally {
+    cleanup();
+    await db.delete();
+  }
+});
