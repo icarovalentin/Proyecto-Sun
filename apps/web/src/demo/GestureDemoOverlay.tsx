@@ -16,12 +16,7 @@ import { capitalize } from '../calendar/calendarModel';
 import { SolBtn, SolIcon } from '../components/Overlays';
 import { IconMoon, IconSun, SunMark } from '../components/Icons';
 import { SplitDayCell } from '../components/SolsticioUI';
-import {
-  DEMO_CALENDAR_DAYS,
-  DEMO_INSTITUTIONS,
-  DEMO_MONTHS,
-  DEMO_SHIFTS,
-} from './demoFixtures';
+import { DEMO_CALENDAR_DAYS, DEMO_INSTITUTIONS, DEMO_MONTHS, DEMO_SHIFTS } from './demoFixtures';
 import {
   countCompletedPractices,
   createInitialPracticeState,
@@ -141,17 +136,15 @@ export function GestureDemoOverlay({
     }
   };
 
-  const instMap = useMemo(
-    () => new Map(DEMO_INSTITUTIONS.map((inst) => [inst.id, inst])),
-    [],
-  );
+  const instMap = useMemo(() => new Map(DEMO_INSTITUTIONS.map((inst) => [inst.id, inst])), []);
 
   const stepMonth = (direction: -1 | 1) => {
     setCalendarMonthIdx((prev) => stepDemoMonth(prev, direction).monthIndex);
   };
 
   const activeRegInst = instMap.get(regInstId) ?? DEMO_INSTITUTIONS[0]!;
-  const regEstimate = 12 * (regJornada === 'diurna' ? activeRegInst.dayRate : activeRegInst.nightRate);
+  const regEstimate =
+    12 * (regJornada === 'diurna' ? activeRegInst.dayRate : activeRegInst.nightRate);
 
   const filteredSummaryShifts = useMemo(
     () =>
@@ -173,11 +166,7 @@ export function GestureDemoOverlay({
 
   const dialog = (
     <>
-      <div
-        aria-hidden="true"
-        className="sol-demo-backdrop"
-        onClick={() => onCloseRef.current()}
-      />
+      <div aria-hidden="true" className="sol-demo-backdrop" onClick={() => onCloseRef.current()} />
       <section
         ref={dialogRef}
         role="dialog"

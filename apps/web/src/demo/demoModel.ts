@@ -91,7 +91,10 @@ export function applyPracticeMonthStep(
   };
 }
 
-export function applyPracticeMove(state: DemoPracticeState, targetDate: IsoDate): DemoPracticeState {
+export function applyPracticeMove(
+  state: DemoPracticeState,
+  targetDate: IsoDate,
+): DemoPracticeState {
   if (targetDate === state.movedShiftDate) return state;
   return {
     ...state,

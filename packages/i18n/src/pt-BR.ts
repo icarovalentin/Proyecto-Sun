@@ -986,8 +986,7 @@ export const ptBR: Catalog = {
   'demo.later': 'Explorar depois',
   'demo.close': 'Fechar demonstração',
   'demo.welcomeTitle': 'Sua escala, clara de acompanhar.',
-  'demo.welcomeBody':
-    'O Sun organiza seus plantões, horas e valores previstos em um só lugar.',
+  'demo.welcomeBody': 'O Sun organiza seus plantões, horas e valores previstos em um só lugar.',
   'demo.start': 'Conhecer o Sun',
   'demo.calTitle': 'Seu mês em um olhar',
   'demo.calBody':
@@ -1035,8 +1034,7 @@ export const ptBR: Catalog = {
   'demo.gMoveAnnounce': 'Plantão de exemplo movido para o dia {day}.',
   'demo.gMoveUndone': 'Movimentação de exemplo desfeita.',
   'demo.gDoubleTitle': '3. Toque duplo em dia livre',
-  'demo.gDoubleHint':
-    'Dê toque duplo no dia 15 livre para abrir o registro com essa data.',
+  'demo.gDoubleHint': 'Dê toque duplo no dia 15 livre para abrir o registro com essa data.',
   'demo.gDoubleBtn': 'Abrir dia 15',
   'demo.gDoublePreview': 'Prévia aberta para {date} (sem salvar)',
   'demo.gDoubleAnnounce': 'Prévia de plantão aberta para o dia {day}.',

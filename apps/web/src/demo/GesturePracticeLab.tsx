@@ -1,10 +1,4 @@
-import {
-  useRef,
-  useState,
-  type DragEvent,
-  type PointerEvent,
-  type TouchEvent,
-} from 'react';
+import { useRef, useState, type DragEvent, type PointerEvent, type TouchEvent } from 'react';
 import type { IsoDate } from '@sun/core';
 import type { Translator } from '@sun/i18n';
 import {
@@ -58,12 +52,7 @@ export interface GesturePracticeLabProps {
  * Step 5 of the isolated onboarding demo: 6 independent practice cards.
  * Every gesture runs strictly on local in-memory state and has a button alternative.
  */
-export function GesturePracticeLab({
-  t,
-  state,
-  onChange,
-  onAnnounce,
-}: GesturePracticeLabProps) {
+export function GesturePracticeLab({ t, state, onChange, onAnnounce }: GesturePracticeLabProps) {
   const latestStateRef = useRef(state);
   latestStateRef.current = state;
 
@@ -146,10 +135,7 @@ export function GesturePracticeLab({
   const handleShiftPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const hold = moveHoldRef.current;
     if (!hold || hold.pointerId !== event.pointerId) return;
-    if (
-      !hold.ready &&
-      shouldCancelLongPress(hold.start, { x: event.clientX, y: event.clientY })
-    ) {
+    if (!hold.ready && shouldCancelLongPress(hold.start, { x: event.clientX, y: event.clientY })) {
       clearMoveHold();
     }
   };
@@ -218,9 +204,7 @@ export function GesturePracticeLab({
       setTimeout(() => {
         suppressPaintClickRef.current = false;
       }, 0);
-      onAnnounce(
-        t.t('demo.gPaintAnnounce', { count: latestStateRef.current.paintedDates.length }),
-      );
+      onAnnounce(t.t('demo.gPaintAnnounce', { count: latestStateRef.current.paintedDates.length }));
     }
   };
 
@@ -610,7 +594,11 @@ export function GesturePracticeLab({
         </div>
         <div className="sol-demo-btn-row">
           {state.sheetState === 'closed' ? (
-            <button type="button" className="sol-demo-chip-btn" onClick={() => setSheet('collapsed')}>
+            <button
+              type="button"
+              className="sol-demo-chip-btn"
+              onClick={() => setSheet('collapsed')}
+            >
               {t.t('demo.gSheetReopen')}
             </button>
           ) : (
@@ -624,7 +612,11 @@ export function GesturePracticeLab({
                   ? t.t('demo.gSheetCollapse')
                   : t.t('demo.gSheetExpand')}
               </button>
-              <button type="button" className="sol-demo-chip-btn" onClick={() => setSheet('closed')}>
+              <button
+                type="button"
+                className="sol-demo-chip-btn"
+                onClick={() => setSheet('closed')}
+              >
                 {t.t('demo.gSheetClose')}
               </button>
             </>
@@ -676,9 +668,7 @@ export function GesturePracticeLab({
           }}
         >
           <strong>
-            {state.backStack.at(-1) === 'detail'
-              ? t.t('demo.gBackDetail')
-              : t.t('demo.gBackRoot')}
+            {state.backStack.at(-1) === 'detail' ? t.t('demo.gBackDetail') : t.t('demo.gBackRoot')}
           </strong>
         </div>
         <div className="sol-demo-btn-row">

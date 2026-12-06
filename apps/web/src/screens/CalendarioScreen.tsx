@@ -974,73 +974,73 @@ export function CalendarioScreen({
                         boxSizing: 'border-box',
                       }}
                     >
-                    <span
-                      style={{
-                        width: 34,
-                        height: 42,
-                        borderRadius: 9,
-                        overflow: 'hidden',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        border: '1.5px solid var(--line)',
-                        boxSizing: 'border-box',
-                        flexShrink: 0,
-                      }}
-                    >
                       <span
                         style={{
-                          flex: '1 1 0%',
-                          background: g.jornada === 'diurna' ? color : 'transparent',
-                        }}
-                      />
-                      <span style={{ height: 1.5, background: 'var(--cell)' }} />
-                      <span
-                        style={{
-                          flex: '1 1 0%',
-                          background: g.jornada === 'nocturna' ? color : 'transparent',
-                        }}
-                      />
-                    </span>
-                    <div
-                      style={{
-                        flex: 1,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 2,
-                        minWidth: 0,
-                      }}
-                    >
-                      <span
-                        style={{
-                          fontSize: 14.5,
-                          fontWeight: 800,
+                          width: 34,
+                          height: 42,
+                          borderRadius: 9,
+                          overflow: 'hidden',
                           display: 'flex',
-                          alignItems: 'center',
-                          gap: 6,
+                          flexDirection: 'column',
+                          border: '1.5px solid var(--line)',
+                          boxSizing: 'border-box',
+                          flexShrink: 0,
                         }}
                       >
-                        <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-                          {inst?.name ?? g.institutionId}
-                        </span>
-                        {locked && (
-                          <span className="sol-pill sol-pill--cobrado">
-                            <SolIcon name="lock" size={10} sw={2.6} />
-                            {t.t('cal.lockedBadge')}
+                        <span
+                          style={{
+                            flex: '1 1 0%',
+                            background: g.jornada === 'diurna' ? color : 'transparent',
+                          }}
+                        />
+                        <span style={{ height: 1.5, background: 'var(--cell)' }} />
+                        <span
+                          style={{
+                            flex: '1 1 0%',
+                            background: g.jornada === 'nocturna' ? color : 'transparent',
+                          }}
+                        />
+                      </span>
+                      <div
+                        style={{
+                          flex: 1,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 2,
+                          minWidth: 0,
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: 14.5,
+                            fontWeight: 800,
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 6,
+                          }}
+                        >
+                          <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                            {inst?.name ?? g.institutionId}
                           </span>
-                        )}
-                      </span>
-                      <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
-                        {g.jornada === 'diurna' ? (
-                          <IconSun size={12} strokeWidth={2.4} />
-                        ) : (
-                          <IconMoon size={12} strokeWidth={2.4} />
-                        )}{' '}
-                        {`${t.t(`jornada.${g.jornada}`)} · ${g.start}–${g.end} · ${t.t('guardia.hours', { hours: g.hours })} · ${dayTypeText}`}
-                        {nextDay ? ` · ${t.t('guardia.nextDay')}` : ''}
-                      </span>
-                    </div>
-                    <b style={{ ...DISPLAY, fontSize: 15, flexShrink: 0 }}>{t.money(g.amount)}</b>
-                    <SolIcon name="fwd" size={18} sw={2} color="var(--muted)" />
+                          {locked && (
+                            <span className="sol-pill sol-pill--cobrado">
+                              <SolIcon name="lock" size={10} sw={2.6} />
+                              {t.t('cal.lockedBadge')}
+                            </span>
+                          )}
+                        </span>
+                        <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
+                          {g.jornada === 'diurna' ? (
+                            <IconSun size={12} strokeWidth={2.4} />
+                          ) : (
+                            <IconMoon size={12} strokeWidth={2.4} />
+                          )}{' '}
+                          {`${t.t(`jornada.${g.jornada}`)} · ${g.start}–${g.end} · ${t.t('guardia.hours', { hours: g.hours })} · ${dayTypeText}`}
+                          {nextDay ? ` · ${t.t('guardia.nextDay')}` : ''}
+                        </span>
+                      </div>
+                      <b style={{ ...DISPLAY, fontSize: 15, flexShrink: 0 }}>{t.money(g.amount)}</b>
+                      <SolIcon name="fwd" size={18} sw={2} color="var(--muted)" />
                     </button>
                     {!locked && (
                       <button
@@ -1305,18 +1305,10 @@ export function CalendarioScreen({
           }}
           actions={
             <>
-              <SolBtn
-                kind="sun"
-                disabled={moveBusy}
-                onClick={() => void confirmPendingMove()}
-              >
+              <SolBtn kind="sun" disabled={moveBusy} onClick={() => void confirmPendingMove()}>
                 {t.t('cal.confirmMove')}
               </SolBtn>
-              <SolBtn
-                kind="ghost"
-                disabled={moveBusy}
-                onClick={() => setPendingMove(null)}
-              >
+              <SolBtn kind="ghost" disabled={moveBusy} onClick={() => setPendingMove(null)}>
                 {t.t('cal.cancel')}
               </SolBtn>
             </>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
+import type { RemoteStore } from '@sun/data';
 import { periodOf, type Guardia, type IsoDate, type Period } from '@sun/core';
 import type { Translator } from '@sun/i18n';
 import { defaultDateForPeriod } from './calendar/calendarModel';
@@ -15,6 +16,7 @@ import {
 } from './components/SyncStates';
 import { swUpdater, useDirtyForm } from './pwa/swUpdate';
 import { hasMigratableGuestData, requiresAccountEntry } from './data/accessGate';
+import type { AuthController } from './data/auth';
 import { SunProvider, useSun } from './data/SunContext';
 import {
   bindPendingInviteUser,
@@ -449,11 +451,17 @@ function SunShellRouter({
   const [deferredSignup, setDeferredSignup] = useState<string | null>(null);
   const [demoReplayOpen, setDemoReplayOpen] = useState(false);
   const [demoSessionDismissed, setDemoSessionDismissed] = useState(false);
+  const resolvedOwner = auth.loading ? null : owner;
+  const previousResolvedOwner = useRef<string | null>(null);
 
   useEffect(() => {
-    setDemoReplayOpen(false);
-    setDemoSessionDismissed(false);
-  }, [owner]);
+    if (resolvedOwner === null) return;
+    if (previousResolvedOwner.current !== null && previousResolvedOwner.current !== resolvedOwner) {
+      setDemoReplayOpen(false);
+      setDemoSessionDismissed(false);
+    }
+    previousResolvedOwner.current = resolvedOwner;
+  }, [resolvedOwner]);
 
   useEffect(() => {
     if (needsOnboarding) setOnboardingFlow(true);
@@ -569,7 +577,7 @@ function SunShellRouter({
   const closeGestureDemo = () => {
     setDemoReplayOpen(false);
     setDemoSessionDismissed(true);
-    if (!state.prefs.gestureDemoDone) {
+    if (shouldAutostartDemo && !state.prefs.gestureDemoDone) {
       void store.savePrefs({ gestureDemoDone: true }).catch(() => {});
     }
   };
@@ -1076,14 +1084,18 @@ export function SunApp({
   initialEquiposInvite,
   t,
   store,
+  auth,
+  remote,
 }: {
   initialRoute?: AppRoute;
   initialEquiposInvite?: InviteIntent | null;
   t?: Translator;
   store?: SunStore;
+  auth?: AuthController;
+  remote?: RemoteStore | null;
 }) {
   return (
-    <SunProvider store={store}>
+    <SunProvider store={store} auth={auth} remote={remote}>
       <SunShellRouter
         initialRoute={initialRoute}
         initialEquiposInvite={initialEquiposInvite}

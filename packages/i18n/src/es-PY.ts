@@ -992,8 +992,7 @@ export const esPY = {
   'demo.later': 'Explorar después',
   'demo.close': 'Cerrar demostración',
   'demo.welcomeTitle': 'Tu escala, clara de seguir.',
-  'demo.welcomeBody':
-    'Sun organiza tus guardias, horas y valores previstos en un solo lugar.',
+  'demo.welcomeBody': 'Sun organiza tus guardias, horas y valores previstos en un solo lugar.',
   'demo.start': 'Conocer Sun',
   'demo.calTitle': 'Tu mes de un vistazo',
   'demo.calBody':
@@ -1041,8 +1040,7 @@ export const esPY = {
   'demo.gMoveAnnounce': 'Guardia de muestra movida al día {day}.',
   'demo.gMoveUndone': 'Movimiento de muestra deshecho.',
   'demo.gDoubleTitle': '3. Doble toque en día libre',
-  'demo.gDoubleHint':
-    'Hacé doble toque en el día 15 libre para abrir el registro con esa fecha.',
+  'demo.gDoubleHint': 'Hacé doble toque en el día 15 libre para abrir el registro con esa fecha.',
   'demo.gDoubleBtn': 'Abrir día 15',
   'demo.gDoublePreview': 'Previa abierta para el {date} (sin guardar)',
   'demo.gDoubleAnnounce': 'Vista previa de guardia abierta para el día {day}.',

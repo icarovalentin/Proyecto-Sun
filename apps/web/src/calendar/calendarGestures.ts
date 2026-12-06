@@ -12,9 +12,7 @@ export const DOUBLE_TAP_WINDOW_MS = 350;
 export const LONG_PRESS_MS = 400;
 export const LONG_PRESS_MOVE_TOLERANCE_PX = 10;
 
-export function isEmptyCalendarCell(
-  cell: Pick<CalendarCell, 'diurnas' | 'nocturnas'>,
-): boolean {
+export function isEmptyCalendarCell(cell: Pick<CalendarCell, 'diurnas' | 'nocturnas'>): boolean {
   return cell.diurnas.length === 0 && cell.nocturnas.length === 0;
 }
 
@@ -25,7 +23,12 @@ export function detectDoubleTap(
   coords?: { x: number; y: number },
   windowMs = DOUBLE_TAP_WINDOW_MS,
 ): { triggered: boolean; next: DoubleTapTracker | null } {
-  if (previous && previous.date === date && now - previous.at >= 0 && now - previous.at <= windowMs) {
+  if (
+    previous &&
+    previous.date === date &&
+    now - previous.at >= 0 &&
+    now - previous.at <= windowMs
+  ) {
     return { triggered: true, next: null };
   }
   return {

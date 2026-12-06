@@ -1239,24 +1239,6 @@ export function RegistroScreen({
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <span style={eyebrow}>{t.t('reg.dateMonth', { month: monthHeading })}</span>
-            {!editingGuardia && (
-              <button
-                type="button"
-                aria-pressed={paintMode}
-                onClick={() => setPaintMode((on) => !on)}
-                style={{
-                  border: paintMode ? 'none' : '1px solid var(--line)',
-                  background: paintMode ? 'var(--ink)' : 'transparent',
-                  color: paintMode ? 'var(--bg)' : 'var(--ink)',
-                  borderRadius: 999,
-                  font: '800 11px Manrope, sans-serif',
-                  padding: '3px 9px',
-                  cursor: 'pointer',
-                }}
-              >
-                {t.t('reg.paintToggle')}
-              </button>
-            )}
             {!editingGuardia && selectedDates.length > 0 && (
               <span
                 data-testid="selected-dates-count"
