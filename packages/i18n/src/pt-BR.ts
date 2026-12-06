@@ -967,6 +967,9 @@ export const ptBR: Catalog = {
     'Você vai mover {jornada} de {inst} de {fromDate} para {toDate}. Valor previsto: {amount}.',
   'cal.movePickTargetBanner': 'Escolha o dia de destino para mover {jornada} de {inst}.',
   'cal.movePickTargetAria': 'Mover plantão para outro dia',
+  'cal.moveModeAnnounce': 'Modo mover ativo. Escolha um dia de destino no calendário ou cancele.',
+  'cal.gestureA11yHint':
+    'Toque duas vezes perto do mesmo ponto (até {doubleTapPx} px) em um dia livre para abrir o Registro sem salvar. Para mover um plantão, mantenha pressionado por {longPressMs} ms ou use o botão Mover.',
   'cal.paintModeToggle': 'Pintar dias',
   'cal.paintModeHint': 'Arraste ou toque nos dias para selecionar sem salvar.',
   'cal.paintSelectedCount':
@@ -1061,6 +1064,12 @@ export const ptBR: Catalog = {
   'demo.gBackRoot': 'Calendário (exemplo)',
   'demo.gBackDetail': 'Detalhe do plantão (exemplo)',
   'demo.gBackAnnounce': 'Você voltou ao início do cartão de prática.',
+  'demo.gBackSurfaceBackLabel':
+    'Área de prática para voltar. Deslize para a direita ou pressione Enter para voltar ao calendário de exemplo.',
+  'demo.gBackSurfaceReopenLabel':
+    'Calendário de exemplo. Pressione Enter ou Seta para a esquerda para reabrir o detalhe de prática.',
+  'demo.gThresholdsNote':
+    'Tempos de gesto: manter {longPressMs} ms para mover e tocar duas vezes até {doubleTapPx} px em dia livre; todos têm botão alternativo.',
   'demo.readyTitle': 'Tudo pronto para começar!',
   'demo.readyBody':
     'Você já conhece o essencial do Sun. Pode praticar novamente quando quiser em Perfil → Ver demonstração de gestos.',

@@ -61,6 +61,8 @@ export interface CalendarioDesktopProps {
   paintToggle?: ReactNode;
   paintGridProps?: HTMLAttributes<HTMLDivElement>;
   paintedDates?: readonly IsoDate[];
+  paintMode?: boolean;
+  gridDescribedBy?: string;
   cellProps: (cell: CalendarCell) => ComponentProps<'button'>;
   nextShift: NextGuardiaInfo | null;
   nextEyebrow: string;
@@ -276,6 +278,8 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
           {...p.paintGridProps}
           role="grid"
           aria-label={`${p.monthName} ${p.yearLabel}`}
+          aria-multiselectable={p.paintMode || undefined}
+          aria-describedby={p.gridDescribedBy}
           style={{
             ...p.monthSwipe.style,
             ...p.paintGridProps?.style,
@@ -294,13 +298,16 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
                 const hasN = c.bottomInstitutions.length > 0;
                 const holiday = !c.isOutsideMonth && Boolean(c.holidayName);
                 const isPainted = Boolean(p.paintedDates?.includes(c.date));
+                const extraCellProps = p.cellProps(c);
                 return (
                   <button
                     key={c.date}
                     type="button"
                     role="gridcell"
                     onClick={() => p.onCell(c)}
-                    {...p.cellProps(c)}
+                    {...extraCellProps}
+                    aria-selected={p.paintMode ? isPainted : extraCellProps['aria-selected']}
+                    aria-pressed={p.paintMode ? isPainted : extraCellProps['aria-pressed']}
                     style={{
                       position: 'relative',
                       height: 128,

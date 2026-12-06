@@ -973,6 +973,9 @@ export const esPY = {
     'Vas a mover {jornada} de {inst} del {fromDate} al {toDate}. Monto previsto: {amount}.',
   'cal.movePickTargetBanner': 'Elegí el día de destino para mover {jornada} de {inst}.',
   'cal.movePickTargetAria': 'Mover guardia a otro día',
+  'cal.moveModeAnnounce': 'Modo mover activo. Elegí un día de destino en el calendario o cancelá.',
+  'cal.gestureA11yHint':
+    'Tocá dos veces cerca del mismo punto (hasta {doubleTapPx} px) en un día libre para abrir Registro sin guardar. Para mover una guardia, mantené pulsado {longPressMs} ms o usá el botón Mover.',
   'cal.paintModeToggle': 'Pintar días',
   'cal.paintModeHint': 'Deslizá o tocá días para seleccionarlos sin guardar.',
   'cal.paintSelectedCount':
@@ -1067,6 +1070,12 @@ export const esPY = {
   'demo.gBackRoot': 'Calendario (muestra)',
   'demo.gBackDetail': 'Detalle de guardia (muestra)',
   'demo.gBackAnnounce': 'Volviste al inicio de la tarjeta de práctica.',
+  'demo.gBackSurfaceBackLabel':
+    'Superficie de práctica para volver. Deslizá a la derecha o pulsá Enter para volver al calendario de muestra.',
+  'demo.gBackSurfaceReopenLabel':
+    'Calendario de muestra. Pulsá Enter o Flecha izquierda para reabrir el detalle de práctica.',
+  'demo.gThresholdsNote':
+    'Tiempos de gesto: mantener {longPressMs} ms para mover y tocar dos veces dentro de {doubleTapPx} px en día libre; todos tienen botón alternativo.',
   'demo.readyTitle': '¡Listo para empezar!',
   'demo.readyBody':
     'Ya conocés lo esencial de Sun. Podés volver a practicar cuando quieras desde Perfil → Ver demostración de gestos.',

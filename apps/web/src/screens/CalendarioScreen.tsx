@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -10,6 +11,7 @@ import {
   type SetStateAction,
 } from 'react';
 import {
+  canMoveGuardia,
   crossesMidnight,
   isGuardiaLocked,
   periodOf,
@@ -37,10 +39,11 @@ import {
 import {
   detectDoubleTap,
   isEmptyCalendarCell,
-  LONG_PRESS_MS,
   matchesDoubleTapPoint,
+  resolveGestureThresholds,
   shouldCancelLongPress,
   type DoubleTapTracker,
+  type GestureThresholds,
 } from '../calendar/calendarGestures';
 import { IconAlert, IconMoon, IconSun, SunMark } from '../components/Icons';
 import {
@@ -52,7 +55,8 @@ import {
   SolIcon,
   SolSheet,
 } from '../components/Overlays';
-import { beginPaintStroke, extendPaintStroke, type PaintStroke } from '../guardias/datePaint';
+import { beginPaintStroke, extendPaintStroke } from '../guardias/datePaint';
+import { useDatePaintStroke } from '../guardias/useDatePaintStroke';
 import { toggleDateSelection, weekStripFor } from '../guardias/registroModel';
 import { ClockDial, SplitDayCell } from '../components/SolsticioUI';
 import { useSun } from '../data/SunContext';
@@ -88,6 +92,7 @@ export interface CalendarioScreenProps {
   initialSelectedDate?: IsoDate;
   institutionFilter?: string | null;
   onInstitutionFilterChange?: (id: string | null) => void;
+  gestureThresholds?: Partial<GestureThresholds>;
   undoSession?: {
     moved: { before: Guardia; after: Guardia } | null;
     deleted: UndoDeleteOffer | null;
@@ -111,12 +116,18 @@ export function CalendarioScreen({
   initialSelectedDate,
   institutionFilter,
   onInstitutionFilterChange,
+  gestureThresholds,
   undoSession,
   isSessionCurrent,
 }: CalendarioScreenProps) {
   const { store, state, auth } = useSun();
   const undoOwner = `${store.db.name}:${auth.user?.id ?? 'guest'}`;
-  const { t, today, institutions, guardias, cobros, batches, ratingContext } = state;
+  const { t, today, prefs, institutions, guardias, cobros, batches, ratingContext } = state;
+  const thresholds = resolveGestureThresholds({
+    longPressMs: prefs.gestureLongPressMs,
+    ...gestureThresholds,
+  });
+  const gestureHintId = useId();
   const isDesktop = useDesktop();
 
   const navigationRevision = useRef(0);
@@ -222,13 +233,6 @@ export function CalendarioScreen({
     timer: ReturnType<typeof setTimeout>;
   } | null>(null);
   const suppressGuardiaClickRef = useRef<string | null>(null);
-  const paintStrokeRef = useRef<{
-    pointerId: number;
-    startDate: IsoDate;
-    active: boolean;
-    stroke: PaintStroke | null;
-  } | null>(null);
-  const suppressPaintClickRef = useRef(false);
   const [lockAlert, setLockAlert] = useState<string | null>(null);
   const undoBusyRef = useRef(false);
   const [undoBusy, setUndoBusy] = useState(false);
@@ -251,13 +255,16 @@ export function CalendarioScreen({
       setLocalDeletedUndo((current) => (current === expected ? null : current)));
   const offerDeleted = undoSession?.setDeleted;
   useEffect(() => {
+    suppressGuardiaClickRef.current = null;
+  }, [selectedDate]);
+  useEffect(() => {
     setMovingGuardiaId(null);
     setPendingMove(null);
     setPaintMode(false);
     setPaintedDates([]);
     lastEmptyTapRef.current = null;
     emptyCellDownPosRef.current = null;
-    paintStrokeRef.current = null;
+    suppressGuardiaClickRef.current = null;
     if (longPressTimerRef.current) {
       clearTimeout(longPressTimerRef.current.timer);
       longPressTimerRef.current = null;
@@ -406,7 +413,7 @@ export function CalendarioScreen({
     setLockAlert(null);
     const g = guardias.find((item) => item.id === guardiaId);
     if (!g || g.date === targetDate) return;
-    if (isGuardiaLocked(g, cobros)) {
+    if (!canMoveGuardia(g, { date: targetDate }, cobros)) {
       setMovingGuardiaId(null);
       setLockAlert(t.t('cal.lockedHint'));
       return;
@@ -425,8 +432,9 @@ export function CalendarioScreen({
       const result = await store.moveGuardia(move.guardia.id, move.targetDate);
       if (isSessionCurrent && !isSessionCurrent()) return;
       setUndoState(result);
-      setSelectedDate(move.targetDate);
+      setSelectedDate(null);
       setPeriod(periodOf(move.targetDate));
+      setFocusRequest(move.targetDate);
       setPendingMove(null);
     } catch (err) {
       if (err instanceof LockedError) {
@@ -455,8 +463,9 @@ export function CalendarioScreen({
         navigationRevision.current === revisionAtStart &&
         latestPeriod.current === periodAtStart
       ) {
-        setSelectedDate(undoState.before.date);
+        setSelectedDate(null);
         setPeriod(periodOf(undoState.before.date));
+        setFocusRequest(undoState.before.date);
       }
       clearMoved(undoState);
     } catch (err) {
@@ -516,52 +525,30 @@ export function CalendarioScreen({
     return t.t('cal.dueOn', { date: t.date(b.dueDate, { day: 'numeric', month: 'short' }) });
   };
 
-  const advancePaintStroke = (enteredDate: IsoDate) => {
-    const current = paintStrokeRef.current;
-    if (!current) return;
-    if (!current.active) {
-      if (enteredDate === current.startDate) return;
-      const started = beginPaintStroke(latestPaintedDatesRef.current, current.startDate);
+  const datePaint = useDatePaintStroke({
+    enabled: paintMode,
+    onStartStroke: (startDate, enteredDate) => {
+      const started = beginPaintStroke(latestPaintedDatesRef.current, startDate);
       const extended = extendPaintStroke(started.selected, started.stroke, enteredDate);
-      current.active = true;
-      current.stroke = extended.stroke;
       latestPaintedDatesRef.current = extended.selected;
       setPaintedDates(extended.selected);
-      return;
-    }
-    if (!current.stroke) return;
-    const res = extendPaintStroke(latestPaintedDatesRef.current, current.stroke, enteredDate);
-    current.stroke = res.stroke;
-    if (res.changed) {
-      latestPaintedDatesRef.current = res.selected;
-      setPaintedDates(res.selected);
-    }
-  };
-
-  const finishPaintStroke = (pointerId: number) => {
-    const current = paintStrokeRef.current;
-    if (!current || current.pointerId !== pointerId) return;
-    const wasActive = current.active;
-    paintStrokeRef.current = null;
-    if (wasActive) {
-      suppressPaintClickRef.current = true;
-      window.setTimeout(() => {
-        suppressPaintClickRef.current = false;
-      }, 0);
-    }
-  };
+      return extended.stroke;
+    },
+    onExtendStroke: (stroke, enteredDate) => {
+      const res = extendPaintStroke(latestPaintedDatesRef.current, stroke, enteredDate);
+      if (res.changed) {
+        latestPaintedDatesRef.current = res.selected;
+        setPaintedDates(res.selected);
+      }
+      return res.stroke;
+    },
+  });
 
   const paintGridProps = paintMode
     ? {
-        onPointerMove: (e: PointerEvent<HTMLDivElement>) => {
-          if (!paintStrokeRef.current || typeof document === 'undefined') return;
-          const hit = document.elementFromPoint(e.clientX, e.clientY);
-          const cellBtn = hit?.closest<HTMLElement>('button[data-date]');
-          const date = cellBtn?.dataset.date as IsoDate | undefined;
-          if (date) advancePaintStroke(date);
-        },
-        onPointerUp: (e: PointerEvent<HTMLDivElement>) => finishPaintStroke(e.pointerId),
-        onPointerCancel: (e: PointerEvent<HTMLDivElement>) => finishPaintStroke(e.pointerId),
+        onPointerMove: datePaint.moveContainer,
+        onPointerUp: datePaint.endContainer,
+        onPointerCancel: datePaint.endContainer,
         style: { touchAction: 'none' } as const,
       }
     : undefined;
@@ -571,6 +558,7 @@ export function CalendarioScreen({
     setMovingGuardiaId(null);
     setSelectedDate(null);
     lastEmptyTapRef.current = null;
+    datePaint.reset();
     setPaintMode((on) => {
       if (on) setPaintedDates([]);
       return !on;
@@ -584,7 +572,7 @@ export function CalendarioScreen({
       return;
     }
     if (paintMode) {
-      if (suppressPaintClickRef.current) return;
+      if (datePaint.shouldSuppressClick()) return;
       setPaintedDates((prev) => toggleDateSelection(prev, c.date));
       return;
     }
@@ -599,6 +587,7 @@ export function CalendarioScreen({
         c.date,
         Date.now(),
         coords,
+        thresholds.doubleTapWindowMs,
       );
       lastEmptyTapRef.current = next;
       if (triggered) {
@@ -619,6 +608,7 @@ export function CalendarioScreen({
       c.holidayName ?? '',
       t.t('pdf.guardiasCount', { count: c.diurnas.length + c.nocturnas.length }),
       c.locked ? t.t('cal.containsPaidShifts') : '',
+      movingGuardia && c.date !== movingGuardia.date ? t.t('cal.movePickTargetAria') : '',
       ...c.topInstitutions.map(
         (group) =>
           `${group.name} · ${t.t('jornada.diurna')} · ${t.t('pdf.guardiasCount', { count: group.count })}`,
@@ -630,7 +620,7 @@ export function CalendarioScreen({
     ]
       .filter(Boolean)
       .join(' · '),
-    'aria-selected': c.date === selectedDate,
+    'aria-selected': paintMode ? paintedDates.includes(c.date) : c.date === selectedDate,
     'aria-pressed': paintMode ? paintedDates.includes(c.date) : undefined,
     'aria-current': c.isToday ? ('date' as const) : undefined,
     tabIndex: c.date === entryDate ? 0 : -1,
@@ -641,20 +631,13 @@ export function CalendarioScreen({
     onPointerDown: (e: PointerEvent<HTMLButtonElement>) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       if (paintMode) {
-        paintStrokeRef.current = {
-          pointerId: e.pointerId,
-          startDate: c.date,
-          active: false,
-          stroke: null,
-        };
+        datePaint.startCell(e, c.date);
       } else if (!movingGuardiaId && isEmptyCalendarCell(c)) {
         emptyCellDownPosRef.current = { date: c.date, x: e.clientX, y: e.clientY };
       }
     },
-    onPointerEnter: () => {
-      if (paintMode && paintStrokeRef.current) {
-        advancePaintStroke(c.date);
-      }
+    onPointerEnter: (e: PointerEvent<HTMLButtonElement>) => {
+      datePaint.enterCell(e, c.date);
     },
     onDoubleClick: () => {
       if (paintMode || movingGuardiaId || !isEmptyCalendarCell(c)) return;
@@ -713,7 +696,11 @@ export function CalendarioScreen({
   const dayExtras = (
     <>
       {movingGuardia && (
-        <section role="status" className="sol-cal-move-banner">
+        <section
+          role="status"
+          aria-label={t.t('cal.movePickTargetAria')}
+          className="sol-cal-move-banner"
+        >
           <div className="sol-cal-move-banner-row">
             <span>
               {t.t('cal.movePickTargetBanner', {
@@ -821,8 +808,35 @@ export function CalendarioScreen({
 
   const movedInst = undoState ? institutionsById.get(undoState.after.institutionId) : undefined;
 
+  const handleEmptyDoubleTapAt = (clientX: number, clientY: number, detail: number): boolean => {
+    if (!selectedDate || selectedDayGuardias.length > 0) return false;
+    if (detail === 0 && clientX === 0 && clientY === 0) return false;
+    const matched = matchesDoubleTapPoint(
+      lastEmptyTapRef.current,
+      Date.now(),
+      clientX,
+      clientY,
+      thresholds.doubleTapWindowMs,
+      thresholds.doubleTapMaxDistancePx,
+    );
+    if (!matched || matched !== selectedDate) return false;
+    lastEmptyTapRef.current = null;
+    setSelectedDate(null);
+    onNavigate('registro', { date: matched });
+    return true;
+  };
+
   const extras = (
     <>
+      <p id={gestureHintId} className="sol-visually-hidden">
+        {t.t('cal.gestureA11yHint', {
+          longPressMs: thresholds.longPressMs,
+          doubleTapPx: thresholds.doubleTapMaxDistancePx,
+        })}
+      </p>
+      <span className="sol-visually-hidden" role="status" aria-live="polite">
+        {movingGuardiaId ? t.t('cal.moveModeAnnounce') : ''}
+      </span>
       {selectedDate && (
         <SolSheet
           className="sol-calendar-day-sheet"
@@ -834,20 +848,12 @@ export function CalendarioScreen({
             collapse: t.t('cal.collapseSheet'),
             close: t.t('nav.close'),
           }}
-          onBackdropClick={(event) => {
-            if (!selectedDate || selectedDayGuardias.length > 0) return false;
-            const matched = matchesDoubleTapPoint(
-              lastEmptyTapRef.current,
-              Date.now(),
-              event.clientX,
-              event.clientY,
-            );
-            if (!matched || matched !== selectedDate) return false;
-            lastEmptyTapRef.current = null;
-            setSelectedDate(null);
-            onNavigate('registro', { date: matched });
-            return true;
-          }}
+          onBackdropClick={(event) =>
+            handleEmptyDoubleTapAt(event.clientX, event.clientY, event.detail)
+          }
+          onSheetClickCapture={(event) =>
+            handleEmptyDoubleTapAt(event.clientX, event.clientY, event.detail)
+          }
           onClose={() => {
             setFocusRequest(selectedDate);
             setSelectedDate(null);
@@ -922,7 +928,7 @@ export function CalendarioScreen({
                           suppressGuardiaClickRef.current = g.id;
                           setSelectedDate(null);
                           setMovingGuardiaId(g.id);
-                        }, LONG_PRESS_MS);
+                        }, thresholds.longPressMs);
                         longPressTimerRef.current = {
                           pointerId: e.pointerId,
                           guardiaId: g.id,
@@ -933,7 +939,13 @@ export function CalendarioScreen({
                       onPointerMove={(e) => {
                         const pending = longPressTimerRef.current;
                         if (!pending || pending.pointerId !== e.pointerId) return;
-                        if (shouldCancelLongPress(pending.start, { x: e.clientX, y: e.clientY })) {
+                        if (
+                          shouldCancelLongPress(
+                            pending.start,
+                            { x: e.clientX, y: e.clientY },
+                            thresholds.longPressMoveTolerancePx,
+                          )
+                        ) {
                           clearTimeout(pending.timer);
                           longPressTimerRef.current = null;
                         }
@@ -1363,6 +1375,8 @@ export function CalendarioScreen({
           monthSwipe={paintMode ? {} : monthSwipe}
           paintGridProps={paintGridProps}
           paintedDates={paintedDates}
+          paintMode={paintMode}
+          gridDescribedBy={gestureHintId}
           paintToggle={
             <button
               type="button"
@@ -1766,6 +1780,8 @@ export function CalendarioScreen({
             className="sol-cal-grid"
             role="grid"
             aria-label={`${monthName} ${yearLabel}`}
+            aria-multiselectable={paintMode || undefined}
+            aria-describedby={gestureHintId}
             style={paintMode ? { touchAction: 'none' } : undefined}
           >
             {calendarWeeks(cells).map((week) => (

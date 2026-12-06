@@ -5067,6 +5067,19 @@ button {
   -webkit-tap-highlight-color: transparent;
 }
 
+.sol-demo-back-surface {
+  cursor: grab;
+}
+
+.sol-demo-back-surface:active {
+  cursor: grabbing;
+}
+
+.sol-demo-back-surface:focus-visible {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 2px;
+}
+
 .sol-demo-zone-title {
   font-family: var(--font-display);
   font-size: 17px;

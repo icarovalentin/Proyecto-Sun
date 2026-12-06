@@ -496,6 +496,7 @@ export function SolSheet({
   gap = 14,
   onClose,
   onBackdropClick,
+  onSheetClickCapture,
   label,
   manageFocus = false,
   draggableLabels,
@@ -505,6 +506,7 @@ export function SolSheet({
   gap?: number;
   onClose?: () => void;
   onBackdropClick?: (event: MouseEvent<HTMLDivElement>) => boolean;
+  onSheetClickCapture?: (event: MouseEvent<HTMLElement>) => boolean;
   label?: string;
   manageFocus?: boolean;
   draggableLabels?: { expand: string; collapse: string; close: string };
@@ -657,6 +659,12 @@ export function SolSheet({
         aria-label={label}
         tabIndex={manageFocus ? -1 : undefined}
         onKeyDown={onKeyDown}
+        onClickCapture={(event) => {
+          if (onSheetClickCapture?.(event)) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+        }}
         style={{
           position: 'fixed',
           left: 0,
@@ -805,6 +813,7 @@ export function SolDialog({
   text,
   actions,
   extra,
+  describedBy,
   onClose,
   manageFocus = false,
 }: {
@@ -814,12 +823,17 @@ export function SolDialog({
   text: ReactNode;
   actions: ReactNode;
   extra?: ReactNode;
+  describedBy?: string;
   onClose?: () => void;
   manageFocus?: boolean;
 }) {
   const [bg, fg] = DIALOG[kind];
   const titleId = useId();
   const textId = useId();
+  const extraId = useId();
+  const ariaDescribedBy = [textId, extra ? extraId : undefined, describedBy]
+    .filter(Boolean)
+    .join(' ');
   const { overlayRef, onKeyDown } = useManagedOverlayFocus(manageFocus, 'last-control', onClose);
   return (
     <>
@@ -829,7 +843,7 @@ export function SolDialog({
         role="alertdialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        aria-describedby={textId}
+        aria-describedby={ariaDescribedBy}
         tabIndex={manageFocus ? -1 : undefined}
         onKeyDown={onKeyDown}
         style={{
@@ -890,7 +904,7 @@ export function SolDialog({
         >
           {text}
         </p>
-        {extra}
+        {extra && <div id={extraId}>{extra}</div>}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 4 }}>
           {actions}
         </div>

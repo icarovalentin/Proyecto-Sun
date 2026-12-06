@@ -205,6 +205,7 @@ export interface DevicePrefs {
   monthlyGoal: Amount | null;
   onboardingDone: boolean;
   gestureDemoDone: boolean;
+  gestureLongPressMs?: number;
 }
 
 const DEFAULT_PREFS: DevicePrefs = {

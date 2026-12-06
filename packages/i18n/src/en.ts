@@ -954,6 +954,9 @@ export const en: Catalog = {
     'You will move {jornada} at {inst} from {fromDate} to {toDate}. Estimated amount: {amount}.',
   'cal.movePickTargetBanner': 'Choose the destination day to move {jornada} at {inst}.',
   'cal.movePickTargetAria': 'Move shift to another day',
+  'cal.moveModeAnnounce': 'Move mode active. Pick a target day on the calendar or cancel.',
+  'cal.gestureA11yHint':
+    'Double-tap near the same spot (within {doubleTapPx} px) on a free day to open Register without saving. To move a shift, press and hold for {longPressMs} ms or use the Move button.',
   'cal.paintModeToggle': 'Paint days',
   'cal.paintModeHint': 'Drag or tap days to select without saving.',
   'cal.paintSelectedCount':
@@ -1048,6 +1051,12 @@ export const en: Catalog = {
   'demo.gBackRoot': 'Calendar (sample)',
   'demo.gBackDetail': 'Shift detail (sample)',
   'demo.gBackAnnounce': 'Returned to the practice root view.',
+  'demo.gBackSurfaceBackLabel':
+    'Back gesture practice area. Swipe right or press Enter to return to the sample calendar.',
+  'demo.gBackSurfaceReopenLabel':
+    'Sample calendar. Press Enter or Left Arrow to reopen the practice detail.',
+  'demo.gThresholdsNote':
+    'Gesture timings: hold {longPressMs} ms to move and double-tap within {doubleTapPx} px on a free day; every gesture has a button alternative.',
   'demo.readyTitle': 'Ready to get started!',
   'demo.readyBody':
     'You know the essentials of Sun. Replay this walkthrough anytime from Profile → View gesture demo.',

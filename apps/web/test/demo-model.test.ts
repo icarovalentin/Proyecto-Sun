@@ -2,9 +2,12 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_GESTURE_THRESHOLDS,
   detectDoubleTap,
   isEmptyCalendarCell,
+  LONG_PRESS_EXTENDED_MS,
   matchesDoubleTapPoint,
+  resolveGestureThresholds,
   shouldCancelLongPress,
 } from '../src/calendar/calendarGestures';
 import {
@@ -186,5 +189,21 @@ describe('demoModel pure gesture logic', () => {
 
     expect(shouldCancelLongPress({ x: 50, y: 50 }, { x: 55, y: 55 })).toBe(false);
     expect(shouldCancelLongPress({ x: 50, y: 50 }, { x: 70, y: 50 })).toBe(true);
+
+    // Threshold defaults, overrides, and safety clamping
+    expect(resolveGestureThresholds()).toEqual(DEFAULT_GESTURE_THRESHOLDS);
+    expect(
+      resolveGestureThresholds({ longPressMs: LONG_PRESS_EXTENDED_MS, doubleTapMaxDistancePx: 40 }),
+    ).toEqual({
+      ...DEFAULT_GESTURE_THRESHOLDS,
+      longPressMs: 700,
+      doubleTapMaxDistancePx: 40,
+    });
+    expect(resolveGestureThresholds({ longPressMs: 50, doubleTapMaxDistancePx: 999 })).toEqual({
+      ...DEFAULT_GESTURE_THRESHOLDS,
+      longPressMs: 250,
+      doubleTapMaxDistancePx: 80,
+    });
+    expect(matchesDoubleTapPoint(first.next, 1200, 165, 240, 350, 50)).toBe('2026-12-15');
   });
 });

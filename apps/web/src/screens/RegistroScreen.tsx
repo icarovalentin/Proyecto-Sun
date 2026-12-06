@@ -41,7 +41,8 @@ import {
   weekStripFor,
   type BlockMode,
 } from '../guardias/registroModel';
-import { beginPaintStroke, extendPaintStroke, type PaintStroke } from '../guardias/datePaint';
+import { beginPaintStroke, extendPaintStroke } from '../guardias/datePaint';
+import { useDatePaintStroke } from '../guardias/useDatePaintStroke';
 import {
   clearRegistroSubmission,
   loadRegistroSubmission,
@@ -157,13 +158,6 @@ export function RegistroScreen({
   const [paintMode, setPaintMode] = useState(false);
   const latestSelectedDatesRef = useRef(selectedDates);
   latestSelectedDatesRef.current = selectedDates;
-  const paintStrokeRef = useRef<{
-    pointerId: number;
-    startDate: IsoDate;
-    active: boolean;
-    stroke: PaintStroke | null;
-  } | null>(null);
-  const suppressPaintClickRef = useRef(false);
   const [blockMode, setBlockMode] = useState<BlockMode>(
     () => templateGuardia?.jornada ?? initialBlockMode ?? 'diurna',
   );
@@ -454,6 +448,25 @@ export function RegistroScreen({
     }
     setSelectedDates(dates);
   };
+
+  const weekPaint = useDatePaintStroke({
+    enabled: paintMode && !editingGuardia,
+    onStartStroke: (startDate, enteredDate) => {
+      const started = beginPaintStroke(latestSelectedDatesRef.current, startDate);
+      const extended = extendPaintStroke(started.selected, started.stroke, enteredDate);
+      latestSelectedDatesRef.current = extended.selected;
+      selectDates(extended.selected);
+      return extended.stroke;
+    },
+    onExtendStroke: (stroke, enteredDate) => {
+      const res = extendPaintStroke(latestSelectedDatesRef.current, stroke, enteredDate);
+      if (res.changed) {
+        latestSelectedDatesRef.current = res.selected;
+        selectDates(res.selected);
+      }
+      return res.stroke;
+    },
+  });
 
   const selectHolidayOverride = (value: HolidayOverride | null) => {
     setHolidayResetForMultipleDates(false);
@@ -811,46 +824,9 @@ export function RegistroScreen({
       swiped: false,
     };
   };
-  const advanceWeekPaint = (enteredDate: IsoDate) => {
-    const current = paintStrokeRef.current;
-    if (!current || editingGuardia) return;
-    if (!current.active) {
-      if (enteredDate === current.startDate) return;
-      const started = beginPaintStroke(latestSelectedDatesRef.current, current.startDate);
-      const extended = extendPaintStroke(started.selected, started.stroke, enteredDate);
-      current.active = true;
-      current.stroke = extended.stroke;
-      latestSelectedDatesRef.current = extended.selected;
-      selectDates(extended.selected);
-      return;
-    }
-    if (!current.stroke) return;
-    const res = extendPaintStroke(latestSelectedDatesRef.current, current.stroke, enteredDate);
-    current.stroke = res.stroke;
-    if (res.changed) {
-      latestSelectedDatesRef.current = res.selected;
-      selectDates(res.selected);
-    }
-  };
-  const finishWeekPaint = (pointerId: number) => {
-    const current = paintStrokeRef.current;
-    if (!current || current.pointerId !== pointerId) return;
-    const wasActive = current.active;
-    paintStrokeRef.current = null;
-    if (wasActive) {
-      suppressPaintClickRef.current = true;
-      window.setTimeout(() => {
-        suppressPaintClickRef.current = false;
-      }, 0);
-    }
-  };
   const handleStripPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (paintMode && !editingGuardia) {
-      if (!paintStrokeRef.current || typeof document === 'undefined') return;
-      const hit = document.elementFromPoint(e.clientX, e.clientY);
-      const btn = hit?.closest<HTMLElement>('button[data-date]');
-      const date = btn?.dataset.date as IsoDate | undefined;
-      if (date) advanceWeekPaint(date);
+      weekPaint.moveContainer(e);
       return;
     }
     const drag = dragStateRef.current;
@@ -868,7 +844,7 @@ export function RegistroScreen({
   };
   const handleStripPointerEnd = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (paintMode && !editingGuardia) {
-      finishWeekPaint(e.pointerId);
+      weekPaint.endContainer(e);
       return;
     }
     const drag = dragStateRef.current;
@@ -887,7 +863,7 @@ export function RegistroScreen({
   };
   const handleStripPointerCancel = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (paintMode && !editingGuardia) {
-      finishWeekPaint(e.pointerId);
+      weekPaint.endContainer(e);
       return;
     }
     const drag = dragStateRef.current;
@@ -1389,22 +1365,13 @@ export function RegistroScreen({
                   lastFocusedDate.current = d;
                 }}
                 onPointerDown={(e) => {
-                  if (!paintMode || editingGuardia || (e.pointerType === 'mouse' && e.button !== 0))
-                    return;
-                  paintStrokeRef.current = {
-                    pointerId: e.pointerId,
-                    startDate: d,
-                    active: false,
-                    stroke: null,
-                  };
+                  weekPaint.startCell(e, d);
                 }}
-                onPointerEnter={() => {
-                  if (paintMode && !editingGuardia && paintStrokeRef.current) {
-                    advanceWeekPaint(d);
-                  }
+                onPointerEnter={(e) => {
+                  weekPaint.enterCell(e, d);
                 }}
                 onClick={() => {
-                  if (dragStateRef.current?.swiped || suppressPaintClickRef.current) return;
+                  if (dragStateRef.current?.swiped || weekPaint.shouldSuppressClick()) return;
                   handleDayToggle(d);
                 }}
                 onKeyDown={(e) => handleDayKeyDown(d, index, e)}

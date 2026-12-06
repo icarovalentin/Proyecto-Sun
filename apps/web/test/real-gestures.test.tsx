@@ -2,7 +2,7 @@
 import '@testing-library/jest-dom/vitest';
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { DEFAULT_TIMES, type Clock } from '@sun/core';
 import { SunDatabase } from '@sun/data';
 import { SunProvider } from '../src/data/SunContext';
@@ -126,6 +126,8 @@ describe('Confirmed real gestures on CalendarioScreen & RegistroScreen', () => {
     // Pick holiday Dec 8 -> opens confirmation dialog BEFORE mutating
     fireEvent.click(view.container.querySelector('button[data-date="2026-12-08"]')!);
     const confirmDialog = await screen.findByRole('alertdialog');
+    expect(confirmDialog).toHaveAttribute('aria-describedby');
+    expect(confirmDialog).toHaveAccessibleDescription(/960\.000/);
     expect(confirmDialog).toHaveTextContent('¿Mover esta guardia?');
     expect(confirmDialog).toHaveTextContent('₲ 960.000');
     expect(store.getSnapshot().guardias[0]!.date).toBe('2026-12-03');
@@ -147,12 +149,13 @@ describe('Confirmed real gestures on CalendarioScreen & RegistroScreen', () => {
     await screen.findByRole('alertdialog');
     expect(store.getSnapshot().guardias[0]!.date).toBe('2026-12-03');
 
-    // Confirm moves the shift and displays Undo toast
+    // Confirm moves the shift, closes the day sheet so Undo toast is unobstructed, and displays Undo toast
     fireEvent.click(screen.getByRole('button', { name: 'Guardar fecha' }));
     await waitFor(() => {
       expect(store.getSnapshot().guardias[0]!.date).toBe('2026-12-08');
       expect(store.getSnapshot().guardias[0]!.amount).toBe(960_000);
     });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     const undoBtn = await screen.findByRole('button', { name: 'Deshacer' });
     fireEvent.click(undoBtn);
@@ -160,6 +163,7 @@ describe('Confirmed real gestures on CalendarioScreen & RegistroScreen', () => {
       expect(store.getSnapshot().guardias[0]!.date).toBe('2026-12-03');
       expect(store.getSnapshot().guardias[0]!.amount).toBe(600_000);
     });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     // Paid batch locks move and never shows Mover button or confirmation dialog
     await store.markBatchPaid(inst.id, '2026-12', { paidOn: '2026-12-28' });
@@ -281,5 +285,233 @@ describe('Confirmed real gestures on CalendarioScreen & RegistroScreen', () => {
     fireEvent.pointerUp(regD10, { pointerId: 5 });
     expect(screen.getByTestId('selected-dates-count')).toHaveTextContent('4 seleccionadas');
     expect(store.getSnapshot().guardias).toHaveLength(1);
+  });
+
+  it('handles second tap landing on the opened SolSheet surface for bottom-half mobile cells (A2)', async () => {
+    const store = makeStore();
+    await store.refresh();
+    const inst = await store.saveInstitution({
+      name: 'IPS Ingavi',
+      color: '#0F9D8A',
+      rates: {
+        diurna: { semana: 50_000, finde: null, feriado: null },
+        nocturna: { semana: null, finde: null, feriado: null },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: 10,
+    });
+    await store.saveGuardia(inst.id, { date: '2026-12-03', start: '07:00', end: '19:00' });
+
+    const onNavigate = vi.fn();
+    const view = render(
+      <SunProvider store={store} remote={null}>
+        <CalendarioScreen initialPeriod="2026-12" onNavigate={onNavigate} />
+      </SunProvider>,
+    );
+
+    const lowerCell = view.container.querySelector<HTMLButtonElement>(
+      'button[data-date="2026-12-28"]',
+    )!;
+    fireEvent.pointerDown(lowerCell, { pointerId: 1, clientX: 140, clientY: 540 });
+    fireEvent.click(lowerCell, { clientX: 140, clientY: 540, detail: 1 });
+    expect(screen.getByRole('dialog')).toHaveTextContent('DÍA LIBRE');
+
+    // Second tap lands on a button inside the opened SolSheet covering the cell
+    const diurnaBtn = within(screen.getByRole('dialog')).getByRole('button', { name: /Diurna/ });
+    fireEvent.click(diurnaBtn, { clientX: 144, clientY: 542, detail: 1 });
+    expect(onNavigate).toHaveBeenCalledTimes(1);
+    expect(onNavigate).toHaveBeenCalledWith('registro', { date: '2026-12-28' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('clears long-press click suppression on reopen and blocks moving into a paid target month (A3)', async () => {
+    const store = makeStore();
+    await store.refresh();
+    const inst = await store.saveInstitution({
+      name: 'IPS Ingavi',
+      color: '#0F9D8A',
+      rates: {
+        diurna: { semana: 50_000, finde: null, feriado: null },
+        nocturna: { semana: null, finde: null, feriado: null },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: 10,
+    });
+    const novShift = await store.saveGuardia(inst.id, {
+      date: '2026-11-10',
+      start: '07:00',
+      end: '19:00',
+    });
+    await store.markBatchPaid(inst.id, '2026-11', { paidOn: '2026-11-28' });
+    const decShift = await store.saveGuardia(inst.id, {
+      date: '2026-12-03',
+      start: '07:00',
+      end: '19:00',
+    });
+
+    const onNavigate = vi.fn();
+    const view = render(
+      <SunProvider store={store} remote={null}>
+        <CalendarioScreen initialPeriod="2026-12" onNavigate={onNavigate} />
+      </SunProvider>,
+    );
+
+    // Long-press enters move mode and unmounts the sheet; cancelling & reopening must not swallow first tap
+    fireEvent.click(view.container.querySelector('button[data-date="2026-12-03"]')!);
+    const shiftCard = screen.getByRole('button', { name: /IPS Ingavi.*Diurna/ });
+    vi.useFakeTimers();
+    try {
+      fireEvent.pointerDown(shiftCard, { pointerId: 7, clientX: 50, clientY: 50 });
+      act(() => {
+        vi.advanceTimersByTime(450);
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(screen.getByText(/Elegí el día de destino/)).toBeInTheDocument();
+    expect(
+      view.container.querySelector('button[data-date="2026-12-08"]')!.getAttribute('aria-label'),
+    ).toContain('Mover guardia a otro día');
+
+    // Picking an outside-month date belonging to paid November blocks before opening confirm dialog
+    fireEvent.click(view.container.querySelector('button[data-date="2026-11-30"]')!);
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(store.getSnapshot().guardias.find((g) => g.id === decShift.id)!.date).toBe('2026-12-03');
+    expect(novShift.date).toBe('2026-11-10');
+
+    // Reopen Dec 3 and tap shift card -> navigates on the very first tap
+    fireEvent.click(view.container.querySelector('button[data-date="2026-12-03"]')!);
+    fireEvent.click(screen.getByRole('button', { name: /IPS Ingavi.*Diurna/ }));
+    expect(onNavigate).toHaveBeenCalledWith('guardia', {
+      guardiaId: decShift.id,
+      returnTo: 'calendario',
+    });
+  });
+
+  it('ends mouse paint stroke when released outside the grid so hover does not keep painting (A4)', async () => {
+    const store = makeStore();
+    await store.refresh();
+    const inst = await store.saveInstitution({
+      name: 'IPS Ingavi',
+      color: '#0F9D8A',
+      rates: {
+        diurna: { semana: 50_000, finde: null, feriado: null },
+        nocturna: { semana: null, finde: null, feriado: null },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: 10,
+    });
+    await store.saveGuardia(inst.id, { date: '2026-12-01', start: '07:00', end: '19:00' });
+
+    const view = render(
+      <SunProvider store={store} remote={null}>
+        <CalendarioScreen initialPeriod="2026-12" onNavigate={() => {}} />
+      </SunProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pintar días' }));
+    const d10 = view.container.querySelector('button[data-date="2026-12-10"]')!;
+    const d11 = view.container.querySelector('button[data-date="2026-12-11"]')!;
+    const d12 = view.container.querySelector('button[data-date="2026-12-12"]')!;
+
+    fireEvent.pointerDown(d10, { pointerId: 11, pointerType: 'mouse', button: 0, buttons: 1 });
+    fireEvent.pointerEnter(d11, { pointerId: 11, pointerType: 'mouse', buttons: 1 });
+    // Release mouse outside the grid (window pointerup)
+    fireEvent.pointerUp(window, { pointerId: 11, pointerType: 'mouse', buttons: 0 });
+    // Hovering d12 without holding mouse button must NOT paint it
+    fireEvent.pointerEnter(d12, { pointerId: 11, pointerType: 'mouse', buttons: 0 });
+
+    expect(screen.getByText('2 días seleccionados')).toBeInTheDocument();
+  });
+
+  it('exposes aria-multiselectable, aria-selected, and aria-pressed on CalendarioDesktop paint mode', async () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn().mockImplementation((query: string) => ({
+        matches: query.includes('960px'),
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      })),
+    );
+    const store = makeStore();
+    await store.refresh();
+
+    const view = render(
+      <SunProvider store={store} remote={null}>
+        <CalendarioScreen initialPeriod="2026-12" onNavigate={() => {}} />
+      </SunProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pintar días' }));
+    const grid = screen.getByRole('grid');
+    expect(grid).toHaveAttribute('aria-multiselectable', 'true');
+
+    const d10 = view.container.querySelector<HTMLButtonElement>('button[data-date="2026-12-10"]')!;
+    const d11 = view.container.querySelector<HTMLButtonElement>('button[data-date="2026-12-11"]')!;
+    const d12 = view.container.querySelector<HTMLButtonElement>('button[data-date="2026-12-12"]')!;
+    fireEvent.click(d10);
+    fireEvent.click(d11);
+
+    expect(d10).toHaveAttribute('aria-selected', 'true');
+    expect(d10).toHaveAttribute('aria-pressed', 'true');
+    expect(d11).toHaveAttribute('aria-selected', 'true');
+    expect(d11).toHaveAttribute('aria-pressed', 'true');
+    expect(d12).toHaveAttribute('aria-selected', 'false');
+    expect(d12).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('supports configurable long-press threshold and announces thresholds and move mode to screen readers', async () => {
+    const store = makeStore();
+    await store.refresh();
+    const inst = await store.saveInstitution({
+      name: 'IPS Ingavi',
+      color: '#0F9D8A',
+      rates: {
+        diurna: { semana: 50_000, finde: null, feriado: null },
+        nocturna: { semana: null, finde: null, feriado: null },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: 10,
+    });
+    await store.saveGuardia(inst.id, { date: '2026-12-03', start: '07:00', end: '19:00' });
+
+    const view = render(
+      <SunProvider store={store} remote={null}>
+        <CalendarioScreen
+          initialPeriod="2026-12"
+          gestureThresholds={{ longPressMs: 700 }}
+          onNavigate={() => {}}
+        />
+      </SunProvider>,
+    );
+
+    const grid = screen.getByRole('grid');
+    const describedById = grid.getAttribute('aria-describedby');
+    expect(describedById).toBeTruthy();
+    const hintEl = document.getElementById(describedById!)!;
+    expect(hintEl).toHaveTextContent(/700 ms.*mover|mover.*700 ms/i);
+    expect(hintEl).toHaveTextContent(/28 px/);
+
+    fireEvent.click(view.container.querySelector('button[data-date="2026-12-03"]')!);
+    const shiftCard = screen.getByRole('button', { name: /IPS Ingavi.*Diurna/ });
+
+    vi.useFakeTimers();
+    try {
+      fireEvent.pointerDown(shiftCard, { pointerId: 3, clientX: 50, clientY: 50 });
+      act(() => {
+        vi.advanceTimersByTime(450);
+      });
+      expect(screen.queryByText(/Modo mover activo/)).not.toBeInTheDocument();
+
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+      expect(screen.getByText(/Modo mover activo/)).toBeInTheDocument();
+      fireEvent.pointerUp(shiftCard, { pointerId: 3 });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

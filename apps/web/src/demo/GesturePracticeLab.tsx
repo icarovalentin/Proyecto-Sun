@@ -3,13 +3,14 @@ import type { IsoDate } from '@sun/core';
 import type { Translator } from '@sun/i18n';
 import {
   detectDoubleTap,
-  LONG_PRESS_MS,
+  resolveGestureThresholds,
   shouldCancelLongPress,
   type DoubleTapTracker,
+  type GestureThresholds,
 } from '../calendar/calendarGestures';
 import { capitalize } from '../calendar/calendarModel';
 import { SolIcon } from '../components/Overlays';
-import type { PaintStroke } from '../guardias/datePaint';
+import { useDatePaintStroke } from '../guardias/useDatePaintStroke';
 import {
   DEMO_DOUBLE_TAP_DATE,
   DEMO_MONTHS,
@@ -44,6 +45,7 @@ import {
 export interface GesturePracticeLabProps {
   t: Translator;
   state: DemoPracticeState;
+  gestureThresholds?: Partial<GestureThresholds>;
   onChange: (next: DemoPracticeState) => void;
   onAnnounce: (message: string) => void;
 }
@@ -52,7 +54,14 @@ export interface GesturePracticeLabProps {
  * Step 5 of the isolated onboarding demo: 6 independent practice cards.
  * Every gesture runs strictly on local in-memory state and has a button alternative.
  */
-export function GesturePracticeLab({ t, state, onChange, onAnnounce }: GesturePracticeLabProps) {
+export function GesturePracticeLab({
+  t,
+  state,
+  gestureThresholds,
+  onChange,
+  onAnnounce,
+}: GesturePracticeLabProps) {
+  const thresholds = resolveGestureThresholds(gestureThresholds);
   const latestStateRef = useRef(state);
   latestStateRef.current = state;
 
@@ -128,14 +137,21 @@ export function GesturePracticeLab({ t, state, onChange, onAnnounce }: GesturePr
       moveHoldRef.current.ready = true;
       setHoldingShift(true);
       setDraggingShift(true);
-    }, LONG_PRESS_MS);
+    }, thresholds.longPressMs);
     moveHoldRef.current = { pointerId: event.pointerId, start, ready: false, timer };
   };
 
   const handleShiftPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const hold = moveHoldRef.current;
     if (!hold || hold.pointerId !== event.pointerId) return;
-    if (!hold.ready && shouldCancelLongPress(hold.start, { x: event.clientX, y: event.clientY })) {
+    if (
+      !hold.ready &&
+      shouldCancelLongPress(
+        hold.start,
+        { x: event.clientX, y: event.clientY },
+        thresholds.longPressMoveTolerancePx,
+      )
+    ) {
       clearMoveHold();
     }
   };
@@ -162,51 +178,36 @@ export function GesturePracticeLab({ t, state, onChange, onAnnounce }: GesturePr
   };
 
   const handleFreeDayTap = (date: IsoDate) => {
-    const { triggered, next } = detectDoubleTap(doubleTapRef.current, date, Date.now());
+    const { triggered, next } = detectDoubleTap(
+      doubleTapRef.current,
+      date,
+      Date.now(),
+      undefined,
+      thresholds.doubleTapWindowMs,
+    );
     doubleTapRef.current = next;
     if (triggered) openDoubleTapPreview(date);
   };
 
   // Card 4: Paint multiple days (no double-toggle per cell inside a stroke)
-  const paintStrokeRef = useRef<{
-    pointerId: number;
-    startDate: IsoDate;
-    active: boolean;
-    stroke: PaintStroke | null;
-  } | null>(null);
-  const suppressPaintClickRef = useRef(false);
-
-  const activatePaintStroke = (enteredDate: IsoDate) => {
-    const current = paintStrokeRef.current;
-    if (!current) return;
-    if (!current.active) {
-      if (enteredDate === current.startDate) return;
-      const started = beginPracticePaint(latestStateRef.current, current.startDate);
+  const demoPaint = useDatePaintStroke({
+    enabled: true,
+    dateAttribute: 'data-demo-paint-date',
+    onStartStroke: (startDate, enteredDate) => {
+      const started = beginPracticePaint(latestStateRef.current, startDate);
       const extended = extendPracticePaint(started.state, started.stroke, enteredDate);
-      current.active = true;
-      current.stroke = extended.stroke;
       commitState(extended.state);
-      return;
-    }
-    if (!current.stroke) return;
-    const res = extendPracticePaint(latestStateRef.current, current.stroke, enteredDate);
-    current.stroke = res.stroke;
-    if (res.changed) commitState(res.state);
-  };
-
-  const finishPaintStroke = (pointerId: number) => {
-    const current = paintStrokeRef.current;
-    if (!current || current.pointerId !== pointerId) return;
-    const wasActive = current.active;
-    paintStrokeRef.current = null;
-    if (wasActive) {
-      suppressPaintClickRef.current = true;
-      setTimeout(() => {
-        suppressPaintClickRef.current = false;
-      }, 0);
+      return extended.stroke;
+    },
+    onExtendStroke: (stroke, enteredDate) => {
+      const res = extendPracticePaint(latestStateRef.current, stroke, enteredDate);
+      if (res.changed) commitState(res.state);
+      return res.stroke;
+    },
+    onFinishActiveStroke: () => {
       onAnnounce(t.t('demo.gPaintAnnounce', { count: latestStateRef.current.paintedDates.length }));
-    }
-  };
+    },
+  });
 
   // Card 5: Expand / close mini sheet
   const sheetDragRef = useRef<{ pointerId: number; startY: number } | null>(null);
@@ -252,7 +253,7 @@ export function GesturePracticeLab({ t, state, onChange, onAnnounce }: GesturePr
           className="sol-demo-chip-btn"
           onClick={() => {
             doubleTapRef.current = null;
-            paintStrokeRef.current = null;
+            demoPaint.reset();
             commitState(createInitialPracticeState());
           }}
         >
@@ -260,6 +261,13 @@ export function GesturePracticeLab({ t, state, onChange, onAnnounce }: GesturePr
           {t.t('demo.labResetAll')}
         </button>
       </div>
+
+      <p className="sol-visually-hidden" data-testid="demo-thresholds-note">
+        {t.t('demo.gThresholdsNote', {
+          longPressMs: thresholds.longPressMs,
+          doubleTapPx: thresholds.doubleTapMaxDistancePx,
+        })}
+      </p>
 
       {/* 1. Month swipe */}
       <article className="sol-demo-card" data-testid="practice-card-month">
@@ -382,6 +390,7 @@ export function GesturePracticeLab({ t, state, onChange, onAnnounce }: GesturePr
             type="button"
             className="sol-demo-chip-btn"
             disabled={state.movedShiftDate === DEMO_MOVE_TO}
+            aria-disabled={state.movedShiftDate === DEMO_MOVE_TO}
             onClick={() => completeMove(DEMO_MOVE_TO)}
           >
             {t.t('demo.gMoveBtn')}
@@ -417,6 +426,7 @@ export function GesturePracticeLab({ t, state, onChange, onAnnounce }: GesturePr
           <button
             type="button"
             data-testid="demo-double-tap-cell"
+            aria-label={t.date(DEMO_DOUBLE_TAP_DATE)}
             className={`sol-demo-mini-day is-free ${state.doubleTapOpenedDate === DEMO_DOUBLE_TAP_DATE ? 'is-active' : ''}`}
             onClick={() => handleFreeDayTap(DEMO_DOUBLE_TAP_DATE)}
             onDoubleClick={() => openDoubleTapPreview(DEMO_DOUBLE_TAP_DATE)}
@@ -466,15 +476,9 @@ export function GesturePracticeLab({ t, state, onChange, onAnnounce }: GesturePr
         <div
           className="sol-demo-paint-strip"
           data-testid="demo-paint-strip"
-          onPointerMove={(e) => {
-            if (!paintStrokeRef.current || typeof document === 'undefined') return;
-            const hit = document.elementFromPoint(e.clientX, e.clientY);
-            const btn = hit?.closest<HTMLElement>('[data-demo-paint-date]');
-            const date = btn?.dataset.demoPaintDate as IsoDate | undefined;
-            if (date) activatePaintStroke(date);
-          }}
-          onPointerUp={(e) => finishPaintStroke(e.pointerId)}
-          onPointerCancel={(e) => finishPaintStroke(e.pointerId)}
+          onPointerMove={demoPaint.moveContainer}
+          onPointerUp={demoPaint.endContainer}
+          onPointerCancel={demoPaint.endContainer}
         >
           {DEMO_PAINT_DATES.map((date) => {
             const active = state.paintedDates.includes(date);
@@ -483,22 +487,13 @@ export function GesturePracticeLab({ t, state, onChange, onAnnounce }: GesturePr
                 key={date}
                 type="button"
                 data-demo-paint-date={date}
+                aria-label={t.date(date)}
                 aria-pressed={active}
                 className={`sol-demo-paint-day ${active ? 'is-selected' : ''}`}
-                onPointerDown={(e) => {
-                  if (e.pointerType === 'mouse' && e.button !== 0) return;
-                  paintStrokeRef.current = {
-                    pointerId: e.pointerId,
-                    startDate: date,
-                    active: false,
-                    stroke: null,
-                  };
-                }}
-                onPointerEnter={() => {
-                  if (paintStrokeRef.current) activatePaintStroke(date);
-                }}
+                onPointerDown={(e) => demoPaint.startCell(e, date)}
+                onPointerEnter={(e) => demoPaint.enterCell(e, date)}
                 onClick={() => {
-                  if (suppressPaintClickRef.current) return;
+                  if (demoPaint.shouldSuppressClick()) return;
                   const next = applyPracticePaintToggle(latestStateRef.current, date);
                   commitState(next);
                   onAnnounce(t.t('demo.gPaintAnnounce', { count: next.paintedDates.length }));
@@ -636,6 +631,30 @@ export function GesturePracticeLab({ t, state, onChange, onAnnounce }: GesturePr
         <div
           className="sol-demo-back-surface"
           data-testid="demo-back-surface"
+          role="button"
+          aria-label={
+            state.backStack.at(-1) === 'detail'
+              ? t.t('demo.gBackSurfaceBackLabel')
+              : t.t('demo.gBackSurfaceReopenLabel')
+          }
+          tabIndex={0}
+          onKeyDown={(e) => {
+            const isDetail = state.backStack.at(-1) === 'detail';
+            if (
+              isDetail &&
+              (e.key === 'Enter' ||
+                e.key === ' ' ||
+                e.key === 'ArrowRight' ||
+                e.key === 'Backspace' ||
+                (e.altKey && e.key === 'ArrowLeft'))
+            ) {
+              e.preventDefault();
+              triggerPracticeBack();
+            } else if (!isDetail && (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowLeft')) {
+              e.preventDefault();
+              commitState(reopenPracticeBackDetail(latestStateRef.current));
+            }
+          }}
           onTouchStart={(e) => {
             const touch = e.touches[0];
             if (touch) backTouchRef.current = { x: touch.clientX, y: touch.clientY };

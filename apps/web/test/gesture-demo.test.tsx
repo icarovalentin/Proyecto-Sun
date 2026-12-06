@@ -147,19 +147,26 @@ describe('GestureDemoOverlay standalone (no SunProvider / no SunDatabase)', () =
       const monthCard = screen.getByTestId('practice-card-month');
       fireEvent.click(monthCard.querySelectorAll('button')[1]!);
 
-      // Practice 2: move + undo
-      fireEvent.click(screen.getByRole('button', { name: 'Mover al día 14' }));
+      // Practice 2: move + undo (exposes aria-disabled cleanly)
+      const moveDemoBtn = screen.getByRole('button', { name: 'Mover al día 14' });
+      expect(moveDemoBtn).toHaveAttribute('aria-disabled', 'false');
+      fireEvent.click(moveDemoBtn);
+      expect(moveDemoBtn).toHaveAttribute('aria-disabled', 'true');
       expect(screen.getByRole('button', { name: 'Deshacer' })).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Deshacer' }));
+      expect(moveDemoBtn).toHaveAttribute('aria-disabled', 'false');
 
-      // Practice 3: double-tap empty day 15
-      fireEvent.dblClick(screen.getByTestId('demo-double-tap-cell'));
+      // Practice 3: double-tap empty day 15 (accessible full date label)
+      const doubleTapCell = screen.getByTestId('demo-double-tap-cell');
+      expect(doubleTapCell.getAttribute('aria-label')).toContain('15');
+      fireEvent.dblClick(doubleTapCell);
       expect(screen.getByText(/Previa abierta/)).toBeInTheDocument();
 
       // Practice 4: paint stroke across days 14 -> 15 -> 16 -> 14 (no double-toggle)
       const day14 = document.querySelector<HTMLElement>('[data-demo-paint-date="2026-12-14"]')!;
       const day15 = document.querySelector<HTMLElement>('[data-demo-paint-date="2026-12-15"]')!;
       const day16 = document.querySelector<HTMLElement>('[data-demo-paint-date="2026-12-16"]')!;
+      expect(day14.getAttribute('aria-label')).toContain('14');
       fireEvent.pointerDown(day14, { pointerId: 3 });
       fireEvent.pointerEnter(day15);
       fireEvent.pointerEnter(day16);
@@ -173,10 +180,19 @@ describe('GestureDemoOverlay standalone (no SunProvider / no SunDatabase)', () =
       fireEvent.click(screen.getByRole('button', { name: 'Cerrar panel' }));
       expect(screen.getByText('Panel cerrado')).toBeInTheDocument();
 
-      // Practice 6: back swipe without modifying browser history
+      // Practice 6: back swipe & keyboard support without modifying browser history
+      expect(screen.getByTestId('demo-thresholds-note')).toHaveTextContent(/400 ms.*28 px/);
       const backSurface = screen.getByTestId('demo-back-surface');
+      expect(backSurface).toHaveAttribute('role', 'button');
+      expect(backSurface).toHaveAttribute('tabindex', '0');
+      expect(backSurface.getAttribute('aria-label')).toContain('volver');
       fireEvent.pointerDown(backSurface, { pointerId: 9, clientX: 20, clientY: 50 });
       fireEvent.pointerUp(backSurface, { pointerId: 9, clientX: 110, clientY: 55 });
+      expect(screen.getByText('Calendario (muestra)')).toBeInTheDocument();
+      // Keyboard reopen + back via focusable back surface
+      fireEvent.keyDown(backSurface, { key: 'Enter' });
+      expect(screen.getByText('Detalle de guardia (muestra)')).toBeInTheDocument();
+      fireEvent.keyDown(backSurface, { key: 'ArrowRight' });
       expect(screen.getByText('Calendario (muestra)')).toBeInTheDocument();
       expect(window.history.length).toBe(historyLengthBefore);
       expect(window.location.hash).toBe(hashBefore);
