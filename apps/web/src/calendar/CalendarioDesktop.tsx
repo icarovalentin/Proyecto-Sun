@@ -1,5 +1,5 @@
 import type { ComponentProps, HTMLAttributes, ReactNode, Ref } from 'react';
-import type { Amount, Batch, Institution, Period } from '@sun/core';
+import type { Amount, Batch, Institution, IsoDate, Period } from '@sun/core';
 import type { Translator } from '@sun/i18n';
 import { MonthPicker } from './MonthPicker';
 import {
@@ -58,6 +58,9 @@ export interface CalendarioDesktopProps {
   onCell: (cell: CalendarCell) => void;
   gridRef: Ref<HTMLDivElement>;
   monthSwipe: HTMLAttributes<HTMLDivElement>;
+  paintToggle?: ReactNode;
+  paintGridProps?: HTMLAttributes<HTMLDivElement>;
+  paintedDates?: readonly IsoDate[];
   cellProps: (cell: CalendarCell) => ComponentProps<'button'>;
   nextShift: NextGuardiaInfo | null;
   nextEyebrow: string;
@@ -246,6 +249,7 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
             <b style={{ color: 'var(--sol-ink)' }}>8</b>
             {t.t('cal.legendHoliday')}
           </span>
+          {p.paintToggle}
         </div>
 
         <div
@@ -269,9 +273,15 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
         <div
           ref={p.gridRef}
           {...p.monthSwipe}
+          {...p.paintGridProps}
           role="grid"
           aria-label={`${p.monthName} ${p.yearLabel}`}
-          style={{ ...p.monthSwipe.style, display: 'grid', gap: 6 }}
+          style={{
+            ...p.monthSwipe.style,
+            ...p.paintGridProps?.style,
+            display: 'grid',
+            gap: 6,
+          }}
         >
           {calendarWeeks(p.cells).map((week) => (
             <div
@@ -283,6 +293,7 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
                 const hasD = c.topInstitutions.length > 0;
                 const hasN = c.bottomInstitutions.length > 0;
                 const holiday = !c.isOutsideMonth && Boolean(c.holidayName);
+                const isPainted = Boolean(p.paintedDates?.includes(c.date));
                 return (
                   <button
                     key={c.date}
@@ -298,7 +309,12 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
                       display: 'flex',
                       flexDirection: 'column',
                       boxSizing: 'border-box',
-                      border: c.isToday ? '2px solid var(--ink)' : '1.5px solid var(--line)',
+                      border: isPainted
+                        ? '2.5px solid var(--ink)'
+                        : c.isToday
+                          ? '2px solid var(--ink)'
+                          : '1.5px solid var(--line)',
+                      boxShadow: isPainted ? 'inset 0 0 0 2px var(--sol)' : undefined,
                       background: 'var(--cell)',
                       opacity: c.isOutsideMonth ? 0.35 : 1,
                       padding: 0,

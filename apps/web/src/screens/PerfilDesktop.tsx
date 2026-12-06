@@ -17,6 +17,7 @@ export interface PerfilDesktopProps {
   pendingChanges: number;
   minRate: (inst: Institution) => number;
   onNavigate: (route: AppRoute, opts?: { institutionId?: string }) => void;
+  onOpenGestureDemo?: () => void;
   onSelectTheme: (theme: ThemeMode) => void;
   onConfirmLogout: () => void;
 }
@@ -31,6 +32,7 @@ export function PerfilDesktop({
   pendingChanges,
   minRate,
   onNavigate,
+  onOpenGestureDemo,
   onSelectTheme,
   onConfirmLogout,
 }: PerfilDesktopProps) {
@@ -380,6 +382,28 @@ export function PerfilDesktop({
               {chevron}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={() => onOpenGestureDemo?.()}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 12,
+              border: 'none',
+              background: 'transparent',
+              padding: 0,
+              color: 'var(--ink)',
+              fontSize: 14,
+              fontWeight: 700,
+              fontFamily: 'inherit',
+              textAlign: 'left',
+              cursor: 'pointer',
+            }}
+          >
+            <SolIcon name="info" size={19} sw={2} />
+            <span style={{ flex: 1 }}>{t.t('perfil.gestureDemo')}</span>
+            {chevron}
+          </button>
         </div>
 
         <div

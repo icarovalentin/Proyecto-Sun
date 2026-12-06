@@ -6,6 +6,7 @@ import {
   useState,
   type CSSProperties,
   type KeyboardEvent,
+  type MouseEvent,
   type ReactNode,
   type Ref,
 } from 'react';
@@ -402,7 +403,13 @@ export function SolField({
   );
 }
 
-function Backdrop({ onClose, dim = 0.42 }: { onClose?: () => void; dim?: number }) {
+function Backdrop({
+  onClose,
+  dim = 0.42,
+}: {
+  onClose?: (event: MouseEvent<HTMLDivElement>) => void;
+  dim?: number;
+}) {
   return (
     <div
       aria-hidden="true"
@@ -488,6 +495,7 @@ export function SolSheet({
   children,
   gap = 14,
   onClose,
+  onBackdropClick,
   label,
   manageFocus = false,
   draggableLabels,
@@ -496,6 +504,7 @@ export function SolSheet({
   children: ReactNode;
   gap?: number;
   onClose?: () => void;
+  onBackdropClick?: (event: MouseEvent<HTMLDivElement>) => boolean;
   label?: string;
   manageFocus?: boolean;
   draggableLabels?: { expand: string; collapse: string; close: string };
@@ -633,7 +642,13 @@ export function SolSheet({
 
   const content = (
     <>
-      <Backdrop onClose={isDraggable ? () => closeRef.current() : onClose} />
+      <Backdrop
+        onClose={(event) => {
+          if (onBackdropClick?.(event)) return;
+          if (isDraggable) closeRef.current();
+          else onClose?.();
+        }}
+      />
       <section
         ref={overlayRef}
         className={className}

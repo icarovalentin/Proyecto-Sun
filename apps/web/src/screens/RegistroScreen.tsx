@@ -41,6 +41,7 @@ import {
   weekStripFor,
   type BlockMode,
 } from '../guardias/registroModel';
+import { beginPaintStroke, extendPaintStroke, type PaintStroke } from '../guardias/datePaint';
 import {
   clearRegistroSubmission,
   loadRegistroSubmission,
@@ -60,6 +61,7 @@ import { useDirtyForm } from '../pwa/swUpdate';
 export interface RegistroScreenProps {
   isSessionCurrent?: () => boolean;
   initialDate?: IsoDate;
+  initialDates?: IsoDate[];
   editGuardiaId?: string | null;
   duplicateFromId?: string | null;
   initialBlockMode?: BlockMode;
@@ -75,6 +77,7 @@ export interface RegistroScreenProps {
  */
 export function RegistroScreen({
   initialDate,
+  initialDates,
   editGuardiaId,
   duplicateFromId,
   initialBlockMode,
@@ -142,10 +145,25 @@ export function RegistroScreen({
   const [institutionId, setInstitutionId] = useState<string>(
     () => templateGuardia?.institutionId ?? institutions[0]?.id ?? '',
   );
-  const initialSelectedDate = templateGuardia?.date ?? initialDate ?? today;
-  const [selectedDates, setSelectedDates] = useState<IsoDate[]>(() => [initialSelectedDate]);
+  const resolvedInitialDates = templateGuardia
+    ? [templateGuardia.date]
+    : initialDates && initialDates.length > 0
+      ? [...new Set(initialDates)].sort()
+      : [initialDate ?? today];
+  const initialSelectedDate = resolvedInitialDates[0] ?? today;
+  const [selectedDates, setSelectedDates] = useState<IsoDate[]>(() => resolvedInitialDates);
   const [anchorDate, setAnchorDate] = useState<IsoDate>(() => initialSelectedDate);
   const primaryDate = selectedDates[0] ?? anchorDate;
+  const [paintMode, setPaintMode] = useState(false);
+  const latestSelectedDatesRef = useRef(selectedDates);
+  latestSelectedDatesRef.current = selectedDates;
+  const paintStrokeRef = useRef<{
+    pointerId: number;
+    startDate: IsoDate;
+    active: boolean;
+    stroke: PaintStroke | null;
+  } | null>(null);
+  const suppressPaintClickRef = useRef(false);
   const [blockMode, setBlockMode] = useState<BlockMode>(
     () => templateGuardia?.jornada ?? initialBlockMode ?? 'diurna',
   );
@@ -211,7 +229,7 @@ export function RegistroScreen({
   );
   const [initialSnapshot, setInitialSnapshot] = useState(() => ({
     institutionId: templateGuardia?.institutionId ?? institutions[0]?.id ?? '',
-    date: templateGuardia?.date ?? initialDate ?? today,
+    dates: resolvedInitialDates,
     blockMode: (templateGuardia?.jornada ?? initialBlockMode ?? 'diurna') as BlockMode,
     start: templateGuardia
       ? templateGuardia.start
@@ -252,8 +270,8 @@ export function RegistroScreen({
 
   const dirty =
     institutionId !== initialSnapshot.institutionId ||
-    selectedDates.length !== 1 ||
-    selectedDates[0] !== initialSnapshot.date ||
+    selectedDates.length !== initialSnapshot.dates.length ||
+    selectedDates.some((d, idx) => d !== initialSnapshot.dates[idx]) ||
     startWith24 !== 'diurna' ||
     holidayOverride !== initialSnapshot.holidayOverride ||
     bonificacionEnabled !== initialSnapshot.bonificacionEnabled ||
@@ -784,6 +802,7 @@ export function RegistroScreen({
   };
   const handleStripPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (paintMode && !editingGuardia) return;
     dragStateRef.current = {
       pointerId: e.pointerId,
       startX: e.clientX,
@@ -792,7 +811,48 @@ export function RegistroScreen({
       swiped: false,
     };
   };
+  const advanceWeekPaint = (enteredDate: IsoDate) => {
+    const current = paintStrokeRef.current;
+    if (!current || editingGuardia) return;
+    if (!current.active) {
+      if (enteredDate === current.startDate) return;
+      const started = beginPaintStroke(latestSelectedDatesRef.current, current.startDate);
+      const extended = extendPaintStroke(started.selected, started.stroke, enteredDate);
+      current.active = true;
+      current.stroke = extended.stroke;
+      latestSelectedDatesRef.current = extended.selected;
+      selectDates(extended.selected);
+      return;
+    }
+    if (!current.stroke) return;
+    const res = extendPaintStroke(latestSelectedDatesRef.current, current.stroke, enteredDate);
+    current.stroke = res.stroke;
+    if (res.changed) {
+      latestSelectedDatesRef.current = res.selected;
+      selectDates(res.selected);
+    }
+  };
+  const finishWeekPaint = (pointerId: number) => {
+    const current = paintStrokeRef.current;
+    if (!current || current.pointerId !== pointerId) return;
+    const wasActive = current.active;
+    paintStrokeRef.current = null;
+    if (wasActive) {
+      suppressPaintClickRef.current = true;
+      window.setTimeout(() => {
+        suppressPaintClickRef.current = false;
+      }, 0);
+    }
+  };
   const handleStripPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (paintMode && !editingGuardia) {
+      if (!paintStrokeRef.current || typeof document === 'undefined') return;
+      const hit = document.elementFromPoint(e.clientX, e.clientY);
+      const btn = hit?.closest<HTMLElement>('button[data-date]');
+      const date = btn?.dataset.date as IsoDate | undefined;
+      if (date) advanceWeekPaint(date);
+      return;
+    }
     const drag = dragStateRef.current;
     if (!drag || drag.pointerId !== e.pointerId) return;
     const dx = e.clientX - drag.startX;
@@ -807,6 +867,10 @@ export function RegistroScreen({
     setDragOffsetX(Math.max(-56, Math.min(56, dx)));
   };
   const handleStripPointerEnd = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (paintMode && !editingGuardia) {
+      finishWeekPaint(e.pointerId);
+      return;
+    }
     const drag = dragStateRef.current;
     if (!drag || drag.pointerId !== e.pointerId) return;
     const weekDelta = resolveWeekSwipe(e.clientX - drag.startX, e.clientY - drag.startY);
@@ -822,6 +886,10 @@ export function RegistroScreen({
     }, 0);
   };
   const handleStripPointerCancel = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (paintMode && !editingGuardia) {
+      finishWeekPaint(e.pointerId);
+      return;
+    }
     const drag = dragStateRef.current;
     if (drag && drag.pointerId === e.pointerId) {
       dragStateRef.current = null;
@@ -1171,6 +1239,24 @@ export function RegistroScreen({
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <span style={eyebrow}>{t.t('reg.dateMonth', { month: monthHeading })}</span>
+            {!editingGuardia && (
+              <button
+                type="button"
+                aria-pressed={paintMode}
+                onClick={() => setPaintMode((on) => !on)}
+                style={{
+                  border: paintMode ? 'none' : '1px solid var(--line)',
+                  background: paintMode ? 'var(--ink)' : 'transparent',
+                  color: paintMode ? 'var(--bg)' : 'var(--ink)',
+                  borderRadius: 999,
+                  font: '800 11px Manrope, sans-serif',
+                  padding: '3px 9px',
+                  cursor: 'pointer',
+                }}
+              >
+                {t.t('reg.paintToggle')}
+              </button>
+            )}
             {!editingGuardia && selectedDates.length > 0 && (
               <span
                 data-testid="selected-dates-count"
@@ -1186,6 +1272,24 @@ export function RegistroScreen({
               >
                 {t.t('reg.selectedDatesBadge', { count: selectedDates.length })}
               </span>
+            )}
+            {!editingGuardia && (
+              <button
+                type="button"
+                aria-pressed={paintMode}
+                onClick={() => setPaintMode((on) => !on)}
+                style={{
+                  border: paintMode ? 'none' : '1px solid var(--line)',
+                  background: paintMode ? 'var(--ink)' : 'transparent',
+                  color: paintMode ? 'var(--bg)' : 'var(--ink)',
+                  borderRadius: 999,
+                  font: '800 11px Manrope, sans-serif',
+                  padding: '3px 9px',
+                  cursor: 'pointer',
+                }}
+              >
+                {t.t('reg.paintToggle')}
+              </button>
             )}
             {!editingGuardia && selectedDates.length > 0 && (
               <button
@@ -1265,7 +1369,7 @@ export function RegistroScreen({
             display: 'grid',
             gridTemplateColumns: 'repeat(7, minmax(0px, 1fr))',
             gap: 6,
-            touchAction: 'pan-y',
+            touchAction: paintMode && !editingGuardia ? 'none' : 'pan-y',
             transform: dragOffsetX !== 0 ? `translateX(${dragOffsetX}px)` : undefined,
             transition:
               dragOffsetX === 0 ? 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)' : undefined,
@@ -1302,8 +1406,23 @@ export function RegistroScreen({
                 onFocus={() => {
                   lastFocusedDate.current = d;
                 }}
+                onPointerDown={(e) => {
+                  if (!paintMode || editingGuardia || (e.pointerType === 'mouse' && e.button !== 0))
+                    return;
+                  paintStrokeRef.current = {
+                    pointerId: e.pointerId,
+                    startDate: d,
+                    active: false,
+                    stroke: null,
+                  };
+                }}
+                onPointerEnter={() => {
+                  if (paintMode && !editingGuardia && paintStrokeRef.current) {
+                    advanceWeekPaint(d);
+                  }
+                }}
                 onClick={() => {
-                  if (dragStateRef.current?.swiped) return;
+                  if (dragStateRef.current?.swiped || suppressPaintClickRef.current) return;
                   handleDayToggle(d);
                 }}
                 onKeyDown={(e) => handleDayKeyDown(d, index, e)}
@@ -1330,6 +1449,11 @@ export function RegistroScreen({
             );
           })}
         </div>
+        {paintMode && !editingGuardia && (
+          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)' }}>
+            {t.t('reg.paintActiveHint')}
+          </span>
+        )}
         <span
           aria-live="polite"
           style={{

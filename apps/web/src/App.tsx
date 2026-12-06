@@ -71,9 +71,11 @@ import { RegistroScreen } from './screens/RegistroScreen';
 import { RecalculacaoScreen } from './screens/RecalculacaoScreen';
 import { ResumenScreen } from './screens/ResumenScreen';
 import { SolDialog } from './components/Overlays';
+import { GestureDemoOverlay } from './demo/GestureDemoOverlay';
 
 interface NavOpts {
   date?: IsoDate;
+  dates?: IsoDate[];
   editId?: string | null;
   duplicateId?: string | null;
   guardiaId?: string | null;
@@ -445,6 +447,13 @@ function SunShellRouter({
     !isAccountRoute;
   const [onboardingFlow, setOnboardingFlow] = useState(false);
   const [deferredSignup, setDeferredSignup] = useState<string | null>(null);
+  const [demoReplayOpen, setDemoReplayOpen] = useState(false);
+  const [demoSessionDismissed, setDemoSessionDismissed] = useState(false);
+
+  useEffect(() => {
+    setDemoReplayOpen(false);
+    setDemoSessionDismissed(false);
+  }, [owner]);
 
   useEffect(() => {
     if (needsOnboarding) setOnboardingFlow(true);
@@ -546,6 +555,24 @@ function SunShellRouter({
       />
     );
   }
+
+  const shouldAutostartDemo =
+    Boolean(signupAccount) &&
+    signupAccount !== deferredSignup &&
+    state.ready &&
+    !state.prefs.gestureDemoDone &&
+    !demoSessionDismissed &&
+    !showingInvite &&
+    !isAccountRoute;
+  const demoOpen = demoReplayOpen || shouldAutostartDemo;
+
+  const closeGestureDemo = () => {
+    setDemoReplayOpen(false);
+    setDemoSessionDismissed(true);
+    if (!state.prefs.gestureDemoDone) {
+      void store.savePrefs({ gestureDemoDone: true }).catch(() => {});
+    }
+  };
 
   return (
     <AppShell
@@ -811,7 +838,9 @@ function SunShellRouter({
           }}
         />
       )}
-      {route === 'perfil' && <PerfilScreen onNavigate={navigate} />}
+      {route === 'perfil' && (
+        <PerfilScreen onNavigate={navigate} onOpenGestureDemo={() => setDemoReplayOpen(true)} />
+      )}
       {route === 'institucion' && (
         <InstitucionScreen
           institutionId={navOpts.institutionId}
@@ -938,6 +967,7 @@ function SunShellRouter({
             }
             isSessionCurrent={isSessionCurrent}
             initialDate={entry.opts.date}
+            initialDates={entry.opts.dates}
             editGuardiaId={entry.opts.editId}
             duplicateFromId={entry.opts.duplicateId}
             initialBlockMode={entry.opts.blockMode}
@@ -963,12 +993,22 @@ function SunShellRouter({
       {route === 'calendario' &&
         state.ready &&
         iosTipEligible &&
-        !state.prefs.installTipDismissed && (
+        !state.prefs.installTipDismissed &&
+        !demoOpen && (
           <InstalarIphoneSheet
             t={t}
             onDismiss={() => void store.savePrefs({ installTipDismissed: true })}
           />
         )}
+      {demoOpen && (
+        <GestureDemoOverlay
+          key={owner}
+          t={t}
+          mode={demoReplayOpen ? 'replay' : 'onboarding'}
+          onClose={closeGestureDemo}
+          onComplete={closeGestureDemo}
+        />
+      )}
     </AppShell>
   );
 }
