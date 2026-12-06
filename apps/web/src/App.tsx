@@ -68,6 +68,7 @@ import { OnboardingScreen } from './screens/OnboardingScreen';
 import { PapeleraScreen } from './screens/PapeleraScreen';
 import { PerfilScreen } from './screens/PerfilScreen';
 import { RegistroScreen } from './screens/RegistroScreen';
+import { RecalculacaoScreen } from './screens/RecalculacaoScreen';
 import { ResumenScreen } from './screens/ResumenScreen';
 import { SolDialog } from './components/Overlays';
 
@@ -83,6 +84,7 @@ interface NavOpts {
   createAccount?: boolean;
   recovery?: boolean;
   returnTo?: AppRoute | 'onboarding';
+  period?: string;
 }
 
 function SunShellRouter({
@@ -832,6 +834,13 @@ function SunShellRouter({
       )}
       {route === 'ajustes' && <AjustesScreen onNavigate={(next) => navigate(next)} />}
       {route === 'papelera' && <PapeleraScreen onBack={() => navigate('ajustes')} />}
+      {route === 'recalculacao' && (
+        <RecalculacaoScreen
+          institutionId={navOpts.institutionId as string}
+          period={navOpts.period as Period}
+          onNavigate={navigate}
+        />
+      )}
       {route === 'entrar' && (
         <CuentaEntrarScreen
           initialEmail={navOpts.email}

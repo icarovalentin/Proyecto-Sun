@@ -500,6 +500,14 @@ export const esPY = {
   'error.cobro.periodInvalid': 'El período no es válido.',
   'error.cobro.paidOnInvalid': 'La fecha de pago no es válida.',
   'error.cobro.amountInvalid': 'Ingresá un monto válido mayor que cero.',
+  'error.recalculate.cobroExists': 'Ya existe cobro para {period}. Recálculo no permitido.',
+  'error.recalculate.concurrentEdit':
+    'Una guardia fue editada por otra sesión. Recargá e intentá de nuevo.',
+  'error.recalculate.ratesChanged':
+    'Las tarifas de la institución cambiaron tras la previa. Recargá e intentá de nuevo.',
+  'error.recalculate.institutionNotFound': 'Institución no encontrada. Recargá e intentá de nuevo.',
+  'error.recalculate.calculationInputsChanged':
+    'Datos de cálculo (país, feriados o fin de semana) cambiaron tras la previa. Recargá e intentá de nuevo.',
 
   'dev.engine.title': 'Motor de cálculo',
   'dev.engine.subtitle': 'Ejemplos reales de IPS Ingavi calculados por el núcleo.',
@@ -922,6 +930,40 @@ export const esPY = {
   'legacy.error': 'No se pudo leer o importar esta copia. Descargala o intentá de nuevo.',
   'legacy.later': 'Más tarde',
   'legacy.open': 'Recuperar datos anteriores',
+
+  'inst.rateWarningTitle': 'Atención: tarifa alta',
+  'inst.rateWarningText':
+    'La tarifa de {tipoDia} ({rate}) está {ratio}x por encima de la base de día hábil ({baseRate}). ¿Confirmás de todos modos?',
+  'inst.rateWarningConfirm': 'Guardar institución',
+
+  'reg.batchRateWarningTitle': 'Atención: tarifas altas en el lote',
+  'reg.batchRateWarningText':
+    'Algunas fechas tienen tarifa {ratio}x sobre la base de día hábil ({baseRate}): {details}. ¿Confirmás el lote de todos modos?',
+  'reg.batchRateWarningConfirm': 'Guardar lote ({count})',
+
+  'cal.rateWarning': 'Tarifa {tipoDia} ({rate}) está {ratio}x sobre la base ({baseRate})',
+
+  'fin.rateWarning':
+    'Tarifa {tipoDia} ({rate}) está {ratio}x sobre la base de día hábil ({baseRate})',
+
+  'res.rateWarning': 'Tarifa {tipoDia} ({rate}) está {ratio}x sobre la base ({baseRate})',
+
+  'recal.title': 'Recalcular guardias con tarifas actuales',
+  'recal.preview': 'Previa (no graba)',
+  'recal.apply': 'Aplicar recálculo',
+  'recal.cancel': 'Cancelar',
+  'recal.previewTitle': 'Previa del recálculo',
+  'recal.previewText':
+    'El recálculo actualiza {count} guardias: {details}. Total: {oldTotal} → {newTotal}. Guardias manuales/bloqueadas no cambian.',
+  'recal.confirmTitle': '¿Confirmar recálculo?',
+  'recal.confirmText':
+    'Esto va a grabar las nuevas tarifas en {count} guardias y crear historial. Guardias manuales/bloqueadas no cambian.',
+  'recal.applied': 'Recálculo aplicado a {count} guardias. Total: {oldTotal} → {newTotal}.',
+  'recal.noChanges': 'Ninguna guardia necesita recálculo.',
+  'recal.error': 'Error al recalcular. Intentá de nuevo.',
+  'recal.selectInstTitle': 'Elegir institución',
+  'recal.selectInstText':
+    'Hay varias instituciones con guardias en este período. Seleccione una para recalcular:',
 } as const;
 
 export type MessageKey = keyof typeof esPY;

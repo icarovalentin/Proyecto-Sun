@@ -180,6 +180,10 @@ export function RegistroScreen({
   const [holidayResetForMultipleDates, setHolidayResetForMultipleDates] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [batchRateWarnings, setBatchRateWarnings] = useState<
+    Array<{ tipoDia: string; ratio: number; rate: number; baseRate: number }>
+  >([]);
+  const [showBatchRateConfirm, setShowBatchRateConfirm] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [pendingSubmission, setPendingSubmission] = useState<PendingRegistroSubmission>();
   const [revisingKey, setRevisingKey] = useState<string>();
@@ -484,30 +488,8 @@ export function RegistroScreen({
     await clearRegistroSubmission(store.db, submission.idempotencyKey);
   };
 
-  const handleSave = async () => {
+  const doSaveBatch = async () => {
     if (savingRef.current || (!pendingSubmission && !institution)) return;
-    setErrorMsg(null);
-
-    if (!pendingSubmission && selectedDates.length === 0) {
-      setErrorMsg(t.t('error.guardia.dateInvalid'));
-      return;
-    }
-
-    if (
-      !pendingSubmission &&
-      bonificacionEnabled &&
-      bonificacionText.trim() !== '' &&
-      parsedBonificacion === null
-    ) {
-      setErrorMsg(t.t('error.guardia.bonificacionInvalid'));
-      return;
-    }
-
-    if (!pendingSubmission && manualAmountStatus === 'invalid') {
-      setErrorMsg(t.t('error.guardia.amountInvalid'));
-      return;
-    }
-
     savingRef.current = true;
     setIsSaving(true);
     try {
@@ -574,6 +556,54 @@ export function RegistroScreen({
       savingRef.current = false;
       setIsSaving(false);
     }
+  };
+
+  const handleSave = async () => {
+    if (savingRef.current || (!pendingSubmission && !institution)) return;
+    setErrorMsg(null);
+
+    if (!pendingSubmission && selectedDates.length === 0) {
+      setErrorMsg(t.t('error.guardia.dateInvalid'));
+      return;
+    }
+
+    if (
+      !pendingSubmission &&
+      bonificacionEnabled &&
+      bonificacionText.trim() !== '' &&
+      parsedBonificacion === null
+    ) {
+      setErrorMsg(t.t('error.guardia.bonificacionInvalid'));
+      return;
+    }
+
+    if (!pendingSubmission && manualAmountStatus === 'invalid') {
+      setErrorMsg(t.t('error.guardia.amountInvalid'));
+      return;
+    }
+
+    // Pre-confirmation for batch saves (not pending, not editing single guardia)
+    if (!pendingSubmission && !editingGuardia && institution && evaluation) {
+      const validation = await store.validateGuardiasBatch({
+        institutionId: institution.id,
+        dates: selectedDates,
+        blockMode,
+        start,
+        end,
+        startWith24,
+        bonificacion: effectiveBonificacion,
+        holidayOverride,
+        amount: parsedManualAmount ?? undefined,
+        note: note.trim(),
+      });
+      if (validation && validation.batchRateWarnings.length > 0) {
+        setBatchRateWarnings(validation.batchRateWarnings);
+        setShowBatchRateConfirm(true);
+        return;
+      }
+    }
+
+    await doSaveBatch();
   };
 
   const handleDelete = async () => {
@@ -1942,6 +1972,45 @@ export function RegistroScreen({
                 {t.t('guardia.deleteConfirm')}
               </SolBtn>
               <SolBtn kind="ghost" h={54} onClick={() => setConfirmDelete(false)}>
+                {t.t('common.cancel')}
+              </SolBtn>
+            </>
+          }
+        />
+      )}
+      {active && showBatchRateConfirm && batchRateWarnings.length > 0 && (
+        <SolDialog
+          icon="alert"
+          kind="bad"
+          onClose={() => setShowBatchRateConfirm(false)}
+          title={t.t('reg.batchRateWarningTitle')}
+          text={
+            <Rich
+              text={t.t('reg.batchRateWarningText', {
+                ratio: Math.max(...batchRateWarnings.map((w) => w.ratio)),
+                baseRate: t.money(batchRateWarnings[0]!.baseRate),
+                details: batchRateWarnings
+                  .map(
+                    (w) =>
+                      `${t.t(`tipoDia.${w.tipoDia}`)}: ${t.money(w.rate)} (base ${t.money(w.baseRate)}, ×${w.ratio.toFixed(1)})`,
+                  )
+                  .join('; '),
+              })}
+            />
+          }
+          actions={
+            <>
+              <SolBtn
+                kind="ink"
+                h={54}
+                onClick={() => {
+                  setShowBatchRateConfirm(false);
+                  void doSaveBatch();
+                }}
+              >
+                {t.t('reg.batchRateWarningConfirm', { count: batchRateWarnings.length })}
+              </SolBtn>
+              <SolBtn kind="ghost" h={54} onClick={() => setShowBatchRateConfirm(false)}>
                 {t.t('common.cancel')}
               </SolBtn>
             </>

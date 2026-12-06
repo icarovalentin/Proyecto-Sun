@@ -1,7 +1,10 @@
 import {
   COUNTRIES,
   DEFAULT_COUNTRY,
+  addDays,
+  batchKey,
   buildBatches,
+  blockShift,
   canMoveGuardia,
   create24h,
   createGuardia,
@@ -10,6 +13,7 @@ import {
   holidayLookup,
   isGuardiaLocked,
   preview,
+  periodOf,
   randomIds,
   rescheduleGuardia,
   resetGuardiaAmount,
@@ -21,6 +25,8 @@ import {
   validateCobro,
   validateGuardia,
   validateInstitution,
+  checkRateThreshold,
+  collectBatchRateWarnings,
   type Amount,
   type Batch,
   type Clock,
@@ -31,6 +37,7 @@ import {
   type GuardiaInput,
   type HHMM,
   type Holiday,
+  type HolidayKind,
   type HolidayOverride,
   type IdSource,
   type Institution,
@@ -40,6 +47,9 @@ import {
   type Period,
   type Profile,
   type RatingContext,
+  type Rates,
+  type ShiftTimes,
+  type HolidayRow,
 } from '@sun/core';
 import { createTranslator, type Translator } from '@sun/i18n';
 import {
@@ -60,6 +70,57 @@ import {
   restoreFromNativeIfNeeded,
   type NativeSqliteBridge,
 } from './nativeSqlite';
+
+/** Canonical holiday row for snapshot comparison. */
+interface HolidaySnapshotRow {
+  countryCode: CountryCode;
+  date: IsoDate;
+  name: string;
+  kind: HolidayKind;
+  deletedAt: string | null;
+}
+
+/** Creates a canonical representation of the holidays table for exact comparison.
+ * Includes all fields (countryCode, date, name, kind, deletedAt) to detect any change.
+ * Must be synchronous to run inside Dexie transaction without yielding. */
+function createHolidaysSnapshot(holidays: readonly HolidayRow[]): readonly HolidaySnapshotRow[] {
+  // Sort by countryCode then date for deterministic order
+  const sorted = [...holidays].sort((a, b) => {
+    const countryCmp = a.countryCode.localeCompare(b.countryCode);
+    if (countryCmp !== 0) return countryCmp;
+    return a.date.localeCompare(b.date);
+  });
+  // Return array of canonical objects with all relevant fields
+  return sorted.map((h) => ({
+    countryCode: h.countryCode,
+    date: h.date,
+    name: h.name,
+    kind: h.kind,
+    deletedAt: h.deletedAt ?? null,
+  }));
+}
+
+/** Compares two holidays snapshots for exact equality. */
+function holidaysSnapshotsEqual(
+  a: readonly HolidaySnapshotRow[],
+  b: readonly HolidaySnapshotRow[],
+): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    const ha = a[i]!;
+    const hb = b[i]!;
+    if (
+      ha.countryCode !== hb.countryCode ||
+      ha.date !== hb.date ||
+      ha.name !== hb.name ||
+      ha.kind !== hb.kind ||
+      ha.deletedAt !== hb.deletedAt
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
 
 export class ValidationException extends Error {
   constructor(public readonly errors: string[]) {
@@ -498,6 +559,21 @@ export class SunStore {
     return record;
   }
 
+  /** Validates institution draft and returns rate warning if any (no persistence). */
+  validateInstitutionDraft(draft: InstitutionDraft): {
+    rateWarning: {
+      key: string;
+      tipoDia: string;
+      jornada: string;
+      rate: Amount;
+      baseRate: Amount;
+      ratio: number;
+    } | null;
+  } {
+    const rateWarningResult = checkRateThreshold(draft.rates);
+    return { rateWarning: rateWarningResult };
+  }
+
   /** Deletes the institution and its guardias (ref 30). Refuses if any guardia is in a paid batch. */
   async removeInstitution(id: string): Promise<void> {
     const own = this.state.guardias.filter((g) => g.institutionId === id);
@@ -605,8 +681,103 @@ export class SunStore {
   }
 
   /**
+   * Validates every selected date and returns batch rate warnings (when resolved rate >= 5x base week rate).
+   * Does NOT persist anything - use for pre-confirmation.
+   */
+  async validateGuardiasBatch(draft: {
+    institutionId: string;
+    dates: readonly IsoDate[];
+    blockMode: 'diurna' | 'nocturna' | '24h';
+    start: HHMM;
+    end: HHMM;
+    startWith24?: Jornada;
+    bonificacion?: Amount | null;
+    amount?: Amount;
+    note?: string;
+    holidayOverride?: HolidayOverride | null;
+  }): Promise<{
+    batchRateWarnings: Array<{
+      tipoDia: string;
+      count: number;
+      rate: Amount;
+      baseRate: Amount;
+      ratio: number;
+    }>;
+  }> {
+    const uniqueDates = [...new Set(draft.dates)].sort();
+    if (uniqueDates.length === 0) return { batchRateWarnings: [] };
+
+    const [inst, profiles, holidays] = await Promise.all([
+      this.repo.get('institutions', draft.institutionId),
+      this.repo.list('profiles'),
+      this.repo.list('holidays'),
+    ]);
+    if (!inst || inst.deletedAt)
+      throw new ValidationException(['error.guardia.institutionRequired']);
+
+    if (
+      draft.bonificacion !== undefined &&
+      draft.bonificacion !== null &&
+      (!Number.isSafeInteger(draft.bonificacion) || draft.bonificacion < 0)
+    ) {
+      throw new ValidationException(['error.guardia.bonificacionInvalid']);
+    }
+    if (draft.amount !== undefined && (!Number.isSafeInteger(draft.amount) || draft.amount < 0)) {
+      throw new ValidationException(['error.guardia.amountInvalid']);
+    }
+
+    const bonus = draft.bonificacion ?? 0;
+    const country = profiles[0]?.countryCode ?? DEFAULT_COUNTRY;
+    const ratingContext: RatingContext = {
+      holidays: holidayLookup(country, holidays),
+      weekendDays: COUNTRIES[country].weekendDays,
+    };
+    const shiftsForWarning: ShiftTimes[] = [];
+    const holidayOverride = uniqueDates.length === 1 ? draft.holidayOverride : null;
+    for (const date of uniqueDates) {
+      if (draft.blockMode === '24h') {
+        // We need to create shifts to check warnings - just use blockShift for this
+        const a = blockShift(date, inst.times, draft.startWith24 ?? 'diurna');
+        const b = blockShift(
+          draft.startWith24 === 'nocturna' ? addDays(date, 1) : date,
+          inst.times,
+          draft.startWith24 === 'nocturna' ? 'diurna' : 'nocturna',
+        );
+        shiftsForWarning.push({
+          date,
+          start: a.start,
+          end: a.end,
+          bonificacion: bonus,
+          holidayOverride: a.holidayOverride ?? null,
+        });
+        shiftsForWarning.push({
+          date: b.date,
+          start: b.start,
+          end: b.end,
+          bonificacion: bonus,
+          holidayOverride: b.holidayOverride ?? null,
+        });
+      } else {
+        shiftsForWarning.push({
+          date,
+          start: draft.start,
+          end: draft.end,
+          bonificacion: bonus,
+          holidayOverride,
+        });
+      }
+    }
+
+    // Collect batch rate warnings
+    const batchRateWarnings = collectBatchRateWarnings(inst.rates, shiftsForWarning, ratingContext);
+
+    return { batchRateWarnings };
+  }
+
+  /**
    * Validates every selected date, creates one guardia per date (or 24h pair per date),
    * writes them atomically in a single transaction, and deduplicates retries via `idempotencyKey`.
+   * Returns guardias only (preserves original contract). Batch rate warnings are available via validateGuardiasBatch.
    */
   async saveGuardiasBatch(
     draft: {
@@ -686,23 +857,22 @@ export class SunStore {
           );
           records.push(a, b);
         } else {
-          records.push(
-            createGuardia(
-              inst,
-              {
-                date,
-                start: draft.start,
-                end: draft.end,
-                bonificacion: bonus,
-                holidayOverride,
-                amount: draft.amount,
-                note: draft.note,
-              },
-              ratingContext,
-              this.clock,
-              this.ids,
-            ),
+          const g = createGuardia(
+            inst,
+            {
+              date,
+              start: draft.start,
+              end: draft.end,
+              bonificacion: bonus,
+              holidayOverride,
+              amount: draft.amount,
+              note: draft.note,
+            },
+            ratingContext,
+            this.clock,
+            this.ids,
           );
+          records.push(g);
         }
       }
 
@@ -726,13 +896,14 @@ export class SunStore {
         throw new ValidationException(['reg.pendingPricingChanged']);
       }
 
-      return this.repo.saveGuardias(records, idempotencyKey, stagedDraft);
+      const saved = await this.repo.saveGuardias(records, idempotencyKey, stagedDraft);
+      return saved;
     };
 
     const work = (async () => {
-      let saved: Guardia[];
+      let result: Guardia[];
       try {
-        saved = await this.db.transaction(
+        result = await this.db.transaction(
           'rw',
           [
             this.db.institutions,
@@ -755,7 +926,7 @@ export class SunStore {
         throw err;
       }
       await this.refreshAndPersist();
-      return saved;
+      return result;
     })();
 
     if (idempotencyKey) {
@@ -1105,4 +1276,385 @@ export class SunStore {
       cobros: backup.cobros.filter((c) => !c.deletedAt).length,
     };
   }
+
+  /**
+   * Recalculates guardias with current institution rates (opt-in, never automatic).
+   * Only affects guardias with amountIsManual=false and not locked by cobros.
+   * Returns preview of changes before applying, and records in history after applying.
+   * Transactional: includes guardias + cobros + outbox + meta for atomicity with rollback on failure.
+   * Default previewOnly=true for opt-in; set previewOnly=false to apply after preview confirmation.
+   */
+  async recalculateGuardiasWithCurrentRates(opts: {
+    institutionId: string;
+    period: Period;
+    previewOnly?: boolean;
+    previewSnapshot?: RecalculatePreviewSnapshot; // For apply: pass the snapshot from preview call
+  }): Promise<{
+    preview: Array<{
+      guardiaId: string;
+      date: IsoDate;
+      oldAmount: Amount;
+      newAmount: Amount;
+      oldRate: Amount;
+      newRate: Amount;
+      tipoDia: string;
+      jornada: string;
+    }>;
+    applied?: number;
+    previewSnapshot?: RecalculatePreviewSnapshot; // For preview: return snapshot for apply call
+  }> {
+    const { institutionId, period, previewOnly = true, previewSnapshot } = opts;
+
+    const inst = this.state.institutions.find((i) => i.id === institutionId);
+    if (!inst) throw new ValidationException(['error.guardia.institutionRequired']);
+
+    // For preview: use in-memory state (fast, acceptable for preview)
+    // For apply: will re-read fresh data inside transaction
+    const [cobros, profiles, holidays] = await Promise.all([
+      this.repo.list('cobros'),
+      this.repo.list('profiles'),
+      this.repo.list('holidays'),
+    ]);
+    const country = profiles[0]?.countryCode ?? DEFAULT_COUNTRY;
+    const ratingContext: RatingContext = {
+      holidays: holidayLookup(country, holidays),
+      weekendDays: COUNTRIES[country].weekendDays,
+    };
+
+    // Build preview from in-memory state - filter for recalculable guardias only
+    const recalculableGuardias = this.state.guardias.filter(
+      (g) =>
+        g.institutionId === institutionId &&
+        periodOf(g.date) === period &&
+        !g.deletedAt &&
+        !g.amountIsManual &&
+        !isGuardiaLocked(g, cobros),
+    );
+
+    const previewChanges = recalculableGuardias
+      .map((g) => {
+        const p = preview(
+          inst.rates,
+          {
+            date: g.date,
+            start: g.start,
+            end: g.end,
+            bonificacion: g.bonificacion ?? 0,
+            holidayOverride: g.holidayOverride ?? null,
+          },
+          ratingContext,
+        );
+        return {
+          guardiaId: g.id,
+          date: g.date,
+          oldAmount: g.amount,
+          newAmount: p.suggestedAmount,
+          oldRate: g.rate,
+          newRate: p.rate,
+          tipoDia: p.tipoDia,
+          jornada: p.jornada,
+        };
+      })
+      .filter((p) => p.oldAmount !== p.newAmount);
+
+    // Build preview snapshot with ALL guardia versions and IDs in the period (including manual, locked)
+    // This allows detecting: pre-existing manual guardias (not "new"), physical deletions, and edits
+    // Also capture institution rates, countryCode, holidays table, and weekendDays to detect calculation input changes
+    const allGuardiasInPeriod = this.state.guardias.filter(
+      (g) => g.institutionId === institutionId && periodOf(g.date) === period && !g.deletedAt,
+    );
+    const guardiaVersions: Record<string, string> = {};
+    const guardiaIds: string[] = [];
+    for (const g of allGuardiasInPeriod) {
+      guardiaVersions[g.id] = g.updatedAt;
+      guardiaIds.push(g.id);
+    }
+
+    // Create canonical snapshot of holidays table for exact comparison (synchronous)
+    const holidaysSnapshot = createHolidaysSnapshot(holidays);
+    const weekendDays = COUNTRIES[country].weekendDays;
+
+    const snapshot: RecalculatePreviewSnapshot = {
+      guardiaVersions,
+      guardiaIds,
+      institutionRates: inst.rates,
+      countryCode: country,
+      holidaysSnapshot,
+      weekendDays,
+    };
+
+    if (previewOnly) {
+      return { preview: previewChanges, previewSnapshot: snapshot };
+    }
+
+    // If we have a previewSnapshot, we MUST proceed to the transaction to verify
+    // concurrent edits (new guardias, deleted guardias, cobro locks, manual edits)
+    // even if previewChanges is empty (guardia may have been made manual/locked after preview).
+    // Only early-return if there's no previewSnapshot AND no previewChanges.
+    if (previewChanges.length === 0 && !previewSnapshot) {
+      return { preview: previewChanges, applied: 0 };
+    }
+
+    // Apply changes in a transaction with all necessary tables
+    // Move all logic inside transaction to avoid race condition where cobro could be created between check and transaction
+    // Use preview snapshot to determine affected batches (not recomputed previewChanges which may be empty)
+    const expectedGuardiaIds = previewSnapshot?.guardiaIds ?? guardiaIds;
+    const expectedVersions = previewSnapshot?.guardiaVersions ?? guardiaVersions;
+
+    // Build affected batch keys from the expected guardia IDs by reading their dates from the database
+    // This works even when previewChanges is empty (e.g., due to cobro lock)
+    const expectedGuardiasFromDb = await this.repo.list('guardias', { includeDeleted: true });
+    const expectedGuardiaMap = new Map(
+      expectedGuardiasFromDb.filter((g) => expectedGuardiaIds.includes(g.id)).map((g) => [g.id, g]),
+    );
+    const affectedBatchKeys = [
+      ...new Set(
+        expectedGuardiaIds
+          .map((id) => expectedGuardiaMap.get(id))
+          .filter((g): g is (typeof expectedGuardiasFromDb)[0] => g !== undefined)
+          .map((g) => batchKey(institutionId, periodOf(g.date))),
+      ),
+    ];
+
+    let updatedGuardias: Guardia[] = [];
+    try {
+      await this.db.transaction(
+        'rw',
+        [
+          this.db.guardias,
+          this.db.cobros,
+          this.db.outbox,
+          this.db.meta,
+          this.db.institutions,
+          this.db.profiles,
+          this.db.holidays,
+        ],
+        async () => {
+          // Re-read cobros, guardias, institution, profiles AND holidays inside transaction
+          // to ensure fresh data (avoid stale in-memory state)
+          const currentCobros = await this.repo.list('cobros');
+          const allGuardias = await this.repo.list('guardias', { includeDeleted: true });
+          const currentInstitution = await this.repo.get('institutions', institutionId);
+          const currentProfiles = await this.repo.list('profiles');
+          const currentHolidays = await this.repo.list('holidays');
+          if (!currentInstitution) {
+            throw new ValidationException(['error.recalculate.institutionNotFound']);
+          }
+
+          // Re-validate that no cobro exists for affected batches (atomic check + write)
+          for (const batchKeyStr of affectedBatchKeys) {
+            const [instId, periodStr] = batchKeyStr.split('|');
+            const existingCobro = currentCobros.find(
+              (c) => c.institutionId === instId && c.period === periodStr,
+            );
+            if (existingCobro) {
+              // Format error with period already interpolated (ValidationException expects string[])
+              throw new ValidationException([`error.recalculate.cobroExists: ${periodStr}`]);
+            }
+          }
+
+          // 0. Detect INSTITUTION RATES CHANGED: compare current rates with snapshot rates
+          // This prevents applying a preview based on old rates after rates were changed
+          if (previewSnapshot?.institutionRates) {
+            const snapshotRates = previewSnapshot.institutionRates;
+            const currentRates = currentInstitution.rates;
+            const ratesChanged =
+              snapshotRates.diurna.semana !== currentRates.diurna.semana ||
+              snapshotRates.diurna.finde !== currentRates.diurna.finde ||
+              snapshotRates.diurna.feriado !== currentRates.diurna.feriado ||
+              JSON.stringify(snapshotRates.nocturna) !== JSON.stringify(currentRates.nocturna);
+            if (ratesChanged) {
+              throw new ValidationException(['error.recalculate.ratesChanged']);
+            }
+          }
+
+          // 0b. Detect CALCULATION INPUTS CHANGED: countryCode, holidays table, weekendDays
+          // These affect the ratingContext (tipoDia classification) and would produce different amounts
+          // Must be synchronous to not yield inside transaction
+          if (previewSnapshot) {
+            const currentCountry = currentProfiles[0]?.countryCode ?? DEFAULT_COUNTRY;
+            const currentHolidaysSnapshot = createHolidaysSnapshot(currentHolidays);
+            const currentWeekendDays = COUNTRIES[currentCountry].weekendDays;
+
+            if (previewSnapshot.countryCode !== currentCountry) {
+              throw new ValidationException(['error.recalculate.calculationInputsChanged']);
+            }
+            if (
+              !holidaysSnapshotsEqual(previewSnapshot.holidaysSnapshot, currentHolidaysSnapshot)
+            ) {
+              throw new ValidationException(['error.recalculate.calculationInputsChanged']);
+            }
+            // Compare weekendDays arrays
+            const snapshotWeekendDays = previewSnapshot.weekendDays;
+            const weekendDaysChanged =
+              snapshotWeekendDays.length !== currentWeekendDays.length ||
+              snapshotWeekendDays.some((d, i) => d !== currentWeekendDays[i]);
+            if (weekendDaysChanged) {
+              throw new ValidationException(['error.recalculate.calculationInputsChanged']);
+            }
+          }
+
+          const expectedIdsSet = new Set(expectedGuardiaIds);
+
+          // 1. Detect PHYSICAL DELETION: any guardia from snapshot that no longer exists in DB (even with includeDeleted=true)
+          // This catches hard deletes that bypass soft-delete (deletedAt)
+          for (const guardiaId of expectedGuardiaIds) {
+            const currentG = allGuardias.find((g) => g.id === guardiaId);
+            if (!currentG) {
+              throw new ValidationException(['error.recalculate.concurrentEdit']);
+            }
+          }
+
+          // 2. Detect VERSION MISMATCH: any guardia from snapshot with changed updatedAt
+          // This catches edits including making a guardia manual, changing times, etc.
+          for (const guardiaId of Object.keys(expectedVersions)) {
+            const currentG = allGuardias.find((g) => g.id === guardiaId);
+            const expectedUpdatedAt = expectedVersions[guardiaId];
+            if (currentG && expectedUpdatedAt && currentG.updatedAt !== expectedUpdatedAt) {
+              throw new ValidationException(['error.recalculate.concurrentEdit']);
+            }
+          }
+
+          // 3. Detect TRULY NEW guardias created after preview (concurrent creation)
+          // Any guardia in the period not in snapshot is new (created after preview)
+          // Pre-existing manual guardias ARE in snapshot (with their version), so they won't be flagged here
+          const newGuardiasInPeriod = allGuardias.filter(
+            (g) =>
+              g.institutionId === institutionId &&
+              periodOf(g.date) === period &&
+              !g.deletedAt &&
+              !expectedIdsSet.has(g.id),
+          );
+          if (newGuardiasInPeriod.length > 0) {
+            throw new ValidationException(['error.recalculate.concurrentEdit']);
+          }
+
+          // Re-filter guardias inside transaction with FRESH data from DB (not this.state.guardias)
+          // Only include guardias that were in the original preview AND are still recalculable
+          const currentGuardias = allGuardias.filter(
+            (g) =>
+              g.institutionId === institutionId &&
+              periodOf(g.date) === period &&
+              !g.deletedAt &&
+              !g.amountIsManual &&
+              !isGuardiaLocked(g, currentCobros) &&
+              expectedIdsSet.has(g.id),
+          );
+
+          // Re-generate preview from FRESH data to ensure we apply to current state
+          // Use currentInstitution.rates (from DB inside transaction) not stale inst.rates
+          const freshPreviewChanges = currentGuardias
+            .map((g) => {
+              const p = preview(
+                currentInstitution.rates,
+                {
+                  date: g.date,
+                  start: g.start,
+                  end: g.end,
+                  bonificacion: g.bonificacion ?? 0,
+                  holidayOverride: g.holidayOverride ?? null,
+                },
+                ratingContext,
+              );
+              return {
+                guardiaId: g.id,
+                date: g.date,
+                oldAmount: g.amount,
+                newAmount: p.suggestedAmount,
+                oldRate: g.rate,
+                newRate: p.rate,
+                tipoDia: p.tipoDia,
+                jornada: p.jornada,
+              };
+            })
+            .filter((p) => p.oldAmount !== p.newAmount);
+
+          // If fresh preview is empty but original preview had items, it means a concurrent edit
+          // (e.g., someone made a guardia manual) - this should have been caught by the version check above,
+          // but as a safety net, throw concurrent edit error
+          if (freshPreviewChanges.length === 0 && previewChanges.length > 0) {
+            throw new ValidationException(['error.recalculate.concurrentEdit']);
+          }
+
+          updatedGuardias = currentGuardias
+            .map((g) => {
+              const p = preview(
+                currentInstitution.rates,
+                {
+                  date: g.date,
+                  start: g.start,
+                  end: g.end,
+                  bonificacion: g.bonificacion ?? 0,
+                  holidayOverride: g.holidayOverride ?? null,
+                },
+                ratingContext,
+              );
+              if (g.amount === p.suggestedAmount) return g; // No change
+              return touch(
+                g,
+                {
+                  amount: p.suggestedAmount,
+                  rate: p.rate,
+                  suggestedAmount: p.suggestedAmount,
+                  amountIsManual: false,
+                },
+                this.clock,
+              );
+            })
+            .filter((g) => g.amount !== currentGuardias.find((og) => og.id === g.id)?.amount);
+
+          // Build history entries for audit trail
+          const historyEntries = updatedGuardias.map((g) => {
+            const original = currentGuardias.find((og) => og.id === g.id);
+            return {
+              id: this.ids.newId(),
+              timestamp: this.clock.now(),
+              type: 'recalculate' as const,
+              entityType: 'guardia' as const,
+              entityId: g.id,
+              previousState: original,
+              newState: g,
+              userId: this.state.profile?.id ?? 'local',
+            };
+          });
+
+          // Save guardias directly in transaction (not via saveGuardia to avoid duplicate outbox entries)
+          for (const g of updatedGuardias) {
+            await this.db.guardias.put(g);
+            // Add one outbox entry per updated guardia (matching the record)
+            await this.db.outbox.add({ entity: 'guardias', id: g.id, queuedAt: this.clock.now() });
+          }
+
+          // Record history entries in meta (for audit trail)
+          for (const h of historyEntries) {
+            await this.db.meta.put({ key: `history:${h.id}`, value: JSON.stringify(h) });
+          }
+        },
+      );
+    } catch (err) {
+      // Transaction failed - rollback is automatic in Dexie
+      if (err instanceof ValidationException) throw err;
+      throw new Error(`Recalculation failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
+
+    await this.refreshAndPersist();
+    // Return actual number of guardias that were updated (not original preview length)
+    return { preview: previewChanges, applied: updatedGuardias.length };
+  }
+}
+
+/**
+ * Snapshot of guardia versions and IDs at preview time for concurrent edit detection.
+ * Captures the exact set of guardias that were in the preview to prevent
+ * newly created guardias from being recalculated during apply.
+ * Also captures institution rates, countryCode, holidays table snapshot, and weekendDays
+ * to detect any calculation input changes after preview.
+ */
+export interface RecalculatePreviewSnapshot {
+  guardiaVersions: Record<string, string>; // guardiaId -> updatedAt at preview time
+  guardiaIds: string[]; // Exact set of guardia IDs that were in the preview
+  institutionRates: Rates; // Institution rates at preview time to detect changes
+  countryCode: CountryCode; // Profile country code at preview time
+  holidaysSnapshot: readonly HolidaySnapshotRow[]; // Canonical snapshot of holidays table at preview time
+  weekendDays: readonly number[]; // Weekend days at preview time
 }

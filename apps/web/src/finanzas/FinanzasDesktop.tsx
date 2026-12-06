@@ -28,6 +28,7 @@ export interface FinanzasDesktopProps {
   onDownloadPdf: (b: Batch) => void;
   onStartGuardia: () => void;
   guardiasContent: ReactNode;
+  onRecalculacao?: () => void;
 }
 
 const CIRCUMFERENCE = 2 * Math.PI * 64;
@@ -54,6 +55,7 @@ export function FinanzasDesktop({
   onDownloadPdf,
   onStartGuardia,
   guardiasContent,
+  onRecalculacao,
 }: FinanzasDesktopProps) {
   const donutDash = ((Math.min(100, Math.max(0, kpi.pct)) / 100) * CIRCUMFERENCE).toFixed(1);
   const heroHeading =
@@ -151,6 +153,42 @@ export function FinanzasDesktop({
               })}
             </div>
             {periodMenu}
+            {activeLens === 'finanzas' && periodFilter !== 'all' && onRecalculacao && (
+              <button
+                type="button"
+                onClick={onRecalculacao}
+                style={{
+                  height: 36,
+                  padding: '0 14px',
+                  borderRadius: 18,
+                  border: '1.5px solid var(--line)',
+                  background: 'var(--cell)',
+                  font: '700 12.5px Manrope, sans-serif',
+                  color: 'var(--ink)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  cursor: 'pointer',
+                }}
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M23 4v6h-6" />
+                  <path d="M1 20v-6h6" />
+                  <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+                </svg>
+                {t.t('recal.title')}
+              </button>
+            )}
           </div>
         </div>
 
@@ -316,6 +354,49 @@ export function FinanzasDesktop({
                   ))}
                 </div>
               </div>
+
+              {kpi.rateWarning && kpi.rateWarning.hasWarning && (
+                <div
+                  role="alert"
+                  aria-live="polite"
+                  style={{
+                    margin: 12,
+                    padding: '10px 12px',
+                    borderRadius: 12,
+                    background: 'var(--warn-bg)',
+                    border: '1.5px solid var(--warn-line)',
+                    color: 'var(--warn-ink)',
+                    fontSize: 12.5,
+                    fontWeight: 700,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 8,
+                  }}
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M12 8v4M12 16h.01" />
+                  </svg>
+                  <span>
+                    {t.t('fin.rateWarning', {
+                      tipoDia: t.t(`tipoDia.${kpi.rateWarning.tipoDia}`),
+                      rate: t.money(kpi.rateWarning.rate),
+                      baseRate: t.money(kpi.rateWarning.baseRate),
+                      ratio: kpi.rateWarning.maxRatio.toFixed(1),
+                    })}
+                  </span>
+                </div>
+              )}
 
               {overdue.count > 0 && overdue.firstBatch && (
                 <section

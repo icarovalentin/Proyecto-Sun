@@ -437,6 +437,55 @@ export function ResumenScreen({
         />
       ) : (
         <>
+          {snap.monthRateWarnings.length > 0 && (
+            <div
+              style={{ padding: '8px 20px 0px', display: 'flex', flexDirection: 'column', gap: 6 }}
+            >
+              {snap.monthRateWarnings.map((w, idx) => (
+                <div
+                  key={`${w.institutionId}-${w.period}-${idx}`}
+                  role="alert"
+                  aria-live="polite"
+                  style={{
+                    padding: '10px 12px',
+                    borderRadius: 12,
+                    background: 'var(--warn-bg)',
+                    border: '1.5px solid var(--warn-line)',
+                    color: 'var(--warn-ink)',
+                    fontSize: 12.5,
+                    fontWeight: 700,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 8,
+                  }}
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M12 8v4M12 16h.01" />
+                  </svg>
+                  <span>
+                    {t.t('res.rateWarning', {
+                      institution: w.institutionName,
+                      tipoDia: t.t(`tipoDia.${w.tipoDia}`),
+                      rate: t.money(w.rate),
+                      baseRate: t.money(w.baseRate),
+                      ratio: w.maxRatio.toFixed(1),
+                    })}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
           <section
             style={{ padding: '8px 20px 0px', display: 'flex', flexDirection: 'column', gap: 2 }}
           >

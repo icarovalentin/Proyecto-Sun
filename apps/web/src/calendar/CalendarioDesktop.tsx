@@ -35,7 +35,18 @@ export interface CalendarioDesktopProps {
   t: Translator;
   monthName: string;
   yearLabel: string;
-  summary: { count: number; hours: number; total: Amount };
+  summary: {
+    count: number;
+    hours: number;
+    total: Amount;
+    rateWarning?: {
+      hasWarning: boolean;
+      maxRatio: number;
+      tipoDia: string;
+      rate: Amount;
+      baseRate: Amount;
+    };
+  };
   weekdays: string[];
   cells: CalendarCell[];
   institutions: Institution[];
@@ -124,6 +135,48 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
               <b style={{ color: 'var(--ink)' }}>{t.money(p.summary.total)}</b>{' '}
               {t.t('cal.projected')}
             </span>
+            {p.summary.rateWarning && p.summary.rateWarning.hasWarning && (
+              <div
+                role="alert"
+                aria-live="polite"
+                style={{
+                  marginTop: 8,
+                  padding: '10px 12px',
+                  borderRadius: 12,
+                  background: 'var(--warn-bg)',
+                  border: '1.5px solid var(--warn-line)',
+                  color: 'var(--warn-ink)',
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                }}
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M12 8v4M12 16h.01" />
+                </svg>
+                <span>
+                  {t.t('cal.rateWarning', {
+                    tipoDia: t.t(`tipoDia.${p.summary.rateWarning.tipoDia}`),
+                    rate: t.money(p.summary.rateWarning.rate),
+                    baseRate: t.money(p.summary.rateWarning.baseRate),
+                    ratio: p.summary.rateWarning.maxRatio.toFixed(1),
+                  })}
+                </span>
+              </div>
+            )}
           </div>
         </div>
 
