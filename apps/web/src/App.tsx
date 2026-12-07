@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
+import type { RemoteStore } from '@sun/data';
 import { periodOf, type Guardia, type IsoDate, type Period } from '@sun/core';
 import type { Translator } from '@sun/i18n';
 import { defaultDateForPeriod } from './calendar/calendarModel';
@@ -15,6 +16,7 @@ import {
 } from './components/SyncStates';
 import { swUpdater, useDirtyForm } from './pwa/swUpdate';
 import { hasMigratableGuestData, requiresAccountEntry } from './data/accessGate';
+import type { AuthController } from './data/auth';
 import { SunProvider, useSun } from './data/SunContext';
 import {
   bindPendingInviteUser,
@@ -71,9 +73,11 @@ import { RegistroScreen } from './screens/RegistroScreen';
 import { RecalculacaoScreen } from './screens/RecalculacaoScreen';
 import { ResumenScreen } from './screens/ResumenScreen';
 import { SolDialog } from './components/Overlays';
+import { GestureDemoOverlay } from './demo/GestureDemoOverlay';
 
 interface NavOpts {
   date?: IsoDate;
+  dates?: IsoDate[];
   editId?: string | null;
   duplicateId?: string | null;
   guardiaId?: string | null;
@@ -445,6 +449,19 @@ function SunShellRouter({
     !isAccountRoute;
   const [onboardingFlow, setOnboardingFlow] = useState(false);
   const [deferredSignup, setDeferredSignup] = useState<string | null>(null);
+  const [demoReplayOpen, setDemoReplayOpen] = useState(false);
+  const [demoSessionDismissed, setDemoSessionDismissed] = useState(false);
+  const resolvedOwner = auth.loading ? null : owner;
+  const previousResolvedOwner = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (resolvedOwner === null) return;
+    if (previousResolvedOwner.current !== null && previousResolvedOwner.current !== resolvedOwner) {
+      setDemoReplayOpen(false);
+      setDemoSessionDismissed(false);
+    }
+    previousResolvedOwner.current = resolvedOwner;
+  }, [resolvedOwner]);
 
   useEffect(() => {
     if (needsOnboarding) setOnboardingFlow(true);
@@ -546,6 +563,24 @@ function SunShellRouter({
       />
     );
   }
+
+  const shouldAutostartDemo =
+    Boolean(signupAccount) &&
+    signupAccount !== deferredSignup &&
+    state.ready &&
+    !state.prefs.gestureDemoDone &&
+    !demoSessionDismissed &&
+    !showingInvite &&
+    !isAccountRoute;
+  const demoOpen = demoReplayOpen || shouldAutostartDemo;
+
+  const closeGestureDemo = () => {
+    setDemoReplayOpen(false);
+    setDemoSessionDismissed(true);
+    if (shouldAutostartDemo && !state.prefs.gestureDemoDone) {
+      void store.savePrefs({ gestureDemoDone: true }).catch(() => {});
+    }
+  };
 
   return (
     <AppShell
@@ -811,7 +846,9 @@ function SunShellRouter({
           }}
         />
       )}
-      {route === 'perfil' && <PerfilScreen onNavigate={navigate} />}
+      {route === 'perfil' && (
+        <PerfilScreen onNavigate={navigate} onOpenGestureDemo={() => setDemoReplayOpen(true)} />
+      )}
       {route === 'institucion' && (
         <InstitucionScreen
           institutionId={navOpts.institutionId}
@@ -938,6 +975,7 @@ function SunShellRouter({
             }
             isSessionCurrent={isSessionCurrent}
             initialDate={entry.opts.date}
+            initialDates={entry.opts.dates}
             editGuardiaId={entry.opts.editId}
             duplicateFromId={entry.opts.duplicateId}
             initialBlockMode={entry.opts.blockMode}
@@ -963,12 +1001,22 @@ function SunShellRouter({
       {route === 'calendario' &&
         state.ready &&
         iosTipEligible &&
-        !state.prefs.installTipDismissed && (
+        !state.prefs.installTipDismissed &&
+        !demoOpen && (
           <InstalarIphoneSheet
             t={t}
             onDismiss={() => void store.savePrefs({ installTipDismissed: true })}
           />
         )}
+      {demoOpen && (
+        <GestureDemoOverlay
+          key={owner}
+          t={t}
+          mode={demoReplayOpen ? 'replay' : 'onboarding'}
+          onClose={closeGestureDemo}
+          onComplete={closeGestureDemo}
+        />
+      )}
     </AppShell>
   );
 }
@@ -1036,14 +1084,18 @@ export function SunApp({
   initialEquiposInvite,
   t,
   store,
+  auth,
+  remote,
 }: {
   initialRoute?: AppRoute;
   initialEquiposInvite?: InviteIntent | null;
   t?: Translator;
   store?: SunStore;
+  auth?: AuthController;
+  remote?: RemoteStore | null;
 }) {
   return (
-    <SunProvider store={store}>
+    <SunProvider store={store} auth={auth} remote={remote}>
       <SunShellRouter
         initialRoute={initialRoute}
         initialEquiposInvite={initialEquiposInvite}

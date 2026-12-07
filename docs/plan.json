@@ -1,6 +1,6 @@
 {
  "project": "Sun Shift",
- "updated": "2026-12-04",
+ "updated": "2026-12-06",
  "statuses": [
   {
    "id": "backlog",
@@ -809,6 +809,10 @@
   }
  ],
  "log": [
+  {
+   "date": "2026-12-06",
+   "text": "Onboarding de demonstração isolado em 6 etapas (com replay no Perfil e dados fictícios em memória) e gestos reais confirmados (duplo toque para pré-preencher registro sem auto-salvar, pintura de seleção múltipla e mover plantão com confirmação e desfazer). Toque físico, hápticos e TalkBack seguem pendentes de aparelho."
+  },
   {
    "date": "2026-12-04",
    "text": "Calendário: tons de instituição ajustados para turnos diurnos mais claros e noturnos mais escuros, incluindo alternativa para navegadores antigos; teste em aparelho pendente."

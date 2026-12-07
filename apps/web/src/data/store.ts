@@ -204,6 +204,8 @@ export interface DevicePrefs {
   equiposNotify: boolean;
   monthlyGoal: Amount | null;
   onboardingDone: boolean;
+  gestureDemoDone: boolean;
+  gestureLongPressMs?: number;
 }
 
 const DEFAULT_PREFS: DevicePrefs = {
@@ -221,6 +223,7 @@ const DEFAULT_PREFS: DevicePrefs = {
   equiposNotify: false,
   monthlyGoal: null,
   onboardingDone: false,
+  gestureDemoDone: false,
 };
 
 const PREFS_KEY = 'device:prefs';

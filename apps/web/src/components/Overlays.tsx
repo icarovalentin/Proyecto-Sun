@@ -6,6 +6,7 @@ import {
   useState,
   type CSSProperties,
   type KeyboardEvent,
+  type MouseEvent,
   type ReactNode,
   type Ref,
 } from 'react';
@@ -402,7 +403,13 @@ export function SolField({
   );
 }
 
-function Backdrop({ onClose, dim = 0.42 }: { onClose?: () => void; dim?: number }) {
+function Backdrop({
+  onClose,
+  dim = 0.42,
+}: {
+  onClose?: (event: MouseEvent<HTMLDivElement>) => void;
+  dim?: number;
+}) {
   return (
     <div
       aria-hidden="true"
@@ -488,6 +495,8 @@ export function SolSheet({
   children,
   gap = 14,
   onClose,
+  onBackdropClick,
+  onSheetClickCapture,
   label,
   manageFocus = false,
   draggableLabels,
@@ -496,6 +505,8 @@ export function SolSheet({
   children: ReactNode;
   gap?: number;
   onClose?: () => void;
+  onBackdropClick?: (event: MouseEvent<HTMLDivElement>) => boolean;
+  onSheetClickCapture?: (event: MouseEvent<HTMLElement>) => boolean;
   label?: string;
   manageFocus?: boolean;
   draggableLabels?: { expand: string; collapse: string; close: string };
@@ -633,7 +644,13 @@ export function SolSheet({
 
   const content = (
     <>
-      <Backdrop onClose={isDraggable ? () => closeRef.current() : onClose} />
+      <Backdrop
+        onClose={(event) => {
+          if (onBackdropClick?.(event)) return;
+          if (isDraggable) closeRef.current();
+          else onClose?.();
+        }}
+      />
       <section
         ref={overlayRef}
         className={className}
@@ -642,6 +659,12 @@ export function SolSheet({
         aria-label={label}
         tabIndex={manageFocus ? -1 : undefined}
         onKeyDown={onKeyDown}
+        onClickCapture={(event) => {
+          if (onSheetClickCapture?.(event)) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+        }}
         style={{
           position: 'fixed',
           left: 0,
@@ -790,6 +813,7 @@ export function SolDialog({
   text,
   actions,
   extra,
+  describedBy,
   onClose,
   manageFocus = false,
 }: {
@@ -799,12 +823,17 @@ export function SolDialog({
   text: ReactNode;
   actions: ReactNode;
   extra?: ReactNode;
+  describedBy?: string;
   onClose?: () => void;
   manageFocus?: boolean;
 }) {
   const [bg, fg] = DIALOG[kind];
   const titleId = useId();
   const textId = useId();
+  const extraId = useId();
+  const ariaDescribedBy = [textId, extra ? extraId : undefined, describedBy]
+    .filter(Boolean)
+    .join(' ');
   const { overlayRef, onKeyDown } = useManagedOverlayFocus(manageFocus, 'last-control', onClose);
   return (
     <>
@@ -814,7 +843,7 @@ export function SolDialog({
         role="alertdialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        aria-describedby={textId}
+        aria-describedby={ariaDescribedBy}
         tabIndex={manageFocus ? -1 : undefined}
         onKeyDown={onKeyDown}
         style={{
@@ -875,7 +904,7 @@ export function SolDialog({
         >
           {text}
         </p>
-        {extra}
+        {extra && <div id={extraId}>{extra}</div>}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 4 }}>
           {actions}
         </div>

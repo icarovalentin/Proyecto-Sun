@@ -10,6 +10,7 @@ import { PerfilDesktop } from './PerfilDesktop';
 
 export interface PerfilScreenProps {
   onNavigate: (route: AppRoute, opts?: { institutionId?: string }) => void;
+  onOpenGestureDemo?: () => void;
 }
 
 /** Lowest hourly rate the institution pays ("desde ₲ 75.000/h"). */
@@ -30,7 +31,7 @@ const GEAR =
  * Solsticio Perfil, ported 1:1 from docs/visual-reference/html/08-perfil.html.
  * Tapping the name block opens the full Editar Perfil screen (ref 40).
  */
-export function PerfilScreen({ onNavigate }: PerfilScreenProps) {
+export function PerfilScreen({ onNavigate, onOpenGestureDemo }: PerfilScreenProps) {
   const { state, store, auth } = useSun();
   const { t, country, profile, prefs, institutions, guardias, today, pendingChanges } = state;
   const desktop = useDesktop();
@@ -54,6 +55,7 @@ export function PerfilScreen({ onNavigate }: PerfilScreenProps) {
         pendingChanges={pendingChanges}
         minRate={minRate}
         onNavigate={onNavigate}
+        onOpenGestureDemo={onOpenGestureDemo}
         onSelectTheme={(theme) => void store.savePrefs({ theme })}
         onConfirmLogout={() => {
           void (async () => {
@@ -407,6 +409,36 @@ export function PerfilScreen({ onNavigate }: PerfilScreenProps) {
           </button>
         </>
       )}
+
+      <button
+        type="button"
+        onClick={() => onOpenGestureDemo?.()}
+        style={{
+          margin: '12px 16px 0px',
+          width: 'calc(100% - 32px)',
+          minHeight: 59,
+          padding: '10px 14px',
+          borderRadius: 20,
+          border: '1.5px solid var(--line)',
+          background: 'transparent',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 12,
+          color: 'var(--ink)',
+          font: '700 14px Manrope, sans-serif',
+          textAlign: 'left',
+          boxSizing: 'border-box',
+        }}
+      >
+        <SolIcon name="info" size={20} sw={2} />
+        <span style={{ flex: '1 1 0%', display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <span>{t.t('perfil.gestureDemo')}</span>
+          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)' }}>
+            {t.t('perfil.gestureDemoSub')}
+          </span>
+        </span>
+        {chevron}
+      </button>
     </div>
   );
 }

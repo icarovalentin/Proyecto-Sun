@@ -1,17 +1,21 @@
 import {
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type DragEvent,
   type KeyboardEvent,
+  type PointerEvent,
   type SetStateAction,
 } from 'react';
 import {
+  canMoveGuardia,
   crossesMidnight,
   isGuardiaLocked,
   periodOf,
+  preview,
   sumAmounts,
   type Batch,
   type Guardia,
@@ -32,9 +36,28 @@ import {
   nextPeriod,
   prevPeriod,
 } from '../calendar/calendarModel';
+import {
+  detectDoubleTap,
+  isEmptyCalendarCell,
+  matchesDoubleTapPoint,
+  resolveGestureThresholds,
+  shouldCancelLongPress,
+  type DoubleTapTracker,
+  type GestureThresholds,
+} from '../calendar/calendarGestures';
 import { IconAlert, IconMoon, IconSun, SunMark } from '../components/Icons';
-import { DISPLAY, Rich, SolEmptyState, SolIcon, SolSheet } from '../components/Overlays';
-import { weekStripFor } from '../guardias/registroModel';
+import {
+  DISPLAY,
+  Rich,
+  SolBtn,
+  SolDialog,
+  SolEmptyState,
+  SolIcon,
+  SolSheet,
+} from '../components/Overlays';
+import { beginPaintStroke, extendPaintStroke } from '../guardias/datePaint';
+import { useDatePaintStroke } from '../guardias/useDatePaintStroke';
+import { toggleDateSelection, weekStripFor } from '../guardias/registroModel';
 import { ClockDial, SplitDayCell } from '../components/SolsticioUI';
 import { useSun } from '../data/SunContext';
 import type { AppRoute } from '../routes';
@@ -54,6 +77,7 @@ export interface CalendarioScreenProps {
     route: AppRoute,
     opts?: {
       date?: IsoDate;
+      dates?: IsoDate[];
       editId?: string;
       duplicateId?: string;
       guardiaId?: string;
@@ -68,6 +92,7 @@ export interface CalendarioScreenProps {
   initialSelectedDate?: IsoDate;
   institutionFilter?: string | null;
   onInstitutionFilterChange?: (id: string | null) => void;
+  gestureThresholds?: Partial<GestureThresholds>;
   undoSession?: {
     moved: { before: Guardia; after: Guardia } | null;
     deleted: UndoDeleteOffer | null;
@@ -91,12 +116,18 @@ export function CalendarioScreen({
   initialSelectedDate,
   institutionFilter,
   onInstitutionFilterChange,
+  gestureThresholds,
   undoSession,
   isSessionCurrent,
 }: CalendarioScreenProps) {
   const { store, state, auth } = useSun();
   const undoOwner = `${store.db.name}:${auth.user?.id ?? 'guest'}`;
-  const { t, today, institutions, guardias, cobros, batches, ratingContext } = state;
+  const { t, today, prefs, institutions, guardias, cobros, batches, ratingContext } = state;
+  const thresholds = resolveGestureThresholds({
+    longPressMs: prefs.gestureLongPressMs,
+    ...gestureThresholds,
+  });
+  const gestureHintId = useId();
   const isDesktop = useDesktop();
 
   const navigationRevision = useRef(0);
@@ -183,6 +214,25 @@ export function CalendarioScreen({
   const setFilterInstitutionId = onInstitutionFilterChange ?? setLocalInstitutionFilter;
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dragTargetDate, setDragTargetDate] = useState<IsoDate | null>(null);
+  const [movingGuardiaId, setMovingGuardiaId] = useState<string | null>(null);
+  const [pendingMove, setPendingMove] = useState<{
+    guardia: Guardia;
+    targetDate: IsoDate;
+  } | null>(null);
+  const [moveBusy, setMoveBusy] = useState(false);
+  const [paintMode, setPaintMode] = useState(false);
+  const [paintedDates, setPaintedDates] = useState<IsoDate[]>([]);
+  const latestPaintedDatesRef = useRef(paintedDates);
+  latestPaintedDatesRef.current = paintedDates;
+  const lastEmptyTapRef = useRef<DoubleTapTracker | null>(null);
+  const emptyCellDownPosRef = useRef<{ date: IsoDate; x: number; y: number } | null>(null);
+  const longPressTimerRef = useRef<{
+    pointerId: number;
+    guardiaId: string;
+    start: { x: number; y: number };
+    timer: ReturnType<typeof setTimeout>;
+  } | null>(null);
+  const suppressGuardiaClickRef = useRef<string | null>(null);
   const [lockAlert, setLockAlert] = useState<string | null>(null);
   const undoBusyRef = useRef(false);
   const [undoBusy, setUndoBusy] = useState(false);
@@ -204,6 +254,28 @@ export function CalendarioScreen({
     ((expected: UndoDeleteOffer) =>
       setLocalDeletedUndo((current) => (current === expected ? null : current)));
   const offerDeleted = undoSession?.setDeleted;
+  useEffect(() => {
+    suppressGuardiaClickRef.current = null;
+  }, [selectedDate]);
+  useEffect(() => {
+    setMovingGuardiaId(null);
+    setPendingMove(null);
+    setPaintMode(false);
+    setPaintedDates([]);
+    lastEmptyTapRef.current = null;
+    emptyCellDownPosRef.current = null;
+    suppressGuardiaClickRef.current = null;
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current.timer);
+      longPressTimerRef.current = null;
+    }
+  }, [undoOwner]);
+  useEffect(
+    () => () => {
+      if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current.timer);
+    },
+    [],
+  );
   useEffect(() => {
     if (!offerDeleted) return;
     const offer = takeUndoDelete(undoOwner);
@@ -337,22 +409,42 @@ export function CalendarioScreen({
     };
   }, [batches, period, t]);
 
-  const handleMove = async (guardiaId: string, targetDate: IsoDate) => {
+  const requestMove = (guardiaId: string, targetDate: IsoDate) => {
     setLockAlert(null);
     const g = guardias.find((item) => item.id === guardiaId);
     if (!g || g.date === targetDate) return;
+    if (!canMoveGuardia(g, { date: targetDate }, cobros)) {
+      setMovingGuardiaId(null);
+      setLockAlert(t.t('cal.lockedHint'));
+      return;
+    }
+    setMovingGuardiaId(null);
+    setSelectedDate(null);
+    setPendingMove({ guardia: g, targetDate });
+  };
+
+  const confirmPendingMove = async () => {
+    const move = pendingMove;
+    if (!move || moveBusy) return;
+    setMoveBusy(true);
+    setLockAlert(null);
     try {
-      const result = await store.moveGuardia(guardiaId, targetDate);
+      const result = await store.moveGuardia(move.guardia.id, move.targetDate);
       if (isSessionCurrent && !isSessionCurrent()) return;
       setUndoState(result);
-      setSelectedDate(targetDate);
-      setPeriod(periodOf(targetDate));
+      setSelectedDate(null);
+      setPeriod(periodOf(move.targetDate));
+      setFocusRequest(move.targetDate);
+      setPendingMove(null);
     } catch (err) {
       if (err instanceof LockedError) {
+        setPendingMove(null);
         setLockAlert(t.t('cal.lockedHint'));
       } else {
         throw err;
       }
+    } finally {
+      setMoveBusy(false);
     }
   };
 
@@ -371,8 +463,9 @@ export function CalendarioScreen({
         navigationRevision.current === revisionAtStart &&
         latestPeriod.current === periodAtStart
       ) {
-        setSelectedDate(undoState.before.date);
+        setSelectedDate(null);
         setPeriod(periodOf(undoState.before.date));
+        setFocusRequest(undoState.before.date);
       }
       clearMoved(undoState);
     } catch (err) {
@@ -432,8 +525,83 @@ export function CalendarioScreen({
     return t.t('cal.dueOn', { date: t.date(b.dueDate, { day: 'numeric', month: 'short' }) });
   };
 
+  const datePaint = useDatePaintStroke({
+    enabled: paintMode,
+    onStartStroke: (startDate, enteredDate) => {
+      const started = beginPaintStroke(latestPaintedDatesRef.current, startDate);
+      const extended = extendPaintStroke(started.selected, started.stroke, enteredDate);
+      latestPaintedDatesRef.current = extended.selected;
+      setPaintedDates(extended.selected);
+      return extended.stroke;
+    },
+    onExtendStroke: (stroke, enteredDate) => {
+      const res = extendPaintStroke(latestPaintedDatesRef.current, stroke, enteredDate);
+      if (res.changed) {
+        latestPaintedDatesRef.current = res.selected;
+        setPaintedDates(res.selected);
+      }
+      return res.stroke;
+    },
+    onFinishActiveStroke: () => {
+      // Keep React state and the imperative selection snapshot aligned after global pointer end.
+      setPaintedDates([...latestPaintedDatesRef.current]);
+    },
+  });
+
+  const paintGridProps = paintMode
+    ? {
+        onPointerMove: datePaint.moveContainer,
+        onPointerUp: datePaint.endContainer,
+        onPointerCancel: datePaint.endContainer,
+        style: { touchAction: 'none' } as const,
+      }
+    : undefined;
+
+  const togglePaintMode = () => {
+    setLockAlert(null);
+    setMovingGuardiaId(null);
+    setSelectedDate(null);
+    lastEmptyTapRef.current = null;
+    datePaint.reset();
+    setPaintMode((on) => {
+      if (on) setPaintedDates([]);
+      return !on;
+    });
+  };
+
   const onCellClick = (c: CalendarCell) => {
     setLockAlert(null);
+    if (movingGuardiaId) {
+      requestMove(movingGuardiaId, c.date);
+      return;
+    }
+    if (paintMode) {
+      if (datePaint.shouldSuppressClick()) return;
+      setPaintedDates((prev) => toggleDateSelection(prev, c.date));
+      return;
+    }
+    if (isEmptyCalendarCell(c)) {
+      const coords =
+        emptyCellDownPosRef.current?.date === c.date
+          ? { x: emptyCellDownPosRef.current.x, y: emptyCellDownPosRef.current.y }
+          : undefined;
+      emptyCellDownPosRef.current = null;
+      const { triggered, next } = detectDoubleTap(
+        lastEmptyTapRef.current,
+        c.date,
+        Date.now(),
+        coords,
+        thresholds.doubleTapWindowMs,
+      );
+      lastEmptyTapRef.current = next;
+      if (triggered) {
+        setSelectedDate(null);
+        onNavigate('registro', { date: c.date });
+        return;
+      }
+    } else {
+      lastEmptyTapRef.current = null;
+    }
     setSelectedDate((curr) => (curr === c.date ? null : c.date));
     if (c.isOutsideMonth) setPeriod(periodOf(c.date));
   };
@@ -444,6 +612,7 @@ export function CalendarioScreen({
       c.holidayName ?? '',
       t.t('pdf.guardiasCount', { count: c.diurnas.length + c.nocturnas.length }),
       c.locked ? t.t('cal.containsPaidShifts') : '',
+      movingGuardia && c.date !== movingGuardia.date ? t.t('cal.movePickTargetAria') : '',
       ...c.topInstitutions.map(
         (group) =>
           `${group.name} · ${t.t('jornada.diurna')} · ${t.t('pdf.guardiasCount', { count: group.count })}`,
@@ -455,13 +624,31 @@ export function CalendarioScreen({
     ]
       .filter(Boolean)
       .join(' · '),
-    'aria-selected': c.date === selectedDate,
+    'aria-selected': paintMode ? paintedDates.includes(c.date) : c.date === selectedDate,
+    'aria-pressed': paintMode ? paintedDates.includes(c.date) : undefined,
     'aria-current': c.isToday ? ('date' as const) : undefined,
     tabIndex: c.date === entryDate ? 0 : -1,
     onFocus: () => setKeyboardDate(c.date),
     onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => handleCellKey(event, c),
     title: c.holidayName ?? undefined,
     'data-date': c.date,
+    onPointerDown: (e: PointerEvent<HTMLButtonElement>) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (paintMode) {
+        datePaint.startCell(e, c.date);
+      } else if (!movingGuardiaId && isEmptyCalendarCell(c)) {
+        emptyCellDownPosRef.current = { date: c.date, x: e.clientX, y: e.clientY };
+      }
+    },
+    onPointerEnter: (e: PointerEvent<HTMLButtonElement>) => {
+      datePaint.enterCell(e, c.date);
+    },
+    onDoubleClick: () => {
+      if (paintMode || movingGuardiaId || !isEmptyCalendarCell(c)) return;
+      lastEmptyTapRef.current = null;
+      setSelectedDate(null);
+      onNavigate('registro', { date: c.date });
+    },
     onDragOver: (e: DragEvent) => {
       if (!draggingId) return;
       e.preventDefault();
@@ -475,7 +662,7 @@ export function CalendarioScreen({
       const id = e.dataTransfer.getData('text/plain') || draggingId;
       setDraggingId(null);
       setDragTargetDate(null);
-      if (id) void handleMove(id, c.date);
+      if (id) requestMove(id, c.date);
     },
   });
 
@@ -487,8 +674,99 @@ export function CalendarioScreen({
       )
     : '';
 
+  const movingGuardia = movingGuardiaId
+    ? guardias.find((g) => g.id === movingGuardiaId)
+    : undefined;
+  const movingInst = movingGuardia ? institutionsById.get(movingGuardia.institutionId) : undefined;
+
+  const pendingMoveInst = pendingMove
+    ? institutionsById.get(pendingMove.guardia.institutionId)
+    : undefined;
+  const pendingMovePreviewAmount = pendingMove
+    ? pendingMove.guardia.amountIsManual || !pendingMoveInst
+      ? pendingMove.guardia.amount
+      : preview(
+          pendingMoveInst.rates,
+          {
+            date: pendingMove.targetDate,
+            start: pendingMove.guardia.start,
+            end: pendingMove.guardia.end,
+            bonificacion: pendingMove.guardia.bonificacion ?? 0,
+          },
+          ratingContext,
+        ).suggestedAmount
+    : 0;
+
   const dayExtras = (
     <>
+      {movingGuardia && (
+        <section
+          role="status"
+          aria-label={t.t('cal.movePickTargetAria')}
+          className="sol-cal-move-banner"
+        >
+          <div className="sol-cal-move-banner-row">
+            <span>
+              {t.t('cal.movePickTargetBanner', {
+                jornada: t.t(`jornada.${movingGuardia.jornada}`).toLowerCase(),
+                inst: shortName(movingInst?.name ?? movingGuardia.institutionId),
+              })}
+            </span>
+            <button
+              type="button"
+              className="sol-demo-chip-btn"
+              onClick={() => setMovingGuardiaId(null)}
+            >
+              {t.t('cal.cancel')}
+            </button>
+          </div>
+        </section>
+      )}
+      {paintMode && (
+        <section role="region" aria-live="polite" className="sol-cal-paint-bar">
+          <div className="sol-cal-paint-bar-head">
+            <strong>{t.t('cal.paintSelectedCount', { count: paintedDates.length })}</strong>
+            <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)' }}>
+              {t.t('cal.paintModeHint')}
+            </span>
+          </div>
+          <div className="sol-cal-paint-bar-actions">
+            <button
+              type="button"
+              className="sol-demo-chip-btn is-active"
+              disabled={paintedDates.length === 0}
+              onClick={() => {
+                const picked = [...paintedDates];
+                setPaintMode(false);
+                setPaintedDates([]);
+                if (picked.length > 0) {
+                  onNavigate('registro', { date: picked[0], dates: picked });
+                }
+              }}
+            >
+              {t.t('cal.paintOpenRegistro')}
+            </button>
+            <button
+              type="button"
+              className="sol-demo-chip-btn"
+              disabled={paintedDates.length === 0}
+              onClick={() => setPaintedDates([])}
+            >
+              {t.t('reg.clearDates')}
+            </button>
+            <button
+              type="button"
+              className="sol-demo-chip-btn"
+              onClick={() => {
+                setPaintMode(false);
+                setPaintedDates([]);
+              }}
+            >
+              {t.t('cal.paintExit')}
+            </button>
+          </div>
+        </section>
+      )}
       {/* Lock violation alert (R12) */}
       {lockAlert && (
         <section role="alert" className="sol-cal-alert">
@@ -534,8 +812,35 @@ export function CalendarioScreen({
 
   const movedInst = undoState ? institutionsById.get(undoState.after.institutionId) : undefined;
 
+  const handleEmptyDoubleTapAt = (clientX: number, clientY: number, detail: number): boolean => {
+    if (!selectedDate || selectedDayGuardias.length > 0) return false;
+    if (detail === 0 && clientX === 0 && clientY === 0) return false;
+    const matched = matchesDoubleTapPoint(
+      lastEmptyTapRef.current,
+      Date.now(),
+      clientX,
+      clientY,
+      thresholds.doubleTapWindowMs,
+      thresholds.doubleTapMaxDistancePx,
+    );
+    if (!matched || matched !== selectedDate) return false;
+    lastEmptyTapRef.current = null;
+    setSelectedDate(null);
+    onNavigate('registro', { date: matched });
+    return true;
+  };
+
   const extras = (
     <>
+      <p id={gestureHintId} className="sol-visually-hidden">
+        {t.t('cal.gestureA11yHint', {
+          longPressMs: thresholds.longPressMs,
+          doubleTapPx: thresholds.doubleTapMaxDistancePx,
+        })}
+      </p>
+      <span className="sol-visually-hidden" role="status" aria-live="polite">
+        {movingGuardiaId ? t.t('cal.moveModeAnnounce') : ''}
+      </span>
       {selectedDate && (
         <SolSheet
           className="sol-calendar-day-sheet"
@@ -547,6 +852,12 @@ export function CalendarioScreen({
             collapse: t.t('cal.collapseSheet'),
             close: t.t('nav.close'),
           }}
+          onBackdropClick={(event) =>
+            handleEmptyDoubleTapAt(event.clientX, event.clientY, event.detail)
+          }
+          onSheetClickCapture={(event) =>
+            handleEmptyDoubleTapAt(event.clientX, event.clientY, event.detail)
+          }
           onClose={() => {
             setFocusRequest(selectedDate);
             setSelectedDate(null);
@@ -595,106 +906,172 @@ export function CalendarioScreen({
                 const color = inst?.color ?? '#3E3A4D';
                 const dayTypeText = t.t(`tipoDia.${g.tipoDia}`).toLowerCase();
                 return (
-                  <button
-                    key={g.id}
-                    className="sol-day-guardia"
-                    type="button"
-                    draggable={!locked}
-                    onDragStart={(e) => {
-                      if (locked) return;
-                      e.dataTransfer.setData('text/plain', g.id);
-                      setDraggingId(g.id);
-                    }}
-                    onDragEnd={() => {
-                      setDraggingId(null);
-                      setDragTargetDate(null);
-                    }}
-                    onClick={() =>
-                      onNavigate('guardia', { guardiaId: g.id, returnTo: 'calendario' })
-                    }
-                    style={{
-                      width: '100%',
-                      padding: '12px 14px',
-                      borderRadius: 20,
-                      border: 'none',
-                      background: 'var(--cell)',
-                      color: 'var(--ink)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 12,
-                      textAlign: 'left',
-                      fontFamily: 'inherit',
-                      boxSizing: 'border-box',
-                    }}
-                  >
-                    <span
+                  <div key={g.id} className="sol-day-guardia-wrap">
+                    <button
+                      className="sol-day-guardia"
+                      type="button"
+                      draggable={!locked}
+                      onDragStart={(e) => {
+                        if (locked) return;
+                        e.dataTransfer.setData('text/plain', g.id);
+                        setDraggingId(g.id);
+                      }}
+                      onDragEnd={() => {
+                        setDraggingId(null);
+                        setDragTargetDate(null);
+                      }}
+                      onPointerDown={(e) => {
+                        if (locked || (e.pointerType === 'mouse' && e.button !== 0)) return;
+                        if (longPressTimerRef.current) {
+                          clearTimeout(longPressTimerRef.current.timer);
+                        }
+                        const start = { x: e.clientX, y: e.clientY };
+                        const timer = setTimeout(() => {
+                          if (longPressTimerRef.current?.pointerId !== e.pointerId) return;
+                          longPressTimerRef.current = null;
+                          suppressGuardiaClickRef.current = g.id;
+                          setSelectedDate(null);
+                          setMovingGuardiaId(g.id);
+                        }, thresholds.longPressMs);
+                        longPressTimerRef.current = {
+                          pointerId: e.pointerId,
+                          guardiaId: g.id,
+                          start,
+                          timer,
+                        };
+                      }}
+                      onPointerMove={(e) => {
+                        const pending = longPressTimerRef.current;
+                        if (!pending || pending.pointerId !== e.pointerId) return;
+                        if (
+                          shouldCancelLongPress(
+                            pending.start,
+                            { x: e.clientX, y: e.clientY },
+                            thresholds.longPressMoveTolerancePx,
+                          )
+                        ) {
+                          clearTimeout(pending.timer);
+                          longPressTimerRef.current = null;
+                        }
+                      }}
+                      onPointerUp={(e) => {
+                        const pending = longPressTimerRef.current;
+                        if (pending?.pointerId === e.pointerId) {
+                          clearTimeout(pending.timer);
+                          longPressTimerRef.current = null;
+                        }
+                      }}
+                      onPointerCancel={(e) => {
+                        const pending = longPressTimerRef.current;
+                        if (pending?.pointerId === e.pointerId) {
+                          clearTimeout(pending.timer);
+                          longPressTimerRef.current = null;
+                        }
+                      }}
+                      onClick={() => {
+                        if (suppressGuardiaClickRef.current === g.id) {
+                          suppressGuardiaClickRef.current = null;
+                          return;
+                        }
+                        onNavigate('guardia', { guardiaId: g.id, returnTo: 'calendario' });
+                      }}
                       style={{
-                        width: 34,
-                        height: 42,
-                        borderRadius: 9,
-                        overflow: 'hidden',
+                        width: '100%',
+                        padding: '12px 14px',
+                        borderRadius: 20,
+                        border: 'none',
+                        background: 'var(--cell)',
+                        color: 'var(--ink)',
                         display: 'flex',
-                        flexDirection: 'column',
-                        border: '1.5px solid var(--line)',
+                        alignItems: 'center',
+                        gap: 12,
+                        textAlign: 'left',
+                        fontFamily: 'inherit',
                         boxSizing: 'border-box',
-                        flexShrink: 0,
                       }}
                     >
                       <span
                         style={{
-                          flex: '1 1 0%',
-                          background: g.jornada === 'diurna' ? color : 'transparent',
-                        }}
-                      />
-                      <span style={{ height: 1.5, background: 'var(--cell)' }} />
-                      <span
-                        style={{
-                          flex: '1 1 0%',
-                          background: g.jornada === 'nocturna' ? color : 'transparent',
-                        }}
-                      />
-                    </span>
-                    <div
-                      style={{
-                        flex: 1,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 2,
-                        minWidth: 0,
-                      }}
-                    >
-                      <span
-                        style={{
-                          fontSize: 14.5,
-                          fontWeight: 800,
+                          width: 34,
+                          height: 42,
+                          borderRadius: 9,
+                          overflow: 'hidden',
                           display: 'flex',
-                          alignItems: 'center',
-                          gap: 6,
+                          flexDirection: 'column',
+                          border: '1.5px solid var(--line)',
+                          boxSizing: 'border-box',
+                          flexShrink: 0,
                         }}
                       >
-                        <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-                          {inst?.name ?? g.institutionId}
-                        </span>
-                        {locked && (
-                          <span className="sol-pill sol-pill--cobrado">
-                            <SolIcon name="lock" size={10} sw={2.6} />
-                            {t.t('cal.lockedBadge')}
+                        <span
+                          style={{
+                            flex: '1 1 0%',
+                            background: g.jornada === 'diurna' ? color : 'transparent',
+                          }}
+                        />
+                        <span style={{ height: 1.5, background: 'var(--cell)' }} />
+                        <span
+                          style={{
+                            flex: '1 1 0%',
+                            background: g.jornada === 'nocturna' ? color : 'transparent',
+                          }}
+                        />
+                      </span>
+                      <div
+                        style={{
+                          flex: 1,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 2,
+                          minWidth: 0,
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: 14.5,
+                            fontWeight: 800,
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 6,
+                          }}
+                        >
+                          <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                            {inst?.name ?? g.institutionId}
                           </span>
-                        )}
-                      </span>
-                      <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
-                        {g.jornada === 'diurna' ? (
-                          <IconSun size={12} strokeWidth={2.4} />
-                        ) : (
-                          <IconMoon size={12} strokeWidth={2.4} />
-                        )}{' '}
-                        {`${t.t(`jornada.${g.jornada}`)} · ${g.start}–${g.end} · ${t.t('guardia.hours', { hours: g.hours })} · ${dayTypeText}`}
-                        {nextDay ? ` · ${t.t('guardia.nextDay')}` : ''}
-                      </span>
-                    </div>
-                    <b style={{ ...DISPLAY, fontSize: 15, flexShrink: 0 }}>{t.money(g.amount)}</b>
-                    <SolIcon name="fwd" size={18} sw={2} color="var(--muted)" />
-                  </button>
+                          {locked && (
+                            <span className="sol-pill sol-pill--cobrado">
+                              <SolIcon name="lock" size={10} sw={2.6} />
+                              {t.t('cal.lockedBadge')}
+                            </span>
+                          )}
+                        </span>
+                        <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
+                          {g.jornada === 'diurna' ? (
+                            <IconSun size={12} strokeWidth={2.4} />
+                          ) : (
+                            <IconMoon size={12} strokeWidth={2.4} />
+                          )}{' '}
+                          {`${t.t(`jornada.${g.jornada}`)} · ${g.start}–${g.end} · ${t.t('guardia.hours', { hours: g.hours })} · ${dayTypeText}`}
+                          {nextDay ? ` · ${t.t('guardia.nextDay')}` : ''}
+                        </span>
+                      </div>
+                      <b style={{ ...DISPLAY, fontSize: 15, flexShrink: 0 }}>{t.money(g.amount)}</b>
+                      <SolIcon name="fwd" size={18} sw={2} color="var(--muted)" />
+                    </button>
+                    {!locked && (
+                      <button
+                        type="button"
+                        className="sol-day-move-btn"
+                        aria-label={`${t.t('cal.move')} ${inst?.name ?? g.institutionId}`}
+                        onClick={() => {
+                          setSelectedDate(null);
+                          setMovingGuardiaId(g.id);
+                        }}
+                      >
+                        {t.t('cal.move')}
+                      </button>
+                    )}
+                  </div>
                 );
               })}
 
@@ -925,6 +1302,35 @@ export function CalendarioScreen({
           </button>
         </div>
       )}
+
+      {pendingMove && (
+        <SolDialog
+          icon="cal"
+          kind="ink"
+          manageFocus
+          title={t.t('cal.moveConfirmTitle')}
+          text={t.t('cal.moveConfirmText', {
+            jornada: t.t(`jornada.${pendingMove.guardia.jornada}`).toLowerCase(),
+            inst: shortName(pendingMoveInst?.name ?? pendingMove.guardia.institutionId),
+            fromDate: t.date(pendingMove.guardia.date).replace(/\./g, ''),
+            toDate: t.date(pendingMove.targetDate).replace(/\./g, ''),
+            amount: t.money(pendingMovePreviewAmount),
+          })}
+          onClose={() => {
+            if (!moveBusy) setPendingMove(null);
+          }}
+          actions={
+            <>
+              <SolBtn kind="sun" disabled={moveBusy} onClick={() => void confirmPendingMove()}>
+                {t.t('cal.confirmMove')}
+              </SolBtn>
+              <SolBtn kind="ghost" disabled={moveBusy} onClick={() => setPendingMove(null)}>
+                {t.t('cal.cancel')}
+              </SolBtn>
+            </>
+          }
+        />
+      )}
     </>
   );
 
@@ -970,7 +1376,21 @@ export function CalendarioScreen({
           onCell={onCellClick}
           cellProps={cellProps}
           gridRef={gridRef}
-          monthSwipe={monthSwipe}
+          monthSwipe={paintMode ? {} : monthSwipe}
+          paintGridProps={paintGridProps}
+          paintedDates={paintedDates}
+          paintMode={paintMode}
+          gridDescribedBy={gestureHintId}
+          paintToggle={
+            <button
+              type="button"
+              aria-pressed={paintMode}
+              onClick={togglePaintMode}
+              className={`sol-filter-chip ${paintMode ? 'is-active' : ''}`}
+            >
+              {t.t('cal.paintModeToggle')}
+            </button>
+          }
           nextShift={nextShift}
           nextEyebrow={nextShift ? nextEyebrow(nextShift.kind, nextShift.guardia.date) : ''}
           onNextShift={() => {
@@ -1031,17 +1451,30 @@ export function CalendarioScreen({
           >
             {t.t('empty.calSub')}
           </p>
+          <button
+            type="button"
+            aria-pressed={paintMode}
+            onClick={togglePaintMode}
+            className={`sol-filter-chip ${paintMode ? 'is-active' : ''}`}
+            style={{ marginTop: 10 }}
+          >
+            {t.t('cal.paintModeToggle')}
+          </button>
         </section>
 
         <SolEmptyState
           art={
             <div
               ref={gridRef}
-              {...monthSwipe}
+              {...(paintMode ? {} : monthSwipe)}
+              {...paintGridProps}
               role="group"
               aria-label={`${monthName} ${yearLabel}`}
+              aria-multiselectable={paintMode || undefined}
+              aria-describedby={gestureHintId}
               style={{
-                ...monthSwipe.style,
+                ...(paintMode ? {} : monthSwipe.style),
+                ...(paintGridProps?.style ?? {}),
                 width: 250,
                 padding: 14,
                 borderRadius: 24,
@@ -1054,6 +1487,8 @@ export function CalendarioScreen({
             >
               {emptyWeek.map((iso) => {
                 const isTodayCell = iso === today;
+                const cell = cells.find((candidate) => candidate.date === iso)!;
+                const painted = paintMode && paintedDates.includes(iso);
                 const dNum = Number.parseInt(iso.slice(8, 10), 10);
                 return (
                   <button
@@ -1062,13 +1497,37 @@ export function CalendarioScreen({
                     data-date={iso}
                     aria-label={t.date(iso)}
                     aria-current={isTodayCell ? 'date' : undefined}
-                    onClick={() => onNavigate('registro', { date: iso })}
+                    aria-selected={paintMode ? paintedDates.includes(iso) : undefined}
+                    aria-pressed={paintMode ? paintedDates.includes(iso) : undefined}
+                    onClick={() => onCellClick(cell)}
+                    onPointerDown={(event) => {
+                      if (paintMode) datePaint.startCell(event, iso);
+                      else if (isEmptyCalendarCell(cell)) {
+                        emptyCellDownPosRef.current = {
+                          date: iso,
+                          x: event.clientX,
+                          y: event.clientY,
+                        };
+                      }
+                    }}
+                    onPointerEnter={(event) => datePaint.enterCell(event, iso)}
+                    onDoubleClick={() => {
+                      if (paintMode) return;
+                      lastEmptyTapRef.current = null;
+                      setSelectedDate(null);
+                      onNavigate('registro', { date: iso });
+                    }}
                     style={{
                       padding: 0,
                       position: 'relative',
                       height: 54,
                       borderRadius: 10,
-                      border: isTodayCell ? '2px solid var(--ink)' : '1.5px solid var(--line)',
+                      border: painted
+                        ? '2.5px solid var(--ink)'
+                        : isTodayCell
+                          ? '2px solid var(--ink)'
+                          : '1.5px solid var(--line)',
+                      boxShadow: painted ? 'inset 0 0 0 2px var(--sol)' : undefined,
                       background: 'var(--cell)',
                       overflow: 'hidden',
                       display: 'flex',
@@ -1359,16 +1818,21 @@ export function CalendarioScreen({
           <div
             key={period}
             ref={gridRef}
-            {...monthSwipe}
+            {...(paintMode ? {} : monthSwipe)}
+            {...paintGridProps}
             className="sol-cal-grid"
             role="grid"
             aria-label={`${monthName} ${yearLabel}`}
+            aria-multiselectable={paintMode || undefined}
+            aria-describedby={gestureHintId}
+            style={paintMode ? { touchAction: 'none' } : undefined}
           >
             {calendarWeeks(cells).map((week) => (
               <div key={week[0]!.date} role="row" className="sol-cal-grid-row">
                 {week.map((c) => {
                   const selected = c.date === selectedDate;
                   const dropTarget = c.date === dragTargetDate;
+                  const painted = paintMode && paintedDates.includes(c.date);
                   return (
                     <button
                       key={c.date}
@@ -1379,6 +1843,7 @@ export function CalendarioScreen({
                         'sol-cal-cell-btn',
                         selected ? 'is-selected' : '',
                         dropTarget ? 'is-drop-target' : '',
+                        painted ? 'is-painted' : '',
                       ]
                         .filter(Boolean)
                         .join(' ')}
@@ -1411,27 +1876,33 @@ export function CalendarioScreen({
           </div>
         </div>
 
-        {/* Mobile compact institution pills (Main.dc.html lines 104-108) */}
-        {institutions.length > 0 && (
-          <div role="group" aria-label={t.t('cal.filterLabel')} className="sol-cal-filters">
-            {institutions.map((inst) => {
-              const active = filterInstitutionId === inst.id;
-              const dimmed = filterInstitutionId !== null && !active;
-              return (
-                <button
-                  key={inst.id}
-                  type="button"
-                  aria-pressed={active}
-                  className={`sol-filter-chip ${active ? 'is-active' : ''} ${dimmed ? 'is-dimmed' : ''}`}
-                  onClick={() => setFilterInstitutionId(active ? null : inst.id)}
-                >
-                  <span className="sol-inst-dot" style={{ background: inst.color }} />
-                  {shortName(inst.name)}
-                </button>
-              );
-            })}
-          </div>
-        )}
+        {/* Mobile compact institution pills & paint toggle (Main.dc.html lines 104-108) */}
+        <div role="group" aria-label={t.t('cal.filterLabel')} className="sol-cal-filters">
+          {institutions.map((inst) => {
+            const active = filterInstitutionId === inst.id;
+            const dimmed = filterInstitutionId !== null && !active;
+            return (
+              <button
+                key={inst.id}
+                type="button"
+                aria-pressed={active}
+                className={`sol-filter-chip ${active ? 'is-active' : ''} ${dimmed ? 'is-dimmed' : ''}`}
+                onClick={() => setFilterInstitutionId(active ? null : inst.id)}
+              >
+                <span className="sol-inst-dot" style={{ background: inst.color }} />
+                {shortName(inst.name)}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            aria-pressed={paintMode}
+            className={`sol-filter-chip ${paintMode ? 'is-active' : ''}`}
+            onClick={togglePaintMode}
+          >
+            {t.t('cal.paintModeToggle')}
+          </button>
+        </div>
 
         {dayExtras}
       </div>
