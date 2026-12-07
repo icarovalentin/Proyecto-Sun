@@ -106,6 +106,7 @@ button {
 
 .sol-shell {
   min-height: 100dvh;
+  container-type: inline-size;
   background: var(--bg);
   color: var(--ink);
   display: flex;
@@ -131,7 +132,7 @@ button {
   position: fixed;
   left: max(14px, env(safe-area-inset-left, 0px));
   right: max(14px, env(safe-area-inset-right, 0px));
-  bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
   max-width: 480px;
   margin-inline: auto;
   height: 70px;
@@ -872,6 +873,12 @@ button {
   }
 }
 
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .sol-cal-layout {
   max-width: 480px;
   margin-inline: auto;
@@ -922,21 +929,194 @@ button {
 }
 
 .sol-cal-title-row {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  column-gap: 12px;
+}
+
+.sol-cal-title-row .sol-brand-inline {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+
+.sol-cal-title-row .sol-cal-year {
+  grid-column: 2;
+  grid-row: 2;
+  font-size: 20px;
+  justify-self: end;
+}
+
+.sol-cal-month-picker {
+  display: block;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  appearance: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.sol-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sol-cal-month-picker:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
 }
 
 .sol-cal-title-row h1 {
+  grid-column: 1;
+  grid-row: 2;
   min-width: 0;
-  overflow-wrap: normal;
+  justify-self: start;
 }
 
-@media (max-width: 360px) {
-  .sol-cal-title-row .sol-h1-lg {
-    font-size: 30px;
+/* Pin only when measured content leaves enough room for the calendar body. */
+@media (max-width: 959px) {
+  .sol-cal-layout--pinned {
+    height: calc(100dvh - 112px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   }
+  .sol-cal-layout--pinned .sol-cal-body {
+    min-height: 160px;
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+  .sol-cal-title-row .sol-h1-lg {
+    font-size: clamp(22px, 7vw, 32px);
+  }
+}
+/* When zoom or a narrow viewport leaves too little inline space, keep navigation in the document flow. */
+@container (max-width: 300px) {
+  .sol-main {
+    padding-bottom: 16px;
+  }
+  .sol-bottom-nav {
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    height: auto;
+    width: auto;
+    margin: 0 12px calc(8px + env(safe-area-inset-bottom, 0px));
+    padding: 8px;
+    gap: 4px;
+  }
+  .sol-nav-item,
+  .sol-nav-center {
+    min-width: 0;
+    min-height: 56px;
+    height: auto;
+    margin: 0;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .sol-nav-center-orb {
+    width: 44px;
+    height: 44px;
+    box-shadow: none;
+  }
+  .sol-nav-swipe-indicator {
+    display: none;
+  }
+  /* Preserve the seven weekdays while giving two-digit dates their full width. */
+  .sol-cal-grid-wrap {
+    padding-inline: 0;
+  }
+  .sol-cal-grid-row,
+  .sol-cal-weekdays {
+    column-gap: 0;
+  }
+  .sol-split--calendar .sol-split-num {
+    left: 0;
+    min-width: 0;
+    width: 100%;
+    padding-inline: 0;
+  }
+  .sol-cal-title-wrap {
+    padding-inline: 12px;
+  }
+}
+
+/* Stack month and year only on extreme narrow widths or high zoom, keeping 320px+ on one row. */
+@container (max-width: 260px) {
+  .sol-cal-title-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sol-cal-title-row h1 {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
+  }
+  .sol-cal-title-row .sol-cal-year {
+    grid-column: 1;
+    grid-row: 3;
+    justify-self: start;
+  }
+  .sol-cal-title-row .sol-cal-month-picker {
+    text-align: left;
+    overflow-wrap: normal;
+  }
+}
+
+.sol-month-dialog {
+  box-sizing: border-box;
+  width: min(360px, calc(100% - 24px));
+  max-width: calc(100% - 24px);
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 20px;
+  padding: 8px;
+  color: var(--ink);
+  background: var(--bg);
+}
+.sol-month-dialog::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+.sol-month-dialog form {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+}
+.sol-month-dialog h2 {
+  margin: 0;
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+.sol-month-dialog input,
+.sol-month-dialog select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
+  padding: 10px;
+}
+.sol-month-dialog form > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.sol-month-dialog button {
+  min-height: 44px;
+  padding: 0 14px;
 }
 
 .sol-cal-shift-pill svg {
@@ -4357,4 +4537,763 @@ button {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+.sol-sheet-drag-header {
+  flex: none;
+  min-height: 48px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  touch-action: pan-x;
+}
+.sol-sheet-grip {
+  width: 40px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--dashed);
+}
+.sol-sheet-drag-header button {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--cell);
+  color: var(--ink);
+  font: inherit;
+}
+
+/* Reflow content rather than clipping it when the usable width is very small. */
+.sol-calendar-day-sheet {
+  container: day-sheet / inline-size;
+}
+
+.sol-calendar-day-sheet h2,
+.sol-calendar-day-sheet p,
+.sol-calendar-day-sheet span,
+.sol-calendar-day-sheet b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sol-day-heading > div {
+  min-width: 0;
+}
+
+@container day-sheet (max-width: 240px) {
+  .sol-day-heading,
+  .sol-day-guardia,
+  .sol-day-actions {
+    flex-direction: column;
+    align-items: stretch !important;
+  }
+
+  .sol-day-guardia > b {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .sol-day-actions > button {
+    flex: none !important;
+    width: 100%;
+    min-height: 48px;
+    height: auto !important;
+    padding: 12px !important;
+  }
+}
+
+@container (max-width: 300px) {
+  .sol-hero-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .sol-hero-body {
+    flex: none;
+    width: 100%;
+  }
+
+  .sol-hero-title,
+  .sol-hero-bottom {
+    flex-wrap: wrap;
+  }
+
+  .sol-hero-title,
+  .sol-hero-eyebrow,
+  .sol-hero-inst,
+  .sol-hero-amount,
+  .sol-hero-empty-sub {
+    min-width: 0;
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* ---------------------------------------------------------------- Real Gestures & Paint Mode */
+
+.sol-cal-cell-btn.is-painted .sol-split {
+  box-shadow: 0 0 0 2.5px var(--ink);
+  border: 1px solid transparent;
+}
+
+@media (forced-colors: active) {
+  .sol-cal-cell-btn.is-painted .sol-split {
+    outline: 2px solid Highlight;
+  }
+}
+
+.sol-cal-paint-bar,
+.sol-cal-move-banner {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--cell);
+  border: 1.5px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sol-cal-paint-bar-head,
+.sol-cal-paint-bar-actions,
+.sol-cal-move-banner-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sol-cal-paint-bar-head strong,
+.sol-cal-move-banner span {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sol-day-guardia-wrap {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.sol-day-guardia-wrap > .sol-day-guardia {
+  flex: 1 1 0%;
+  min-width: 0;
+}
+
+.sol-day-move-btn {
+  flex: none;
+  min-width: 68px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 18px;
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font: 800 12.5px var(--font-body);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------------------------------------------------------------- Isolated Gesture Demo Overlay */
+
+.sol-demo-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(29, 27, 44, 0.54);
+  z-index: 95;
+}
+
+.sol-demo-dialog {
+  position: fixed;
+  inset: 16px;
+  margin: auto;
+  width: min(520px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  border-radius: 26px;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: 0 22px 60px rgba(29, 27, 44, 0.34);
+  z-index: 96;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+  font-family: var(--font-body);
+}
+
+.sol-demo-header {
+  padding: 16px 18px 12px;
+  border-bottom: 1px solid var(--line-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sol-demo-header-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sol-demo-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--sol-bg);
+  color: var(--sol-ink-badge);
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.sol-demo-step-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.sol-demo-close-btn {
+  margin-left: auto;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 22px;
+  border: 1.5px solid var(--line);
+  background: var(--cell);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.sol-demo-progress {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.sol-demo-progress-seg {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--track);
+}
+
+.sol-demo-progress-seg.is-active {
+  background: var(--sol);
+}
+
+.sol-demo-body {
+  flex: 1 1 auto;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.sol-demo-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sol-demo-hero-mark {
+  display: flex;
+  align-items: center;
+  padding-top: 4px;
+}
+
+.sol-demo-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(22px, 5vw, 28px);
+  font-weight: 800;
+  letter-spacing: -0.6px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.sol-demo-title:focus {
+  outline: none;
+}
+
+.sol-demo-lead {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.sol-demo-note {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--soft);
+  color: var(--ink-2);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.sol-demo-sample-box,
+.sol-demo-card {
+  padding: 14px;
+  border-radius: 20px;
+  background: var(--cell);
+  border: 1.5px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.sol-demo-sample-bar,
+.sol-demo-card-head,
+.sol-demo-lab-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sol-demo-card-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 800;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sol-demo-card-hint {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.sol-demo-done-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--ok-bg);
+  color: var(--ok-ink);
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.sol-demo-cal-row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.sol-demo-cal-day {
+  padding: 0;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 12px;
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sol-demo-cal-day.is-selected .sol-split {
+  box-shadow: 0 0 0 2.5px var(--sol);
+}
+
+.sol-demo-inline-preview {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sol-demo-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sol-demo-value-line {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.sol-demo-estimate-box {
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--hero-bg);
+  color: #f6f1e7;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sol-demo-estimate-box .sol-eyebrow {
+  color: #ffb27a;
+}
+
+.sol-demo-estimate-num {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.sol-demo-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sol-demo-kpi-card {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--soft);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sol-demo-kpi-card span {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.sol-demo-kpi-card strong {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.sol-demo-lab {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sol-demo-lab-progress {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.sol-demo-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.sol-demo-chip-btn {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font: 700 12.5px var(--font-body);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.sol-demo-chip-btn.is-active {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+
+.sol-demo-chip-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.sol-demo-meta-chip {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.sol-demo-swipe-zone,
+.sol-demo-back-surface {
+  padding: 14px 12px;
+  border-radius: 14px;
+  background: var(--soft);
+  border: 1.5px dashed var(--dashed);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sol-demo-back-surface {
+  cursor: grab;
+}
+
+.sol-demo-back-surface:active {
+  cursor: grabbing;
+}
+
+.sol-demo-back-surface:focus-visible {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.sol-demo-zone-title {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.sol-demo-dots-inline {
+  display: flex;
+  gap: 6px;
+}
+
+.sol-demo-dot-mini {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--dashed);
+}
+
+.sol-demo-dot-mini.is-active {
+  background: var(--sol);
+}
+
+.sol-demo-move-slots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sol-demo-move-slot {
+  min-height: 72px;
+  padding: 8px;
+  border-radius: 14px;
+  background: var(--soft);
+  border: 1.5px dashed var(--dashed);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sol-demo-slot-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.sol-demo-shift-pill {
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 12px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  overflow-wrap: anywhere;
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.sol-demo-shift-pill.is-holding {
+  transform: scale(1.03);
+  outline: 2px solid var(--sol);
+}
+
+.sol-demo-mini-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sol-demo-mini-day {
+  min-height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 800;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sol-demo-mini-day.is-busy {
+  background: var(--soft);
+  color: var(--muted);
+  border: 1.5px solid var(--line);
+}
+
+.sol-demo-mini-day.is-free {
+  background: var(--bg);
+  color: var(--ink);
+  border: 1.5px dashed var(--sol);
+}
+
+.sol-demo-mini-day.is-free.is-active {
+  background: var(--sol-bg);
+  border-style: solid;
+}
+
+.sol-demo-paint-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  touch-action: none;
+}
+
+.sol-demo-paint-day {
+  min-height: 44px;
+  min-width: 0;
+  padding: 0;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font: 800 13px var(--font-body);
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 120ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.sol-demo-paint-day.is-selected {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+
+.sol-demo-sheet-stage {
+  min-height: 112px;
+  padding: 8px;
+  border-radius: 14px;
+  background: var(--soft);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.sol-demo-sheet-closed-msg {
+  margin: auto 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.sol-demo-mini-sheet {
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 12px 12px;
+  border-radius: 16px 16px 10px 10px;
+  background: var(--cell);
+  border: 1.5px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.sol-demo-mini-sheet.is-expanded {
+  min-height: 98px;
+}
+
+.sol-demo-mini-handle {
+  width: 100%;
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  cursor: ns-resize;
+}
+
+.sol-demo-footer {
+  padding: 12px 18px calc(14px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line-soft);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: var(--bg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sol-demo-chip-btn:hover:not(:disabled),
+  .sol-demo-close-btn:hover,
+  .sol-day-move-btn:hover {
+    opacity: 0.88;
+  }
+}
+
+@media (max-width: 380px) {
+  .sol-demo-dialog {
+    inset: 8px;
+    width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+    border-radius: 22px;
+  }
+
+  .sol-demo-move-slots,
+  .sol-demo-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .sol-day-guardia-wrap {
+    flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sol-demo-shift-pill.is-holding {
+    transform: none;
+  }
 }

@@ -455,9 +455,9 @@ describe('SunStore offline persistence (F1-11)', () => {
       idempotencyKey: 'lost-response-key',
     };
 
-    await expect(first.store.saveGuardiasBatch(payload)).rejects.toThrow(
-      'injected post-commit read failure',
-    );
+    const saved = await first.store.saveGuardiasBatch(payload);
+    expect(saved).toHaveLength(2);
+    expect(first.store.getSnapshot().postCommitRefreshFailed).toBe(true);
     const dbCountAfterFailure = await first.db.guardias.count();
     const outboxAfterFailure = await first.db.outbox.count();
     expect(dbCountAfterFailure).toBe(2);

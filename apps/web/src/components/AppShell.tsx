@@ -7,7 +7,6 @@ import {
   BOTTOM_TABS,
   isFullscreenRoute,
   routeHref,
-  showsFloatingAdd,
   SIDEBAR_TABS,
   type AppRoute,
   type TabRoute,
@@ -66,7 +65,6 @@ function sidebarLabel(t: Translator, tab: TabRoute): string {
  * Solsticio navigation shell (Main.dc.html + AEscritorio.dc.html):
  * - Mobile: floating 5-slot dark pill bar with elevated central Calendario circle & Equipos lock badge.
  * - Desktop (>= 960px): dark left sidebar with Sun logo, orange Nueva guardia button, 5 links & user card.
- * - Rule §8: floating "+" FAB renders exclusively on the Calendario route.
  */
 export function AppShell({
   route,
@@ -93,7 +91,6 @@ export function AppShell({
     route === 'perfil' ||
     route === 'lote' ||
     (desktop && route === 'registro');
-  const showFab = showsFloatingAdd(route);
 
   return (
     <div className={`sol-shell ${fullscreen ? 'sol-shell--fullscreen' : ''}`}>
@@ -159,35 +156,18 @@ export function AppShell({
       <div
         className={`sol-main ${fullscreen ? 'sol-main--fullscreen' : ''} ${bareMain ? 'sol-main--bare' : ''}`}
       >
-        {desktop ? (
-          children
-        ) : (
-          <ScreenSwipeRegion
-            key={previewIdentity}
-            route={route}
-            onNavigate={onNavigate}
-            t={t}
-            previewData={previewData}
-            barRef={barRef}
-          >
-            {children}
-          </ScreenSwipeRegion>
-        )}
-      </div>
-
-      {showFab && (
-        <a
-          href={routeHref('registro')}
-          aria-label={t.t('nav.registerGuardia')}
-          className="sol-fab"
-          onClick={(e) => {
-            e.preventDefault();
-            onNavigate('registro');
-          }}
+        <ScreenSwipeRegion
+          disabled={desktop}
+          key={previewIdentity}
+          route={route}
+          onNavigate={onNavigate}
+          t={t}
+          previewData={previewData}
+          barRef={barRef}
         >
-          <IconPlus size={28} strokeWidth={2.6} />
-        </a>
-      )}
+          {children}
+        </ScreenSwipeRegion>
+      </div>
 
       {!fullscreen && (
         <nav

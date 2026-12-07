@@ -1,6 +1,7 @@
 import type { ComponentProps, HTMLAttributes, ReactNode, Ref } from 'react';
-import type { Amount, Batch, Institution } from '@sun/core';
+import type { Amount, Batch, Institution, IsoDate, Period } from '@sun/core';
 import type { Translator } from '@sun/i18n';
+import { MonthPicker } from './MonthPicker';
 import {
   calendarBandBackground,
   calendarWeeks,
@@ -34,18 +35,34 @@ export interface CalendarioDesktopProps {
   t: Translator;
   monthName: string;
   yearLabel: string;
-  summary: { count: number; hours: number; total: Amount };
+  summary: {
+    count: number;
+    hours: number;
+    total: Amount;
+    rateWarning?: {
+      hasWarning: boolean;
+      maxRatio: number;
+      tipoDia: string;
+      rate: Amount;
+      baseRate: Amount;
+    };
+  };
   weekdays: string[];
   cells: CalendarCell[];
   institutions: Institution[];
   filterInstitutionId: string | null;
   onFilter: (id: string | null) => void;
   onToday: () => void;
-  onPrev: () => void;
-  onNext: () => void;
+  onSelectPeriod: (period: Period) => void;
+  period: Period;
   onCell: (cell: CalendarCell) => void;
   gridRef: Ref<HTMLDivElement>;
   monthSwipe: HTMLAttributes<HTMLDivElement>;
+  paintToggle?: ReactNode;
+  paintGridProps?: HTMLAttributes<HTMLDivElement>;
+  paintedDates?: readonly IsoDate[];
+  paintMode?: boolean;
+  gridDescribedBy?: string;
   cellProps: (cell: CalendarCell) => ComponentProps<'button'>;
   nextShift: NextGuardiaInfo | null;
   nextEyebrow: string;
@@ -109,7 +126,13 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
                 letterSpacing: -1.6,
               }}
             >
-              <span className="sol-cal-month">{p.monthName}</span>{' '}
+              <MonthPicker
+                month={p.monthName}
+                period={p.period}
+                year={p.yearLabel}
+                t={t}
+                onSelect={p.onSelectPeriod}
+              />{' '}
               <span className="sol-cal-year">{p.yearLabel}</span>
             </h1>
             <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--muted)' }}>
@@ -117,61 +140,48 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
               <b style={{ color: 'var(--ink)' }}>{t.money(p.summary.total)}</b>{' '}
               {t.t('cal.projected')}
             </span>
-          </div>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <button
-              type="button"
-              onClick={p.onToday}
-              style={{
-                height: 40,
-                padding: '0px 16px',
-                borderRadius: 20,
-                border: '1.5px solid var(--line)',
-                background: 'transparent',
-                font: '700 13px Manrope, sans-serif',
-                color: 'var(--ink)',
-              }}
-            >
-              {t.t('cal.hoy')}
-            </button>
-            {(
-              [
-                [t.t('cal.prevMonth'), p.onPrev, 'M15 6l-6 6 6 6'],
-                [t.t('cal.nextMonth'), p.onNext, 'M9 6l6 6-6 6'],
-              ] as const
-            ).map(([label, onClick, d]) => (
-              <button
-                key={d}
-                type="button"
-                aria-label={label}
-                onClick={onClick}
+            {p.summary.rateWarning && p.summary.rateWarning.hasWarning && (
+              <div
+                role="alert"
+                aria-live="polite"
                 style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: '50%',
-                  border: 'none',
-                  background: 'var(--soft)',
-                  color: 'var(--ink)',
+                  marginTop: 8,
+                  padding: '10px 12px',
+                  borderRadius: 12,
+                  background: 'var(--warn-bg)',
+                  border: '1.5px solid var(--warn-line)',
+                  color: 'var(--warn-ink)',
+                  fontSize: 12.5,
+                  fontWeight: 700,
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'center',
+                  gap: 8,
                 }}
               >
                 <svg
-                  width="18"
-                  height="18"
+                  width="16"
+                  height="16"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="2"
+                  strokeWidth="2.4"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   aria-hidden="true"
                 >
-                  <path d={d} />
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M12 8v4M12 16h.01" />
                 </svg>
-              </button>
-            ))}
+                <span>
+                  {t.t('cal.rateWarning', {
+                    tipoDia: t.t(`tipoDia.${p.summary.rateWarning.tipoDia}`),
+                    rate: t.money(p.summary.rateWarning.rate),
+                    baseRate: t.money(p.summary.rateWarning.baseRate),
+                    ratio: p.summary.rateWarning.maxRatio.toFixed(1),
+                  })}
+                </span>
+              </div>
+            )}
           </div>
         </div>
 
@@ -241,6 +251,7 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
             <b style={{ color: 'var(--sol-ink)' }}>8</b>
             {t.t('cal.legendHoliday')}
           </span>
+          {p.paintToggle}
         </div>
 
         <div
@@ -264,9 +275,17 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
         <div
           ref={p.gridRef}
           {...p.monthSwipe}
+          {...p.paintGridProps}
           role="grid"
           aria-label={`${p.monthName} ${p.yearLabel}`}
-          style={{ ...p.monthSwipe.style, display: 'grid', gap: 6 }}
+          aria-multiselectable={p.paintMode || undefined}
+          aria-describedby={p.gridDescribedBy}
+          style={{
+            ...p.monthSwipe.style,
+            ...p.paintGridProps?.style,
+            display: 'grid',
+            gap: 6,
+          }}
         >
           {calendarWeeks(p.cells).map((week) => (
             <div
@@ -278,13 +297,16 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
                 const hasD = c.topInstitutions.length > 0;
                 const hasN = c.bottomInstitutions.length > 0;
                 const holiday = !c.isOutsideMonth && Boolean(c.holidayName);
+                const isPainted = Boolean(p.paintedDates?.includes(c.date));
+                const extraCellProps = p.cellProps(c);
                 return (
                   <button
                     key={c.date}
                     type="button"
-                    role="gridcell"
                     onClick={() => p.onCell(c)}
-                    {...p.cellProps(c)}
+                    {...extraCellProps}
+                    aria-selected={p.paintMode ? isPainted : extraCellProps['aria-selected']}
+                    aria-pressed={p.paintMode ? isPainted : extraCellProps['aria-pressed']}
                     style={{
                       position: 'relative',
                       height: 128,
@@ -293,7 +315,12 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
                       display: 'flex',
                       flexDirection: 'column',
                       boxSizing: 'border-box',
-                      border: c.isToday ? '2px solid var(--ink)' : '1.5px solid var(--line)',
+                      border: isPainted
+                        ? '2.5px solid var(--ink)'
+                        : c.isToday
+                          ? '2px solid var(--ink)'
+                          : '1.5px solid var(--line)',
+                      boxShadow: isPainted ? 'inset 0 0 0 2px var(--sol)' : undefined,
                       background: 'var(--cell)',
                       opacity: c.isOutsideMonth ? 0.35 : 1,
                       padding: 0,

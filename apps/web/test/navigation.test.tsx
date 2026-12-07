@@ -17,7 +17,7 @@ describe('Solsticio navigation rules (§8)', () => {
     expect(BOTTOM_TABS).toEqual(['resumen', 'finanzas', 'calendario', 'equipos', 'perfil']);
   });
 
-  it('floating "+" button appears exclusively on calendario', () => {
+  it('floating "+" button is absent on all routes', () => {
     const routes: AppRoute[] = [
       'resumen',
       'finanzas',
@@ -31,7 +31,7 @@ describe('Solsticio navigation rules (§8)', () => {
       'ajustes',
     ];
     for (const r of routes) {
-      expect(showsFloatingAdd(r)).toBe(r === 'calendario');
+      expect(showsFloatingAdd(r)).toBe(false);
     }
   });
 
@@ -64,9 +64,10 @@ describe('Solsticio navigation rules (§8)', () => {
     expect(equiposInviteFromHash('#/equipos?other=1')).toBeNull();
   });
 
-  it('renders "+" FAB on calendario and omits it on every other tab', () => {
+  it('omits the FAB and preserves navigation and desktop add', () => {
     const calHtml = renderToStaticMarkup(<SunApp initialRoute="calendario" />);
-    expect(calHtml).toContain('aria-label="Registrar guardia"');
+    expect(calHtml).not.toContain('class="sol-fab"');
+    expect(calHtml).toContain('class="sol-sidebar-cta"');
     expect(calHtml).toContain('href="#/calendario" aria-current="page"');
     expect(calHtml).toContain('aria-label="Equipos · próximamente"');
 

@@ -26,6 +26,7 @@ import { useInforme } from '../pdf/useInforme';
 import type { AppRoute } from '../routes';
 import { abbrevName, tinyName } from '../ui/names';
 import { DISPLAY, eyebrow, PATH, Svg } from '../ui/sol';
+import { SolBtn, SolDialog } from '../components/Overlays';
 import { MiniSplit, StatusChip } from '../ui/parts';
 import { useDesktop } from '../ui/useDesktop';
 
@@ -42,6 +43,7 @@ export interface FinanzasScreenProps {
       batchKey?: string;
       institutionId?: string | null;
       periodFilter?: PeriodFilter;
+      period?: PeriodFilter;
       returnTo?: AppRoute;
     },
   ) => void;
@@ -84,6 +86,7 @@ export function FinanzasScreen({
     initialInstitutionId,
   );
   const [toastBatch, setToastBatch] = useState<{ cobro: Cobro; instName: string } | null>(null);
+  const [showRecalcInstSelector, setShowRecalcInstSelector] = useState(false);
 
   const institutionsById = useMemo(
     () => new Map(institutions.map((i) => [i.id, i])),
@@ -177,6 +180,91 @@ export function FinanzasScreen({
     setToastBatch({ cobro, instName });
   };
 
+  const recalcButton = useMemo(() => {
+    if (activeLens !== 'finanzas' || periodFilter === 'all') return null;
+    if (batches.length === 0) return null;
+    const periodBatches = batches.filter((b) => b.period === periodFilter);
+    const instIds = [...new Set(periodBatches.map((b) => b.institutionId))];
+
+    // If multiple institutions, show a selector dialog instead of direct navigation
+    if (instIds.length > 1) {
+      return (
+        <button
+          type="button"
+          onClick={() => setShowRecalcInstSelector(true)}
+          style={{
+            height: 36,
+            padding: '0 14px',
+            borderRadius: 18,
+            border: '1.5px solid var(--line)',
+            background: 'var(--cell)',
+            font: '700 12.5px Manrope, sans-serif',
+            color: 'var(--ink)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+          }}
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M23 4v6h-6" />
+            <path d="M1 20v-6h6" />
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+          </svg>
+          {t.t('recal.title')}
+        </button>
+      );
+    }
+
+    if (instIds.length !== 1) return null;
+    return (
+      <button
+        type="button"
+        onClick={() =>
+          onNavigate('recalculacao', { institutionId: instIds[0], period: periodFilter })
+        }
+        style={{
+          height: 36,
+          padding: '0 14px',
+          borderRadius: 18,
+          border: '1.5px solid var(--line)',
+          background: 'var(--cell)',
+          font: '700 12.5px Manrope, sans-serif',
+          color: 'var(--ink)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 6,
+        }}
+      >
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M23 4v6h-6" />
+          <path d="M1 20v-6h6" />
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+        </svg>
+        {t.t('recal.title')}
+      </button>
+    );
+  }, [activeLens, periodFilter, batches, t, onNavigate]);
+
   const handleUndoPaid = async () => {
     if (!toastBatch) return;
     await store.unmarkBatchPaid(toastBatch.cobro);
@@ -186,6 +274,44 @@ export function FinanzasScreen({
   const filterInstName = filterInstitutionId
     ? institutionsById.get(filterInstitutionId)?.name
     : undefined;
+
+  const recalcInstSelector = useMemo(() => {
+    if (!showRecalcInstSelector) return null;
+    const periodBatches = batches.filter((b) => b.period === periodFilter);
+    const instIds = [...new Set(periodBatches.map((b) => b.institutionId))];
+    return (
+      <SolDialog
+        icon="alert"
+        kind="bad"
+        onClose={() => setShowRecalcInstSelector(false)}
+        title={t.t('recal.selectInstTitle')}
+        text={t.t('recal.selectInstText')}
+        actions={
+          <>
+            {instIds.map((instId) => {
+              const inst = institutionsById.get(instId);
+              return (
+                <SolBtn
+                  key={instId}
+                  kind="ink"
+                  h={54}
+                  onClick={() => {
+                    setShowRecalcInstSelector(false);
+                    onNavigate('recalculacao', { institutionId: instId, period: periodFilter });
+                  }}
+                >
+                  {inst?.name ?? instId}
+                </SolBtn>
+              );
+            })}
+            <SolBtn kind="ghost" h={54} onClick={() => setShowRecalcInstSelector(false)}>
+              {t.t('common.cancel')}
+            </SolBtn>
+          </>
+        }
+      />
+    );
+  }, [showRecalcInstSelector, batches, periodFilter, institutionsById, t, onNavigate]);
 
   const deg = Math.round(kpi.pct * 3.6);
   const tab = (on: boolean) =>
@@ -540,8 +666,21 @@ export function FinanzasScreen({
           onDownloadPdf={(b) => void generatePdf(b.institutionId, b.period)}
           onStartGuardia={() => onNavigate('registro')}
           guardiasContent={guardiasContentEl}
+          onRecalculacao={() => {
+            const instIds = [
+              ...new Set(
+                batches.filter((b) => b.period === periodFilter).map((b) => b.institutionId),
+              ),
+            ];
+            if (instIds.length === 1) {
+              onNavigate('recalculacao', { institutionId: instIds[0], period: periodFilter });
+            } else if (instIds.length > 1) {
+              setShowRecalcInstSelector(true);
+            }
+          }}
         />
         {toastsEl}
+        {recalcInstSelector}
       </>
     );
   }
@@ -587,7 +726,10 @@ export function FinanzasScreen({
               </button>
             ))}
           </div>
-          {periodMenuEl}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {periodMenuEl}
+            {recalcButton}
+          </div>
         </div>
       </header>
 
@@ -714,6 +856,49 @@ export function FinanzasScreen({
                 </div>
               </div>
             </section>
+
+            {kpi.rateWarning && kpi.rateWarning.hasWarning && (
+              <div
+                role="alert"
+                aria-live="polite"
+                style={{
+                  margin: '12px 16px 0px',
+                  padding: '10px 12px',
+                  borderRadius: 12,
+                  background: 'var(--warn-bg)',
+                  border: '1.5px solid var(--warn-line)',
+                  color: 'var(--warn-ink)',
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                }}
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M12 8v4M12 16h.01" />
+                </svg>
+                <span>
+                  {t.t('fin.rateWarning', {
+                    tipoDia: t.t(`tipoDia.${kpi.rateWarning.tipoDia}`),
+                    rate: t.money(kpi.rateWarning.rate),
+                    baseRate: t.money(kpi.rateWarning.baseRate),
+                    ratio: kpi.rateWarning.maxRatio.toFixed(1),
+                  })}
+                </span>
+              </div>
+            )}
 
             {overdue.count > 0 && overdue.firstBatch && (
               <section
@@ -928,6 +1113,7 @@ export function FinanzasScreen({
       )}
 
       {toastsEl}
+      {recalcInstSelector}
     </div>
   );
 }

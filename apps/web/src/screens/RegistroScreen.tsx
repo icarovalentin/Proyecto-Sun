@@ -41,6 +41,8 @@ import {
   weekStripFor,
   type BlockMode,
 } from '../guardias/registroModel';
+import { beginPaintStroke, extendPaintStroke } from '../guardias/datePaint';
+import { useDatePaintStroke } from '../guardias/useDatePaintStroke';
 import {
   clearRegistroSubmission,
   loadRegistroSubmission,
@@ -60,9 +62,13 @@ import { useDirtyForm } from '../pwa/swUpdate';
 export interface RegistroScreenProps {
   isSessionCurrent?: () => boolean;
   initialDate?: IsoDate;
+  initialDates?: IsoDate[];
   editGuardiaId?: string | null;
   duplicateFromId?: string | null;
   initialBlockMode?: BlockMode;
+  active?: boolean;
+  onComplete?: () => void;
+  onDirtyChange?: (dirty: boolean) => void;
   onNavigate: (route: AppRoute) => void;
 }
 
@@ -72,11 +78,15 @@ export interface RegistroScreenProps {
  */
 export function RegistroScreen({
   initialDate,
+  initialDates,
   editGuardiaId,
   duplicateFromId,
   initialBlockMode,
+  active = true,
   onNavigate,
   isSessionCurrent,
+  onComplete,
+  onDirtyChange,
 }: RegistroScreenProps) {
   const { store, state, auth } = useSun();
   const { t, today, country, institutions, guardias, cobros, ratingContext } = state;
@@ -136,10 +146,18 @@ export function RegistroScreen({
   const [institutionId, setInstitutionId] = useState<string>(
     () => templateGuardia?.institutionId ?? institutions[0]?.id ?? '',
   );
-  const initialSelectedDate = templateGuardia?.date ?? initialDate ?? today;
-  const [selectedDates, setSelectedDates] = useState<IsoDate[]>(() => [initialSelectedDate]);
+  const resolvedInitialDates = templateGuardia
+    ? [templateGuardia.date]
+    : initialDates && initialDates.length > 0
+      ? [...new Set(initialDates)].sort()
+      : [initialDate ?? today];
+  const initialSelectedDate = resolvedInitialDates[0] ?? today;
+  const [selectedDates, setSelectedDates] = useState<IsoDate[]>(() => resolvedInitialDates);
   const [anchorDate, setAnchorDate] = useState<IsoDate>(() => initialSelectedDate);
   const primaryDate = selectedDates[0] ?? anchorDate;
+  const [paintMode, setPaintMode] = useState(false);
+  const latestSelectedDatesRef = useRef(selectedDates);
+  latestSelectedDatesRef.current = selectedDates;
   const [blockMode, setBlockMode] = useState<BlockMode>(
     () => templateGuardia?.jornada ?? initialBlockMode ?? 'diurna',
   );
@@ -174,6 +192,10 @@ export function RegistroScreen({
   const [holidayResetForMultipleDates, setHolidayResetForMultipleDates] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [batchRateWarnings, setBatchRateWarnings] = useState<
+    Array<{ tipoDia: string; ratio: number; rate: number; baseRate: number }>
+  >([]);
+  const [showBatchRateConfirm, setShowBatchRateConfirm] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [pendingSubmission, setPendingSubmission] = useState<PendingRegistroSubmission>();
   const [revisingKey, setRevisingKey] = useState<string>();
@@ -201,7 +223,7 @@ export function RegistroScreen({
   );
   const [initialSnapshot, setInitialSnapshot] = useState(() => ({
     institutionId: templateGuardia?.institutionId ?? institutions[0]?.id ?? '',
-    date: templateGuardia?.date ?? initialDate ?? today,
+    dates: resolvedInitialDates,
     blockMode: (templateGuardia?.jornada ?? initialBlockMode ?? 'diurna') as BlockMode,
     start: templateGuardia
       ? templateGuardia.start
@@ -240,23 +262,24 @@ export function RegistroScreen({
     }
   }, [institutionId, institutions, templateGuardia]);
 
-  useDirtyForm(
+  const dirty =
     institutionId !== initialSnapshot.institutionId ||
-      selectedDates.length !== 1 ||
-      selectedDates[0] !== initialSnapshot.date ||
-      startWith24 !== 'diurna' ||
-      holidayOverride !== initialSnapshot.holidayOverride ||
-      bonificacionEnabled !== initialSnapshot.bonificacionEnabled ||
-      bonificacionText !== initialSnapshot.bonificacionText ||
-      isSaving ||
-      pendingSubmission !== undefined ||
-      revisingKey !== undefined ||
-      blockMode !== initialSnapshot.blockMode ||
-      start !== initialSnapshot.start ||
-      end !== initialSnapshot.end ||
-      manualAmountText !== initialSnapshot.manualAmountText ||
-      note !== initialSnapshot.note,
-  );
+    selectedDates.length !== initialSnapshot.dates.length ||
+    selectedDates.some((d, idx) => d !== initialSnapshot.dates[idx]) ||
+    startWith24 !== 'diurna' ||
+    holidayOverride !== initialSnapshot.holidayOverride ||
+    bonificacionEnabled !== initialSnapshot.bonificacionEnabled ||
+    bonificacionText !== initialSnapshot.bonificacionText ||
+    isSaving ||
+    pendingSubmission !== undefined ||
+    revisingKey !== undefined ||
+    blockMode !== initialSnapshot.blockMode ||
+    start !== initialSnapshot.start ||
+    end !== initialSnapshot.end ||
+    manualAmountText !== initialSnapshot.manualAmountText ||
+    note !== initialSnapshot.note;
+  useDirtyForm(dirty, active);
+  useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
 
   const institution = useMemo(
     () => institutions.find((i) => i.id === institutionId) ?? institutions[0],
@@ -426,6 +449,25 @@ export function RegistroScreen({
     setSelectedDates(dates);
   };
 
+  const weekPaint = useDatePaintStroke({
+    enabled: paintMode && !editingGuardia,
+    onStartStroke: (startDate, enteredDate) => {
+      const started = beginPaintStroke(latestSelectedDatesRef.current, startDate);
+      const extended = extendPaintStroke(started.selected, started.stroke, enteredDate);
+      latestSelectedDatesRef.current = extended.selected;
+      selectDates(extended.selected);
+      return extended.stroke;
+    },
+    onExtendStroke: (stroke, enteredDate) => {
+      const res = extendPaintStroke(latestSelectedDatesRef.current, stroke, enteredDate);
+      if (res.changed) {
+        latestSelectedDatesRef.current = res.selected;
+        selectDates(res.selected);
+      }
+      return res.stroke;
+    },
+  });
+
   const selectHolidayOverride = (value: HolidayOverride | null) => {
     setHolidayResetForMultipleDates(false);
     setHolidayOverride(value);
@@ -477,30 +519,8 @@ export function RegistroScreen({
     await clearRegistroSubmission(store.db, submission.idempotencyKey);
   };
 
-  const handleSave = async () => {
+  const doSaveBatch = async () => {
     if (savingRef.current || (!pendingSubmission && !institution)) return;
-    setErrorMsg(null);
-
-    if (!pendingSubmission && selectedDates.length === 0) {
-      setErrorMsg(t.t('error.guardia.dateInvalid'));
-      return;
-    }
-
-    if (
-      !pendingSubmission &&
-      bonificacionEnabled &&
-      bonificacionText.trim() !== '' &&
-      parsedBonificacion === null
-    ) {
-      setErrorMsg(t.t('error.guardia.bonificacionInvalid'));
-      return;
-    }
-
-    if (!pendingSubmission && manualAmountStatus === 'invalid') {
-      setErrorMsg(t.t('error.guardia.amountInvalid'));
-      return;
-    }
-
     savingRef.current = true;
     setIsSaving(true);
     try {
@@ -549,6 +569,7 @@ export function RegistroScreen({
         if (submission.idempotencyKey !== idempotencyKey) return;
         await finishSubmission(submission);
       }
+      onComplete?.();
       onNavigate('calendario');
     } catch (err) {
       if (err instanceof LockedError) {
@@ -568,6 +589,54 @@ export function RegistroScreen({
     }
   };
 
+  const handleSave = async () => {
+    if (savingRef.current || (!pendingSubmission && !institution)) return;
+    setErrorMsg(null);
+
+    if (!pendingSubmission && selectedDates.length === 0) {
+      setErrorMsg(t.t('error.guardia.dateInvalid'));
+      return;
+    }
+
+    if (
+      !pendingSubmission &&
+      bonificacionEnabled &&
+      bonificacionText.trim() !== '' &&
+      parsedBonificacion === null
+    ) {
+      setErrorMsg(t.t('error.guardia.bonificacionInvalid'));
+      return;
+    }
+
+    if (!pendingSubmission && manualAmountStatus === 'invalid') {
+      setErrorMsg(t.t('error.guardia.amountInvalid'));
+      return;
+    }
+
+    // Pre-confirmation for batch saves (not pending, not editing single guardia)
+    if (!pendingSubmission && !editingGuardia && institution && evaluation) {
+      const validation = await store.validateGuardiasBatch({
+        institutionId: institution.id,
+        dates: selectedDates,
+        blockMode,
+        start,
+        end,
+        startWith24,
+        bonificacion: effectiveBonificacion,
+        holidayOverride,
+        amount: parsedManualAmount ?? undefined,
+        note: note.trim(),
+      });
+      if (validation && validation.batchRateWarnings.length > 0) {
+        setBatchRateWarnings(validation.batchRateWarnings);
+        setShowBatchRateConfirm(true);
+        return;
+      }
+    }
+
+    await doSaveBatch();
+  };
+
   const handleDelete = async () => {
     if (!editingGuardia) return;
     setErrorMsg(null);
@@ -575,6 +644,7 @@ export function RegistroScreen({
       const offer = await store.removeGuardiaForUndo(editingGuardia);
       if (isSessionCurrent && !isSessionCurrent()) return;
       offerUndoDelete(offer, `${store.db.name}:${auth.user?.id ?? 'guest'}`);
+      onComplete?.();
       onNavigate('calendario');
     } catch (err) {
       if (err instanceof LockedError) {
@@ -745,6 +815,7 @@ export function RegistroScreen({
   };
   const handleStripPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (paintMode && !editingGuardia) return;
     dragStateRef.current = {
       pointerId: e.pointerId,
       startX: e.clientX,
@@ -754,6 +825,10 @@ export function RegistroScreen({
     };
   };
   const handleStripPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (paintMode && !editingGuardia) {
+      weekPaint.moveContainer(e);
+      return;
+    }
     const drag = dragStateRef.current;
     if (!drag || drag.pointerId !== e.pointerId) return;
     const dx = e.clientX - drag.startX;
@@ -768,6 +843,10 @@ export function RegistroScreen({
     setDragOffsetX(Math.max(-56, Math.min(56, dx)));
   };
   const handleStripPointerEnd = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (paintMode && !editingGuardia) {
+      weekPaint.endContainer(e);
+      return;
+    }
     const drag = dragStateRef.current;
     if (!drag || drag.pointerId !== e.pointerId) return;
     const weekDelta = resolveWeekSwipe(e.clientX - drag.startX, e.clientY - drag.startY);
@@ -783,6 +862,10 @@ export function RegistroScreen({
     }, 0);
   };
   const handleStripPointerCancel = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (paintMode && !editingGuardia) {
+      weekPaint.endContainer(e);
+      return;
+    }
     const drag = dragStateRef.current;
     if (drag && drag.pointerId === e.pointerId) {
       dragStateRef.current = null;
@@ -1148,6 +1231,24 @@ export function RegistroScreen({
                 {t.t('reg.selectedDatesBadge', { count: selectedDates.length })}
               </span>
             )}
+            {!editingGuardia && (
+              <button
+                type="button"
+                aria-pressed={paintMode}
+                onClick={() => setPaintMode((on) => !on)}
+                style={{
+                  border: paintMode ? 'none' : '1px solid var(--line)',
+                  background: paintMode ? 'var(--ink)' : 'transparent',
+                  color: paintMode ? 'var(--bg)' : 'var(--ink)',
+                  borderRadius: 999,
+                  font: '800 11px Manrope, sans-serif',
+                  padding: '3px 9px',
+                  cursor: 'pointer',
+                }}
+              >
+                {t.t('reg.paintToggle')}
+              </button>
+            )}
             {!editingGuardia && selectedDates.length > 0 && (
               <button
                 type="button"
@@ -1226,7 +1327,7 @@ export function RegistroScreen({
             display: 'grid',
             gridTemplateColumns: 'repeat(7, minmax(0px, 1fr))',
             gap: 6,
-            touchAction: 'pan-y',
+            touchAction: paintMode && !editingGuardia ? 'none' : 'pan-y',
             transform: dragOffsetX !== 0 ? `translateX(${dragOffsetX}px)` : undefined,
             transition:
               dragOffsetX === 0 ? 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)' : undefined,
@@ -1263,8 +1364,14 @@ export function RegistroScreen({
                 onFocus={() => {
                   lastFocusedDate.current = d;
                 }}
+                onPointerDown={(e) => {
+                  weekPaint.startCell(e, d);
+                }}
+                onPointerEnter={(e) => {
+                  weekPaint.enterCell(e, d);
+                }}
                 onClick={() => {
-                  if (dragStateRef.current?.swiped) return;
+                  if (dragStateRef.current?.swiped || weekPaint.shouldSuppressClick()) return;
                   handleDayToggle(d);
                 }}
                 onKeyDown={(e) => handleDayKeyDown(d, index, e)}
@@ -1291,6 +1398,11 @@ export function RegistroScreen({
             );
           })}
         </div>
+        {paintMode && !editingGuardia && (
+          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)' }}>
+            {t.t('reg.paintActiveHint')}
+          </span>
+        )}
         <span
           aria-live="polite"
           style={{
@@ -1906,7 +2018,7 @@ export function RegistroScreen({
           </button>
         </div>
       )}
-      {confirmDelete && editingGuardia && (
+      {active && confirmDelete && editingGuardia && (
         <SolDialog
           icon="trash"
           kind="bad"
@@ -1933,6 +2045,45 @@ export function RegistroScreen({
                 {t.t('guardia.deleteConfirm')}
               </SolBtn>
               <SolBtn kind="ghost" h={54} onClick={() => setConfirmDelete(false)}>
+                {t.t('common.cancel')}
+              </SolBtn>
+            </>
+          }
+        />
+      )}
+      {active && showBatchRateConfirm && batchRateWarnings.length > 0 && (
+        <SolDialog
+          icon="alert"
+          kind="bad"
+          onClose={() => setShowBatchRateConfirm(false)}
+          title={t.t('reg.batchRateWarningTitle')}
+          text={
+            <Rich
+              text={t.t('reg.batchRateWarningText', {
+                ratio: Math.max(...batchRateWarnings.map((w) => w.ratio)),
+                baseRate: t.money(batchRateWarnings[0]!.baseRate),
+                details: batchRateWarnings
+                  .map(
+                    (w) =>
+                      `${t.t(`tipoDia.${w.tipoDia}`)}: ${t.money(w.rate)} (base ${t.money(w.baseRate)}, ×${w.ratio.toFixed(1)})`,
+                  )
+                  .join('; '),
+              })}
+            />
+          }
+          actions={
+            <>
+              <SolBtn
+                kind="ink"
+                h={54}
+                onClick={() => {
+                  setShowBatchRateConfirm(false);
+                  void doSaveBatch();
+                }}
+              >
+                {t.t('reg.batchRateWarningConfirm', { count: batchRateWarnings.length })}
+              </SolBtn>
+              <SolBtn kind="ghost" h={54} onClick={() => setShowBatchRateConfirm(false)}>
                 {t.t('common.cancel')}
               </SolBtn>
             </>

@@ -60,22 +60,22 @@ export interface SwUpdateDeps {
 export const SW_ACTIVATE_MESSAGE = 'SUN_ACTIVATE_UPDATE';
 const SW_CHANNEL_NAME = 'sun-sw-update';
 
-const dirtyProbes = new Set<() => boolean>();
+const dirtyProbes = new Map<() => boolean, boolean>();
 
 /** Allows active screens with custom state (not only native inputs) to block unsafe auto-reloads. */
-export function registerDirtyFormProbe(probe: () => boolean): () => void {
-  dirtyProbes.add(probe);
+export function registerDirtyFormProbe(probe: () => boolean, visible = true): () => void {
+  dirtyProbes.set(probe, visible);
   return () => {
     dirtyProbes.delete(probe);
   };
 }
 
 /** Marks the enclosing React form screen dirty while `dirty` stays true. */
-export function useDirtyForm(dirty: boolean): void {
+export function useDirtyForm(dirty: boolean, visible = true): void {
   useEffect(() => {
     if (!dirty) return;
-    return registerDirtyFormProbe(() => true);
-  }, [dirty]);
+    return registerDirtyFormProbe(() => true, visible);
+  }, [dirty, visible]);
 }
 
 function readControlValue(el: Element): string | null {
@@ -97,15 +97,24 @@ function isEditableControl(el: Element | null | undefined): el is Element {
 }
 
 /** Checks DOM inputs, custom `[data-sun-dirty="true"]` markers and registered probes. */
-export function isPageFormDirty(doc: Document | null | undefined): boolean {
-  for (const probe of dirtyProbes) {
+export function isPageFormDirty(doc: Document | null | undefined, visibleOnly = false): boolean {
+  for (const [probe, visible] of dirtyProbes) {
+    if (visibleOnly && !visible) continue;
     if (probe()) return true;
   }
   if (!doc) return false;
-  if (doc.querySelector('[data-sun-dirty="true"]')) return true;
+  if (!visibleOnly && doc.querySelector('[data-sun-dirty="true"]')) return true;
+  if (
+    visibleOnly &&
+    Array.from(doc.querySelectorAll('[data-sun-dirty="true"]')).some(
+      (el) => !el.closest('[hidden]'),
+    )
+  )
+    return true;
 
   const fields = doc.querySelectorAll('input, textarea, select');
   for (const el of fields) {
+    if (visibleOnly && el.closest('[hidden]')) continue;
     const tag = el.tagName?.toLowerCase();
     if (tag === 'input') {
       const input = el as HTMLInputElement;

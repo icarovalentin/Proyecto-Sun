@@ -36,6 +36,16 @@ export const ptBR: Catalog = {
   'nav.mainLabel': 'Navegação principal',
   'nav.back': 'Voltar',
   'nav.close': 'Fechar',
+  'cal.chooseMonth': 'Alterar mês',
+  'cal.monthYear': 'Mês e ano',
+  'cal.monthNumber': 'Mês (01–12)',
+  'cal.yearNumber': 'Ano',
+  'cal.applyMonth': 'Ver mês',
+  'reg.draftPending': 'Você tem um registro não salvo.',
+  'reg.resumeDraft': 'Continuar registro',
+  'reg.discardDraft': 'Descartar rascunho',
+  'reg.discardDraftTitle': 'Descartar este rascunho?',
+  'reg.discardDraftText': 'As alterações não salvas deste registro serão perdidas.',
 
   'sync.localOnly': 'Salvo neste aparelho',
   'sync.pending': '{count, plural, one {# alteração salva} other {# alterações salvas}} offline',
@@ -59,7 +69,9 @@ export const ptBR: Catalog = {
   'cal.nextTomorrow': 'AMANHÃ',
   'cal.nextUpcoming': 'PRÓXIMO',
   'cal.noUpcoming': 'Sem próximos plantões',
-  'cal.noUpcomingSub': 'Toque em + para registrar seu próximo plantão.',
+  'cal.expandSheet': 'Expandir painel',
+  'cal.collapseSheet': 'Recolher painel',
+  'cal.noUpcomingSub': 'Toque em um dia do calendário para registrar um plantão.',
   'cal.emptyInstitutions': 'Adicione uma instituição em Perfil para começar.',
   'cal.dayEmpty': 'Dia livre. Nenhum plantão agendado.',
   'cal.addThisDay': 'Adicionar plantão neste dia',
@@ -498,6 +510,15 @@ export const ptBR: Catalog = {
   'error.cobro.periodInvalid': 'O período não é válido.',
   'error.cobro.paidOnInvalid': 'A data de pagamento não é válida.',
   'error.cobro.amountInvalid': 'Informe um valor válido maior que zero.',
+  'error.recalculate.cobroExists': 'Já existe cobrança para {period}. Recálculo não permitido.',
+  'error.recalculate.concurrentEdit':
+    'Um plantão foi editado por outra sessão. Recarregue e tente novamente.',
+  'error.recalculate.ratesChanged':
+    'As tarifas da instituição foram alteradas após a prévia. Recarregue e tente novamente.',
+  'error.recalculate.institutionNotFound':
+    'Instituição não encontrada. Recarregue e tente novamente.',
+  'error.recalculate.calculationInputsChanged':
+    'Dados de cálculo (país, feriados ou fim de semana) mudaram após a prévia. Recarregue e tente novamente.',
 
   'dev.engine.title': 'Motor de cálculo',
   'dev.engine.subtitle': 'Exemplos reais do IPS Ingavi calculados pelo núcleo.',
@@ -773,6 +794,18 @@ export const ptBR: Catalog = {
   'trash.discard': 'Descartar',
   'trash.deletedHeading': 'EXCLUÍDOS (30 DIAS)',
   'trash.deletedMeta': '{jornada} · excluído em {date}',
+  'trash.restoreConflict':
+    'O plantão mudou. Abra a lixeira novamente para conferir a versão atual.',
+  'trash.restoreLocked':
+    'Não é possível restaurar porque o plantão está bloqueado por um pagamento.',
+  'trash.restoreFailed': 'Não foi possível restaurar o plantão. Tente novamente.',
+  'trash.refreshFailed':
+    'Não foi possível atualizar a lixeira. Abra-a novamente para tentar de novo.',
+  'localRefresh.title': 'Alteração salva',
+  'localRefresh.description':
+    'A alteração foi salva neste dispositivo, mas não foi possível atualizar a tela. Atualize antes de continuar; não é necessário salvar de novo.',
+  'localRefresh.retry': 'Atualizar tela',
+  'localRefresh.retrying': 'Atualizando…',
   'trash.restore': 'Restaurar',
   'trash.empty': 'A lixeira está vazia. Os plantões excluídos ficam aqui caso queira recuperá-los.',
   'editPerfil.title': 'Seu perfil',
@@ -903,4 +936,155 @@ export const ptBR: Catalog = {
   'legacy.error': 'Não foi possível ler ou importar esta cópia. Baixe-a ou tente novamente.',
   'legacy.later': 'Mais tarde',
   'legacy.open': 'Recuperar dados anteriores',
+
+  'inst.rateWarningTitle': 'Atenção: tarifa alta',
+  'inst.rateWarningText':
+    'A tarifa de {tipoDia} ({rate}) está {ratio}x acima da base de dia útil ({baseRate}). Confirma mesmo assim?',
+  'inst.rateWarningConfirm': 'Salvar instituição',
+
+  'reg.batchRateWarningTitle': 'Atenção: tarifas altas no lote',
+  'reg.batchRateWarningText':
+    'Algumas datas têm tarifa {ratio}x acima da base de dia útil ({baseRate}): {details}. Confirma o lote mesmo assim?',
+  'reg.batchRateWarningConfirm': 'Salvar lote ({count})',
+
+  'cal.rateWarning': 'Tarifa {tipoDia} ({rate}) está {ratio}x acima da base ({baseRate})',
+
+  'fin.rateWarning':
+    'Tarifa {tipoDia} ({rate}) está {ratio}x acima da base de dia útil ({baseRate})',
+
+  'res.rateWarning': 'Tarifa {tipoDia} ({rate}) está {ratio}x acima da base ({baseRate})',
+
+  'recal.title': 'Recalcular plantões com tarifas atuais',
+  'recal.preview': 'Prévia (não grava)',
+  'recal.apply': 'Aplicar recálculo',
+  'recal.cancel': 'Cancelar',
+  'recal.previewTitle': 'Prévia do recálculo',
+  'recal.previewText':
+    'O recálculo atualiza {count} plantões: {details}. Total: {oldTotal} → {newTotal}. Plantões manuais/bloqueados não mudam.',
+  'recal.confirmTitle': 'Confirmar recálculo?',
+  'recal.confirmText':
+    'Isso vai gravar as novas tarifas em {count} plantões e criar histórico. Plantões manuais/bloqueados não mudam.',
+  'recal.applied': 'Recálculo aplicado a {count} plantões. Total: {oldTotal} → {newTotal}.',
+  'recal.noChanges': 'Nenhum plantão precisa de recálculo.',
+  'recal.error': 'Erro ao recalcular. Tente novamente.',
+  'recal.selectInstTitle': 'Escolher instituição',
+  'recal.selectInstText':
+    'Há várias instituições com plantões neste período. Selecione uma para recalcular:',
+
+  'perfil.gestureDemo': 'Ver demonstração de gestos',
+  'perfil.gestureDemoSub': 'Pratique sem alterar seus dados',
+
+  'cal.moveConfirmTitle': 'Mover este plantão?',
+  'cal.moveConfirmText':
+    'Você vai mover {jornada} de {inst} de {fromDate} para {toDate}. Valor previsto: {amount}.',
+  'cal.movePickTargetBanner': 'Escolha o dia de destino para mover {jornada} de {inst}.',
+  'cal.movePickTargetAria': 'Mover plantão para outro dia',
+  'cal.moveModeAnnounce': 'Modo mover ativo. Escolha um dia de destino no calendário ou cancele.',
+  'cal.gestureA11yHint':
+    'Toque duas vezes perto do mesmo ponto (até {doubleTapPx} px) em um dia livre para abrir o Registro sem salvar. Para mover um plantão, mantenha pressionado por {longPressMs} ms ou use o botão Mover.',
+  'cal.paintModeToggle': 'Pintar dias',
+  'cal.paintModeHint': 'Arraste ou toque nos dias para selecionar sem salvar.',
+  'cal.paintSelectedCount':
+    '{count, plural, zero {Nenhum dia selecionado} one {# dia selecionado} other {# dias selecionados}}',
+  'cal.paintOpenRegistro': 'Abrir em Novo plantão',
+  'cal.paintExit': 'Sair',
+  'reg.paintToggle': 'Pintar',
+  'reg.paintActiveHint': 'Arraste pela semana para selecionar vários dias sem salvar.',
+
+  'demo.dialogLabel': 'Demonstração do Sun',
+  'demo.badge': 'Demonstração',
+  'demo.noRealData': 'Dados fictícios · não grava alterações reais',
+  'demo.step': 'Passo {n} de 6',
+  'demo.back': 'Voltar',
+  'demo.next': 'Continuar',
+  'demo.skip': 'Pular',
+  'demo.later': 'Explorar depois',
+  'demo.close': 'Fechar demonstração',
+  'demo.welcomeTitle': 'Sua escala, clara de acompanhar.',
+  'demo.welcomeBody': 'O Sun organiza seus plantões, horas e valores previstos em um só lugar.',
+  'demo.start': 'Conhecer o Sun',
+  'demo.calTitle': 'Seu mês em um olhar',
+  'demo.calBody':
+    'Cada dia se divide em plantão diurno em cima e noturno embaixo. Toque em um dia para ver detalhes ou mude de mês.',
+  'demo.calSelectedInfo':
+    'Dia {date} · {count, plural, one {# plantão de exemplo} other {# plantões de exemplo}}',
+  'demo.calEmptyDay': 'Dia livre de exemplo ({date}).',
+  'demo.calPrevMonth': 'Mês anterior',
+  'demo.calNextMonth': 'Próximo mês',
+  'demo.regTitle': 'Registre um plantão em segundos',
+  'demo.regBody':
+    'Escolha data, instituição e turno para ver o valor estimado antes de salvar. Esta prática não grava dados reais.',
+  'demo.regInstLabel': 'Instituição de exemplo',
+  'demo.regDateLabel': 'Data de exemplo',
+  'demo.regJornadaLabel': 'Turno',
+  'demo.regEstimateLabel': 'Valor estimado',
+  'demo.regNoSaveNote': 'Apenas prévia: não salva nem altera seu calendário real.',
+  'demo.understood': 'Entendi',
+  'demo.sumTitle': 'Horas e valores estimados',
+  'demo.sumBody':
+    'Filtre por instituição para revisar horas e valores. Os valores são estimativas conforme suas tarifas cadastradas.',
+  'demo.sumFilterAll': 'Todas',
+  'demo.sumHours': 'Horas de exemplo',
+  'demo.sumShifts': 'Plantões de exemplo',
+  'demo.sumEstimateNote': 'Estimativa conforme os dados de exemplo selecionados.',
+  'demo.sumNoChargeNote': 'Sem cobranças automáticas nem transferências reais.',
+  'demo.labTitle': 'Pratique os gestos',
+  'demo.labBody':
+    'Teste cada gesto nesta área segura ou use os botões equivalentes. Nenhuma ação altera seus dados.',
+  'demo.labProgress': '{done} de {total} praticados',
+  'demo.labResetAll': 'Reiniciar prática',
+  'demo.labDoneBadge': 'Praticado',
+  'demo.labUndo': 'Desfazer',
+  'demo.labDoWithButtons': 'Fazer com botões',
+  'demo.gMonthTitle': '1. Mudar de mês',
+  'demo.gMonthHint': 'Deslize na horizontal na área ou use os botões.',
+  'demo.gMonthBtnPrev': 'Mês anterior',
+  'demo.gMonthBtnNext': 'Próximo mês',
+  'demo.gMonthAnnounce': 'Mês de prática alterado para {month}.',
+  'demo.gMoveTitle': '2. Mover plantão',
+  'demo.gMoveHint': 'Pressione e arraste o plantão para o dia 14, ou use o botão.',
+  'demo.gMoveBtn': 'Mover para o dia 14',
+  'demo.gMoveFrom': 'Dia {day}',
+  'demo.gMoveTo': 'Destino dia {day}',
+  'demo.gMoveAnnounce': 'Plantão de exemplo movido para o dia {day}.',
+  'demo.gMoveUndone': 'Movimentação de exemplo desfeita.',
+  'demo.gDoubleTitle': '3. Toque duplo em dia livre',
+  'demo.gDoubleHint': 'Dê toque duplo no dia 15 livre para abrir o registro com essa data.',
+  'demo.gDoubleBtn': 'Abrir dia 15',
+  'demo.gDoublePreview': 'Prévia aberta para {date} (sem salvar)',
+  'demo.gDoubleAnnounce': 'Prévia de plantão aberta para o dia {day}.',
+  'demo.gPaintTitle': '4. Pintar vários dias',
+  'demo.gPaintHint': 'Deslize sobre os dias para selecioná-los ou use o botão.',
+  'demo.gPaintBtn': 'Selecionar 3 dias',
+  'demo.gPaintClear': 'Limpar',
+  'demo.gPaintSelected': '{count, plural, zero {Nenhum} one {# dia} other {# dias}}',
+  'demo.gPaintAnnounce': '{count} dias selecionados na prática.',
+  'demo.gSheetTitle': '5. Expandir e fechar painel',
+  'demo.gSheetHint': 'Deslize a barra para cima para expandir ou para baixo para fechar.',
+  'demo.gSheetExpand': 'Expandir',
+  'demo.gSheetCollapse': 'Reduzir',
+  'demo.gSheetClose': 'Fechar painel',
+  'demo.gSheetReopen': 'Reabrir painel',
+  'demo.gSheetStateExpanded': 'Painel expandido',
+  'demo.gSheetStateCollapsed': 'Painel reduzido',
+  'demo.gSheetStateClosed': 'Painel fechado',
+  'demo.gSheetAnnounce': 'Estado do painel de prática: {state}.',
+  'demo.gBackTitle': '6. Gesto de voltar',
+  'demo.gBackHint': 'Deslize para a direita dentro do cartão ou toque em Voltar.',
+  'demo.gBackBtn': 'Voltar',
+  'demo.gBackOpenDetail': 'Abrir detalhe',
+  'demo.gBackRoot': 'Calendário (exemplo)',
+  'demo.gBackDetail': 'Detalhe do plantão (exemplo)',
+  'demo.gBackAnnounce': 'Você voltou ao início do cartão de prática.',
+  'demo.gBackSurfaceBackLabel':
+    'Área de prática para voltar. Deslize para a direita ou pressione Enter para voltar ao calendário de exemplo.',
+  'demo.gBackSurfaceReopenLabel':
+    'Calendário de exemplo. Pressione Enter ou Seta para a esquerda para reabrir o detalhe de prática.',
+  'demo.gThresholdsNote':
+    'Tempos de gesto: manter {longPressMs} ms para mover e tocar duas vezes até {doubleTapPx} px em dia livre; todos têm botão alternativo.',
+  'demo.readyTitle': 'Tudo pronto para começar!',
+  'demo.readyBody':
+    'Você já conhece o essencial do Sun. Pode praticar novamente quando quiser em Perfil → Ver demonstração de gestos.',
+  'demo.finish': 'Começar a usar o Sun',
+  'demo.restart': 'Repetir prática',
 };

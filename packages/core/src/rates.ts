@@ -1,4 +1,4 @@
-import { addDays, crossesMidnight, dayOfWeek, durationMinutes, toMinutes } from './time';
+import { addDays, crossesMidnight, dayOfWeek, durationMinutes, toMinutes, periodOf } from './time';
 import type {
   Amount,
   BlockTimes,
@@ -8,9 +8,12 @@ import type {
   InstitutionTimes,
   IsoDate,
   Jornada,
+  Period,
   Rates,
   TipoDia,
 } from './types';
+import type { Guardia } from './schema';
+import { JORNADAS, TIPOS_DIA } from './types';
 import { assertAmount, roundAmount } from './money';
 
 const DAY_START = 7 * 60; // 07:00
@@ -152,6 +155,162 @@ export function blockFor(times: InstitutionTimes, jornada: Jornada): BlockTimes 
 export function blockShift(date: IsoDate, times: InstitutionTimes, jornada: Jornada): ShiftTimes {
   const { start, end } = blockFor(times, jornada);
   return { date, start, end };
+}
+
+/**
+ * Checks if any rate in the institution is >= 5x the base week rate (diurna.semana).
+ * Returns the offending rate key, rate value, base rate, and the ratio, or null if all rates are within 5x.
+ * Zero or absent baseline returns null (no warning, not false positive).
+ */
+export function checkRateThreshold(rates: Rates): {
+  key: string;
+  tipoDia: string;
+  jornada: string;
+  rate: Amount;
+  baseRate: Amount;
+  ratio: number;
+} | null {
+  const baseRate = rates.diurna.semana;
+  if (!isRateSet(baseRate) || baseRate === 0) return null;
+
+  // Collect all set rates
+  const allRates: Array<{ key: string; jornada: string; tipoDia: string; value: Amount }> = [];
+  for (const jornada of JORNADAS) {
+    const row = rates[jornada];
+    for (const tipoDia of TIPOS_DIA) {
+      const value = row[tipoDia];
+      if (isRateSet(value)) {
+        allRates.push({ key: `${jornada}.${tipoDia}`, jornada, tipoDia, value });
+      }
+    }
+  }
+
+  // Check if any rate is >= 5x the base week rate
+  for (const r of allRates) {
+    if (r.value >= baseRate * 5) {
+      return {
+        key: r.key,
+        jornada: r.jornada,
+        tipoDia: r.tipoDia,
+        rate: r.value,
+        baseRate,
+        ratio: Math.round(r.value / baseRate),
+      };
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Checks if the resolved rate for a specific shift is >= 5x the base week rate (diurna.semana).
+ * Returns warning info if threshold exceeded.
+ */
+export function checkShiftRateThreshold(
+  rates: Rates,
+  shift: ShiftTimes,
+  ctx: RatingContext,
+): { rate: Amount; baseRate: Amount; ratio: number; tipoDia: string } | null {
+  const jornada = jornadaOf(shift.start);
+  const day = dayTypeOf(shift.date, ctx.holidays, ctx.weekendDays, shift.holidayOverride);
+  const resolvedRate = rateFor(rates, jornada, day.tipoDia);
+  const baseRate = rates.diurna.semana;
+
+  if (!isRateSet(baseRate) || baseRate === 0) return null;
+  if (resolvedRate >= baseRate * 5) {
+    return {
+      rate: resolvedRate,
+      baseRate,
+      ratio: Math.round(resolvedRate / baseRate),
+      tipoDia: day.tipoDia,
+    };
+  }
+  return null;
+}
+
+/**
+ * Collects batch rate warnings for all shifts in a batch.
+ * Returns summary of shifts that exceed 5x threshold, grouped by tipoDia.
+ */
+export function collectBatchRateWarnings(
+  rates: Rates,
+  shifts: ShiftTimes[],
+  ctx: RatingContext,
+): Array<{ tipoDia: string; count: number; rate: Amount; baseRate: Amount; ratio: number }> {
+  const warnings = new Map<
+    string,
+    { count: number; rate: Amount; baseRate: Amount; ratio: number }
+  >();
+
+  for (const shift of shifts) {
+    const warning = checkShiftRateThreshold(rates, shift, ctx);
+    if (warning) {
+      const key = warning.tipoDia;
+      const existing = warnings.get(key);
+      if (existing) {
+        existing.count++;
+      } else {
+        warnings.set(key, {
+          count: 1,
+          rate: warning.rate,
+          baseRate: warning.baseRate,
+          ratio: warning.ratio,
+        });
+      }
+    }
+  }
+
+  return [...warnings.entries()].map(([tipoDia, data]) => ({ tipoDia, ...data }));
+}
+
+/**
+ * Checks if any guardia in a month for an institution has a FROZEN rate >= 5x the base week rate.
+ * Uses g.rate and g.tipoDia from the guardia (historical snapshot), never recomputes with current rates.
+ * Used for warning chips in summaries (calendar, resumen, finanzas).
+ */
+export function checkMonthRateWarning(
+  rates: Rates,
+  guardias: readonly Guardia[],
+  institutionId: string,
+  period: Period,
+): {
+  hasWarning: boolean;
+  maxRatio: number;
+  tipoDia: string;
+  rate: Amount;
+  baseRate: Amount;
+} | null {
+  const baseRate = rates.diurna.semana;
+  if (!isRateSet(baseRate) || baseRate === 0) return null;
+
+  let maxRatio = 0;
+  let warningTipoDia = '';
+  let warningRate = 0;
+
+  for (const g of guardias) {
+    if (g.institutionId !== institutionId) continue;
+    if (periodOf(g.date) !== period) continue;
+    if (g.deletedAt) continue;
+
+    // Use FROZEN rate and tipoDia from the guardia (historical snapshot)
+    // Do NOT recompute with current rates - this preserves historical accuracy
+    const frozenRate = g.rate;
+    const frozenTipoDia = g.tipoDia;
+
+    if (frozenRate >= baseRate * 5) {
+      const ratio = Math.round(frozenRate / baseRate);
+      if (ratio > maxRatio) {
+        maxRatio = ratio;
+        warningTipoDia = frozenTipoDia;
+        warningRate = frozenRate;
+      }
+    }
+  }
+
+  if (maxRatio > 0) {
+    return { hasWarning: true, maxRatio, tipoDia: warningTipoDia, rate: warningRate, baseRate };
+  }
+  return null;
 }
 
 /**

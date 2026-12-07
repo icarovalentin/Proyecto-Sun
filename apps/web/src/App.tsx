@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
+import type { RemoteStore } from '@sun/data';
 import { periodOf, type Guardia, type IsoDate, type Period } from '@sun/core';
 import type { Translator } from '@sun/i18n';
 import { defaultDateForPeriod } from './calendar/calendarModel';
 import { AppShell } from './components/AppShell';
 import { LegacyRecovery } from './components/LegacyRecovery';
 import { InstalarIphoneSheet, isIosSafariNotStandalone } from './components/InstalarIphoneSheet';
-import { SolSheet } from './components/Overlays';
+import { SolBtn, SolSheet } from './components/Overlays';
 import {
   LoadingScreen,
   OfflineBanner,
@@ -14,6 +16,7 @@ import {
 } from './components/SyncStates';
 import { swUpdater, useDirtyForm } from './pwa/swUpdate';
 import { hasMigratableGuestData, requiresAccountEntry } from './data/accessGate';
+import type { AuthController } from './data/auth';
 import { SunProvider, useSun } from './data/SunContext';
 import {
   bindPendingInviteUser,
@@ -28,6 +31,7 @@ import { useDesktop } from './ui/useDesktop';
 import { useOnline } from './ui/useOnline';
 import { useRouteScroll } from './ui/useRouteScroll';
 import { advanceSessionEpoch, isCurrentEpoch } from './ui/sessionEpoch';
+import { applyNavigationPlan, planNavigation, syncBackStack } from './navigation/backStack';
 import {
   discardOtherOwnersUndo,
   sameDeletedGuardia,
@@ -66,10 +70,14 @@ import { OnboardingScreen } from './screens/OnboardingScreen';
 import { PapeleraScreen } from './screens/PapeleraScreen';
 import { PerfilScreen } from './screens/PerfilScreen';
 import { RegistroScreen } from './screens/RegistroScreen';
+import { RecalculacaoScreen } from './screens/RecalculacaoScreen';
 import { ResumenScreen } from './screens/ResumenScreen';
+import { SolDialog } from './components/Overlays';
+import { GestureDemoOverlay } from './demo/GestureDemoOverlay';
 
 interface NavOpts {
   date?: IsoDate;
+  dates?: IsoDate[];
   editId?: string | null;
   duplicateId?: string | null;
   guardiaId?: string | null;
@@ -80,6 +88,7 @@ interface NavOpts {
   createAccount?: boolean;
   recovery?: boolean;
   returnTo?: AppRoute | 'onboarding';
+  period?: string;
 }
 
 function SunShellRouter({
@@ -98,17 +107,21 @@ function SunShellRouter({
   const [iosTipEligible] = useState(() => isIosSafariNotStandalone());
   const [syncErrorOpen, setSyncErrorOpen] = useState(false);
   const [guestPromptDismissed, setGuestPromptDismissed] = useState(false);
+  const [pendingDraftDiscard, setPendingDraftDiscard] = useState<string | null>(null);
 
   const [route, setRoute] = useState<AppRoute>(() => {
     if (initialRoute) return initialRoute;
     if (typeof window !== 'undefined') return parseHashRoute(window.location.hash);
     return 'calendario';
   });
+  const backStack = useRef<readonly AppRoute[]>([route]);
+  const historyKeys = useRef<readonly string[]>([`${Date.now()}-${Math.random()}`]);
   const [navOpts, setNavOpts] = useState<NavOpts>(() =>
     initialEquiposInvite?.token && ['equipos', 'entrar', 'confirmar', 'recuperar'].includes(route)
       ? { returnTo: 'equipos' }
       : {},
   );
+  const initialNavigation = useRef({ route, navOpts });
   const [inviteIntent, setInviteIntent] = useState(initialEquiposInvite ?? null);
   const inviteOwner = inviteIntent?.userId;
   const authUserId = auth.user?.id ?? null;
@@ -121,6 +134,28 @@ function SunShellRouter({
   const [calendarPeriod, setCalendarPeriod] = useState<Period | null>(null);
   const [calendarInstitutionFilter, setCalendarInstitutionFilter] = useState<string | null>(null);
   const owner = `${store.db.name}:${auth.user?.id ?? 'guest'}`;
+  const [registroEntries, setRegistroEntries] = useState<
+    { owner: string; key: string; historyKey: string; opts: NavOpts; dirty: boolean }[]
+  >([]);
+  const registroKey = route === 'registro' ? historyKeys.current.at(-1) : undefined;
+  const currentRegistroEntries = registroEntries.filter((entry) => entry.owner === owner);
+  const displayedRegistroEntries =
+    registroKey && !currentRegistroEntries.some((entry) => entry.historyKey === registroKey)
+      ? [
+          ...currentRegistroEntries,
+          { owner, key: registroKey, historyKey: registroKey, opts: navOpts, dirty: false },
+        ]
+      : currentRegistroEntries;
+  useEffect(() => {
+    setRegistroEntries((entries) => {
+      const current = entries.filter((entry) => entry.owner === owner);
+      if (!registroKey || current.some((entry) => entry.historyKey === registroKey)) return current;
+      return [
+        ...current,
+        { owner, key: registroKey, historyKey: registroKey, opts: navOpts, dirty: false },
+      ];
+    });
+  }, [owner, registroKey, navOpts]);
   const currentSession = useRef({ owner, generation: 0 });
   currentSession.current = advanceSessionEpoch(currentSession.current, owner);
   const capturedSession = currentSession.current;
@@ -246,10 +281,54 @@ function SunShellRouter({
         ? parseHashRoute(window.location.hash)
         : (initialRoute ?? 'calendario');
       captureRouteScroll(next);
+      const saved = window.history.state?.sunNavigation;
+      if (saved?.route === next && typeof saved.key === 'string') {
+        setNavOpts(saved.opts ?? {});
+        const index = historyKeys.current.lastIndexOf(saved.key);
+        if (index >= 0) {
+          historyKeys.current = historyKeys.current.slice(0, index + 1);
+          backStack.current = backStack.current.slice(0, index + 1);
+        } else {
+          historyKeys.current = [...historyKeys.current, saved.key];
+          backStack.current = [...backStack.current, next];
+        }
+      } else {
+        backStack.current = syncBackStack(backStack.current, next);
+        historyKeys.current = backStack.current.map(() => `${Date.now()}-${Math.random()}`);
+        window.history.replaceState(
+          {
+            ...window.history.state,
+            sunNavigation: { route: next, opts: {}, key: historyKeys.current.at(-1) },
+          },
+          '',
+        );
+        setNavOpts({});
+      }
       setRoute(next);
     };
+    const existing = window.history.state?.sunNavigation;
+    if (existing?.route === initialNavigation.current.route && typeof existing.key === 'string') {
+      historyKeys.current = [existing.key];
+      setNavOpts(existing.opts ?? {});
+    } else {
+      window.history.replaceState(
+        {
+          ...window.history.state,
+          sunNavigation: {
+            route: initialNavigation.current.route,
+            opts: initialNavigation.current.navOpts,
+            key: historyKeys.current[0],
+          },
+        },
+        '',
+      );
+    }
     window.addEventListener('hashchange', onHash);
-    return () => window.removeEventListener('hashchange', onHash);
+    window.addEventListener('popstate', onHash);
+    return () => {
+      window.removeEventListener('hashchange', onHash);
+      window.removeEventListener('popstate', onHash);
+    };
   }, [initialRoute, captureRouteScroll]);
 
   useEffect(() => {
@@ -297,12 +376,47 @@ function SunShellRouter({
   }, [state.prefs.theme]);
 
   const navigate = (next: AppRoute, opts: NavOpts = {}) => {
+    const plan = planNavigation(
+      backStack.current,
+      next,
+      next === 'guardia' && Boolean(opts.guardiaId),
+    );
+    if (plan.action === 'noop') {
+      setNavOpts(opts);
+      return;
+    }
     captureRouteScroll(next);
     setNavOpts(opts);
     setRoute(next);
-    if (typeof window !== 'undefined' && window.location.hash !== routeHref(next)) {
-      window.location.hash = routeHref(next);
+    backStack.current = applyNavigationPlan(backStack.current, plan, next);
+    if (plan.action === 'push')
+      historyKeys.current = [...historyKeys.current, `${Date.now()}-${Math.random()}`];
+    if (plan.action === 'back') historyKeys.current = historyKeys.current.slice(0, -plan.steps);
+    if (typeof window === 'undefined') return;
+    const href = routeHref(next);
+    if (plan.action === 'replace') {
+      window.history.replaceState(
+        {
+          ...window.history.state,
+          sunNavigation: { route: next, opts, key: historyKeys.current.at(-1) },
+        },
+        '',
+        href,
+      );
+      return;
     }
+    if (plan.action === 'push') {
+      window.history.pushState(
+        {
+          ...window.history.state,
+          sunNavigation: { route: next, opts, key: historyKeys.current.at(-1) },
+        },
+        '',
+        href,
+      );
+      return;
+    }
+    window.history.go(-plan.steps);
   };
 
   const syncStatus =
@@ -335,6 +449,19 @@ function SunShellRouter({
     !isAccountRoute;
   const [onboardingFlow, setOnboardingFlow] = useState(false);
   const [deferredSignup, setDeferredSignup] = useState<string | null>(null);
+  const [demoReplayOpen, setDemoReplayOpen] = useState(false);
+  const [demoSessionDismissed, setDemoSessionDismissed] = useState(false);
+  const resolvedOwner = auth.loading ? null : owner;
+  const previousResolvedOwner = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (resolvedOwner === null) return;
+    if (previousResolvedOwner.current !== null && previousResolvedOwner.current !== resolvedOwner) {
+      setDemoReplayOpen(false);
+      setDemoSessionDismissed(false);
+    }
+    previousResolvedOwner.current = resolvedOwner;
+  }, [resolvedOwner]);
 
   useEffect(() => {
     if (needsOnboarding) setOnboardingFlow(true);
@@ -436,6 +563,24 @@ function SunShellRouter({
       />
     );
   }
+
+  const shouldAutostartDemo =
+    Boolean(signupAccount) &&
+    signupAccount !== deferredSignup &&
+    state.ready &&
+    !state.prefs.gestureDemoDone &&
+    !demoSessionDismissed &&
+    !showingInvite &&
+    !isAccountRoute;
+  const demoOpen = demoReplayOpen || shouldAutostartDemo;
+
+  const closeGestureDemo = () => {
+    setDemoReplayOpen(false);
+    setDemoSessionDismissed(true);
+    if (shouldAutostartDemo && !state.prefs.gestureDemoDone) {
+      void store.savePrefs({ gestureDemoDone: true }).catch(() => {});
+    }
+  };
 
   return (
     <AppShell
@@ -590,6 +735,70 @@ function SunShellRouter({
           />
         </SolSheet>
       )}
+      {route !== 'registro' &&
+        currentRegistroEntries
+          .filter((entry) => entry.dirty)
+          .map((entry) => (
+            <section
+              key={entry.key}
+              aria-label={t.t('reg.draftPending')}
+              style={{
+                margin: '12px 16px',
+                padding: 12,
+                border: '1px solid var(--line-soft)',
+                borderRadius: 16,
+                background: 'var(--bg)',
+              }}
+            >
+              <p>{t.t('reg.draftPending')}</p>
+              <SolBtn
+                onClick={() => {
+                  navigate('registro', entry.opts);
+                  const nextKey = historyKeys.current.at(-1);
+                  if (nextKey)
+                    setRegistroEntries((entries) =>
+                      entries.map((item) =>
+                        item.key === entry.key ? { ...item, historyKey: nextKey } : item,
+                      ),
+                    );
+                }}
+              >
+                {t.t('reg.resumeDraft')}
+              </SolBtn>
+              <SolBtn kind="ghost" onClick={() => setPendingDraftDiscard(entry.key)}>
+                {t.t('reg.discardDraft')}
+              </SolBtn>
+            </section>
+          ))}
+      {pendingDraftDiscard &&
+        currentRegistroEntries.some((entry) => entry.key === pendingDraftDiscard) && (
+          <SolDialog
+            icon="trash"
+            kind="bad"
+            manageFocus
+            title={t.t('reg.discardDraftTitle')}
+            text={t.t('reg.discardDraftText')}
+            onClose={() => setPendingDraftDiscard(null)}
+            actions={
+              <>
+                <SolBtn
+                  kind="bad"
+                  onClick={() => {
+                    setRegistroEntries((entries) =>
+                      entries.filter((entry) => entry.key !== pendingDraftDiscard),
+                    );
+                    setPendingDraftDiscard(null);
+                  }}
+                >
+                  {t.t('reg.discardDraft')}
+                </SolBtn>
+                <SolBtn kind="ghost" onClick={() => setPendingDraftDiscard(null)}>
+                  {t.t('common.cancel')}
+                </SolBtn>
+              </>
+            }
+          />
+        )}
       {typeof window !== 'undefined' && !state.ready && route === 'calendario' ? (
         <LoadingScreen t={t} />
       ) : (
@@ -637,7 +846,9 @@ function SunShellRouter({
           }}
         />
       )}
-      {route === 'perfil' && <PerfilScreen onNavigate={navigate} />}
+      {route === 'perfil' && (
+        <PerfilScreen onNavigate={navigate} onOpenGestureDemo={() => setDemoReplayOpen(true)} />
+      )}
       {route === 'institucion' && (
         <InstitucionScreen
           institutionId={navOpts.institutionId}
@@ -660,6 +871,13 @@ function SunShellRouter({
       )}
       {route === 'ajustes' && <AjustesScreen onNavigate={(next) => navigate(next)} />}
       {route === 'papelera' && <PapeleraScreen onBack={() => navigate('ajustes')} />}
+      {route === 'recalculacao' && (
+        <RecalculacaoScreen
+          institutionId={navOpts.institutionId as string}
+          period={navOpts.period as Period}
+          onNavigate={navigate}
+        />
+      )}
       {route === 'entrar' && (
         <CuentaEntrarScreen
           initialEmail={navOpts.email}
@@ -742,17 +960,32 @@ function SunShellRouter({
               }}
             />
           )}
-          <RegistroScreen
-            isSessionCurrent={isSessionCurrent}
-            key={`${store.db.name}:${navOpts.editId ?? ''}:${navOpts.duplicateId ?? ''}`}
-            initialDate={navOpts.date}
-            editGuardiaId={navOpts.editId}
-            duplicateFromId={navOpts.duplicateId}
-            initialBlockMode={navOpts.blockMode}
-            onNavigate={(next) => navigate(next)}
-          />
         </>
       )}
+      {displayedRegistroEntries.map((entry) => (
+        <div key={entry.key} hidden={entry.historyKey !== registroKey}>
+          <RegistroScreen
+            active={entry.historyKey === registroKey}
+            onDirtyChange={(dirty) =>
+              setRegistroEntries((entries) =>
+                entries.some((item) => item.key === entry.key && item.dirty !== dirty)
+                  ? entries.map((item) => (item.key === entry.key ? { ...item, dirty } : item))
+                  : entries,
+              )
+            }
+            isSessionCurrent={isSessionCurrent}
+            initialDate={entry.opts.date}
+            initialDates={entry.opts.dates}
+            editGuardiaId={entry.opts.editId}
+            duplicateFromId={entry.opts.duplicateId}
+            initialBlockMode={entry.opts.blockMode}
+            onComplete={() =>
+              setRegistroEntries((entries) => entries.filter((item) => item.key !== entry.key))
+            }
+            onNavigate={(next) => navigate(next)}
+          />
+        </div>
+      ))}
       {route === 'guardia' && (
         <GuardiaDetalleScreen
           isSessionCurrent={isSessionCurrent}
@@ -768,12 +1001,22 @@ function SunShellRouter({
       {route === 'calendario' &&
         state.ready &&
         iosTipEligible &&
-        !state.prefs.installTipDismissed && (
+        !state.prefs.installTipDismissed &&
+        !demoOpen && (
           <InstalarIphoneSheet
             t={t}
             onDismiss={() => void store.savePrefs({ installTipDismissed: true })}
           />
         )}
+      {demoOpen && (
+        <GestureDemoOverlay
+          key={owner}
+          t={t}
+          mode={demoReplayOpen ? 'replay' : 'onboarding'}
+          onClose={closeGestureDemo}
+          onComplete={closeGestureDemo}
+        />
+      )}
     </AppShell>
   );
 }
@@ -809,19 +1052,50 @@ function SwUpdateGate({ t: overrideT }: { t?: Translator }) {
   );
 }
 
+function PostCommitRecoveryGate() {
+  const { state, store } = useSun();
+  const [retrying, setRetrying] = useState(false);
+  if (!state.postCommitRefreshFailed || typeof document === 'undefined') return null;
+  const retry = async () => {
+    if (retrying) return;
+    setRetrying(true);
+    try {
+      await store.refresh();
+    } catch {
+      // Keep the warning visible until a full refresh succeeds.
+    } finally {
+      setRetrying(false);
+    }
+  };
+  return createPortal(
+    <SolSheet label={state.t.t('localRefresh.title')} manageFocus>
+      <h2>{state.t.t('localRefresh.title')}</h2>
+      <p>{state.t.t('localRefresh.description')}</p>
+      <SolBtn disabled={retrying} onClick={() => void retry()}>
+        {retrying ? state.t.t('localRefresh.retrying') : state.t.t('localRefresh.retry')}
+      </SolBtn>
+    </SolSheet>,
+    document.body,
+  );
+}
+
 export function SunApp({
   initialRoute,
   initialEquiposInvite,
   t,
   store,
+  auth,
+  remote,
 }: {
   initialRoute?: AppRoute;
   initialEquiposInvite?: InviteIntent | null;
   t?: Translator;
   store?: SunStore;
+  auth?: AuthController;
+  remote?: RemoteStore | null;
 }) {
   return (
-    <SunProvider store={store}>
+    <SunProvider store={store} auth={auth} remote={remote}>
       <SunShellRouter
         initialRoute={initialRoute}
         initialEquiposInvite={initialEquiposInvite}
@@ -829,6 +1103,7 @@ export function SunApp({
       />
       <RecoveryGate />
       <SwUpdateGate t={t} />
+      <PostCommitRecoveryGate />
     </SunProvider>
   );
 }

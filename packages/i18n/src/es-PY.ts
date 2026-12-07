@@ -37,6 +37,16 @@ export const esPY = {
   'nav.mainLabel': 'Navegación principal',
   'nav.back': 'Volver',
   'nav.close': 'Cerrar',
+  'cal.chooseMonth': 'Cambiar mes',
+  'cal.monthYear': 'Mes y año',
+  'cal.monthNumber': 'Mes (01–12)',
+  'cal.yearNumber': 'Año',
+  'cal.applyMonth': 'Ver mes',
+  'reg.draftPending': 'Tenés un registro sin guardar.',
+  'reg.resumeDraft': 'Continuar registro',
+  'reg.discardDraft': 'Descartar borrador',
+  'reg.discardDraftTitle': '¿Descartar este borrador?',
+  'reg.discardDraftText': 'Se perderán los cambios no guardados de este registro.',
 
   'sync.localOnly': 'Guardado en este dispositivo',
   'sync.pending':
@@ -61,7 +71,9 @@ export const esPY = {
   'cal.nextTomorrow': 'MAÑANA',
   'cal.nextUpcoming': 'PRÓXIMA',
   'cal.noUpcoming': 'Sin guardias próximas',
-  'cal.noUpcomingSub': 'Tocá + para registrar tu próxima guardia.',
+  'cal.expandSheet': 'Expandir panel',
+  'cal.collapseSheet': 'Reducir panel',
+  'cal.noUpcomingSub': 'Tocá un día del calendario para registrar una guardia.',
   'cal.emptyInstitutions': 'Agregá una institución en Perfil para empezar.',
   'cal.dayEmpty': 'Día libre. No tenés guardias agendadas.',
   'cal.addThisDay': 'Agregar guardia este día',
@@ -500,6 +512,14 @@ export const esPY = {
   'error.cobro.periodInvalid': 'El período no es válido.',
   'error.cobro.paidOnInvalid': 'La fecha de pago no es válida.',
   'error.cobro.amountInvalid': 'Ingresá un monto válido mayor que cero.',
+  'error.recalculate.cobroExists': 'Ya existe cobro para {period}. Recálculo no permitido.',
+  'error.recalculate.concurrentEdit':
+    'Una guardia fue editada por otra sesión. Recargá e intentá de nuevo.',
+  'error.recalculate.ratesChanged':
+    'Las tarifas de la institución cambiaron tras la previa. Recargá e intentá de nuevo.',
+  'error.recalculate.institutionNotFound': 'Institución no encontrada. Recargá e intentá de nuevo.',
+  'error.recalculate.calculationInputsChanged':
+    'Datos de cálculo (país, feriados o fin de semana) cambiaron tras la previa. Recargá e intentá de nuevo.',
 
   'dev.engine.title': 'Motor de cálculo',
   'dev.engine.subtitle': 'Ejemplos reales de IPS Ingavi calculados por el núcleo.',
@@ -780,6 +800,17 @@ export const esPY = {
   'trash.discard': 'Descartar',
   'trash.deletedHeading': 'ELIMINADAS (30 DÍAS)',
   'trash.deletedMeta': '{jornada} · eliminada el {date}',
+  'trash.restoreConflict':
+    'La guardia cambió. Volvé a abrir la papelera para revisar la versión actual.',
+  'trash.restoreLocked': 'No se puede restaurar porque la guardia está bloqueada por un cobro.',
+  'trash.restoreFailed': 'No se pudo restaurar la guardia. Intentá de nuevo.',
+  'trash.refreshFailed':
+    'No se pudo actualizar la papelera. Volvé a abrirla para intentar de nuevo.',
+  'localRefresh.title': 'Cambio guardado',
+  'localRefresh.description':
+    'El cambio se guardó en este dispositivo, pero no se pudo actualizar la pantalla. Actualizá antes de continuar; no hace falta guardar de nuevo.',
+  'localRefresh.retry': 'Actualizar pantalla',
+  'localRefresh.retrying': 'Actualizando…',
   'trash.restore': 'Restaurar',
   'trash.empty':
     'La papelera está vacía. Las guardias eliminadas quedan acá por si querés recuperarlas.',
@@ -911,6 +942,157 @@ export const esPY = {
   'legacy.error': 'No se pudo leer o importar esta copia. Descargala o intentá de nuevo.',
   'legacy.later': 'Más tarde',
   'legacy.open': 'Recuperar datos anteriores',
+
+  'inst.rateWarningTitle': 'Atención: tarifa alta',
+  'inst.rateWarningText':
+    'La tarifa de {tipoDia} ({rate}) está {ratio}x por encima de la base de día hábil ({baseRate}). ¿Confirmás de todos modos?',
+  'inst.rateWarningConfirm': 'Guardar institución',
+
+  'reg.batchRateWarningTitle': 'Atención: tarifas altas en el lote',
+  'reg.batchRateWarningText':
+    'Algunas fechas tienen tarifa {ratio}x sobre la base de día hábil ({baseRate}): {details}. ¿Confirmás el lote de todos modos?',
+  'reg.batchRateWarningConfirm': 'Guardar lote ({count})',
+
+  'cal.rateWarning': 'Tarifa {tipoDia} ({rate}) está {ratio}x sobre la base ({baseRate})',
+
+  'fin.rateWarning':
+    'Tarifa {tipoDia} ({rate}) está {ratio}x sobre la base de día hábil ({baseRate})',
+
+  'res.rateWarning': 'Tarifa {tipoDia} ({rate}) está {ratio}x sobre la base ({baseRate})',
+
+  'recal.title': 'Recalcular guardias con tarifas actuales',
+  'recal.preview': 'Previa (no graba)',
+  'recal.apply': 'Aplicar recálculo',
+  'recal.cancel': 'Cancelar',
+  'recal.previewTitle': 'Previa del recálculo',
+  'recal.previewText':
+    'El recálculo actualiza {count} guardias: {details}. Total: {oldTotal} → {newTotal}. Guardias manuales/bloqueadas no cambian.',
+  'recal.confirmTitle': '¿Confirmar recálculo?',
+  'recal.confirmText':
+    'Esto va a grabar las nuevas tarifas en {count} guardias y crear historial. Guardias manuales/bloqueadas no cambian.',
+  'recal.applied': 'Recálculo aplicado a {count} guardias. Total: {oldTotal} → {newTotal}.',
+  'recal.noChanges': 'Ninguna guardia necesita recálculo.',
+  'recal.error': 'Error al recalcular. Intentá de nuevo.',
+  'recal.selectInstTitle': 'Elegir institución',
+  'recal.selectInstText':
+    'Hay varias instituciones con guardias en este período. Seleccione una para recalcular:',
+
+  'perfil.gestureDemo': 'Ver demostración de gestos',
+  'perfil.gestureDemoSub': 'Practicá sin cambiar tus datos',
+
+  'cal.moveConfirmTitle': '¿Mover esta guardia?',
+  'cal.moveConfirmText':
+    'Vas a mover {jornada} de {inst} del {fromDate} al {toDate}. Monto previsto: {amount}.',
+  'cal.movePickTargetBanner': 'Elegí el día de destino para mover {jornada} de {inst}.',
+  'cal.movePickTargetAria': 'Mover guardia a otro día',
+  'cal.moveModeAnnounce': 'Modo mover activo. Elegí un día de destino en el calendario o cancelá.',
+  'cal.gestureA11yHint':
+    'Tocá dos veces cerca del mismo punto (hasta {doubleTapPx} px) en un día libre para abrir Registro sin guardar. Para mover una guardia, mantené pulsado {longPressMs} ms o usá el botón Mover.',
+  'cal.paintModeToggle': 'Pintar días',
+  'cal.paintModeHint': 'Deslizá o tocá días para seleccionarlos sin guardar.',
+  'cal.paintSelectedCount':
+    '{count, plural, zero {Ningún día seleccionado} one {# día seleccionado} other {# días seleccionados}}',
+  'cal.paintOpenRegistro': 'Cargar en Nueva guardia',
+  'cal.paintExit': 'Salir',
+  'reg.paintToggle': 'Pintar',
+  'reg.paintActiveHint': 'Deslizá sobre la semana para seleccionar varios días sin guardar.',
+
+  'demo.dialogLabel': 'Demostración de Sun',
+  'demo.badge': 'Demostración',
+  'demo.noRealData': 'Datos ficticios · no guarda cambios reales',
+  'demo.step': 'Paso {n} de 6',
+  'demo.back': 'Atrás',
+  'demo.next': 'Continuar',
+  'demo.skip': 'Omitir',
+  'demo.later': 'Explorar después',
+  'demo.close': 'Cerrar demostración',
+  'demo.welcomeTitle': 'Tu escala, clara de seguir.',
+  'demo.welcomeBody': 'Sun organiza tus guardias, horas y valores previstos en un solo lugar.',
+  'demo.start': 'Conocer Sun',
+  'demo.calTitle': 'Tu mes de un vistazo',
+  'demo.calBody':
+    'Cada día se divide en guardia diurna arriba y nocturna abajo. Tocá un día para ver detalles o cambiá de mes.',
+  'demo.calSelectedInfo':
+    'Día {date} · {count, plural, one {# guardia de muestra} other {# guardias de muestra}}',
+  'demo.calEmptyDay': 'Día libre de muestra ({date}).',
+  'demo.calPrevMonth': 'Mes anterior',
+  'demo.calNextMonth': 'Mes siguiente',
+  'demo.regTitle': 'Registrá una guardia en segundos',
+  'demo.regBody':
+    'Elegí fecha, institución y jornada para ver el valor estimado antes de guardar. Esta práctica no guarda datos reales.',
+  'demo.regInstLabel': 'Institución de muestra',
+  'demo.regDateLabel': 'Fecha de muestra',
+  'demo.regJornadaLabel': 'Jornada',
+  'demo.regEstimateLabel': 'Valor estimado',
+  'demo.regNoSaveNote': 'Solo vista previa: no guarda cambios ni modifica tu calendario real.',
+  'demo.understood': 'Entendido',
+  'demo.sumTitle': 'Horas y valores estimados',
+  'demo.sumBody':
+    'Filtrá por institución para revisar horas y montos. Los valores son estimaciones según tus tarifas cargadas.',
+  'demo.sumFilterAll': 'Todas',
+  'demo.sumHours': 'Horas de muestra',
+  'demo.sumShifts': 'Guardias de muestra',
+  'demo.sumEstimateNote': 'Estimación según los datos de muestra seleccionados.',
+  'demo.sumNoChargeNote': 'Sin cobros automáticos ni transferencias reales.',
+  'demo.labTitle': 'Practicá los gestos',
+  'demo.labBody':
+    'Probá cada gesto en esta área segura o usá los botones equivalentes. Ninguna acción cambia tus datos.',
+  'demo.labProgress': '{done} de {total} practicados',
+  'demo.labResetAll': 'Reiniciar práctica',
+  'demo.labDoneBadge': 'Practicado',
+  'demo.labUndo': 'Deshacer',
+  'demo.labDoWithButtons': 'Hacer con botones',
+  'demo.gMonthTitle': '1. Cambiar de mes',
+  'demo.gMonthHint': 'Deslizá horizontalmente en el área o usá los botones.',
+  'demo.gMonthBtnPrev': 'Mes anterior',
+  'demo.gMonthBtnNext': 'Mes siguiente',
+  'demo.gMonthAnnounce': 'Mes de práctica cambiado a {month}.',
+  'demo.gMoveTitle': '2. Mover guardia',
+  'demo.gMoveHint': 'Mantené apretada la guardia y arrastrala al día 14, o usá el botón.',
+  'demo.gMoveBtn': 'Mover al día 14',
+  'demo.gMoveFrom': 'Día {day}',
+  'demo.gMoveTo': 'Destino día {day}',
+  'demo.gMoveAnnounce': 'Guardia de muestra movida al día {day}.',
+  'demo.gMoveUndone': 'Movimiento de muestra deshecho.',
+  'demo.gDoubleTitle': '3. Doble toque en día libre',
+  'demo.gDoubleHint': 'Hacé doble toque en el día 15 libre para abrir el registro con esa fecha.',
+  'demo.gDoubleBtn': 'Abrir día 15',
+  'demo.gDoublePreview': 'Previa abierta para el {date} (sin guardar)',
+  'demo.gDoubleAnnounce': 'Vista previa de guardia abierta para el día {day}.',
+  'demo.gPaintTitle': '4. Pintar varios días',
+  'demo.gPaintHint': 'Deslizá sobre los días para seleccionarlos o usá el botón.',
+  'demo.gPaintBtn': 'Seleccionar 3 días',
+  'demo.gPaintClear': 'Limpiar',
+  'demo.gPaintSelected': '{count, plural, zero {Ninguno} one {# día} other {# días}}',
+  'demo.gPaintAnnounce': '{count} días seleccionados en la práctica.',
+  'demo.gSheetTitle': '5. Expandir y cerrar panel',
+  'demo.gSheetHint': 'Deslizá la barra hacia arriba para expandir o hacia abajo para cerrar.',
+  'demo.gSheetExpand': 'Expandir',
+  'demo.gSheetCollapse': 'Reducir',
+  'demo.gSheetClose': 'Cerrar panel',
+  'demo.gSheetReopen': 'Reabrir panel',
+  'demo.gSheetStateExpanded': 'Panel expandido',
+  'demo.gSheetStateCollapsed': 'Panel reducido',
+  'demo.gSheetStateClosed': 'Panel cerrado',
+  'demo.gSheetAnnounce': 'Estado del panel de práctica: {state}.',
+  'demo.gBackTitle': '6. Gesto de volver',
+  'demo.gBackHint': 'Deslizá hacia la derecha dentro de la tarjeta o tocá Volver.',
+  'demo.gBackBtn': 'Volver',
+  'demo.gBackOpenDetail': 'Abrir detalle',
+  'demo.gBackRoot': 'Calendario (muestra)',
+  'demo.gBackDetail': 'Detalle de guardia (muestra)',
+  'demo.gBackAnnounce': 'Volviste al inicio de la tarjeta de práctica.',
+  'demo.gBackSurfaceBackLabel':
+    'Superficie de práctica para volver. Deslizá a la derecha o pulsá Enter para volver al calendario de muestra.',
+  'demo.gBackSurfaceReopenLabel':
+    'Calendario de muestra. Pulsá Enter o Flecha izquierda para reabrir el detalle de práctica.',
+  'demo.gThresholdsNote':
+    'Tiempos de gesto: mantener {longPressMs} ms para mover y tocar dos veces dentro de {doubleTapPx} px en día libre; todos tienen botón alternativo.',
+  'demo.readyTitle': '¡Listo para empezar!',
+  'demo.readyBody':
+    'Ya conocés lo esencial de Sun. Podés volver a practicar cuando quieras desde Perfil → Ver demostración de gestos.',
+  'demo.finish': 'Empezar a usar Sun',
+  'demo.restart': 'Repetir práctica',
 } as const;
 
 export type MessageKey = keyof typeof esPY;

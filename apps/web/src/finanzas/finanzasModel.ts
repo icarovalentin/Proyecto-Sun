@@ -6,18 +6,29 @@ import {
   type Amount,
   type Batch,
   type Guardia,
+  type Institution,
   type IsoDate,
   type Period,
+  checkMonthRateWarning,
 } from '@sun/core';
 import { daysInMonth } from '../calendar/calendarModel';
 
 export type PeriodFilter = Period | 'all';
+
+export interface MonthRateWarning {
+  hasWarning: boolean;
+  maxRatio: number;
+  tipoDia: string;
+  rate: Amount;
+  baseRate: Amount;
+}
 
 export interface FinancePeriodSummary {
   total: Amount;
   collected: Amount;
   pending: Amount;
   pct: number;
+  rateWarning?: MonthRateWarning;
 }
 
 export interface OverdueSummary {
@@ -82,6 +93,8 @@ export function defaultFinancePeriod(
 export function summarizeFinancePeriod(
   batches: readonly Batch[],
   periodFilter: PeriodFilter,
+  guardias?: readonly Guardia[],
+  institutions?: readonly Institution[],
 ): FinancePeriodSummary {
   const inScope =
     periodFilter === 'all' ? batches : batches.filter((b) => b.period === periodFilter);
@@ -91,7 +104,37 @@ export function summarizeFinancePeriod(
   );
   const pending = Math.max(0, total - collected);
   const pct = total > 0 ? Math.round((collected / total) * 100) : 0;
-  return { total, collected, pending, pct };
+
+  let rateWarning: MonthRateWarning | undefined;
+  if (periodFilter !== 'all' && guardias && institutions) {
+    // Check all institutions in this period
+    let maxRatio = 0;
+    let warningTipoDia = '';
+    let warningRate = 0;
+    let warningBaseRate = 0;
+
+    for (const inst of institutions) {
+      const warning = checkMonthRateWarning(inst.rates, guardias, inst.id, periodFilter);
+      if (warning && warning.maxRatio > maxRatio) {
+        maxRatio = warning.maxRatio;
+        warningTipoDia = warning.tipoDia;
+        warningRate = warning.rate;
+        warningBaseRate = warning.baseRate;
+      }
+    }
+
+    if (maxRatio > 0) {
+      rateWarning = {
+        hasWarning: true,
+        maxRatio,
+        tipoDia: warningTipoDia,
+        rate: warningRate,
+        baseRate: warningBaseRate,
+      };
+    }
+  }
+
+  return { total, collected, pending, pct, rateWarning };
 }
 
 /**

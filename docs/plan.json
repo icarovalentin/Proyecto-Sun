@@ -1,6 +1,6 @@
 {
  "project": "Sun Shift",
- "updated": "2026-12-04",
+ "updated": "2026-12-06",
  "statuses": [
   {
    "id": "backlog",
@@ -817,6 +817,10 @@
   }
  ],
  "log": [
+  {
+   "date": "2026-12-06",
+   "text": "Onboarding de demonstração isolado em 6 etapas (com replay no Perfil e dados fictícios em memória) e gestos reais confirmados (duplo toque para pré-preencher registro sem auto-salvar, pintura de seleção múltipla e mover plantão com confirmação e desfazer). Toque físico, hápticos e TalkBack seguem pendentes de aparelho."
+  },
   {
    "date": "2026-12-04",
    "text": "Revisão inicial de segurança: auditoria de dependências no CI, testes de permissões no Postgres, cabeçalhos web e correções do lint Android preparados localmente. Homologação pendente."

@@ -1,13 +1,16 @@
 import {
   useId,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
   type KeyboardEvent,
+  type MouseEvent,
   type ReactNode,
   type Ref,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { SOL_PATHS, type SolIconName } from './solPaths';
 
 /**
@@ -400,7 +403,13 @@ export function SolField({
   );
 }
 
-function Backdrop({ onClose, dim = 0.42 }: { onClose?: () => void; dim?: number }) {
+function Backdrop({
+  onClose,
+  dim = 0.42,
+}: {
+  onClose?: (event: MouseEvent<HTMLDivElement>) => void;
+  dim?: number;
+}) {
   return (
     <div
       aria-hidden="true"
@@ -411,6 +420,8 @@ function Backdrop({ onClose, dim = 0.42 }: { onClose?: () => void; dim?: number 
 }
 
 const managedOverlays: HTMLElement[] = [];
+let bodyScrollLocks = 0;
+let bodyScrollPrevious = '';
 
 function overlayControls(overlay: HTMLElement) {
   return Array.from(
@@ -484,27 +495,176 @@ export function SolSheet({
   children,
   gap = 14,
   onClose,
+  onBackdropClick,
+  onSheetClickCapture,
   label,
   manageFocus = false,
+  draggableLabels,
+  className,
 }: {
   children: ReactNode;
   gap?: number;
   onClose?: () => void;
+  onBackdropClick?: (event: MouseEvent<HTMLDivElement>) => boolean;
+  onSheetClickCapture?: (event: MouseEvent<HTMLElement>) => boolean;
   label?: string;
   manageFocus?: boolean;
+  draggableLabels?: { expand: string; collapse: string; close: string };
+  className?: string;
 }) {
-  const { overlayRef, onKeyDown } = useManagedOverlayFocus(manageFocus, 'container', onClose);
+  const [expanded, setExpanded] = useState(false);
+  const drag = useRef<{
+    id: number;
+    y: number;
+    lastY: number;
+    lastTime: number;
+    velocity: number;
+    baseTransform: string;
+    scale: number;
+  } | null>(null);
+  const closing = useRef(false);
+  const pendingTop = useRef<number | null>(null);
+  const activeAnimation = useRef<Animation | null>(null);
+  const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const closeRef = useRef<() => void>(() => onClose?.());
+  const { overlayRef, onKeyDown } = useManagedOverlayFocus(manageFocus, 'container', () =>
+    closeRef.current(),
+  );
 
-  return (
+  const reducedMotion = () =>
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  const getVisualScale = (sheet: HTMLElement) => {
+    const layoutWidth = parseFloat(getComputedStyle(sheet).width) || sheet.offsetWidth;
+    const measured = layoutWidth ? sheet.getBoundingClientRect().width / layoutWidth : 1;
+    return Number.isFinite(measured) && measured > 0 ? measured : 1;
+  };
+  const animateSheet = (from: string, to: string) => {
+    const sheet = overlayRef.current;
+    if (!sheet || reducedMotion() || typeof sheet.animate !== 'function') return null;
+    activeAnimation.current?.cancel();
+    const animation = sheet.animate([{ transform: from }, { transform: to }], {
+      duration: 280,
+      easing: 'cubic-bezier(0.32, 0.72, 0, 1)',
+      fill: 'both',
+    });
+    activeAnimation.current = animation;
+    return animation;
+  };
+  closeRef.current = () => {
+    if (closing.current) return;
+    if (!draggableLabels) {
+      onClose?.();
+      return;
+    }
+    closing.current = true;
+    const sheet = overlayRef.current;
+    const from = sheet ? getComputedStyle(sheet).transform : 'none';
+    const animation = animateSheet(from === 'none' ? 'translateY(0)' : from, 'translateY(100%)');
+    if (!animation) {
+      onClose?.();
+      return;
+    }
+    let completed = false;
+    const finish = () => {
+      if (completed) return;
+      completed = true;
+      if (timeout.current) clearTimeout(timeout.current);
+      onClose?.();
+    };
+    animation.finished.then(finish, () => {});
+    timeout.current = setTimeout(finish, 450);
+  };
+  useEffect(
+    () => () => {
+      if (timeout.current) clearTimeout(timeout.current);
+      activeAnimation.current?.cancel();
+    },
+    [],
+  );
+
+  const isDraggable = Boolean(draggableLabels);
+  useLayoutEffect(() => {
+    if (isDraggable) animateSheet('translateY(100%)', 'translateY(0)');
+    // Run once on mount; the sheet remains mounted for its exit animation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useLayoutEffect(() => {
+    const previousTop = pendingTop.current;
+    pendingTop.current = null;
+    const sheet = overlayRef.current;
+    if (previousTop === null || !sheet) return;
+    activeAnimation.current?.cancel();
+    activeAnimation.current = null;
+    sheet.style.transform = '';
+    const scale = getVisualScale(sheet);
+    const delta = (previousTop - sheet.getBoundingClientRect().top) / scale;
+    animateSheet(`translateY(${delta}px)`, 'translateY(0)');
+    // The measured position is captured immediately before changing expanded.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [expanded]);
+  const changeExpanded = (next: boolean) => {
+    if (closing.current || next === expanded) return;
+    pendingTop.current = overlayRef.current?.getBoundingClientRect().top ?? null;
+    setExpanded(next);
+  };
+  const [scaledViewport, setScaledViewport] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const overlay = overlayRef.current;
+    if (!isDraggable || !overlay) return;
+    const measure = () => {
+      const width = overlay.offsetWidth;
+      if (!width) return;
+      const scale = overlay.getBoundingClientRect().width / width;
+      if (!Number.isFinite(scale) || scale <= 0) return;
+      const height = window.visualViewport?.height ?? window.innerHeight;
+      const limit = Math.abs(scale - 1) > 0.01 ? height / scale : null;
+      setScaledViewport((previous) => (previous === limit ? previous : limit));
+    };
+    measure();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    observer?.observe(overlay);
+    window.addEventListener('resize', measure);
+    window.visualViewport?.addEventListener('resize', measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', measure);
+      window.visualViewport?.removeEventListener('resize', measure);
+    };
+  }, [isDraggable, overlayRef]);
+  useLayoutEffect(() => {
+    if (!isDraggable) return;
+    if (bodyScrollLocks === 0) bodyScrollPrevious = document.body.style.overflow;
+    bodyScrollLocks += 1;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      bodyScrollLocks -= 1;
+      if (bodyScrollLocks === 0) document.body.style.overflow = bodyScrollPrevious;
+    };
+  }, [isDraggable]);
+
+  const content = (
     <>
-      <Backdrop onClose={onClose} />
+      <Backdrop
+        onClose={(event) => {
+          if (onBackdropClick?.(event)) return;
+          if (isDraggable) closeRef.current();
+          else onClose?.();
+        }}
+      />
       <section
         ref={overlayRef}
+        className={className}
         role="dialog"
         aria-modal="true"
         aria-label={label}
         tabIndex={manageFocus ? -1 : undefined}
         onKeyDown={onKeyDown}
+        onClickCapture={(event) => {
+          if (onSheetClickCapture?.(event)) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+        }}
         style={{
           position: 'fixed',
           left: 0,
@@ -521,24 +681,119 @@ export function SolSheet({
           gap,
           boxShadow: '0 -12px 40px rgba(29,27,44,.18)',
           zIndex: 81,
-          maxHeight: '92vh',
+          maxHeight: draggableLabels
+            ? scaledViewport === null
+              ? 'calc(100dvh - env(safe-area-inset-top, 0px))'
+              : `calc(${scaledViewport}px - env(safe-area-inset-top, 0px))`
+            : '92vh',
+          height: draggableLabels
+            ? expanded
+              ? scaledViewport === null
+                ? 'calc(100dvh - env(safe-area-inset-top, 0px))'
+                : `calc(${scaledViewport}px - env(safe-area-inset-top, 0px))`
+              : scaledViewport === null
+                ? 'min(70dvh, 620px)'
+                : `${Math.min(scaledViewport * 0.7, 620)}px`
+            : undefined,
           overflowY: 'auto',
           boxSizing: 'border-box',
         }}
       >
-        <span
-          style={{
-            alignSelf: 'center',
-            width: 40,
-            height: 5,
-            borderRadius: 3,
-            background: 'var(--dashed)',
-          }}
-        />
+        {draggableLabels ? (
+          <div
+            className="sol-sheet-drag-header"
+            onPointerDown={(event) => {
+              if ((event.target as HTMLElement).closest('button')) return;
+              if (
+                closing.current ||
+                drag.current ||
+                (event.pointerType === 'mouse' && event.button !== 0)
+              )
+                return;
+              const sheet = overlayRef.current;
+              if (!sheet) return;
+              const computed = getComputedStyle(sheet).transform;
+              const baseTransform = computed && computed !== 'none' ? computed : '';
+              const scale = getVisualScale(sheet);
+              // Preserve the currently painted position before cancelling an in-flight animation.
+              sheet.style.transform = baseTransform;
+              activeAnimation.current?.cancel();
+              drag.current = {
+                id: event.pointerId,
+                y: event.clientY,
+                lastY: event.clientY,
+                lastTime: event.timeStamp,
+                velocity: 0,
+                baseTransform,
+                scale,
+              };
+              event.currentTarget.setPointerCapture(event.pointerId);
+            }}
+            onPointerMove={(event) => {
+              if (drag.current?.id !== event.pointerId || !overlayRef.current) return;
+              const delta = event.clientY - drag.current.y;
+              const elapsed = event.timeStamp - drag.current.lastTime;
+              if (elapsed > 0)
+                drag.current.velocity = (event.clientY - drag.current.lastY) / elapsed;
+              drag.current.lastY = event.clientY;
+              drag.current.lastTime = event.timeStamp;
+              const offset = Math.max(-window.innerHeight * 0.3, delta) / drag.current.scale;
+              overlayRef.current.style.transform =
+                `${drag.current.baseTransform} translateY(${offset}px)`.trim();
+            }}
+            onPointerUp={(event) => {
+              if (drag.current?.id !== event.pointerId) return;
+              const delta = event.clientY - drag.current.y;
+              const velocity = drag.current.velocity;
+              drag.current = null;
+              if (delta > 50 || (delta > 35 && velocity > 0.6)) {
+                closeRef.current();
+              } else if (delta < -50 && !expanded) {
+                changeExpanded(true);
+              } else {
+                const from = overlayRef.current?.style.transform || 'translateY(0)';
+                if (overlayRef.current) overlayRef.current.style.transform = '';
+                animateSheet(from, 'translateY(0)');
+              }
+            }}
+            onPointerCancel={(event) => {
+              if (drag.current?.id !== event.pointerId) return;
+              drag.current = null;
+              const from = overlayRef.current?.style.transform || 'translateY(0)';
+              if (overlayRef.current) overlayRef.current.style.transform = '';
+              animateSheet(from, 'translateY(0)');
+            }}
+          >
+            <span className="sol-sheet-grip" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={() => changeExpanded(!expanded)}
+              aria-expanded={expanded}
+            >
+              {expanded ? draggableLabels.collapse : draggableLabels.expand}
+            </button>
+            <button type="button" onClick={() => closeRef.current()}>
+              {draggableLabels.close}
+            </button>
+          </div>
+        ) : (
+          <span
+            style={{
+              alignSelf: 'center',
+              width: 40,
+              height: 5,
+              borderRadius: 3,
+              background: 'var(--dashed)',
+            }}
+          />
+        )}
         {children}
       </section>
     </>
   );
+  return draggableLabels && typeof document !== 'undefined'
+    ? createPortal(content, document.body)
+    : content;
 }
 
 export type DialogKind = 'bad' | 'ok' | 'amb' | 'ink';
@@ -558,6 +813,7 @@ export function SolDialog({
   text,
   actions,
   extra,
+  describedBy,
   onClose,
   manageFocus = false,
 }: {
@@ -567,12 +823,17 @@ export function SolDialog({
   text: ReactNode;
   actions: ReactNode;
   extra?: ReactNode;
+  describedBy?: string;
   onClose?: () => void;
   manageFocus?: boolean;
 }) {
   const [bg, fg] = DIALOG[kind];
   const titleId = useId();
   const textId = useId();
+  const extraId = useId();
+  const ariaDescribedBy = [textId, extra ? extraId : undefined, describedBy]
+    .filter(Boolean)
+    .join(' ');
   const { overlayRef, onKeyDown } = useManagedOverlayFocus(manageFocus, 'last-control', onClose);
   return (
     <>
@@ -582,7 +843,7 @@ export function SolDialog({
         role="alertdialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        aria-describedby={textId}
+        aria-describedby={ariaDescribedBy}
         tabIndex={manageFocus ? -1 : undefined}
         onKeyDown={onKeyDown}
         style={{
@@ -643,7 +904,7 @@ export function SolDialog({
         >
           {text}
         </p>
-        {extra}
+        {extra && <div id={extraId}>{extra}</div>}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 4 }}>
           {actions}
         </div>

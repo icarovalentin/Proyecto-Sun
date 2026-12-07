@@ -1,4 +1,5 @@
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { GuardiaConflictError, LockedError } from '@sun/data';
 import type { Guardia } from '@sun/core';
 import { DISPLAY, SolBanner, SolIcon } from '../components/Overlays';
 import { useSun } from '../data/SunContext';
@@ -75,7 +76,35 @@ export function PapeleraScreen({
 }) {
   const { store, state } = useSun();
   const { t, institutions, guardias, deletedGuardias, conflicts } = state;
+  const restoreBusy = useRef(false);
+  const deletedHeadingRef = useRef<HTMLHeadingElement>(null);
+  const restoreAlertRef = useRef<HTMLDivElement>(null);
+  const [restoring, setRestoring] = useState(false);
+  const [refreshing, setRefreshing] = useState(true);
+  const [restoreError, setRestoreError] = useState('');
+  const [refreshFailed, setRefreshFailed] = useState(false);
   const [manualConflict, setManualConflict] = useState<ConflictVersionPair | null>(initialConflict);
+
+  useEffect(() => {
+    let active = true;
+    setRefreshing(true);
+    setRefreshFailed(false);
+    void store
+      .refresh()
+      .catch(() => {
+        if (active) setRefreshFailed(true);
+      })
+      .finally(() => {
+        if (active) setRefreshing(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [store]);
+
+  useEffect(() => {
+    if (restoreError || refreshFailed) restoreAlertRef.current?.focus();
+  }, [restoreError, refreshFailed]);
 
   const instById = useMemo(() => new Map(institutions.map((i) => [i.id, i])), [institutions]);
 
@@ -96,6 +125,40 @@ export function PapeleraScreen({
   }, [conflicts, guardias, t]);
 
   const conflict = manualConflict ?? storedConflict?.pair ?? null;
+
+  const handleRestoreDeleted = async (shown: Guardia) => {
+    if (restoreBusy.current || refreshing) return;
+    restoreBusy.current = true;
+    setRestoring(true);
+    setRestoreError('');
+    setRefreshFailed(false);
+    try {
+      await store.restoreGuardia(shown, shown);
+      deletedHeadingRef.current?.focus();
+    } catch (error) {
+      if (error instanceof GuardiaConflictError || error instanceof LockedError) {
+        setRestoreError(
+          error instanceof GuardiaConflictError
+            ? t.t('trash.restoreConflict')
+            : t.t('trash.restoreLocked'),
+        );
+        return;
+      }
+      try {
+        const refreshed = await store.refresh();
+        if (refreshed.guardias.some((guardia) => guardia.id === shown.id)) {
+          deletedHeadingRef.current?.focus();
+        } else {
+          setRestoreError(t.t('trash.restoreFailed'));
+        }
+      } catch {
+        setRefreshFailed(true);
+      }
+    } finally {
+      restoreBusy.current = false;
+      setRestoring(false);
+    }
+  };
 
   const handleUseLost = async () => {
     if (!conflict) return;
@@ -242,7 +305,20 @@ export function PapeleraScreen({
         </>
       )}
 
-      <h2 style={{ ...eyebrow, margin: '16px 20px 8px' }}>{t.t('trash.deletedHeading')}</h2>
+      {(restoreError || refreshFailed) && (
+        <div
+          ref={restoreAlertRef}
+          role="alert"
+          tabIndex={-1}
+          style={{ margin: '16px 20px 0', color: 'var(--ink)', fontSize: 14 }}
+        >
+          {restoreError || t.t('trash.refreshFailed')}
+        </div>
+      )}
+
+      <h2 ref={deletedHeadingRef} tabIndex={-1} style={{ ...eyebrow, margin: '16px 20px 8px' }}>
+        {t.t('trash.deletedHeading')}
+      </h2>
       <div
         style={{
           margin: '0px 16px',
@@ -293,7 +369,8 @@ export function PapeleraScreen({
                 </div>
                 <button
                   type="button"
-                  onClick={() => void store.restoreGuardia(g)}
+                  onClick={() => void handleRestoreDeleted(g)}
+                  disabled={restoring || refreshing}
                   style={{
                     height: 36,
                     padding: '0 14px',

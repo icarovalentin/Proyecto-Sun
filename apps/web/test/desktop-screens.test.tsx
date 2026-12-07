@@ -68,6 +68,7 @@ const BASE_PREFS: DevicePrefs = {
   equiposNotify: false,
   monthlyGoal: null,
   onboardingDone: true,
+  gestureDemoDone: false,
   installTipDismissed: false,
 };
 

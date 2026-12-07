@@ -9,6 +9,7 @@ import {
   type IsoDate,
   type Period,
   type TipoDia,
+  checkMonthRateWarning,
 } from '@sun/core';
 
 export type ResumenScope =
@@ -47,6 +48,16 @@ export interface DayTypeSummary {
   amount: Amount;
 }
 
+export interface MonthRateWarning {
+  institutionId: string;
+  institutionName: string;
+  period: Period;
+  maxRatio: number;
+  tipoDia: string;
+  rate: Amount;
+  baseRate: Amount;
+}
+
 export interface ResumenSnapshot {
   sunYear: string;
   generated: Amount;
@@ -60,6 +71,7 @@ export interface ResumenSnapshot {
   rays: SunRay[];
   byInstitution: InstitutionShare[];
   byDayType: DayTypeSummary[];
+  monthRateWarnings: MonthRateWarning[];
 }
 
 const RAY_INNER_RADIUS = 44;
@@ -231,6 +243,29 @@ export function computeResumen({
     };
   });
 
+  // Month rate warnings for warning chips
+  const monthRateWarnings: MonthRateWarning[] = [];
+  if (scope.kind === 'month' || scope.kind === 'all') {
+    const periodsToCheck =
+      scope.kind === 'month' ? [scope.period] : monthMetrics.map((m) => m.period);
+    for (const period of periodsToCheck) {
+      for (const inst of institutions) {
+        const warning = checkMonthRateWarning(inst.rates, liveGuardias, inst.id, period);
+        if (warning) {
+          monthRateWarnings.push({
+            institutionId: inst.id,
+            institutionName: inst.name,
+            period,
+            maxRatio: warning.maxRatio,
+            tipoDia: warning.tipoDia,
+            rate: warning.rate,
+            baseRate: warning.baseRate,
+          });
+        }
+      }
+    }
+  }
+
   return {
     sunYear,
     generated,
@@ -244,5 +279,6 @@ export function computeResumen({
     rays,
     byInstitution,
     byDayType,
+    monthRateWarnings,
   };
 }
