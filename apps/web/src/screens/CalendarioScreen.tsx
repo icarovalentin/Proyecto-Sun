@@ -542,6 +542,10 @@ export function CalendarioScreen({
       }
       return res.stroke;
     },
+    onFinishActiveStroke: () => {
+      // Keep React state and the imperative selection snapshot aligned after global pointer end.
+      setPaintedDates([...latestPaintedDatesRef.current]);
+    },
   });
 
   const paintGridProps = paintMode
@@ -1447,17 +1451,30 @@ export function CalendarioScreen({
           >
             {t.t('empty.calSub')}
           </p>
+          <button
+            type="button"
+            aria-pressed={paintMode}
+            onClick={togglePaintMode}
+            className={`sol-filter-chip ${paintMode ? 'is-active' : ''}`}
+            style={{ marginTop: 10 }}
+          >
+            {t.t('cal.paintModeToggle')}
+          </button>
         </section>
 
         <SolEmptyState
           art={
             <div
               ref={gridRef}
-              {...monthSwipe}
+              {...(paintMode ? {} : monthSwipe)}
+              {...paintGridProps}
               role="group"
               aria-label={`${monthName} ${yearLabel}`}
+              aria-multiselectable={paintMode || undefined}
+              aria-describedby={gestureHintId}
               style={{
-                ...monthSwipe.style,
+                ...(paintMode ? {} : monthSwipe.style),
+                ...(paintGridProps?.style ?? {}),
                 width: 250,
                 padding: 14,
                 borderRadius: 24,
@@ -1470,6 +1487,8 @@ export function CalendarioScreen({
             >
               {emptyWeek.map((iso) => {
                 const isTodayCell = iso === today;
+                const cell = cells.find((candidate) => candidate.date === iso)!;
+                const painted = paintMode && paintedDates.includes(iso);
                 const dNum = Number.parseInt(iso.slice(8, 10), 10);
                 return (
                   <button
@@ -1478,13 +1497,37 @@ export function CalendarioScreen({
                     data-date={iso}
                     aria-label={t.date(iso)}
                     aria-current={isTodayCell ? 'date' : undefined}
-                    onClick={() => onNavigate('registro', { date: iso })}
+                    aria-selected={paintMode ? paintedDates.includes(iso) : undefined}
+                    aria-pressed={paintMode ? paintedDates.includes(iso) : undefined}
+                    onClick={() => onCellClick(cell)}
+                    onPointerDown={(event) => {
+                      if (paintMode) datePaint.startCell(event, iso);
+                      else if (isEmptyCalendarCell(cell)) {
+                        emptyCellDownPosRef.current = {
+                          date: iso,
+                          x: event.clientX,
+                          y: event.clientY,
+                        };
+                      }
+                    }}
+                    onPointerEnter={(event) => datePaint.enterCell(event, iso)}
+                    onDoubleClick={() => {
+                      if (paintMode) return;
+                      lastEmptyTapRef.current = null;
+                      setSelectedDate(null);
+                      onNavigate('registro', { date: iso });
+                    }}
                     style={{
                       padding: 0,
                       position: 'relative',
                       height: 54,
                       borderRadius: 10,
-                      border: isTodayCell ? '2px solid var(--ink)' : '1.5px solid var(--line)',
+                      border: painted
+                        ? '2.5px solid var(--ink)'
+                        : isTodayCell
+                          ? '2px solid var(--ink)'
+                          : '1.5px solid var(--line)',
+                      boxShadow: painted ? 'inset 0 0 0 2px var(--sol)' : undefined,
                       background: 'var(--cell)',
                       overflow: 'hidden',
                       display: 'flex',

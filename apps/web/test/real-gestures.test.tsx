@@ -218,6 +218,56 @@ describe('Confirmed real gestures on CalendarioScreen & RegistroScreen', () => {
     }
   });
 
+  it('applies double-tap and paint gestures in the empty-state week without saving', async () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn().mockImplementation((query: string) => ({
+        matches: query.includes('960px'),
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      })),
+    );
+    const store = makeStore();
+    await store.refresh();
+    const onNavigate = vi.fn();
+    const view = render(
+      <SunProvider store={store} remote={null}>
+        <CalendarioScreen initialPeriod="2026-12" onNavigate={onNavigate} />
+      </SunProvider>,
+    );
+    const d03 = view.container.querySelector<HTMLButtonElement>('button[data-date="2026-12-03"]')!;
+    fireEvent.pointerDown(d03, { pointerId: 31, clientX: 24, clientY: 28 });
+    fireEvent.click(d03, { detail: 1, clientX: 24, clientY: 28 });
+    fireEvent.pointerDown(d03, { pointerId: 32, clientX: 24, clientY: 28 });
+    fireEvent.click(d03, { detail: 2, clientX: 24, clientY: 28 });
+    fireEvent.doubleClick(d03);
+    expect(onNavigate).toHaveBeenCalledTimes(2);
+    expect(onNavigate).toHaveBeenLastCalledWith('registro', { date: '2026-12-03' });
+    expect(store.getSnapshot().guardias).toHaveLength(0);
+    view.unmount();
+
+    const paintView = render(
+      <SunProvider store={store} remote={null}>
+        <CalendarioScreen initialPeriod="2026-12" onNavigate={onNavigate} />
+      </SunProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Pintar días' }));
+    const paintD03 = paintView.container.querySelector<HTMLButtonElement>(
+      'button[data-date="2026-12-03"]',
+    )!;
+    const paintD04 = paintView.container.querySelector<HTMLButtonElement>(
+      'button[data-date="2026-12-04"]',
+    )!;
+    fireEvent.pointerDown(paintD03, { pointerId: 41, pointerType: 'mouse', button: 0, buttons: 1 });
+    fireEvent.pointerEnter(paintD04, { pointerId: 41, pointerType: 'mouse', buttons: 1 });
+    fireEvent.pointerUp(window, { pointerId: 41, pointerType: 'mouse', buttons: 0 });
+    expect(screen.getByText('2 días seleccionados')).toBeInTheDocument();
+    expect(paintD03).toHaveAttribute('aria-selected', 'true');
+    expect(paintD04).toHaveAttribute('aria-selected', 'true');
+    expect(store.getSnapshot().guardias).toHaveLength(0);
+  });
+
   it('paints multiple dates on Calendario and Registro without double-toggle or auto-save', async () => {
     const store = makeStore();
     await store.refresh();
@@ -451,8 +501,10 @@ describe('Confirmed real gestures on CalendarioScreen & RegistroScreen', () => {
     const d10 = view.container.querySelector<HTMLButtonElement>('button[data-date="2026-12-10"]')!;
     const d11 = view.container.querySelector<HTMLButtonElement>('button[data-date="2026-12-11"]')!;
     const d12 = view.container.querySelector<HTMLButtonElement>('button[data-date="2026-12-12"]')!;
-    fireEvent.click(d10);
-    fireEvent.click(d11);
+    fireEvent.pointerDown(d10, { pointerId: 51, pointerType: 'mouse', button: 0, buttons: 1 });
+    fireEvent.pointerEnter(d11, { pointerId: 51, pointerType: 'mouse', buttons: 1 });
+    fireEvent.pointerUp(window, { pointerId: 51, pointerType: 'mouse', buttons: 0 });
+    fireEvent.pointerEnter(d12, { pointerId: 51, pointerType: 'mouse', buttons: 0 });
 
     expect(d10).toHaveAttribute('aria-selected', 'true');
     expect(d10).toHaveAttribute('aria-pressed', 'true');
@@ -460,6 +512,9 @@ describe('Confirmed real gestures on CalendarioScreen & RegistroScreen', () => {
     expect(d11).toHaveAttribute('aria-pressed', 'true');
     expect(d12).toHaveAttribute('aria-selected', 'false');
     expect(d12).toHaveAttribute('aria-pressed', 'false');
+    expect(d10.tagName).toBe('BUTTON');
+    expect(d10).toHaveAccessibleName(/10/);
+    expect(store.getSnapshot().guardias).toHaveLength(0);
   });
 
   it('supports configurable long-press threshold and announces thresholds and move mode to screen readers', async () => {

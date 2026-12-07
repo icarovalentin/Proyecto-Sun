@@ -303,7 +303,6 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
                   <button
                     key={c.date}
                     type="button"
-                    role="gridcell"
                     onClick={() => p.onCell(c)}
                     {...extraCellProps}
                     aria-selected={p.paintMode ? isPainted : extraCellProps['aria-selected']}
