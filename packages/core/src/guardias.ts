@@ -4,6 +4,7 @@ import {
   split24,
   type RatingContext,
   type ShiftTimes,
+  isRateSet,
 } from './rates';
 import {
   createRecord,
@@ -15,8 +16,11 @@ import {
   type IdSource,
   type Institution,
 } from './schema';
-import { assertAmount } from './money';
-import type { Amount, HolidayOverride, Jornada } from './types';
+import { assertAmount, roundAmount } from './money';
+import { durationMinutes } from './time';
+import { calculateTipoDia, hasConfirmedHoliday, holidayLookupContract } from './holidays';
+import type { CountryCode } from './countries';
+import type { Amount, HolidayOverride, Jornada, ValidatedCalendar, HolidayRow } from './types';
 
 export interface GuardiaInput extends ShiftTimes {
   note?: string;
@@ -217,4 +221,147 @@ export function setGuardiaAmount(
 /** Back to the suggested amount. */
 export function resetGuardiaAmount(guardia: Guardia, clock: Clock = systemClock): Guardia {
   return touch(guardia, { amount: guardia.suggestedAmount, amountIsManual: false }, clock);
+}
+
+/**
+ * V5: Snapshot using calculateTipoDia with full holiday table and validated calendar.
+ * Throws if tipoDia is 'bloqueado' and no manual amount is provided, since a guardia
+ * cannot be saved with an indeterminate tariff. The UI should prompt the user to
+ * confirm the tipoDia manually before calling this function with a manual amount.
+ *
+ * If holidayOverride is provided, it takes precedence over calculateTipoDia for
+ * rate calculation and display purposes (user manual confirmation).
+ */
+export function snapshotV5({
+  institution,
+  shift,
+  holidayTable,
+  validatedCalendar,
+  manualAmount,
+  country,
+}: {
+  institution: Pick<Institution, 'id' | 'rates'>;
+  shift: ShiftTimes & { holidayOverride?: HolidayOverride | null };
+  holidayTable: readonly HolidayRow[];
+  validatedCalendar: ValidatedCalendar | null;
+  manualAmount?: Amount;
+  country: CountryCode;
+}): Pick<
+  Guardia,
+  | 'jornada'
+  | 'tipoDia'
+  | 'holidayName'
+  | 'holidayOverride'
+  | 'hours'
+  | 'rate'
+  | 'suggestedAmount'
+  | 'bonificacion'
+  | 'amount'
+  | 'amountIsManual'
+> {
+  const holidayOverride = shift.holidayOverride ?? null;
+  const year = Number(shift.date.slice(0, 4));
+
+  // Calculate tipoDia using V5 contract (respects holidayOverride)
+  const tipoDiaCalc = calculateTipoDia(
+    country,
+    year,
+    holidayTable,
+    shift.date,
+    validatedCalendar,
+    holidayOverride,
+  );
+
+  if (tipoDiaCalc === 'bloqueado') {
+    throw new Error('Tarifa bloqueada: data incerta sem calendário validado.');
+  }
+
+  const tipoDiaForStorage = tipoDiaCalc;
+
+  // Get holiday name for display:
+  // - If user explicitly set holidayOverride to 'feriado', show the holiday name (user confirmed it's a holiday)
+  // - If user explicitly set holidayOverride to 'no_feriado', hide the holiday name (user confirmed it's NOT a holiday)
+  // - Otherwise, show confirmed holidays from the contract
+  let holidayName: string | null = null;
+  if (holidayOverride === 'feriado') {
+    holidayName = holidayLookupContract(country, holidayTable, validatedCalendar)(shift.date);
+  } else if (
+    holidayOverride !== 'no_feriado' &&
+    hasConfirmedHoliday(country, year, holidayTable, shift.date, validatedCalendar)
+  ) {
+    holidayName = holidayLookupContract(country, holidayTable, validatedCalendar)(shift.date);
+  }
+
+  // Calculate rate based on effective tipoDia
+  const jornada = shift.start >= '07:00' && shift.start < '19:00' ? 'diurna' : 'nocturna';
+  const rate = isRateSet(institution.rates[jornada][tipoDiaForStorage])
+    ? institution.rates[jornada][tipoDiaForStorage]
+    : isRateSet(institution.rates[jornada].semana)
+      ? institution.rates[jornada].semana
+      : institution.rates.diurna.semana;
+
+  const minutes = durationMinutes(shift.start, shift.end);
+  const hours = minutes / 60;
+  const bonificacion = normalizeBonificacion(shift.bonificacion);
+  const baseAmount = roundAmount((rate * minutes) / 60);
+  const suggestedAmount = baseAmount + bonificacion;
+
+  if (manualAmount !== undefined) {
+    assertAmount(manualAmount);
+    if (manualAmount < 0) throw new Error('Amount cannot be negative');
+  }
+  const amountIsManual = manualAmount !== undefined && manualAmount !== suggestedAmount;
+
+  return {
+    jornada,
+    tipoDia: tipoDiaForStorage,
+    holidayName,
+    holidayOverride,
+    hours,
+    rate,
+    suggestedAmount,
+    bonificacion,
+    amount: amountIsManual ? manualAmount : suggestedAmount,
+    amountIsManual,
+  };
+}
+
+/**
+ * V5: Reschedule a guardia using V5 contract (calculateTipoDia).
+ */
+export function rescheduleGuardiaV5(
+  guardia: Guardia,
+  institution: Pick<Institution, 'id' | 'rates'>,
+  shift: ShiftTimes,
+  holidayTable: readonly HolidayRow[],
+  validatedCalendar: ValidatedCalendar | null,
+  country: CountryCode,
+  clock: Clock = systemClock,
+): Guardia {
+  const manual = guardia.amountIsManual ? guardia.amount : undefined;
+  const bonificacion =
+    shift.bonificacion !== undefined ? shift.bonificacion : (guardia.bonificacion ?? 0);
+  const holidayOverride =
+    shift.holidayOverride !== undefined
+      ? shift.holidayOverride
+      : shift.date === guardia.date
+        ? (guardia.holidayOverride ?? null)
+        : null;
+  return touch(
+    guardia,
+    {
+      date: shift.date,
+      start: shift.start,
+      end: shift.end,
+      ...snapshotV5({
+        institution,
+        shift: { ...shift, bonificacion, holidayOverride },
+        holidayTable,
+        validatedCalendar,
+        manualAmount: manual,
+        country,
+      }),
+    },
+    clock,
+  );
 }

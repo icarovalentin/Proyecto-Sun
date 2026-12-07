@@ -19,6 +19,7 @@ const TABLES = [
   'guardias',
   'cobros',
   'holidays',
+  'validatedCalendars',
   'outbox',
   'trash',
   'meta',

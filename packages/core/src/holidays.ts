@@ -1,14 +1,26 @@
 import type { CountryCode } from './countries';
-import { addDays, makeDate } from './time';
-import type { HolidayLookup, IsoDate } from './types';
+import { addDays, dayOfWeek, makeDate } from './time';
+import type {
+  HolidayLookup,
+  IsoDate,
+  TipoDiaOuBloqueado,
+  HolidayRow,
+  HolidayEntry,
+  ValidatedCalendar,
+  ResolveHolidaysResult,
+  HolidayOverride,
+} from './types';
 
-export type HolidayKind = 'fixed' | 'movable' | 'decree';
-
-export interface HolidayEntry {
-  date: IsoDate;
-  name: string;
-  kind: HolidayKind;
-}
+// Re-export V5 types for consumers
+export type {
+  TipoDiaOuBloqueado,
+  HolidayRow,
+  HolidayEntry,
+  HolidayKind,
+  ValidatedCalendar,
+  ResolveHolidaysResult,
+  HolidayOverride,
+} from './types';
 
 /** Easter Sunday (Gregorian), Meeus/Jones/Butcher algorithm. */
 export function easterSunday(year: number): IsoDate {
@@ -68,21 +80,18 @@ export function defaultHolidays(country: CountryCode, year: number): HolidayEntr
   return RULES[country](year);
 }
 
-/** A row of the editable holiday table (Supabase `holidays`), possibly soft-deleted. */
-export interface HolidayRow {
-  countryCode: CountryCode;
-  date: IsoDate;
-  name: string;
-  kind: HolidayKind;
-  deletedAt?: string | null;
+/** Checks if a date falls on a weekend (Saturday=6, Sunday=0). */
+export function isWeekend(date: IsoDate): boolean {
+  const dow = dayOfWeek(date);
+  return dow === 0 || dow === 6;
 }
 
 /**
- * Holidays for a year. When the editable table has any row for that country and year it is
- * the full truth for the year (it can move or remove a holiday by decree); otherwise the
- * built-in rules apply. Deleted rows count as "the year is reviewed" but add no holiday.
+ * V3 (legacy): Resolves holidays where table completely replaces built-in rules for that year.
+ * When the editable table has any row for that country and year it is the full truth for the year.
+ * Deleted rows count as "the year is reviewed" but add no holiday.
  */
-export function resolveHolidays(
+function resolveHolidaysV3(
   country: CountryCode,
   year: number,
   table: readonly HolidayRow[] = [],
@@ -96,18 +105,17 @@ export function resolveHolidays(
     .sort((x, y) => x.date.localeCompare(y.date));
 }
 
-/** Builds a cached lookup function over any years asked for. */
-export function holidayLookup(
-  country: CountryCode,
-  table: readonly HolidayRow[] = [],
-): HolidayLookup {
+/**
+ * V3 (legacy): Lookup for display using V3 resolution.
+ */
+function holidayLookupV3(country: CountryCode, table: readonly HolidayRow[] = []): HolidayLookup {
   const cache = new Map<number, Map<IsoDate, string>>();
-  return (date) => {
+  return (date: IsoDate) => {
     const year = Number(date.slice(0, 4));
     let byDate = cache.get(year);
     if (!byDate) {
       byDate = new Map();
-      for (const h of resolveHolidays(country, year, table)) {
+      for (const h of resolveHolidaysV3(country, year, table)) {
         const prev = byDate.get(h.date);
         byDate.set(h.date, prev ? `${prev} · ${h.name}` : h.name);
       }
@@ -115,4 +123,326 @@ export function holidayLookup(
     }
     return byDate.get(date) ?? null;
   };
+}
+
+/**
+ * V5: Resolves holidays with transfer contract support.
+ * Handles bilateral confirmation (tombstone + active with cross-referenced previousDate).
+ * Returns entries plus metadata about uncertainty and tariff blocking.
+ */
+export function resolveHolidaysWithTransferContract(
+  country: CountryCode,
+  year: number,
+  table: readonly HolidayRow[] = [],
+  lastValidatedCalendar?: ValidatedCalendar | null,
+): ResolveHolidaysResult {
+  const prefix = `${year}-`;
+  const rows = table.filter((r) => r.countryCode === country && r.date.startsWith(prefix));
+
+  // If no rows for this year and no validated calendar, use built-in rules
+  if (rows.length === 0 && !lastValidatedCalendar?.isComplete) {
+    const entries = defaultHolidays(country, year);
+    return {
+      entries,
+      uncertainDates: new Set<IsoDate>(),
+      hasIncompleteTransferSignal: false,
+      usedValidatedCalendar: false,
+      blockedDates: new Set<IsoDate>(),
+    };
+  }
+
+  // If validated calendar exists and is complete, use it atomically (ignores table signals)
+  if (lastValidatedCalendar?.isComplete) {
+    const entries = lastValidatedCalendar.entries;
+    return {
+      entries,
+      uncertainDates: new Set<IsoDate>(),
+      hasIncompleteTransferSignal: false,
+      usedValidatedCalendar: true,
+      validatedCalendarVersion: lastValidatedCalendar.version,
+      blockedDates: new Set<IsoDate>(),
+    };
+  }
+
+  // Separate active and deleted rows
+  const active = rows.filter((r) => !r.deletedAt);
+  const deleted = rows.filter((r) => r.deletedAt);
+
+  // Build maps for quick lookup
+  const activeByDate = new Map<IsoDate, HolidayRow[]>();
+  for (const a of active) {
+    const arr = activeByDate.get(a.date) ?? [];
+    arr.push(a);
+    activeByDate.set(a.date, arr);
+  }
+
+  const deletedByDate = new Map<IsoDate, HolidayRow[]>();
+  for (const d of deleted) {
+    const arr = deletedByDate.get(d.date) ?? [];
+    arr.push(d);
+    deletedByDate.set(d.date, arr);
+  }
+
+  const uncertainDates = new Set<IsoDate>();
+  const blockedDates = new Set<IsoDate>();
+  const confirmedTransfers = new Map<IsoDate, IsoDate>(); // newDate -> oldDate
+  let hasIncompleteTransferSignal = false;
+
+  // Detect confirmed transfers (both tombstone and active with matching previousDate)
+  for (const a of active) {
+    if (a.previousDate) {
+      const tombstones = deletedByDate.get(a.previousDate) ?? [];
+      const matchingTombstone = tombstones.find((t) => t.previousDate === a.date);
+      if (matchingTombstone) {
+        // Confirmed bilateral transfer
+        confirmedTransfers.set(a.date, a.previousDate);
+      } else {
+        // Incomplete transfer: active with previousDate but no matching tombstone
+        hasIncompleteTransferSignal = true;
+        uncertainDates.add(a.previousDate);
+        blockedDates.add(a.previousDate);
+      }
+    }
+  }
+
+  // Check for tombstones with previousDate but no matching active (incomplete the other way)
+  for (const d of deleted) {
+    if (d.previousDate) {
+      const matchingActive = active.find(
+        (a) => a.date === d.previousDate && a.previousDate === d.date,
+      );
+      if (!matchingActive) {
+        hasIncompleteTransferSignal = true;
+        uncertainDates.add(d.previousDate);
+        blockedDates.add(d.previousDate);
+      }
+    }
+  }
+
+  // Build final entries list: start with built-in defaults, then apply table changes
+  const builtIn = defaultHolidays(country, year);
+  const entriesMap = new Map<IsoDate, HolidayEntry[]>();
+  for (const e of builtIn) {
+    entriesMap.set(e.date, [e]);
+  }
+
+  // Apply deleted rows first (suppress defaults, but active rows will override)
+  const deletedDates = new Set(deleted.map((d) => d.date));
+  for (const date of deletedDates) {
+    entriesMap.delete(date);
+  }
+
+  // Apply active rows (override defaults and deleted, concat if multiple active on same date)
+  for (const a of active) {
+    const existing = entriesMap.get(a.date) ?? [];
+    entriesMap.set(a.date, [...existing, { date: a.date, name: a.name, kind: a.kind }]);
+  }
+
+  // Apply confirmed transfers (suppress old date entirely, ensure new date with active entry)
+  for (const [newDate, oldDate] of confirmedTransfers) {
+    entriesMap.delete(oldDate);
+    const activeEntries = activeByDate.get(newDate);
+    const firstActive = activeEntries?.[0];
+    if (firstActive) {
+      // Use the first active entry for the new date (transfer destination)
+      entriesMap.set(newDate, [
+        { date: firstActive.date, name: firstActive.name, kind: firstActive.kind },
+      ]);
+    }
+  }
+
+  // Flatten entries: for each date, concatenate names if multiple, take first kind
+  // UNLESS the date is uncertain (has incomplete transfer signal), then exclude it
+  const entries: HolidayEntry[] = [];
+  for (const [date, entryList] of entriesMap) {
+    if (uncertainDates.has(date)) {
+      // Uncertain dates are excluded from confirmed entries (lookup returns null)
+      continue;
+    }
+    if (entryList.length > 0) {
+      const firstEntry = entryList[0]!;
+      entries.push({
+        date,
+        name: entryList.map((e) => e.name).join(' · '),
+        kind: firstEntry.kind,
+      });
+    }
+  }
+
+  return {
+    entries: entries.sort((x, y) => x.date.localeCompare(y.date)),
+    uncertainDates,
+    hasIncompleteTransferSignal,
+    usedValidatedCalendar: false,
+    blockedDates,
+  };
+}
+
+/**
+ * V5: Lookup for display (uses confirmed entries from V5 contract).
+ * Returns null for uncertain/blocked dates (does not show confirmed holiday).
+ */
+export function holidayLookupContract(
+  country: CountryCode,
+  table: readonly HolidayRow[] = [],
+  lastValidatedCalendar?: ValidatedCalendar | null,
+): HolidayLookup {
+  const cache = new Map<number, Map<IsoDate, string>>();
+  return (date: IsoDate) => {
+    const year = Number(date.slice(0, 4));
+    let byDate = cache.get(year);
+    if (!byDate) {
+      byDate = new Map();
+      const { entries } = resolveHolidaysWithTransferContract(
+        country,
+        year,
+        table,
+        lastValidatedCalendar,
+      );
+      for (const h of entries) {
+        const prev = byDate.get(h.date);
+        byDate.set(h.date, prev ? `${prev} · ${h.name}` : h.name);
+      }
+      cache.set(year, byDate);
+    }
+    return byDate.get(date) ?? null;
+  };
+}
+
+/**
+ * V5: Checks if a date has incomplete transfer signal (uncertain).
+ */
+export function isDateUncertain(
+  country: CountryCode,
+  year: number,
+  table: readonly HolidayRow[],
+  date: IsoDate,
+  lastValidatedCalendar?: ValidatedCalendar | null,
+): boolean {
+  const { uncertainDates } = resolveHolidaysWithTransferContract(
+    country,
+    year,
+    table,
+    lastValidatedCalendar,
+  );
+  return uncertainDates.has(date);
+}
+
+/**
+ * V5: Checks if tariff calculation is BLOCKED for a date.
+ * True = uncertain date (incomplete transfer) → DO NOT suggest automatic tariff
+ * False = tariff can be calculated normally (feriado/finde/semana)
+ * A validated calendar (complete) clears all blocks.
+ */
+export function isTariffBlocked(
+  country: CountryCode,
+  year: number,
+  table: readonly HolidayRow[],
+  date: IsoDate,
+  lastValidatedCalendar?: ValidatedCalendar | null,
+): boolean {
+  // If a complete validated calendar exists for this country/year, no blocks apply
+  if (
+    lastValidatedCalendar &&
+    lastValidatedCalendar.isComplete &&
+    lastValidatedCalendar.deletedAt === null &&
+    lastValidatedCalendar.country === country &&
+    lastValidatedCalendar.year === year
+  ) {
+    return false;
+  }
+  // Otherwise, check if this specific date is in the blocked set (incomplete transfer)
+  const { blockedDates } = resolveHolidaysWithTransferContract(
+    country,
+    year,
+    table,
+    lastValidatedCalendar,
+  );
+  return blockedDates.has(date);
+}
+
+/**
+ * V5: Calculates day type for tariff (used in NEW guardia calculations) - RULE R4
+ * Precedence: FERIADO > FINDE > SEMANA
+ *
+ * Returns: 'feriado' | 'finde' | 'semana' | 'bloqueado'
+ * - 'bloqueado': explicit uncertainty — DO NOT suggest tariff, requires user confirmation or validated calendar
+ * - Already-saved guardias do NOT use this — they preserve snapshot via store.ts.
+ * - holidayOverride: 'feriado' forces tipoDia='feriado', 'no_feriado' forces non-holiday
+ */
+export function calculateTipoDia(
+  country: CountryCode,
+  year: number,
+  table: readonly HolidayRow[],
+  date: IsoDate,
+  lastValidatedCalendar?: ValidatedCalendar | null,
+  holidayOverride?: HolidayOverride | null,
+): TipoDiaOuBloqueado {
+  // An override cannot establish that the calendar is complete.
+  if (isTariffBlocked(country, year, table, date, lastValidatedCalendar)) {
+    return 'bloqueado';
+  }
+
+  // Apply overrides only after the calendar has been validated.
+  if (holidayOverride === 'feriado') return 'feriado';
+  if (holidayOverride === 'no_feriado') {
+    return isWeekend(date) ? 'finde' : 'semana';
+  }
+
+  // 3. Resolve confirmed holidays
+  const { entries } = resolveHolidaysWithTransferContract(
+    country,
+    year,
+    table,
+    lastValidatedCalendar,
+  );
+  const holiday = entries.find((e) => e.date === date);
+  if (holiday) return 'feriado';
+
+  // 4. Weekend → FINDE
+  if (isWeekend(date)) return 'finde';
+
+  // 5. Default → SEMANA
+  return 'semana';
+}
+
+/**
+ * V5: Checks if a date has a confirmed holiday (for UI display).
+ * Returns true only for confirmed holidays, false for uncertain/blocked dates.
+ */
+export function hasConfirmedHoliday(
+  country: CountryCode,
+  year: number,
+  table: readonly HolidayRow[],
+  date: IsoDate,
+  lastValidatedCalendar?: ValidatedCalendar | null,
+): boolean {
+  const { entries } = resolveHolidaysWithTransferContract(
+    country,
+    year,
+    table,
+    lastValidatedCalendar,
+  );
+  return entries.some((e) => e.date === date);
+}
+
+/**
+ * V3 (legacy): Holidays for a year. When the editable table has any row for that country and year it is
+ * the full truth for the year (it can move or remove a holiday by decree); otherwise the
+ * built-in rules apply. Deleted rows count as "the year is reviewed" but add no holiday.
+ */
+export function resolveHolidays(
+  country: CountryCode,
+  year: number,
+  table: readonly HolidayRow[] = [],
+): HolidayEntry[] {
+  return resolveHolidaysV3(country, year, table);
+}
+
+/** V3 (legacy): Builds a cached lookup function over any years asked for. */
+export function holidayLookup(
+  country: CountryCode,
+  table: readonly HolidayRow[] = [],
+): HolidayLookup {
+  return holidayLookupV3(country, table);
 }

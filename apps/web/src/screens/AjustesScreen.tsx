@@ -1,4 +1,5 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { HolidayListEditor } from './HolidayListEditor';
 import { COUNTRIES } from '@sun/core';
 import { LogoutSheet } from '../components/Overlays';
 import { useSun } from '../data/SunContext';
@@ -200,6 +201,8 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
           {t.t('ajustes.title')}
         </h1>
       </header>
+
+      <HolidayListEditor />
 
       <section style={{ ...sec, paddingTop: 16 }}>
         <span style={label}>{t.t('ajustes.appearance')}</span>

@@ -9,6 +9,7 @@ import {
   type Cobro,
   type Holiday,
   type Institution,
+  type ValidatedCalendar,
 } from '@sun/core';
 import {
   guardiasBatchCommitKey,
@@ -240,6 +241,47 @@ describe('sync with last write wins', () => {
       holidayOverride: null,
       amount: 600_000,
     });
+  });
+
+  it('queues validated calendars, syncs them, and soft-deletes on clear', async () => {
+    const c = clock('2026-12-02T12:00:00Z');
+    const remote = new MemoryRemote();
+    const phone = device(c);
+    const web = device(c);
+    const calendar: ValidatedCalendar = {
+      id: '00000000-0000-4000-8000-000000000010',
+      userId: 'local',
+      version: 'v1',
+      year: 2027,
+      country: 'PY',
+      entries: [{ date: '2027-06-14', name: 'Paz del Chaco', kind: 'decree' }],
+      isComplete: true,
+      createdAt: c.now(),
+      updatedAt: c.now(),
+      deletedAt: null,
+    };
+
+    await phone.repo.saveValidatedCalendar(calendar);
+    expect(await phone.repo.pendingChanges()).toBe(1);
+    expect((await syncOnce(phone.db, remote, c)).pushed).toBe(1);
+    expect(remote.all('validatedCalendars')).toMatchObject([
+      { country: 'PY', userId: 'local', isComplete: true },
+    ]);
+
+    await syncOnce(web.db, remote, c);
+    expect(await web.repo.getValidatedCalendar('local', 'PY', 2027)).toMatchObject({
+      version: 'v1',
+    });
+
+    c.advance(1000);
+    await phone.repo.clearValidatedCalendar('local', 'PY', 2027);
+    expect(await phone.repo.getValidatedCalendar('local', 'PY', 2027)).toBeNull();
+    expect(await phone.repo.pendingChanges()).toBe(1);
+    await syncOnce(phone.db, remote, c);
+    await syncOnce(web.db, remote, c);
+
+    expect(await web.repo.getValidatedCalendar('local', 'PY', 2027)).toBeNull();
+    expect((await phone.db.validatedCalendars.get(calendar.id))?.deletedAt).toBeTruthy();
   });
 });
 

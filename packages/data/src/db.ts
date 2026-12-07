@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie';
-import type { Cobro, Guardia, Holiday, Institution, Profile, SyncMeta } from '@sun/core';
+import type { Cobro, Guardia, Holiday, Institution, Profile, ValidatedCalendar } from '@sun/core';
 
 export interface EntityMap {
   profiles: Profile;
@@ -7,11 +7,18 @@ export interface EntityMap {
   guardias: Guardia;
   cobros: Cobro;
   holidays: Holiday;
+  validatedCalendars: ValidatedCalendar;
 }
 export type Entity = keyof EntityMap;
 
 /** Entities the user writes, in push order (parents before children). */
-export const USER_ENTITIES = ['profiles', 'institutions', 'guardias', 'cobros'] as const;
+export const USER_ENTITIES = [
+  'profiles',
+  'institutions',
+  'guardias',
+  'cobros',
+  'validatedCalendars',
+] as const;
 export type UserEntity = (typeof USER_ENTITIES)[number];
 /** Everything pulled from the server. */
 export const ALL_ENTITIES: readonly Entity[] = [...USER_ENTITIES, 'holidays'];
@@ -28,7 +35,7 @@ export interface OutboxItem {
 export interface TrashItem {
   seq?: number;
   entity: Entity;
-  record: SyncMeta;
+  record: EntityMap[Entity];
   lostAt: string;
 }
 
@@ -46,6 +53,7 @@ export class SunDatabase extends Dexie {
   guardias!: Table<Guardia, string>;
   cobros!: Table<Cobro, string>;
   holidays!: Table<Holiday, string>;
+  validatedCalendars!: Table<ValidatedCalendar, string>;
   outbox!: Table<OutboxItem, number>;
   trash!: Table<TrashItem, number>;
   meta!: Table<MetaItem, string>;
@@ -59,12 +67,14 @@ export class SunDatabase extends Dexie {
     readonly accountId: string | null = null,
   ) {
     super(name);
-    this.version(1).stores({
+    this.version(3).stores({
       profiles: 'id',
       institutions: 'id, updatedAt',
       guardias: 'id, institutionId, date, updatedAt',
       cobros: 'id, [institutionId+period], updatedAt',
       holidays: 'id, [countryCode+date]',
+      // Use simple index for fake-indexeddb compatibility; compound index with 3 fields not supported
+      validatedCalendars: 'id, userId, country, year, updatedAt',
       outbox: '++seq, [entity+id]',
       trash: '++seq, entity',
       meta: 'key',

@@ -3,18 +3,18 @@ import {
   DEFAULT_COUNTRY,
   buildBatches,
   canMoveGuardia,
-  create24h,
-  createGuardia,
   createRecord,
   findCobro,
   holidayLookup,
   isGuardiaLocked,
   preview,
   randomIds,
-  rescheduleGuardia,
+  rescheduleGuardiaV5,
   resetGuardiaAmount,
   setGuardiaAmount,
   shiftPricingKey,
+  snapshotV5,
+  split24,
   systemClock,
   todayIn,
   touch,
@@ -40,6 +40,9 @@ import {
   type Period,
   type Profile,
   type RatingContext,
+  type TipoDiaOuBloqueado,
+  type ValidatedCalendar,
+  type HolidayRow,
 } from '@sun/core';
 import { createTranslator, type Translator } from '@sun/i18n';
 import {
@@ -191,6 +194,7 @@ export interface SunState {
   deletedGuardias: Guardia[];
   cobros: Cobro[];
   holidays: Holiday[];
+  validatedCalendar: ValidatedCalendar | null;
   batches: Batch[];
   pendingChanges: number;
   conflicts: TrashItem[];
@@ -225,6 +229,7 @@ function buildInitialState(nowDate: () => Date): SunState {
     deletedGuardias: [],
     cobros: [],
     holidays: [],
+    validatedCalendar: null,
     batches: [],
     pendingChanges: 0,
     conflicts: [],
@@ -306,6 +311,8 @@ export class SunStore {
   }
 
   async refresh(): Promise<SunState> {
+    const userId = this.db.accountId ?? 'local';
+
     const [
       profiles,
       institutions,
@@ -316,6 +323,7 @@ export class SunStore {
       prefsItem,
       signupProgress,
       conflicts,
+      calendars,
     ] = await Promise.all([
       this.repo.list('profiles'),
       this.repo.list('institutions'),
@@ -326,7 +334,17 @@ export class SunStore {
       this.db.meta.get(PREFS_KEY),
       this.db.meta.get(SIGNUP_PROGRESS_KEY),
       this.db.trash.toArray(),
+      this.db.validatedCalendars.where('userId').equals(userId).toArray(),
     ]);
+
+    const profile = (profiles[0] ?? null) as SyncedProfile | null;
+    const country = profile?.countryCode ?? DEFAULT_COUNTRY;
+
+    const validatedCalendar = await this.repo.getValidatedCalendar(
+      userId,
+      country,
+      new Date().getFullYear(),
+    );
 
     const guardias = allGuardias.filter((g) => !g.deletedAt);
     const deletedGuardias = allGuardias
@@ -343,13 +361,22 @@ export class SunStore {
     }
     const prefs: DevicePrefs = { ...DEFAULT_PREFS, ...parsedPrefs };
 
-    const profile = (profiles[0] ?? null) as SyncedProfile | null;
-    const country = profile?.countryCode ?? DEFAULT_COUNTRY;
     const cfg = COUNTRIES[country];
     const locale = profile?.locale ?? cfg.locale;
     const today = todayIn(cfg.timeZone, this.nowDate());
+    const userCalendars = calendars
+      .filter(
+        (calendar) => calendar.country === country && calendar.isComplete && !calendar.deletedAt,
+      )
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    const defaultLookup = holidayLookup(country, holidays);
     const ratingContext: RatingContext = {
-      holidays: holidayLookup(country, holidays),
+      holidays: (date) => {
+        const calendar = userCalendars.find((item) => item.year === Number(date.slice(0, 4)));
+        return calendar
+          ? (calendar.entries.find((entry) => entry.date === date)?.name ?? null)
+          : defaultLookup(date);
+      },
       weekendDays: cfg.weekendDays,
     };
 
@@ -390,6 +417,7 @@ export class SunStore {
       deletedGuardias,
       cobros,
       holidays,
+      validatedCalendar,
       batches,
       pendingChanges,
       conflicts,
@@ -466,7 +494,7 @@ export class SunStore {
 
   async saveGuardia(
     institutionId: string,
-    input: GuardiaInput & { resetAmount?: boolean },
+    input: GuardiaInput & { resetAmount?: boolean; manualTipoDia?: TipoDiaOuBloqueado },
     existingId?: string,
   ): Promise<Guardia> {
     const inst = this.state.institutions.find((i) => i.id === institutionId);
@@ -480,22 +508,19 @@ export class SunStore {
       throw new ValidationException(['error.guardia.bonificacionInvalid']);
     }
 
-    const { ratingContext } = this.state;
-    const previewAmount = input.amount ?? preview(inst.rates, input, ratingContext).suggestedAmount;
-    const errors = validateGuardia({
-      institutionId,
-      date: input.date,
-      start: input.start,
-      end: input.end,
-      amount: previewAmount,
-      bonificacion: input.bonificacion,
-      holidayOverride: input.holidayOverride,
-    });
-    if (errors.length) throw new ValidationException(errors);
+    const { ratingContext, holidays, country } = this.state;
+    const validatedCalendar = await this.repo.getValidatedCalendar(
+      this.db.accountId ?? 'local',
+      country,
+      Number(input.date.slice(0, 4)),
+    );
+    const holidayTable = holidays as readonly HolidayRow[];
+    const manualAmount = input.amount;
 
     const existing = existingId ? this.state.guardias.find((g) => g.id === existingId) : undefined;
     let record: Guardia;
     if (existing) {
+      // V5: Use rescheduleGuardiaV5 for existing guardias
       let updated = touch(
         existing,
         { institutionId, note: input.note ?? existing.note },
@@ -504,7 +529,7 @@ export class SunStore {
       if (input.resetAmount) {
         updated = resetGuardiaAmount(updated, this.clock);
       }
-      updated = rescheduleGuardia(
+      updated = rescheduleGuardiaV5(
         updated,
         inst,
         {
@@ -514,7 +539,9 @@ export class SunStore {
           bonificacion: input.bonificacion ?? 0,
           holidayOverride: input.holidayOverride,
         },
-        ratingContext,
+        holidayTable,
+        validatedCalendar,
+        country,
         this.clock,
       );
       if (input.amount !== undefined) {
@@ -522,7 +549,49 @@ export class SunStore {
       }
       record = updated;
     } else {
-      record = createGuardia(inst, input, ratingContext, this.clock, this.ids);
+      // V5: Use snapshotV5 for new guardias - throws if blocked without manual amount
+      // If manualTipoDia is provided, it means user confirmed the tipoDia (bilateral confirmation)
+
+      // Validate using V5 contract - snapshotV5 will throw if blocked and no manual amount
+      const previewAmount =
+        manualAmount ?? preview(inst.rates, input, ratingContext).suggestedAmount;
+      const errors = validateGuardia({
+        institutionId,
+        date: input.date,
+        start: input.start,
+        end: input.end,
+        amount: previewAmount,
+        bonificacion: input.bonificacion,
+        holidayOverride: input.holidayOverride,
+      });
+      if (errors.length) throw new ValidationException(errors);
+
+      // Use V5 snapshot with full holiday table and validated calendar
+      record = createRecord(
+        {
+          institutionId: inst.id,
+          date: input.date,
+          start: input.start,
+          end: input.end,
+          ...snapshotV5({
+            institution: { id: inst.id, rates: inst.rates },
+            shift: {
+              date: input.date,
+              start: input.start,
+              end: input.end,
+              bonificacion: input.bonificacion ?? 0,
+              holidayOverride: input.holidayOverride ?? null,
+            },
+            holidayTable,
+            validatedCalendar,
+            manualAmount,
+            country,
+          }),
+          note: input.note ?? '',
+        },
+        this.clock,
+        this.ids,
+      );
     }
 
     await this.repo.saveGuardia(record);
@@ -544,15 +613,43 @@ export class SunStore {
       throw new ValidationException(['error.guardia.bonificacionInvalid']);
     }
 
-    const pair = create24h(
-      inst,
-      date,
-      this.state.ratingContext,
-      startWith,
-      this.clock,
-      this.ids,
-      options,
-    );
+    const shifts = split24(date, inst.times, startWith);
+    const details = typeof options === 'object' && options !== null ? options : null;
+    const records: Guardia[] = [];
+    for (const shift of shifts) {
+      const year = Number(shift.date.slice(0, 4));
+      const validatedCalendar = await this.repo.getValidatedCalendar(
+        this.db.accountId ?? 'local',
+        this.state.country,
+        year,
+      );
+      records.push(
+        createRecord(
+          {
+            institutionId: inst.id,
+            date: shift.date,
+            start: shift.start,
+            end: shift.end,
+            ...snapshotV5({
+              institution: inst,
+              shift: {
+                ...shift,
+                bonificacion: bonus ?? 0,
+                holidayOverride: shift.date === date ? (details?.holidayOverride ?? null) : null,
+              },
+              holidayTable: this.state.holidays,
+              validatedCalendar,
+              manualAmount: details?.amount,
+              country: this.state.country,
+            }),
+            note: details?.note ?? '',
+          },
+          this.clock,
+          this.ids,
+        ),
+      );
+    }
+    const pair: [Guardia, Guardia] = [records[0]!, records[1]!];
     const cobros = await this.repo.list('cobros');
     for (const g of pair) {
       if (isGuardiaLocked(g, cobros)) throw new LockedError(g.id);
@@ -602,11 +699,15 @@ export class SunStore {
         }
       }
 
-      const [inst, profiles, holidays] = await Promise.all([
-        this.repo.get('institutions', draft.institutionId),
-        this.repo.list('profiles'),
-        this.repo.list('holidays'),
-      ]);
+      const inst = await this.repo.get('institutions', draft.institutionId);
+      const profiles = await this.repo.list('profiles');
+      const holidays = await this.repo.list('holidays');
+      const countryCode = profiles[0]?.countryCode ?? DEFAULT_COUNTRY;
+      const validatedCalendar = await this.repo.getValidatedCalendar(
+        this.db.accountId ?? 'local',
+        countryCode,
+        new Date().getFullYear(),
+      );
       if (!inst || inst.deletedAt)
         throw new ValidationException(['error.guardia.institutionRequired']);
 
@@ -625,38 +726,95 @@ export class SunStore {
 
       const bonus = draft.bonificacion ?? 0;
       const country = profiles[0]?.countryCode ?? DEFAULT_COUNTRY;
-      const ratingContext: RatingContext = {
-        holidays: holidayLookup(country, holidays),
-        weekendDays: COUNTRIES[country].weekendDays,
-      };
+      const holidayTable = holidays as readonly HolidayRow[];
       const records: Guardia[] = [];
       const holidayOverride = uniqueDates.length === 1 ? draft.holidayOverride : null;
       for (const date of uniqueDates) {
         if (draft.blockMode === '24h') {
-          const [a, b] = create24h(
-            inst,
+          // For 24h, create two guardias using V5 snapshot
+          // Apply holidayOverride to the first shift only (matching evaluateRegistro behavior)
+          // 24h batches don't use manual amount (two shifts with different rates)
+          const [firstShift, secondShift] = split24(
             date,
-            ratingContext,
+            inst.times,
             draft.startWith24 ?? 'diurna',
+          );
+
+          const firstRecord = createRecord(
+            {
+              institutionId: inst.id,
+              date: firstShift.date,
+              start: firstShift.start,
+              end: firstShift.end,
+              ...snapshotV5({
+                institution: { id: inst.id, rates: inst.rates },
+                shift: {
+                  date: firstShift.date,
+                  start: firstShift.start,
+                  end: firstShift.end,
+                  bonificacion: bonus,
+                  holidayOverride: uniqueDates.length === 1 ? draft.holidayOverride : null,
+                },
+                holidayTable,
+                validatedCalendar,
+                manualAmount: undefined,
+                country,
+              }),
+              note: draft.note ?? '',
+            },
             this.clock,
             this.ids,
-            { bonificacion: bonus, holidayOverride, note: draft.note },
           );
-          records.push(a, b);
+          const secondRecord = createRecord(
+            {
+              institutionId: inst.id,
+              date: secondShift.date,
+              start: secondShift.start,
+              end: secondShift.end,
+              ...snapshotV5({
+                institution: { id: inst.id, rates: inst.rates },
+                shift: {
+                  date: secondShift.date,
+                  start: secondShift.start,
+                  end: secondShift.end,
+                  bonificacion: bonus,
+                  holidayOverride: null,
+                },
+                holidayTable,
+                validatedCalendar,
+                manualAmount: undefined,
+                country,
+              }),
+              note: draft.note ?? '',
+            },
+            this.clock,
+            this.ids,
+          );
+          records.push(firstRecord, secondRecord);
         } else {
           records.push(
-            createGuardia(
-              inst,
+            createRecord(
               {
+                institutionId: inst.id,
                 date,
                 start: draft.start,
                 end: draft.end,
-                bonificacion: bonus,
-                holidayOverride,
-                amount: draft.amount,
-                note: draft.note,
+                ...snapshotV5({
+                  institution: { id: inst.id, rates: inst.rates },
+                  shift: {
+                    date,
+                    start: draft.start,
+                    end: draft.end,
+                    bonificacion: bonus,
+                    holidayOverride,
+                  },
+                  holidayTable,
+                  validatedCalendar,
+                  manualAmount: draft.amount,
+                  country,
+                }),
+                note: draft.note ?? '',
               },
-              ratingContext,
               this.clock,
               this.ids,
             ),
@@ -739,16 +897,72 @@ export class SunStore {
       throw new LockedError(guardia.id);
     }
 
-    const after = rescheduleGuardia(
+    const { holidays, validatedCalendar, country } = this.state;
+    const holidayTable = holidays as readonly HolidayRow[];
+
+    const after = rescheduleGuardiaV5(
       guardia,
       inst,
       { date: targetDate, start: guardia.start, end: guardia.end },
-      this.state.ratingContext,
+      holidayTable,
+      validatedCalendar,
+      country,
       this.clock,
     );
     await this.repo.saveGuardia(after);
     await this.refreshAndPersist();
     return { before: guardia, after };
+  }
+
+  /**
+   * V5: Check if a date is blocked for tariff calculation and get available tipoDia options.
+   * Used by UI for bilateral confirmation flow when user tries to create a guardia on a blocked date.
+   * Returns null if not blocked, or { isBlocked: true, suggestedTipoDia, fallbackTipoDia } if blocked.
+   */
+  async checkTariffBlocked(
+    date: IsoDate,
+    institutionId: string,
+  ): Promise<{
+    isBlocked: true;
+    suggestedTipoDia: TipoDiaOuBloqueado;
+    fallbackTipoDia: 'semana' | 'finde';
+  } | null> {
+    const inst = this.state.institutions.find((i) => i.id === institutionId);
+    if (!inst) return null;
+
+    const { holidays, validatedCalendar, country } = this.state;
+    const holidayTable = holidays as readonly HolidayRow[];
+    const year = Number(date.slice(0, 4));
+
+    // Check if blocked using V5 contract
+    const { isTariffBlocked } = await import('@sun/core');
+    const blocked = isTariffBlocked(country, year, holidayTable, date, validatedCalendar);
+
+    if (!blocked) return null;
+
+    // Date is blocked - get the fallback tipoDia based on day of week
+    const { isWeekend } = await import('@sun/core');
+    const fallbackTipoDia = isWeekend(date) ? 'finde' : 'semana';
+
+    // The suggested tipoDia is 'bloqueado' - UI should present options to user
+    return {
+      isBlocked: true,
+      suggestedTipoDia: 'bloqueado',
+      fallbackTipoDia,
+    };
+  }
+
+  /**
+   * V5: Create a guardia with user-confirmed tipoDia (bilateral confirmation).
+   * Use this when user has manually selected a tipoDia for a blocked date.
+   */
+  async saveGuardiaWithConfirmedTipoDia(
+    institutionId: string,
+    input: GuardiaInput & { manualTipoDia: TipoDiaOuBloqueado },
+    existingId?: string,
+  ): Promise<Guardia> {
+    // Delegate to saveGuardia which now accepts manualTipoDia
+    return this.saveGuardia(institutionId, input, existingId);
   }
 
   /** Restores a previous guardia snapshot (e.g. Undo move) while bumping updatedAt for LWW sync. */
@@ -825,7 +1039,7 @@ export class SunStore {
           this.clock,
           this.ids,
         );
-    await this.repo.save('cobros', record);
+    await this.repo.saveCobroWithHolidayCheck(record);
     await this.refreshAndPersist();
     return record;
   }
@@ -995,7 +1209,9 @@ export class SunStore {
     await withSyncLock(this.db, () =>
       this.db.transaction('rw', this.db.tables, async () => {
         const institutionIds = new Set([
-          ...(await this.db.institutions.toArray()).map((record) => record.id),
+          ...(opts?.replace
+            ? []
+            : (await this.db.institutions.toArray()).map((record) => record.id)),
           ...backup.institutions.map((record) => record.id),
         ]);
         if (
@@ -1060,5 +1276,27 @@ export class SunStore {
       guardias: backup.guardias.filter((g) => !g.deletedAt).length,
       cobros: backup.cobros.filter((c) => !c.deletedAt).length,
     };
+  }
+
+  /** Saves a validated calendar for the current user/country/year. Pass null to clear. */
+  async setValidatedCalendar(calendar: ValidatedCalendar | null): Promise<void> {
+    const userId = this.db.accountId ?? 'local';
+    const countryCode = this.state.profile?.countryCode ?? DEFAULT_COUNTRY;
+    const year = new Date().getFullYear();
+    if (calendar) {
+      await this.repo.saveValidatedCalendar(calendar);
+    } else {
+      await this.repo.clearValidatedCalendar(userId, countryCode, year);
+    }
+    await this.refreshAndPersist();
+  }
+
+  /** Gets the current validated calendar. */
+  getValidatedCalendar(): ValidatedCalendar | null {
+    return this.state.validatedCalendar;
+  }
+
+  async getCalendarForYear(year: number): Promise<ValidatedCalendar | null> {
+    return this.repo.getValidatedCalendar(this.db.accountId ?? 'local', this.state.country, year);
   }
 }

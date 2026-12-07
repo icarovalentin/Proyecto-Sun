@@ -1,6 +1,6 @@
 import { createClient, type Session } from '@supabase/supabase-js';
 import { describe, expect, it, vi } from 'vitest';
-import { SupabaseRemote, toRow, type EntityMap } from '../src';
+import { SupabaseRemote, toRow, toRowFor, type EntityMap } from '../src';
 
 const accountA = 'aaaaaaaa-0000-4000-8000-000000000001';
 const accountB = 'bbbbbbbb-0000-4000-8000-000000000002';
@@ -15,6 +15,18 @@ const payment: EntityMap['cobros'] = {
   paidOn: '2026-12-02',
   amountReceived: null,
   note: '',
+  createdAt: new Date(timestamp).toISOString(),
+  updatedAt: new Date(timestamp).toISOString(),
+  deletedAt: null,
+};
+const calendar: EntityMap['validatedCalendars'] = {
+  id: third,
+  userId: accountA,
+  version: 'v1',
+  year: 2027,
+  country: 'PY',
+  entries: [{ date: '2027-01-01', name: 'Año Nuevo', kind: 'fixed' }],
+  isComplete: true,
   createdAt: new Date(timestamp).toISOString(),
   updatedAt: new Date(timestamp).toISOString(),
   deletedAt: null,
@@ -114,6 +126,40 @@ describe('SupabaseRemote', () => {
 
     expect(accepted[0]?.name).toBe('Canonical');
     expect(requests[2]?.searchParams.get('id')).toBe(`in.(${first})`);
+  });
+
+  it('syncs validated calendars through validated_calendars with mapped columns', async () => {
+    const requests: { path: string; url: URL; body?: Record<string, unknown>[] }[] = [];
+    const serverRow = {
+      ...toRowFor('validatedCalendars', calendar),
+      user_id: accountA,
+      server_updated_at: timestamp,
+    };
+    const { client } = clientWithFetch(async (url, init) => {
+      const request = new URL(String(url));
+      requests.push({
+        path: request.pathname,
+        url: request,
+        body: init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>[]) : undefined,
+      });
+      return Response.json([serverRow]);
+    });
+    const remote = new SupabaseRemote(client, accountA);
+
+    const [pushed] = await remote.push('validatedCalendars', [calendar]);
+    expect(requests[0]?.path).toBe('/rest/v1/validated_calendars');
+    expect(requests[0]?.body?.[0]).toMatchObject({
+      country_code: 'PY',
+      user_id: accountA,
+      is_complete: true,
+    });
+    expect(requests[0]?.body?.[0]).not.toHaveProperty('country');
+    expect(pushed).toMatchObject({ country: 'PY', userId: accountA, isComplete: true });
+
+    const page = await remote.pull('validatedCalendars', null, 10);
+    expect(requests[1]?.path).toBe('/rest/v1/validated_calendars');
+    expect(requests[1]?.url.searchParams.get('user_id')).toBe(`eq.${accountA}`);
+    expect(page.rows[0]).toMatchObject({ country: 'PY', userId: accountA });
   });
 
   it('confirms a payment through the legacy table when the RPC is absent', async () => {

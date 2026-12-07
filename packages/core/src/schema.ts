@@ -1,9 +1,9 @@
 import type { CountryCode, Locale } from './countries';
-import type { HolidayKind } from './holidays';
 import { isHHMM, isIsoDate, isPeriod } from './time';
 import type {
   Amount,
   HHMM,
+  HolidayKind,
   HolidayOverride,
   InstitutionTimes,
   IsoDate,
@@ -84,6 +84,7 @@ export interface Holiday extends SyncMeta {
   date: IsoDate;
   name: string;
   kind: HolidayKind;
+  previousDate?: IsoDate | null;
 }
 
 export type EntityName = 'profiles' | 'institutions' | 'guardias' | 'cobros' | 'holidays';

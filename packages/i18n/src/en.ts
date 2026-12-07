@@ -2,6 +2,18 @@ import type { Catalog } from './es-PY';
 
 /** English. Used for the store title and as a fallback. */
 export const en: Catalog = {
+  'holidays.title': 'Annual holidays',
+  'holidays.help':
+    'Review your list and add or change holidays as needed. Saved shifts retain their amounts.',
+  'holidays.year': 'Year',
+  'holidays.date': 'Date',
+  'holidays.name': 'Name',
+  'holidays.add': 'Add holiday',
+  'holidays.remove': 'Remove',
+  'holidays.save': 'Save list',
+  'holidays.saved': 'List saved on this device.',
+  'holidays.invalid': 'Check dates and names; do not repeat dates.',
+  'holidays.failed': 'The list could not be saved.',
   'app.name': 'Sun',
   'app.title': 'Sun - Shift Manager',
   'app.tagline': 'Your shifts and payments, in order.',
