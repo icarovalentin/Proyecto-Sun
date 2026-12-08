@@ -360,6 +360,33 @@ describe('focus changes during the gesture', () => {
     await settle();
     expect(navigations).toEqual([]);
   });
+
+  it('cancels when focus is dropped to the page body before the release', async () => {
+    const { bar } = setup('calendario');
+    const origin = bar.querySelector<HTMLAnchorElement>('a[href="#/calendario"]')!;
+    origin.focus();
+    const start = touchAt(240);
+    const moved = touchAt(100);
+    dispatch(bar, 'touchstart', [start], [start], 0);
+    dispatch(bar, 'touchmove', [moved], [moved], 50);
+    origin.blur();
+    expect(document.activeElement).toBe(document.body);
+    dispatch(bar, 'touchend', [], [moved], 100);
+    await settle();
+    expect(navigations).toEqual([]);
+  });
+
+  it('cancels when focus is dropped to the body and restored during the settle animation', async () => {
+    const { bar } = setup('calendario');
+    const origin = bar.querySelector<HTMLAnchorElement>('a[href="#/calendario"]')!;
+    origin.focus();
+    swipeLeft(bar);
+    origin.blur();
+    origin.focus();
+    expect(document.activeElement).toBe(origin);
+    await settle();
+    expect(navigations).toEqual([]);
+  });
 });
 
 describe('announcement', () => {
