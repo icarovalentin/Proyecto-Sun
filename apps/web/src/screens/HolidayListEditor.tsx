@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react';
-import { resolveHolidays, type HolidayEntry, type ValidatedCalendar } from '@sun/core';
+import {
+  resolveHolidaysWithTransferContract,
+  type HolidayEntry,
+  type ValidatedCalendar,
+} from '@sun/core';
 import { useSun } from '../data/SunContext';
 
 /** A personally maintained list. Saving it does not change existing shift snapshots. */
@@ -22,7 +26,7 @@ export function HolidayListEditor() {
         setCalendar(existing);
         setEntries(
           existing?.entries.map((entry) => ({ ...entry })) ??
-            resolveHolidays(country, year, holidays),
+            resolveHolidaysWithTransferContract(country, year, holidays).entries,
         );
         setMessage('');
         setBusy(false);
