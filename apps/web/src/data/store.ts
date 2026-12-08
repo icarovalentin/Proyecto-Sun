@@ -787,6 +787,17 @@ export class SunStore {
 
     const shifts = split24(date, inst.times, startWith);
     const details = typeof options === 'object' && options !== null ? options : null;
+    const tipo = details?.tipo ?? null;
+    const coberturaDe = normalizeCoberturaDe(details?.coberturaDe);
+    const institucionOriginalId = details?.institucionOriginalId ?? null;
+    const pricingInstitution = findPricingInstitution(
+      inst,
+      this.state.institutions,
+      institucionOriginalId,
+    );
+    if (institucionOriginalId && !pricingInstitution) {
+      throw new ValidationException(['error.guardia.institucionOriginalInvalid']);
+    }
     const records: Guardia[] = [];
     for (const shift of shifts) {
       const year = Number(shift.date.slice(0, 4));
@@ -813,8 +824,12 @@ export class SunStore {
               validatedCalendar,
               manualAmount: details?.amount,
               country: this.state.country,
+              pricingInstitution: pricingInstitution ?? undefined,
             }),
             note: details?.note ?? '',
+            tipo,
+            coberturaDe,
+            institucionOriginalId,
           },
           this.clock,
           this.ids,
@@ -822,6 +837,10 @@ export class SunStore {
       );
     }
     const pair: [Guardia, Guardia] = [records[0]!, records[1]!];
+    for (const g of pair) {
+      const fieldErrors = validateGuardia(g);
+      if (fieldErrors.length) throw new ValidationException(fieldErrors);
+    }
     const cobros = await this.repo.list('cobros');
     for (const g of pair) {
       if (isGuardiaLocked(g, cobros)) throw new LockedError(g.id);
@@ -1052,7 +1071,7 @@ export class SunStore {
               }),
               note: draft.note ?? '',
               tipo: draft.tipo ?? null,
-              coberturaDe: draft.coberturaDe ?? null,
+              coberturaDe: normalizeCoberturaDe(draft.coberturaDe),
               institucionOriginalId: draft.institucionOriginalId ?? null,
             },
             this.clock,
@@ -1081,7 +1100,7 @@ export class SunStore {
               }),
               note: draft.note ?? '',
               tipo: draft.tipo ?? null,
-              coberturaDe: draft.coberturaDe ?? null,
+              coberturaDe: normalizeCoberturaDe(draft.coberturaDe),
               institucionOriginalId: draft.institucionOriginalId ?? null,
             },
             this.clock,
@@ -1114,7 +1133,7 @@ export class SunStore {
                 }),
                 note: draft.note ?? '',
                 tipo: draft.tipo ?? null,
-                coberturaDe: draft.coberturaDe ?? null,
+                coberturaDe: normalizeCoberturaDe(draft.coberturaDe),
                 institucionOriginalId: draft.institucionOriginalId ?? null,
               },
               this.clock,
@@ -1209,6 +1228,14 @@ export class SunStore {
       Number(targetDate.slice(0, 4)),
     );
 
+    const pricingInstitution = findPricingInstitution(
+      inst,
+      this.state.institutions,
+      guardia.institucionOriginalId,
+    );
+    if (guardia.institucionOriginalId && !pricingInstitution) {
+      throw new ValidationException(['error.guardia.institucionOriginalInvalid']);
+    }
     const after = rescheduleGuardiaV5(
       guardia,
       inst,
@@ -1217,6 +1244,7 @@ export class SunStore {
       validatedCalendar,
       country,
       this.clock,
+      { pricingInstitution: pricingInstitution ?? undefined },
     );
     await this.repo.saveGuardia(after);
     await this.refreshAndPersist();
