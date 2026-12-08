@@ -67,10 +67,10 @@ export class SunDatabase extends Dexie {
     readonly accountId: string | null = null,
   ) {
     super(name);
-    this.version(3).stores({
+    this.version(4).stores({
       profiles: 'id',
       institutions: 'id, updatedAt',
-      guardias: 'id, institutionId, date, updatedAt',
+      guardias: 'id, institutionId, date, updatedAt, tipo',
       cobros: 'id, [institutionId+period], updatedAt',
       holidays: 'id, [countryCode+date]',
       // Use simple index for fake-indexeddb compatibility; compound index with 3 fields not supported

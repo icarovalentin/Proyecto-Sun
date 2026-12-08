@@ -10,6 +10,7 @@ import type {
   Jornada,
   Period,
   Rates,
+  ShiftTimes,
   TipoDia,
 } from './types';
 import type { Guardia } from './schema';
@@ -80,15 +81,6 @@ export function normalizeBonificacion(value?: Amount | null): Amount {
     throw new Error(`Bonificacion must be a non-negative integer in minor units, got ${value}`);
   }
   return value;
-}
-
-export interface ShiftTimes {
-  date: IsoDate;
-  start: HHMM;
-  end: HHMM;
-  /** Optional bonus added to the suggested amount for this shift (0 when omitted/null). */
-  bonificacion?: Amount | null;
-  holidayOverride?: HolidayOverride | null;
 }
 
 export interface Preview extends DayClassification {
