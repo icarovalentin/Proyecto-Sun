@@ -1,7 +1,12 @@
 import 'fake-indexeddb/auto';
 import { ACCOUNT_DELETION_KEY, SunDatabase, withSyncLock, type SupabaseClient } from '@sun/data';
+import { DEFAULT_TIMES } from '@sun/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { eraseAccount, openAccountStore, initializeAccountStore } from '../src/data/accountStorage';
+import {
+  clearGuestDataAfterConfirmation,
+  readGuestMigrationBackup,
+} from '../src/data/guestMigration';
 import type { NativeAccountBridge, NativeKvRow } from '../src/data/nativeSqlite';
 
 const mirrors = vi.hoisted(() => new Map<string, NativeKvRow[]>());
@@ -86,18 +91,36 @@ describe('account storage', () => {
     expect(mirrors.get('legacy')).toHaveLength(1);
   });
 
-  it('keeps a guest Android mirror separate from account mirrors after WebView eviction', async () => {
+  it('uses an evicted guest Android mirror only for last-call migration and keeps it until confirmation', async () => {
     const guest = openAccountStore(null);
     await guest.init();
     await guest.savePrefs({ email: 'guest@example.test' });
+    await guest.saveInstitution({
+      name: 'Guest hospital',
+      color: '#0D9488',
+      rates: {
+        diurna: { semana: 1, finde: null, feriado: null },
+        nocturna: { semana: null, finde: null, feriado: null },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: 5,
+    });
     expect(mirrors.has('guest')).toBe(true);
     await guest.db.delete();
 
-    const restored = openAccountStore(null);
+    const backup = await readGuestMigrationBackup();
+    expect(backup).not.toBeNull();
+    expect(JSON.parse(backup!).prefs.email).toBe('guest@example.test');
+    expect(JSON.parse(backup!).institutions[0].name).toBe('Guest hospital');
+    expect(mirrors.has('guest')).toBe(true);
+
     const account = openAccountStore(accountA);
-    expect((await restored.init()).prefs.email).toBe('guest@example.test');
     expect((await account.init()).prefs.email).toBe('');
     expect(mirrors.has(accountA)).toBe(false);
+
+    await clearGuestDataAfterConfirmation(account);
+    expect(mirrors.has('guest')).toBe(false);
+    expect((await openAccountStore(null).init()).institutions).toEqual([]);
   });
 
   it('waits for captured account sync, then erases only that account if the session switches', async () => {

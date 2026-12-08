@@ -18,14 +18,9 @@ export function hasGuestRecords(
   );
 }
 
-/** True when the local guest workspace already existed (data or completed onboarding). */
-export function hasExistingGuestData(state: AccessStateSlice): boolean {
-  return state.prefs.onboardingDone || hasGuestRecords(state);
-}
-
 /**
+ * Account is now required for all access. Guest mode removed.
  * New access without an authenticated account must go through onboarding + email auth.
- * Existing guests with prior local data keep non-destructive local access + migration offer.
  */
 export function requiresAccountEntry(params: {
   user: AuthUser | null;
@@ -33,7 +28,7 @@ export function requiresAccountEntry(params: {
   ready: boolean;
   state: AccessStateSlice;
 }): boolean {
-  return !params.user && !params.authLoading && params.ready && !hasExistingGuestData(params.state);
+  return !params.user && !params.authLoading && params.ready;
 }
 
 /** True when an existing unauthenticated guest has local data eligible for safe migration. */

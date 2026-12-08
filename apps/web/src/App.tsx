@@ -5,6 +5,7 @@ import { periodOf, type Guardia, type IsoDate, type Period } from '@sun/core';
 import type { Translator } from '@sun/i18n';
 import { defaultDateForPeriod } from './calendar/calendarModel';
 import { AppShell } from './components/AppShell';
+import { GuestMigrationScreen } from './components/GuestMigrationScreen';
 import { LegacyRecovery } from './components/LegacyRecovery';
 import { InstalarIphoneSheet, isIosSafariNotStandalone } from './components/InstalarIphoneSheet';
 import { SolBtn, SolSheet } from './components/Overlays';
@@ -17,6 +18,7 @@ import {
 import { swUpdater, useDirtyForm } from './pwa/swUpdate';
 import { hasMigratableGuestData, requiresAccountEntry } from './data/accessGate';
 import type { AuthController } from './data/auth';
+import { readGuestMigrationBackup } from './data/guestMigration';
 import { SunProvider, useSun } from './data/SunContext';
 import {
   bindPendingInviteUser,
@@ -106,7 +108,6 @@ function SunShellRouter({
   const desktop = useDesktop();
   const [iosTipEligible] = useState(() => isIosSafariNotStandalone());
   const [syncErrorOpen, setSyncErrorOpen] = useState(false);
-  const [guestPromptDismissed, setGuestPromptDismissed] = useState(false);
   const [pendingDraftDiscard, setPendingDraftDiscard] = useState<string | null>(null);
 
   const [route, setRoute] = useState<AppRoute>(() => {
@@ -438,15 +439,53 @@ function SunShellRouter({
     ready: state.ready,
     state,
   });
-  const showGuestMigrationBanner =
-    !guestPromptDismissed &&
-    hasMigratableGuestData({
-      user: auth.user,
-      authLoading: auth.loading,
-      ready: state.ready,
-      state,
-    }) &&
-    !isAccountRoute;
+  const hasLocalGuestMigration = hasMigratableGuestData({
+    user: auth.user,
+    authLoading: auth.loading,
+    ready: state.ready,
+    state,
+  });
+  const guestLookupKey =
+    auth.user && store.db.accountId === auth.user.id ? `${store.db.name}:${auth.user.id}` : null;
+  const [guestLookup, setGuestLookup] = useState<{
+    key: string;
+    backup: string | null;
+    error: boolean;
+    loading: boolean;
+  } | null>(null);
+  const [guestLookupRevision, setGuestLookupRevision] = useState(0);
+  useEffect(() => {
+    const key = guestLookupKey;
+    if (!key || auth.loading || !state.ready) return;
+    let active = true;
+    setGuestLookup({ key, backup: null, error: false, loading: true });
+    void readGuestMigrationBackup().then(
+      (backup) => {
+        if (active) setGuestLookup({ key, backup, error: false, loading: false });
+      },
+      () => {
+        if (active) setGuestLookup({ key, backup: null, error: true, loading: false });
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [guestLookupKey, auth.loading, state.ready, guestLookupRevision]);
+  const currentGuestLookup =
+    guestLookupKey && guestLookup?.key === guestLookupKey ? guestLookup : null;
+  const accountGuestLoading = Boolean(
+    guestLookupKey &&
+    !auth.loading &&
+    state.ready &&
+    (!currentGuestLookup || currentGuestLookup.loading),
+  );
+  const showGuestMigrationScreen =
+    (hasLocalGuestMigration && !isAccountRoute) ||
+    Boolean(
+      auth.user &&
+      guestLookupKey &&
+      (accountGuestLoading || currentGuestLookup?.backup || currentGuestLookup?.error),
+    );
   const [onboardingFlow, setOnboardingFlow] = useState(false);
   const [deferredSignup, setDeferredSignup] = useState<string | null>(null);
   const [demoReplayOpen, setDemoReplayOpen] = useState(false);
@@ -497,6 +536,26 @@ function SunShellRouter({
         onRecover={() => {
           auth.dismissCallbackError();
           navigate('recuperar', { email: navOpts.email, returnTo: navOpts.returnTo });
+        }}
+      />
+    );
+  }
+
+  // The last-call gate also takes priority over post-signup onboarding.
+  if (showGuestMigrationScreen) {
+    if (auth.user && accountGuestLoading) return <LoadingScreen t={t} />;
+    return (
+      <GuestMigrationScreen
+        backup={auth.user ? (currentGuestLookup?.backup ?? null) : null}
+        loadError={Boolean(auth.user && currentGuestLookup?.error)}
+        onRetry={() => setGuestLookupRevision((revision) => revision + 1)}
+        onCreateAccount={() => navigate('entrar', { createAccount: true })}
+        onSignIn={() => navigate('entrar')}
+        onDone={() => {
+          if (guestLookupKey) {
+            setGuestLookup({ key: guestLookupKey, backup: null, error: false, loading: false });
+          }
+          if (isAccountRoute) navigate('calendario');
         }}
       />
     );
@@ -610,82 +669,6 @@ function SunShellRouter({
       }
     >
       {!online && <OfflineBanner pendingChanges={state.pendingChanges} t={t} />}
-      {showGuestMigrationBanner && (
-        <section
-          role="region"
-          aria-label={t.t('onb.guestMigrateTitle')}
-          style={{
-            margin: '10px 16px 0px',
-            padding: '12px 14px',
-            borderRadius: 18,
-            background: 'var(--sol-bg)',
-            color: 'var(--ink)',
-            border: '1px solid var(--line-soft)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 8,
-          }}
-        >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <b style={{ fontSize: 13.5, fontWeight: 800 }}>{t.t('onb.guestMigrateTitle')}</b>
-            <span
-              style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--ink-2)', lineHeight: 1.4 }}
-            >
-              {t.t('onb.guestMigrateSub')}
-            </span>
-          </div>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              onClick={() => navigate('entrar', { createAccount: true })}
-              style={{
-                height: 34,
-                padding: '0 14px',
-                borderRadius: 17,
-                border: 'none',
-                background: 'var(--ink)',
-                color: 'var(--bg)',
-                font: '800 12px Manrope, sans-serif',
-                cursor: 'pointer',
-              }}
-            >
-              {t.t('onb.guestMigratePrimary')}
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('entrar')}
-              style={{
-                height: 34,
-                padding: '0 12px',
-                borderRadius: 17,
-                border: '1px solid var(--line)',
-                background: 'transparent',
-                color: 'var(--ink)',
-                font: '700 12px Manrope, sans-serif',
-                cursor: 'pointer',
-              }}
-            >
-              {t.t('onb.guestMigrateSignIn')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setGuestPromptDismissed(true)}
-              style={{
-                height: 34,
-                padding: '0 10px',
-                borderRadius: 17,
-                border: 'none',
-                background: 'transparent',
-                color: 'var(--muted)',
-                font: '700 12px Manrope, sans-serif',
-                cursor: 'pointer',
-              }}
-            >
-              {t.t('onb.guestMigrateLater')}
-            </button>
-          </div>
-        </section>
-      )}
       {online && sync.error && !syncErrorOpen && (
         <div
           role="alert"

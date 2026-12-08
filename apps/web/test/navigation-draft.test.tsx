@@ -5,9 +5,11 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { SunDatabase } from '@sun/data';
 import { DEFAULT_TIMES } from '@sun/core';
 import { SunStore } from '../src/data/store';
-import { createAuthController } from '../src/data/auth';
+import type { AuthController, AuthUser } from '../src/data/auth';
 import { SunApp } from '../src/App';
 import { createSwUpdateController, isPageFormDirty } from '../src/pwa/swUpdate';
+import type { AppRoute } from '../src/routes';
+
 vi.mock('../src/screens/CalendarioScreen', () => ({
   CalendarioScreen: ({
     onNavigate,
@@ -21,8 +23,49 @@ vi.mock('../src/screens/AjustesScreen', () => ({
   AjustesScreen: () => <div>Destino ajustes</div>,
 }));
 afterEach(() => cleanup());
-async function setup(hash: string) {
-  window.history.replaceState({}, '', hash);
+
+function createFakeAuth(initialUser: AuthUser | null) {
+  const user = initialUser;
+  const listeners = new Set<
+    (u: AuthUser | null, event: 'INITIAL_SESSION' | 'SIGNED_IN' | 'SIGNED_OUT') => void
+  >();
+  const controller: AuthController = {
+    configured: true,
+    client: null,
+    getUser: async () => user,
+    subscribe(listener) {
+      listeners.add(listener);
+      // Emit INITIAL_SESSION synchronously so the app gets the user immediately
+      listener(user, 'INITIAL_SESSION');
+      return () => listeners.delete(listener);
+    },
+    watchCallbacks: () => () => {},
+    isRecovering: () => false,
+    updatePassword: async () => ({ ok: true }),
+    cancelRecovery: async () => ({ ok: true }),
+    signInWithGoogle: async () => ({ ok: true }),
+    signUpWithEmail: async () => ({ ok: true }),
+    signInWithEmail: async () => ({ ok: true }),
+    resetPassword: async () => ({ ok: true }),
+    resendConfirmation: async () => ({ ok: true }),
+    signOut: async () => ({ ok: true }),
+    deleteAccount: async () => ({ ok: true }),
+  };
+  return { controller };
+}
+
+async function setup(initialRoute: AppRoute) {
+  window.location.hash = `#/${initialRoute}`;
+  window.history.replaceState({}, '', `#/${initialRoute}`);
+  const db = new SunDatabase('qa-pr41-' + crypto.randomUUID());
+  const store = new SunStore({ db, nativeBridge: null });
+  await store.refresh();
+  return { db, store, initialRoute };
+}
+
+async function setupWithInstitution(initialRoute: AppRoute) {
+  window.location.hash = `#/${initialRoute}`;
+  window.history.replaceState({}, '', `#/${initialRoute}`);
   const db = new SunDatabase('qa-pr41-' + crypto.randomUUID());
   const store = new SunStore({ db, nativeBridge: null });
   await store.refresh();
@@ -36,12 +79,24 @@ async function setup(hash: string) {
     times: DEFAULT_TIMES,
     diaPago: 10,
   });
-  return { db, store };
+  return { db, store, initialRoute };
 }
+
+// Authenticated user for mandatory account mode
+const authUser: AuthUser = {
+  id: 'test-user',
+  email: 'test@example.com',
+  name: 'Test User',
+  // signupOnboarding: undefined means user has completed onboarding
+};
+const fakeAuth = createFakeAuth(authUser);
+
 it('opens an Ajustes hash link on a fresh session', async () => {
-  const { db, store } = await setup('#/ajustes');
+  const { db, store, initialRoute } = await setup('ajustes');
   try {
-    render(<SunApp store={store} auth={createAuthController(null)} remote={null} />);
+    render(
+      <SunApp initialRoute={initialRoute} store={store} auth={fakeAuth.controller} remote={null} />,
+    );
     expect(await screen.findByText('Destino ajustes')).toBeTruthy();
     expect(window.location.hash).toBe('#/ajustes');
   } finally {
@@ -49,10 +104,27 @@ it('opens an Ajustes hash link on a fresh session', async () => {
     await db.delete();
   }
 });
-it('observes what browser back and forward do to an unsaved real Registro note', async () => {
-  const { db, store } = await setup('#/calendario');
+
+it('opens an Ajustes hash link on a fresh session without auth', async () => {
+  const { db, store, initialRoute } = await setup('ajustes');
   try {
-    render(<SunApp store={store} auth={createAuthController(null)} remote={null} />);
+    const unauth = createFakeAuth(null);
+    render(
+      <SunApp initialRoute={initialRoute} store={store} auth={unauth.controller} remote={null} />,
+    );
+    // Should show onboarding for unauthenticated users (no guest data)
+    expect(await screen.findByText('Empezar')).toBeTruthy();
+  } finally {
+    cleanup();
+    await db.delete();
+  }
+});
+it('observes what browser back and forward do to an unsaved real Registro note', async () => {
+  const { db, store, initialRoute } = await setupWithInstitution('calendario');
+  try {
+    render(
+      <SunApp initialRoute={initialRoute} store={store} auth={fakeAuth.controller} remote={null} />,
+    );
     fireEvent.click(await screen.findByText('Abrir registro'));
     fireEvent.click(await screen.findByText(/MÁS OPCIONES|MAIS OPÇÕES|MORE OPTIONS/i));
     const note = screen.getByPlaceholderText(/Opcional:|Optional:/i) as HTMLInputElement;
@@ -75,9 +147,11 @@ it('observes what browser back and forward do to an unsaved real Registro note',
 });
 
 it('can resume a draft after a new route replaces the forward history', async () => {
-  const { db, store } = await setup('#/calendario');
+  const { db, store, initialRoute } = await setupWithInstitution('calendario');
   try {
-    render(<SunApp store={store} auth={createAuthController(null)} remote={null} />);
+    render(
+      <SunApp initialRoute={initialRoute} store={store} auth={fakeAuth.controller} remote={null} />,
+    );
     fireEvent.click(await screen.findByText('Abrir registro'));
     fireEvent.click(await screen.findByText(/MÁS OPCIONES|MAIS OPÇÕES|MORE OPTIONS/i));
     fireEvent.change(screen.getByPlaceholderText(/Opcional:|Optional:/i), {
@@ -101,9 +175,11 @@ it('can resume a draft after a new route replaces the forward history', async ()
 });
 
 it('asks before discarding and releases the update guard after confirmation', async () => {
-  const { db, store } = await setup('#/calendario');
+  const { db, store, initialRoute } = await setupWithInstitution('calendario');
   try {
-    render(<SunApp store={store} auth={createAuthController(null)} remote={null} />);
+    render(
+      <SunApp initialRoute={initialRoute} store={store} auth={fakeAuth.controller} remote={null} />,
+    );
     fireEvent.click(await screen.findByText('Abrir registro'));
     fireEvent.click(await screen.findByText(/MÁS OPCIONES|MAIS OPÇÕES|MORE OPTIONS/i));
     fireEvent.change(screen.getByPlaceholderText(/Opcional:|Optional:/i), {
@@ -150,9 +226,11 @@ it('asks before discarding and releases the update guard after confirmation', as
 });
 
 it('removes the pending draft after saving the actual registro', async () => {
-  const { db, store } = await setup('#/calendario');
+  const { db, store, initialRoute } = await setupWithInstitution('calendario');
   try {
-    render(<SunApp store={store} auth={createAuthController(null)} remote={null} />);
+    render(
+      <SunApp initialRoute={initialRoute} store={store} auth={fakeAuth.controller} remote={null} />,
+    );
     fireEvent.click(await screen.findByText('Abrir registro'));
     fireEvent.click(await screen.findByText(/MÁS OPCIONES|MAIS OPÇÕES|MORE OPTIONS/i));
     fireEvent.change(screen.getByPlaceholderText(/Opcional:|Optional:/i), {

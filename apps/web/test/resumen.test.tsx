@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { DEFAULT_TIMES, sumAmounts, type Clock } from '@sun/core';
 import { SunDatabase } from '@sun/data';
 import { SunApp } from '../src/App';
+import { type AuthController, type AuthUser } from '../src/data/auth';
 import { SunStore } from '../src/data/store';
 import { availableYears, computeResumen } from '../src/resumen/resumenModel';
 
@@ -30,6 +31,38 @@ function createStore(nowIso = '2026-12-02T12:00:00Z') {
 afterEach(async () => {
   for (const db of dbs.splice(0)) await db.delete();
 });
+
+// Authenticated user for mandatory account mode
+const authUser: AuthUser = {
+  id: 'test-user',
+  email: 'test@example.com',
+  name: 'Test User',
+  signupOnboarding: true,
+};
+
+// Create a fake auth controller for tests
+function createFakeAuthController(user: AuthUser | null): AuthController {
+  return {
+    configured: true,
+    client: null,
+    getUser: async () => user,
+    subscribe(listener) {
+      listener(user, 'INITIAL_SESSION');
+      return () => {};
+    },
+    watchCallbacks: () => () => {},
+    isRecovering: () => false,
+    updatePassword: async () => ({ ok: true }),
+    cancelRecovery: async () => ({ ok: true }),
+    signInWithGoogle: async () => ({ ok: true }),
+    signUpWithEmail: async () => ({ ok: true }),
+    signInWithEmail: async () => ({ ok: true }),
+    resetPassword: async () => ({ ok: true }),
+    resendConfirmation: async () => ({ ok: true }),
+    signOut: async () => ({ ok: true }),
+    deleteAccount: async () => ({ ok: true }),
+  };
+}
 
 async function seedResumenData(store: SunStore) {
   await store.refresh();
@@ -125,7 +158,9 @@ describe('ResumenScreen rendering (F1-5)', () => {
     const { store } = createStore();
     await seedResumenData(store);
 
-    const html = renderToStaticMarkup(<SunApp initialRoute="resumen" store={store} />);
+    const html = renderToStaticMarkup(
+      <SunApp initialRoute="resumen" store={store} auth={createFakeAuthController(authUser)} />,
+    );
     expect(html).toContain('Tu 2026');
     expect(html).toContain('Generaste en el año');
     expect(html).toContain('₲ 5.640.000');

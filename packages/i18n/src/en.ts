@@ -550,7 +550,16 @@ export const en: Catalog = {
     'Your existing device data remains safe. Create an email account or sign in to migrate without losing anything.',
   'onb.guestMigratePrimary': 'Create account & migrate',
   'onb.guestMigrateSignIn': 'I have an account',
-  'onb.guestMigrateLater': 'Later',
+  'onb.guestMigrateNow': 'Migrate my data to this account',
+  'onb.guestMigrateExport': 'Export JSON backup',
+  'onb.guestMigrateExportConfirmTitle': 'Did you save your backup?',
+  'onb.guestMigrateExportConfirmSub':
+    'Your download has started. Guest data will only be erased after you confirm that you saved the JSON file.',
+  'onb.guestMigrateExportConfirm': 'Yes, I saved the backup and want to erase guest data',
+  'onb.guestMigrateExportBack': 'I have not saved the backup yet',
+  'onb.guestMigrateError':
+    'We could not complete the operation. Your guest data is still saved. Try again.',
+  'onb.guestMigrateRetry': 'Look for my data again',
   'onb.instTitle': 'Where do you work shifts?',
   'onb.signupInstLead': 'To log your first shift, add an institution and its base rate.',
   'onb.saveError': 'We couldn’t save your changes. Try again.',
