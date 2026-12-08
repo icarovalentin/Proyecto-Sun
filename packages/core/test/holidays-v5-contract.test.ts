@@ -235,6 +235,44 @@ describe('V5 Holiday Contract — Incerteza Explícita + Bloqueio Tarifa', () =>
       expect(result.uncertainDates.has('2027-06-12')).toBe(true);
       expect(result.blockedDates.has('2027-06-12')).toBe(true);
     });
+
+    it('Ignora calendário validado de outro ano', () => {
+      const validatedCal = makeValidatedCalendar('v2027-complete', YEAR, [
+        { date: '2027-06-14', name: 'Puente 2027', kind: 'decree' },
+      ]);
+
+      const result = resolveHolidaysWithTransferContract(PY, 2028, [], validatedCal);
+
+      expect(result.usedValidatedCalendar).toBe(false);
+      expect(result.entries.some((entry) => entry.date.startsWith('2027-'))).toBe(false);
+      expect(holidayLookupContract(PY, [], validatedCal)('2028-12-08')).toBe('Virgen de Caacupé');
+    });
+
+    it('Ignora calendário validado de outro país', () => {
+      const validatedCal = makeValidatedCalendar('v2027-py', YEAR, [
+        { date: '2027-06-14', name: 'Puente PY', kind: 'decree' },
+      ]);
+
+      const result = resolveHolidaysWithTransferContract('BR', YEAR, [], validatedCal);
+
+      expect(result.usedValidatedCalendar).toBe(false);
+      expect(result.entries).toEqual([]);
+    });
+
+    it('Ignora calendário validado com exclusão lógica', () => {
+      const validatedCal = {
+        ...makeValidatedCalendar('v2027-deleted', YEAR, [
+          { date: '2027-06-14', name: 'Puente removido', kind: 'decree' },
+        ]),
+        deletedAt: '2026-12-08T00:00:00.000Z',
+      };
+
+      const result = resolveHolidaysWithTransferContract(PY, YEAR, [], validatedCal);
+
+      expect(result.usedValidatedCalendar).toBe(false);
+      expect(holidayLookupContract(PY, [], validatedCal)('2027-12-08')).toBe('Virgen de Caacupé');
+      expect(holidayLookupContract(PY, [], validatedCal)('2027-06-14')).toBeNull();
+    });
   });
 
   describe('Validação de Tarifa — calculateTipoDia retorna BLOQUEADO para datas incertas', () => {

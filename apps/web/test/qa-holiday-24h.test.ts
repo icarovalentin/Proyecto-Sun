@@ -1,6 +1,13 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
-import { createRecord, DEFAULT_TIMES, systemClock, type CountryCode } from '@sun/core';
+import {
+  createRecord,
+  DEFAULT_TIMES,
+  systemClock,
+  type CountryCode,
+  type HolidayEntry,
+  type ValidatedCalendar,
+} from '@sun/core';
 import { SunDatabase } from '@sun/data';
 import { SunStore } from '../src/data/store';
 
@@ -25,6 +32,34 @@ function createHolidayRow(
     },
     systemClock,
   );
+}
+
+function makeValidatedCalendar(year: number, entries: HolidayEntry[]): ValidatedCalendar {
+  return {
+    id: `calendar-${year}`,
+    userId: 'local',
+    version: `v-${year}`,
+    year,
+    country: 'PY',
+    entries,
+    isComplete: true,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    deletedAt: null,
+  };
+}
+
+async function createRatesInstitution(store: SunStore) {
+  return store.saveInstitution({
+    name: 'Example',
+    color: '#000000',
+    diaPago: 5,
+    times: DEFAULT_TIMES,
+    rates: {
+      diurna: { semana: 10, finde: 20, feriado: 30 },
+      nocturna: { semana: 10, finde: 20, feriado: 30 },
+    },
+  });
 }
 
 describe('24-hour shifts with incomplete holiday transfer (V5 contract)', () => {
@@ -309,6 +344,81 @@ describe('user-edited annual holiday list', () => {
       await db.delete();
     }
   });
+  it('uses the target year calendar when moving a shift', async () => {
+    const db = new SunDatabase(`qa-holiday-move-year-${Date.now()}`);
+    try {
+      const store = new SunStore({ db, nowDate: () => new Date('2026-06-01T12:00:00Z') });
+      await store.refresh();
+      const institution = await createRatesInstitution(store);
+      await db.validatedCalendars.bulkPut([
+        makeValidatedCalendar(2026, []),
+        makeValidatedCalendar(2027, [{ date: '2027-06-14', name: 'Puente 2027', kind: 'decree' }]),
+      ]);
+      await store.refresh();
+      const original = await store.saveGuardia(institution.id, {
+        date: '2026-12-01',
+        start: '07:00',
+        end: '19:00',
+      });
+
+      const { after } = await store.moveGuardia(original.id, '2027-06-14');
+
+      expect(after.tipoDia).toBe('feriado');
+      expect(after.holidayName).toBe('Puente 2027');
+    } finally {
+      await db.delete();
+    }
+  });
+
+  it('uses the calendar of each date when saving a batch', async () => {
+    const db = new SunDatabase(`qa-holiday-batch-year-${Date.now()}`);
+    try {
+      const store = new SunStore({ db, nowDate: () => new Date('2026-06-01T12:00:00Z') });
+      await store.refresh();
+      const institution = await createRatesInstitution(store);
+      await db.validatedCalendars.bulkPut([
+        makeValidatedCalendar(2026, []),
+        makeValidatedCalendar(2027, [{ date: '2027-06-14', name: 'Puente 2027', kind: 'decree' }]),
+      ]);
+      await store.refresh();
+
+      const [guardia] = await store.saveGuardiasBatch({
+        institutionId: institution.id,
+        dates: ['2027-06-14'],
+        blockMode: 'diurna',
+        start: '07:00',
+        end: '19:00',
+      });
+
+      expect(guardia?.tipoDia).toBe('feriado');
+      expect(guardia?.holidayName).toBe('Puente 2027');
+    } finally {
+      await db.delete();
+    }
+  });
+
+  it('uses separate calendars for the two sides of a 24-hour shift across years', async () => {
+    const db = new SunDatabase(`qa-holiday-24h-two-years-${Date.now()}`);
+    try {
+      const store = new SunStore({ db, nowDate: () => new Date('2026-06-01T12:00:00Z') });
+      await store.refresh();
+      const institution = await createRatesInstitution(store);
+      await db.validatedCalendars.bulkPut([
+        makeValidatedCalendar(2026, []),
+        makeValidatedCalendar(2027, []),
+      ]);
+      await store.refresh();
+
+      const pair = await store.save24hGuardia(institution.id, '2026-12-31', 'nocturna');
+
+      expect(pair[0].tipoDia).toBe('semana');
+      expect(pair[1].tipoDia).toBe('semana');
+      expect(pair[1].holidayName).toBeNull();
+    } finally {
+      await db.delete();
+    }
+  });
+
   it('keeps historical amounts and updates the listed holiday on the device', async () => {
     const db = new SunDatabase(`qa-holiday-edit-${Date.now()}`);
     try {

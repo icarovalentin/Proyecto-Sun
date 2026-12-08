@@ -125,6 +125,19 @@ function holidayLookupV3(country: CountryCode, table: readonly HolidayRow[] = []
   };
 }
 
+function completeValidatedCalendar(
+  country: CountryCode,
+  year: number,
+  calendar?: ValidatedCalendar | null,
+): ValidatedCalendar | null {
+  return calendar?.isComplete &&
+    calendar.deletedAt === null &&
+    calendar.country === country &&
+    calendar.year === year
+    ? calendar
+    : null;
+}
+
 /**
  * V5: Resolves holidays with transfer contract support.
  * Handles bilateral confirmation (tombstone + active with cross-referenced previousDate).
@@ -138,9 +151,10 @@ export function resolveHolidaysWithTransferContract(
 ): ResolveHolidaysResult {
   const prefix = `${year}-`;
   const rows = table.filter((r) => r.countryCode === country && r.date.startsWith(prefix));
+  const validatedCalendar = completeValidatedCalendar(country, year, lastValidatedCalendar);
 
   // If no rows for this year and no validated calendar, use built-in rules
-  if (rows.length === 0 && !lastValidatedCalendar?.isComplete) {
+  if (rows.length === 0 && !validatedCalendar) {
     const entries = defaultHolidays(country, year);
     return {
       entries,
@@ -152,14 +166,14 @@ export function resolveHolidaysWithTransferContract(
   }
 
   // If validated calendar exists and is complete, use it atomically (ignores table signals)
-  if (lastValidatedCalendar?.isComplete) {
-    const entries = lastValidatedCalendar.entries;
+  if (validatedCalendar) {
+    const entries = validatedCalendar.entries;
     return {
       entries,
       uncertainDates: new Set<IsoDate>(),
       hasIncompleteTransferSignal: false,
       usedValidatedCalendar: true,
-      validatedCalendarVersion: lastValidatedCalendar.version,
+      validatedCalendarVersion: validatedCalendar.version,
       blockedDates: new Set<IsoDate>(),
     };
   }
@@ -342,21 +356,15 @@ export function isTariffBlocked(
   lastValidatedCalendar?: ValidatedCalendar | null,
 ): boolean {
   // If a complete validated calendar exists for this country/year, no blocks apply
-  if (
-    lastValidatedCalendar &&
-    lastValidatedCalendar.isComplete &&
-    lastValidatedCalendar.deletedAt === null &&
-    lastValidatedCalendar.country === country &&
-    lastValidatedCalendar.year === year
-  ) {
-    return false;
-  }
+  const validatedCalendar = completeValidatedCalendar(country, year, lastValidatedCalendar);
+  if (validatedCalendar) return false;
+
   // Otherwise, check if this specific date is in the blocked set (incomplete transfer)
   const { blockedDates } = resolveHolidaysWithTransferContract(
     country,
     year,
     table,
-    lastValidatedCalendar,
+    validatedCalendar,
   );
   return blockedDates.has(date);
 }

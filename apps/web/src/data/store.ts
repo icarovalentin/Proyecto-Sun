@@ -916,12 +916,6 @@ export class SunStore {
       const inst = await this.repo.get('institutions', draft.institutionId);
       const profiles = await this.repo.list('profiles');
       const holidays = await this.repo.list('holidays');
-      const countryCode = profiles[0]?.countryCode ?? DEFAULT_COUNTRY;
-      const validatedCalendar = await this.repo.getValidatedCalendar(
-        this.db.accountId ?? 'local',
-        countryCode,
-        new Date().getFullYear(),
-      );
       if (!inst || inst.deletedAt)
         throw new ValidationException(['error.guardia.institutionRequired']);
 
@@ -943,6 +937,17 @@ export class SunStore {
       const holidayTable = holidays as readonly HolidayRow[];
       const records: Guardia[] = [];
       const holidayOverride = uniqueDates.length === 1 ? draft.holidayOverride : null;
+      const calendarsByYear = new Map<number, ValidatedCalendar | null>();
+      const calendarFor = async (date: IsoDate): Promise<ValidatedCalendar | null> => {
+        const year = Number(date.slice(0, 4));
+        if (!calendarsByYear.has(year)) {
+          calendarsByYear.set(
+            year,
+            await this.repo.getValidatedCalendar(this.db.accountId ?? 'local', country, year),
+          );
+        }
+        return calendarsByYear.get(year) ?? null;
+      };
       for (const date of uniqueDates) {
         if (draft.blockMode === '24h') {
           // For 24h, create two guardias using V5 snapshot
@@ -953,6 +958,8 @@ export class SunStore {
             inst.times,
             draft.startWith24 ?? 'diurna',
           );
+          const firstValidatedCalendar = await calendarFor(firstShift.date);
+          const secondValidatedCalendar = await calendarFor(secondShift.date);
 
           const firstRecord = createRecord(
             {
@@ -970,7 +977,7 @@ export class SunStore {
                   holidayOverride: uniqueDates.length === 1 ? draft.holidayOverride : null,
                 },
                 holidayTable,
-                validatedCalendar,
+                validatedCalendar: firstValidatedCalendar,
                 manualAmount: undefined,
                 country,
               }),
@@ -995,7 +1002,7 @@ export class SunStore {
                   holidayOverride: null,
                 },
                 holidayTable,
-                validatedCalendar,
+                validatedCalendar: secondValidatedCalendar,
                 manualAmount: undefined,
                 country,
               }),
@@ -1006,6 +1013,7 @@ export class SunStore {
           );
           records.push(firstRecord, secondRecord);
         } else {
+          const validatedCalendar = await calendarFor(date);
           records.push(
             createRecord(
               {
@@ -1069,6 +1077,7 @@ export class SunStore {
             this.db.institutions,
             this.db.profiles,
             this.db.holidays,
+            this.db.validatedCalendars,
             this.db.guardias,
             this.db.cobros,
             this.db.outbox,
@@ -1112,8 +1121,13 @@ export class SunStore {
       throw new LockedError(guardia.id);
     }
 
-    const { holidays, validatedCalendar, country } = this.state;
+    const { holidays, country } = this.state;
     const holidayTable = holidays as readonly HolidayRow[];
+    const validatedCalendar = await this.repo.getValidatedCalendar(
+      this.db.accountId ?? 'local',
+      country,
+      Number(targetDate.slice(0, 4)),
+    );
 
     const after = rescheduleGuardiaV5(
       guardia,
@@ -1145,9 +1159,14 @@ export class SunStore {
     const inst = this.state.institutions.find((i) => i.id === institutionId);
     if (!inst) return null;
 
-    const { holidays, validatedCalendar, country } = this.state;
+    const { holidays, country } = this.state;
     const holidayTable = holidays as readonly HolidayRow[];
     const year = Number(date.slice(0, 4));
+    const validatedCalendar = await this.repo.getValidatedCalendar(
+      this.db.accountId ?? 'local',
+      country,
+      year,
+    );
 
     // Check if blocked using V5 contract
     const { isTariffBlocked } = await import('@sun/core');
