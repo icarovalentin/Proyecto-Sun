@@ -252,6 +252,66 @@ describe('migration gate checker', () => {
       expect(errors.join('\n')).toContain('resposta inválida');
     });
 
+    it.each([[{ version: '20261202000000' }], [{ version: '', name: 'init' }]])(
+      'rejects an array containing an invalid migration item: %j',
+      async (item) => {
+        const dir = tempDir();
+        make(dir, ['20261202000000_init'], ['20261202000000_init']);
+        const errors: string[] = [];
+
+        expect(
+          await main(['--live'], {
+            ...options(dir),
+            env: liveEnv,
+            fetch: async () => jsonResponse([item]),
+            error: (message) => errors.push(message),
+          }),
+        ).toBe(1);
+        expect(errors.join('\n')).toContain('resposta inválida');
+      },
+    );
+
+    it('rejects malformed JSON with HTTP 200 instead of falling back to state.json', async () => {
+      const dir = tempDir();
+      make(dir, ['20261202000000_init'], ['20261202000000_init']);
+      const errors: string[] = [];
+
+      expect(
+        await main(['--live'], {
+          ...options(dir),
+          env: liveEnv,
+          fetch: async () =>
+            new Response('[{"version":', {
+              status: 200,
+              headers: { 'content-type': 'application/json' },
+            }),
+          error: (message) => errors.push(message),
+        }),
+      ).toBe(1);
+      expect(errors.join('\n')).toContain('resposta inválida');
+    });
+
+    it('treats a whitespace-only access token as missing without calling fetch', async () => {
+      const dir = tempDir();
+      make(dir, ['20261202000000_init'], ['20261202000000_init']);
+      let fetchCalled = false;
+      const errors: string[] = [];
+
+      expect(
+        await main(['--live'], {
+          ...options(dir),
+          env: { SUPABASE_ACCESS_TOKEN: '   ' },
+          fetch: async () => {
+            fetchCalled = true;
+            return jsonResponse([]);
+          },
+          error: (message) => errors.push(message),
+        }),
+      ).toBe(1);
+      expect(fetchCalled).toBe(false);
+      expect(errors.join('\n')).toContain('SUPABASE_ACCESS_TOKEN');
+    });
+
     it('does not mask a new init migration as an old baseline with the same suffix', async () => {
       const dir = tempDir();
       make(dir, ['20261209000000_init'], ['20261209000000_init']);
