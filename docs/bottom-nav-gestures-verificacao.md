@@ -29,7 +29,9 @@ Alvos medidos com `getBoundingClientRect()`, todos acima de 44px. A regra `@cont
 - Swipe para a esquerda em 320px: `#/calendario` para `#/equipos`, uma navegação, `touchend` com `defaultPrevented` verdadeiro.
 - Tap independente logo depois: `#/equipos` para `#/finanzas`, sem clique fantasma da barra.
 - Foco movido para fora durante o gesto: nenhuma navegação.
-- Foco que sai e volta ao original antes do release, e troca entre itens da barra antes do release: nenhuma navegação, coberto pelos testes de regressão (jsdom), não repetido no navegador.
+- Foco que sai da barra e volta ao original antes do release: permanece em `#/calendario`, `touchend` com `defaultPrevented` verdadeiro.
+- Foco que troca de Calendario para Perfil antes do release: permanece em `#/calendario`.
+- Foco que chega à barra vindo de fora durante o gesto: navega para `#/equipos`, como esperado para um toque normal.
 - `prefers-reduced-motion: reduce`: navegação imediata, sem transform, `aria-atomic` verdadeiro, anúncio `Equipos`.
 
 ## Comandos e resultado
