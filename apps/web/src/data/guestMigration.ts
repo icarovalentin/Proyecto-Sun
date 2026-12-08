@@ -30,6 +30,9 @@ export async function readGuestMigrationBackup(): Promise<string | null> {
 export async function clearGuestDataAfterConfirmation(activeStore?: SunStore): Promise<void> {
   const guest = activeStore && !activeStore.db.accountId ? activeStore : openAccountStore(null);
   try {
+    // wipeLocalData treats native cleanup as best effort; this last-call gate must not report
+    // confirmed erasure while the Android mirror still holds a restorable copy of guest data.
+    await getNativeSqliteBridge()?.wipeAll();
     await guest.wipeLocalData();
   } finally {
     if (guest !== activeStore) guest.db.close();

@@ -10,6 +10,7 @@ import {
 import type { NativeAccountBridge, NativeKvRow } from '../src/data/nativeSqlite';
 
 const mirrors = vi.hoisted(() => new Map<string, NativeKvRow[]>());
+const nativeFailures = vi.hoisted(() => ({ wipeAll: false }));
 vi.mock('@capacitor/core', () => ({
   Capacitor: { getPlatform: () => 'android', isNativePlatform: () => true },
   registerPlugin: (name: string) =>
@@ -22,6 +23,7 @@ vi.mock('@capacitor/core', () => ({
             mirrors.set(accountId, structuredClone(rows));
           },
           wipeAll: async ({ accountId }: { accountId: string }) => {
+            if (nativeFailures.wipeAll) throw new Error('native wipe failed');
             mirrors.delete(accountId);
           },
           eraseAccount: async ({ accountId }: { accountId: string }) => {
@@ -58,6 +60,7 @@ function fakeClient(
 }
 
 afterEach(async () => {
+  nativeFailures.wipeAll = false;
   mirrors.clear();
   for (const db of [
     SunDatabase.forAccount(accountA),
@@ -121,6 +124,26 @@ describe('account storage', () => {
     await clearGuestDataAfterConfirmation(account);
     expect(mirrors.has('guest')).toBe(false);
     expect((await openAccountStore(null).init()).institutions).toEqual([]);
+  });
+
+  it('fails closed and preserves guest records when native cleanup fails', async () => {
+    const guest = openAccountStore(null);
+    await guest.init();
+    await guest.saveInstitution({
+      name: 'Guest hospital',
+      color: '#0D9488',
+      rates: {
+        diurna: { semana: 1, finde: null, feriado: null },
+        nocturna: { semana: null, finde: null, feriado: null },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: 5,
+    });
+    nativeFailures.wipeAll = true;
+
+    await expect(clearGuestDataAfterConfirmation(guest)).rejects.toThrow('native wipe failed');
+    expect(await guest.db.institutions.count()).toBe(1);
+    expect(mirrors.has('guest')).toBe(true);
   });
 
   it('waits for captured account sync, then erases only that account if the session switches', async () => {
