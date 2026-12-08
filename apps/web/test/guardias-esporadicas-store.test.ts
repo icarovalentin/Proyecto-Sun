@@ -208,4 +208,66 @@ describe('saveGuardiasBatch: validação dos campos esporádicos', () => {
     expect(g.rate).toBe(80_000);
     expect(g.tipo).toBe('cobertura');
   });
+
+  it('lote normaliza coberturaDe com espaços', async () => {
+    const store = makeStore();
+    await store.refresh();
+    const { a } = await twoInstitutions(store);
+    const guardias = await store.saveGuardiasBatch({
+      ...draftBase,
+      institutionId: a.id,
+      tipo: 'cobertura',
+      coberturaDe: '  Dra. Ana  ',
+    });
+    expect(guardias[0]?.coberturaDe).toBe('Dra. Ana');
+  });
+});
+
+describe('moveGuardia / save24hGuardia: campos esporádicos preservados', () => {
+  it('mover cobertura re-precifica pela instituição original', async () => {
+    const store = makeStore();
+    await store.refresh();
+    const { a, b } = await twoInstitutions(store);
+    const created = await store.saveGuardia(a.id, {
+      date: '2026-12-09',
+      start: '07:00',
+      end: '19:00',
+      tipo: 'cobertura',
+      coberturaDe: 'Dr. Javier',
+      institucionOriginalId: b.id,
+    });
+    const { after } = await store.moveGuardia(created.id, '2026-12-10');
+    expect(after.tipo).toBe('cobertura');
+    expect(after.institucionOriginalId).toBe(b.id);
+    expect(after.rate).toBe(80_000);
+    expect(after.amount).toBe(960_000);
+  });
+
+  it('save24hGuardia propaga tipo/coberturaDe/original e usa tarifa da original', async () => {
+    const store = makeStore();
+    await store.refresh();
+    const { a, b } = await twoInstitutions(store);
+    const [g1, g2] = await store.save24hGuardia(a.id, '2026-12-09', 'diurna', {
+      tipo: 'cobertura',
+      coberturaDe: ' Dr. Javier ',
+      institucionOriginalId: b.id,
+    });
+    for (const g of [g1, g2]) {
+      expect(g.tipo).toBe('cobertura');
+      expect(g.coberturaDe).toBe('Dr. Javier');
+      expect(g.institucionOriginalId).toBe(b.id);
+      expect(g.institutionId).toBe(a.id);
+    }
+    expect(g1.rate).toBe(80_000);
+    expect(g2.rate).toBe(90_000);
+  });
+
+  it('save24hGuardia cobertura sem nome é rejeitada', async () => {
+    const store = makeStore();
+    await store.refresh();
+    const { a } = await twoInstitutions(store);
+    await expect(
+      store.save24hGuardia(a.id, '2026-12-09', 'diurna', { tipo: 'cobertura' }),
+    ).rejects.toThrow('error.guardia.coberturaDeRequired');
+  });
 });
