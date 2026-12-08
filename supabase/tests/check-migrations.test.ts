@@ -1,4 +1,4 @@
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -6,6 +6,7 @@ import {
   describeDivergence,
   diffMigrations,
   listMigrationFiles,
+  main,
   readState,
 } from './check-migrations';
 
@@ -28,6 +29,26 @@ function make(dir: string, files: string[], applied: string[]) {
     join(dir, 'state.json'),
     JSON.stringify({ applied, updatedAt: '2026-12-08T00:00:00.000Z' }, null, 2),
   );
+}
+
+function readApplied(dir: string): string[] {
+  return (JSON.parse(readFileSync(join(dir, 'state.json'), 'utf8')) as { applied: string[] })
+    .applied;
+}
+
+function readUpdatedAt(dir: string): string {
+  return (JSON.parse(readFileSync(join(dir, 'state.json'), 'utf8')) as { updatedAt: string })
+    .updatedAt;
+}
+
+function options(dir: string) {
+  return {
+    dir,
+    stateFile: join(dir, 'state.json'),
+    now: () => '2026-12-08T12:00:00.000Z',
+    log: () => undefined,
+    error: () => undefined,
+  };
 }
 
 describe('migration gate checker', () => {
@@ -67,5 +88,51 @@ describe('migration gate checker', () => {
     const dir = tempDir();
     writeFileSync(join(dir, 'state.json'), JSON.stringify({ updatedAt: 'x' }));
     expect(() => readState(join(dir, 'state.json'))).toThrow('"applied" deve ser uma lista');
+  });
+
+  describe('CLI flows', () => {
+    it('--apply registers a new migration and bumps updatedAt', () => {
+      const dir = tempDir();
+      make(dir, ['20261202000000_init', '20261208000000_new'], ['20261202000000_init']);
+      expect(main(['--apply=20261208000000_new.sql'], options(dir))).toBe(0);
+      expect(readApplied(dir)).toEqual(['20261202000000_init', '20261208000000_new']);
+      expect(readUpdatedAt(dir)).toBe('2026-12-08T12:00:00.000Z');
+      expect(main([], options(dir))).toBe(0);
+    });
+
+    it('--apply is idempotent when the migration is already registered', () => {
+      const dir = tempDir();
+      make(dir, ['20261202000000_init'], ['20261202000000_init']);
+      expect(main(['--apply=20261202000000_init.sql'], options(dir))).toBe(0);
+      expect(readApplied(dir)).toEqual(['20261202000000_init']);
+    });
+
+    it('--apply rejects a migration file that does not exist', () => {
+      const dir = tempDir();
+      make(dir, ['20261202000000_init'], ['20261202000000_init']);
+      expect(main(['--apply=20990101000000_ghost.sql'], options(dir))).toBe(1);
+      expect(readApplied(dir)).toEqual(['20261202000000_init']);
+    });
+
+    it('--fix removes a missing_file divergence', () => {
+      const dir = tempDir();
+      make(dir, ['20261202000000_init'], ['20261202000000_init', '20261208000000_removed']);
+      expect(main(['--fix'], options(dir))).toBe(0);
+      expect(readApplied(dir)).toEqual(['20261202000000_init']);
+      expect(main([], options(dir))).toBe(0);
+    });
+
+    it('--fix is blocked while a not_applied migration exists', () => {
+      const dir = tempDir();
+      make(dir, ['20261202000000_init', '20261208000000_new'], ['20261202000000_init']);
+      const errors: string[] = [];
+      const result = main(['--fix'], {
+        ...options(dir),
+        error: (m) => errors.push(m),
+      });
+      expect(result).toBe(1);
+      expect(errors.join('\n')).toContain('--fix não é permitido');
+      expect(readApplied(dir)).toEqual(['20261202000000_init']);
+    });
   });
 });

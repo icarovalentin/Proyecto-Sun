@@ -28,6 +28,14 @@ export interface MigrationState {
   updatedAt: string;
 }
 
+export interface RunOptions {
+  dir?: string;
+  stateFile?: string;
+  now?: () => string;
+  log?: (message: string) => void;
+  error?: (message: string) => void;
+}
+
 /** Migration files that actually apply schema (never the rollback pairs). */
 export function listMigrationFiles(dir: string = MIGRATIONS_DIR): string[] {
   return readdirSync(dir)
@@ -43,7 +51,7 @@ export function readState(file: string = STATE_FILE): MigrationState {
   if (!Array.isArray(parsed.applied)) {
     throw new Error(`state.json inválido: "applied" deve ser uma lista.`);
   }
-  return { applied: [...parsed.applied].sort(), updatedAt: parsed.updatedAt ?? '' };
+  return { applied: [...new Set(parsed.applied)].sort(), updatedAt: parsed.updatedAt ?? '' };
 }
 
 export interface Divergence {
@@ -94,50 +102,61 @@ export function writeState(
   files: string[],
   state: MigrationState,
   file: string = STATE_FILE,
+  now: () => string = () => new Date().toISOString(),
 ): void {
   writeFileSync(
     file,
-    JSON.stringify({ applied: [...files].sort(), updatedAt: state.updatedAt }, null, 2) + '\n',
+    JSON.stringify({ applied: [...new Set(files)].sort(), updatedAt: now() }, null, 2) + '\n',
   );
 }
 
-export function main(argv: string[] = process.argv.slice(2)): number {
+export function main(argv: string[] = process.argv.slice(2), opts: RunOptions = {}): number {
+  const dir = opts.dir ?? MIGRATIONS_DIR;
+  const stateFile = opts.stateFile ?? STATE_FILE;
+  const now = opts.now ?? (() => new Date().toISOString());
+  const log = opts.log ?? ((m: string) => console.log(m));
+  const error = opts.error ?? ((m: string) => console.error(m));
+
   const fix = argv.includes('--fix');
   const applyArg = argv.find((a) => a.startsWith('--apply='));
-  const files = listMigrationFiles();
-  const state = readState();
+  const files = listMigrationFiles(dir);
+  const state = readState(stateFile);
 
   if (applyArg) {
     const name = applyArg.slice('--apply='.length).replace(/\.sql$/, '');
     if (!files.includes(name)) {
-      console.error(`❌ Arquivo ${name}.sql não existe em supabase/migrations.`);
+      error(`❌ Arquivo ${name}.sql não existe em supabase/migrations.`);
       return 1;
     }
-    writeState([...state.applied, name], state);
-    console.log(`✅ Registrada como aplicada: ${name} (state.json atualizado).`);
+    if (state.applied.includes(name)) {
+      log(`✅ Já registrada como aplicada: ${name}.`);
+      return 0;
+    }
+    writeState([...state.applied, name], state, stateFile, now);
+    log(`✅ Registrada como aplicada: ${name} (state.json atualizado).`);
     return 0;
   }
 
   const divergences = diffMigrations(files, state);
   if (divergences.length === 0) {
-    console.log(`✅ Migrations em dia: ${files.length} aplicadas correspondem ao diretório.`);
+    log(`✅ Migrations em dia: ${files.length} aplicadas correspondem ao diretório.`);
     return 0;
   }
 
   const hasNotApplied = divergences.some((d) => d.kind === 'not_applied');
   if (fix && !hasNotApplied) {
-    writeState(files, state);
-    console.log(`✅ state.json sincronizado com o diretório (arquivos removidos ignorados).`);
+    writeState(files, state, stateFile, now);
+    log(`✅ state.json sincronizado com o diretório (arquivos removidos ignorados).`);
     return 0;
   }
 
   for (const div of divergences) {
-    console.error(describeDivergence(div));
-    console.error('');
+    error(describeDivergence(div));
+    error('');
   }
 
   if (fix && hasNotApplied) {
-    console.error(
+    error(
       `❌ --fix não é permitido com migration não aplicada. Aplique ${divergences
         .filter((d) => d.kind === 'not_applied')
         .map((d) => d.name)
