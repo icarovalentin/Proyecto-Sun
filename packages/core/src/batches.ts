@@ -1,7 +1,8 @@
 import { sumAmounts } from './money';
 import type { Cobro, Guardia, Institution } from './schema';
+import { guardiaTipo } from './guardias';
 import { daysBetween, makeDate, periodOf } from './time';
-import type { Amount, IsoDate, Period } from './types';
+import type { Amount, GuardiaTipo, IsoDate, Period } from './types';
 
 export type BatchStatus = 'pendiente' | 'atrasado' | 'cobrado';
 
@@ -134,4 +135,48 @@ export function totalDebt(batches: readonly Batch[]): Amount {
 /** Overdue part of the debt. */
 export function overdueDebt(batches: readonly Batch[]): Amount {
   return sumAmounts(batches.filter((b) => b.status === 'atrasado').map((b) => b.total));
+}
+
+/** Guardias esporádicas split by tipo, for the Finanzas dashboard (spec: regular + coberturas = total). */
+export interface TotalsByTipo {
+  regular: Amount;
+  esporadica: Amount;
+  cobertura: Amount;
+}
+
+export function zeroTotalsByTipo(): TotalsByTipo {
+  return { regular: 0, esporadica: 0, cobertura: 0 };
+}
+
+/** Sums the `amount` of live guardias by tipo. `esporadica` counts one-off shifts, `cobertura` replacements. */
+export function totalsByTipo(
+  guardias: readonly Pick<Guardia, 'tipo' | 'amount' | 'deletedAt'>[],
+): TotalsByTipo {
+  const out = zeroTotalsByTipo();
+  for (const g of guardias) {
+    if (g.deletedAt) continue;
+    out[guardiaTipo(g)] += g.amount;
+  }
+  return out;
+}
+
+/** Counts live guardias by tipo. */
+export function countByTipo(
+  guardias: readonly Pick<Guardia, 'tipo' | 'deletedAt'>[],
+): Record<GuardiaTipo, number> {
+  const out: Record<GuardiaTipo, number> = { regular: 0, esporadica: 0, cobertura: 0 };
+  for (const g of guardias) {
+    if (g.deletedAt) continue;
+    out[guardiaTipo(g)] += 1;
+  }
+  return out;
+}
+
+/** Filters for the dashboard toggle: `false` keeps only regular shifts, `true` shows everything. */
+export function filterGuardiasByTipo<T extends Pick<Guardia, 'tipo' | 'deletedAt'>>(
+  guardias: readonly T[],
+  showCoberturas: boolean,
+): T[] {
+  if (showCoberturas) return guardias.filter((g) => !g.deletedAt);
+  return guardias.filter((g) => !g.deletedAt && guardiaTipo(g) === 'regular');
 }

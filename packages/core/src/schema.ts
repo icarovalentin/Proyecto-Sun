@@ -2,6 +2,7 @@ import type { CountryCode, Locale } from './countries';
 import { isHHMM, isIsoDate, isPeriod } from './time';
 import type {
   Amount,
+  GuardiaTipo,
   HHMM,
   HolidayKind,
   HolidayOverride,
@@ -13,7 +14,7 @@ import type {
   Timestamp,
   TipoDia,
 } from './types';
-import { JORNADAS, TIPOS_DIA } from './types';
+import { GUARDIA_TIPOS, JORNADAS, TIPOS_DIA } from './types';
 
 /** Every synced record carries these. `deletedAt` set = soft-deleted (so deletes sync too). */
 export interface SyncMeta {
@@ -66,6 +67,15 @@ export interface Guardia extends SyncMeta {
   /** True when the user typed `amount` instead of accepting the suggestion. */
   amountIsManual: boolean;
   note: string;
+  /** Guardias esporádicas. Absent (or null) on old records means `regular`. */
+  tipo?: GuardiaTipo | null;
+  /** Who is covered, free text (e.g. "Dr. Javier"). Required when `tipo` is `cobertura`. */
+  coberturaDe?: string | null;
+  /**
+   * Institution whose rates priced this shift, when the coverage happened at another one.
+   * The guardia itself still belongs to `institutionId` (the batch it feeds).
+   */
+  institucionOriginalId?: string | null;
 }
 
 /** Cobro: created only when a monthly batch is marked as received (R8, R11). */
@@ -243,7 +253,9 @@ export function validateInstitution(
 
 export function validateGuardia(
   g: Pick<Guardia, 'institutionId' | 'date' | 'start' | 'end' | 'amount'> &
-    Partial<Pick<Guardia, 'holidayOverride'>> & { bonificacion?: Amount | null },
+    Partial<Pick<Guardia, 'holidayOverride' | 'tipo' | 'coberturaDe' | 'institucionOriginalId'>> & {
+      bonificacion?: Amount | null;
+    },
 ): ValidationError[] {
   const errors: ValidationError[] = [];
   if (!g.institutionId) errors.push('error.guardia.institutionRequired');
@@ -264,6 +276,32 @@ export function validateGuardia(
     g.holidayOverride !== 'no_feriado'
   ) {
     errors.push('error.guardia.holidayOverrideInvalid');
+  }
+  if (
+    g.tipo !== undefined &&
+    g.tipo !== null &&
+    !(GUARDIA_TIPOS as readonly string[]).includes(g.tipo)
+  ) {
+    errors.push('error.guardia.tipoInvalid');
+  }
+  const coberturaDeEmpty =
+    g.coberturaDe !== undefined &&
+    g.coberturaDe !== null &&
+    (typeof g.coberturaDe !== 'string' || g.coberturaDe.trim().length === 0);
+  if (coberturaDeEmpty) {
+    errors.push('error.guardia.coberturaDeRequired');
+  } else if (typeof g.coberturaDe === 'string' && g.coberturaDe.length > 120) {
+    errors.push('error.guardia.coberturaDeTooLong');
+  }
+  if (g.tipo === 'cobertura' && !coberturaDeEmpty && g.coberturaDe == null) {
+    errors.push('error.guardia.coberturaDeRequired');
+  }
+  if (
+    g.institucionOriginalId !== undefined &&
+    g.institucionOriginalId !== null &&
+    (typeof g.institucionOriginalId !== 'string' || !g.institucionOriginalId)
+  ) {
+    errors.push('error.guardia.institucionOriginalInvalid');
   }
   return errors;
 }
