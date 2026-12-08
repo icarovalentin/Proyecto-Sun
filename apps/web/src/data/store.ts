@@ -8,7 +8,7 @@ import {
   canMoveGuardia,
   createRecord,
   findCobro,
-  holidayLookup,
+  holidayLookupContract,
   isGuardiaLocked,
   preview,
   periodOf,
@@ -83,6 +83,7 @@ interface HolidaySnapshotRow {
   name: string;
   kind: HolidayKind;
   deletedAt: string | null;
+  previousDate: string | null;
 }
 
 /** Creates a canonical representation of the holidays table for exact comparison.
@@ -102,6 +103,7 @@ function createHolidaysSnapshot(holidays: readonly HolidayRow[]): readonly Holid
     name: h.name,
     kind: h.kind,
     deletedAt: h.deletedAt ?? null,
+    previousDate: h.previousDate ?? null,
   }));
 }
 
@@ -119,7 +121,8 @@ function holidaysSnapshotsEqual(
       ha.date !== hb.date ||
       ha.name !== hb.name ||
       ha.kind !== hb.kind ||
-      ha.deletedAt !== hb.deletedAt
+      ha.deletedAt !== hb.deletedAt ||
+      ha.previousDate !== hb.previousDate
     ) {
       return false;
     }
@@ -289,7 +292,7 @@ function buildInitialState(nowDate: () => Date): SunState {
     t: createTranslator(country, cfg.locale),
     today: todayIn(cfg.timeZone, nowDate()),
     ratingContext: {
-      holidays: holidayLookup(country, []),
+      holidays: holidayLookupContract(country, []),
       weekendDays: cfg.weekendDays,
     },
     institutions: [],
@@ -473,7 +476,7 @@ export class SunStore {
         (calendar) => calendar.country === country && calendar.isComplete && !calendar.deletedAt,
       )
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-    const defaultLookup = holidayLookup(country, holidays);
+    const defaultLookup = holidayLookupContract(country, holidays);
     const ratingContext: RatingContext = {
       holidays: (date) => {
         const calendar = userCalendars.find((item) => item.year === Number(date.slice(0, 4)));
@@ -899,7 +902,7 @@ export class SunStore {
     const bonus = draft.bonificacion ?? 0;
     const country = profiles[0]?.countryCode ?? DEFAULT_COUNTRY;
     const ratingContext: RatingContext = {
-      holidays: holidayLookup(country, holidays),
+      holidays: holidayLookupContract(country, holidays),
       weekendDays: COUNTRIES[country].weekendDays,
     };
     const shiftsForWarning: ShiftTimes[] = [];
@@ -1681,8 +1684,14 @@ export class SunStore {
       this.repo.list('holidays', { includeDeleted: true }),
     ]);
     const country = profiles[0]?.countryCode ?? DEFAULT_COUNTRY;
+    const periodYear = Number(period.slice(0, 4));
+    const validatedCalendar = await this.repo.getValidatedCalendar(
+      this.db.accountId ?? 'local',
+      country,
+      periodYear,
+    );
     const ratingContext: RatingContext = {
-      holidays: holidayLookup(country, holidays),
+      holidays: holidayLookupContract(country, holidays, validatedCalendar),
       weekendDays: COUNTRIES[country].weekendDays,
     };
 
