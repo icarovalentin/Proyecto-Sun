@@ -50,8 +50,10 @@ function makeCalendar(year: number, entries: ValidatedCalendar['entries']): Vali
   };
 }
 
+let seq = 0;
+
 async function createStore(dbName: string) {
-  const db = new SunDatabase(`${dbName}-${Date.now()}`);
+  const db = new SunDatabase(`${dbName}-${++seq}`);
   const store = new SunStore({ db, nowDate: () => new Date('2026-12-02T12:00:00Z') });
   await store.refresh();
   const institution = await store.saveInstitution({
@@ -391,6 +393,64 @@ describe('Criação avulsa e em lote de feriados', () => {
 });
 
 describe('Linha do estoque com exclusão lógica (contrato V5 — tombstones)', () => {
+  it('ano com um feriado excluído mantém os demais defaults na UI, preview e recalc', async () => {
+    const { db, store, institution } = await createStore('qa-hol-tombstone-keeps-defaults');
+    try {
+      await putHoliday(db, {
+        date: '2027-12-08',
+        name: 'Virgen de Caacupé',
+        deletedAt: '2026-12-01T00:00:00.000Z',
+      });
+      await store.refresh();
+
+      // UI/display: o ano continua mostrando os demais feriados oficiais.
+      expect(store.getSnapshot().ratingContext.holidays('2027-12-25')).toBe('Navidad');
+      expect(store.getSnapshot().ratingContext.holidays('2027-05-14')).toBe(
+        'Independencia Nacional',
+      );
+      // A data excluída some do ano, mas não apaga o resto.
+      expect(store.getSnapshot().ratingContext.holidays('2027-12-08')).toBeNull();
+
+      // Criação/preview: data intacta mantém tarifa de feriado.
+      const kept = await store.saveGuardia(institution.id, {
+        date: '2027-12-25',
+        start: '07:00',
+        end: '19:00',
+      });
+      expect(kept).toMatchObject({ tipoDia: 'feriado', holidayName: 'Navidad', amount: 960_000 });
+
+      // Batch warnings: preview de lote ainda reconhece o feriado built-in preservado.
+      const warnings = await store.validateGuardiasBatch({
+        institutionId: institution.id,
+        dates: ['2027-12-25'],
+        blockMode: 'diurna',
+        start: '07:00',
+        end: '19:00',
+      });
+      expect(warnings.batchRateWarnings).toEqual([]);
+
+      // A data excluída não bloqueia o restante do ano.
+      expect(await store.checkTariffBlocked('2027-12-08', institution.id)).toBeNull();
+
+      // Recalc: recálculo com tarifas atuais mantém a data como feriado (não rebaixa para semana).
+      const recalc = await store.recalculateGuardiasWithCurrentRates({
+        institutionId: institution.id,
+        period: '2027-12',
+      });
+      expect(recalc.preview).toEqual([]);
+      const applied = await store.recalculateGuardiasWithCurrentRates({
+        institutionId: institution.id,
+        period: '2027-12',
+        previewOnly: false,
+      });
+      expect(applied.applied).toBe(0);
+      const after = await db.guardias.get(kept.id);
+      expect(after).toMatchObject({ tipoDia: 'feriado', holidayName: 'Navidad', amount: 960_000 });
+    } finally {
+      await db.delete();
+    }
+  });
+
   it('transferência confirmada resolve: origem deixa de bloquear e vira finde, destino mantém feriado', async () => {
     const { db, store, institution } = await createStore('qa-hol-tombstone-gap');
     try {
