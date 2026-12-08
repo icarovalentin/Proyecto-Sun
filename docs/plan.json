@@ -213,6 +213,14 @@
    "status": "concluido"
   },
   {
+   "id": "F0-9",
+   "phase": "F0",
+   "title": "Incluir segurança nas verificações de release",
+   "what": "Auditar dependências no CI, revisar permissões de dados e validar proteções web e Android antes do release.",
+   "doneWhen": "a auditoria e os testes de acesso passam no CI; os fluxos de conta, sincronização e backup passam em homologação com dados de teste.",
+   "status": "andamento"
+  },
+  {
    "id": "F1-0",
    "phase": "F1",
    "title": "Direção visual",
@@ -815,6 +823,10 @@
   },
   {
    "date": "2026-12-04",
+   "text": "Revisão inicial de segurança: auditoria de dependências no CI, testes de permissões no Postgres, cabeçalhos web e correções do lint Android preparados localmente. Homologação pendente."
+  },
+  {
+   "date": "2026-12-04",
    "text": "Calendário: tons de instituição ajustados para turnos diurnos mais claros e noturnos mais escuros, incluindo alternativa para navegadores antigos; teste em aparelho pendente."
   },
   {
@@ -1192,6 +1204,10 @@
   {
    "date": "2026-12-04",
    "text": "Candidata isolada ajusta Empezar para abrir login e destaca acesso ao cadastro; aguardando revisão antes da integração."
+  },
+  {
+   "date": "2026-12-04",
+   "text": "Gesto de troca de tela restrito à barra inferior integrado localmente; troca de mês preservada. Revisão independente concluída; validação integrada e em aparelho pendentes."
   }
  ]
 }

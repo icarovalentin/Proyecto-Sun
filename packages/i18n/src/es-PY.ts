@@ -3,6 +3,18 @@
  * Placeholders use {name}.
  */
 export const esPY = {
+  'holidays.title': 'Feriados del año',
+  'holidays.help':
+    'Revisá tu lista y agregá o cambiá feriados cuando sea necesario. Las guardias ya guardadas mantienen sus importes.',
+  'holidays.year': 'Año',
+  'holidays.date': 'Fecha',
+  'holidays.name': 'Nombre',
+  'holidays.add': 'Agregar feriado',
+  'holidays.remove': 'Quitar',
+  'holidays.save': 'Guardar lista',
+  'holidays.saved': 'Lista guardada en este dispositivo.',
+  'holidays.invalid': 'Revisá las fechas y nombres; no repitas fechas.',
+  'holidays.failed': 'No se pudo guardar la lista.',
   'app.name': 'Sun',
   'app.title': 'Sun - Gestor de guardias',
   'app.tagline': 'Tus guardias y tus cobros, en orden.',

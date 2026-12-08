@@ -21,6 +21,10 @@ const UNRENAMES = Object.fromEntries(Object.entries(RENAMES).map(([k, v]) => [v,
 const TIMESTAMPS = new Set(['createdAt', 'updatedAt', 'deletedAt']);
 const SERVER_ONLY = new Set(['server_updated_at', 'user_id']);
 
+/** Entities whose Supabase table name differs from the local store key. */
+const TABLES: Partial<Record<Entity, string>> = { validatedCalendars: 'validated_calendars' };
+const tableFor = (entity: Entity) => TABLES[entity] ?? entity;
+
 const snake = (k: string) => RENAMES[k] ?? k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 const camel = (k: string) =>
   UNRENAMES[k] ?? k.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
@@ -39,6 +43,32 @@ export function fromRow<T>(row: Record<string, unknown>): T {
     if (key === 'hours' && typeof v === 'string') out[key] = Number(v);
   }
   return out as T;
+}
+
+/** Local record → server row with the per-entity column names. */
+export function toRowFor(entity: Entity, record: object): Record<string, unknown> {
+  const row = toRow(record);
+  if (entity === 'validatedCalendars' && 'country' in row) {
+    row.country_code = row.country;
+    delete row.country;
+  }
+  return row;
+}
+
+/** Server row → local record, keeping fields that only some entities store. */
+export function fromRowFor<E extends Entity>(
+  entity: E,
+  row: Record<string, unknown>,
+): EntityMap[E] {
+  const out = fromRow<EntityMap[E]>(row) as unknown as Record<string, unknown>;
+  if (entity === 'validatedCalendars') {
+    if (row.user_id !== undefined) out.userId = row.user_id;
+    if (row.country_code !== undefined) {
+      out.country = row.country_code;
+      delete out.countryCode;
+    }
+  }
+  return out as unknown as EntityMap[E];
 }
 
 /** Pin a request to the intended account even if Auth switches before fetch runs. */
@@ -129,11 +159,11 @@ export class SupabaseRemote implements RemoteStore {
     for (let i = 0; i < rows.length; i += PUSH_BATCH) {
       const batch = rows.slice(i, i + PUSH_BATCH);
       const payload = batch.map((row) =>
-        entity === 'profiles' ? toRow(row) : { ...toRow(row), user_id: this.accountId },
+        entity === 'profiles' ? toRow(row) : { ...toRowFor(entity, row), user_id: this.accountId },
       );
       const { header } = await accountAuthorization(this.client, this.accountId);
       const result = await this.client
-        .from(entity)
+        .from(tableFor(entity))
         .upsert(payload, { onConflict: 'id' })
         .select('*')
         .setHeader('Authorization', header);
@@ -145,7 +175,7 @@ export class SupabaseRemote implements RemoteStore {
         // Skipped LWW updates do not appear in RETURNING.
         const authorization = await accountAuthorization(this.client, this.accountId);
         const current = await this.client
-          .from(entity)
+          .from(tableFor(entity))
           .select('*')
           .eq(ownerColumn(entity), this.accountId)
           .in('id', skipped)
@@ -153,7 +183,7 @@ export class SupabaseRemote implements RemoteStore {
         if (current.error) throw new Error(`push ${entity}: ${current.error.message}`);
         confirmed.push(...((current.data ?? []) as Record<string, unknown>[]));
       }
-      canonical.push(...confirmed.map((row) => fromRow<EntityMap[E]>(row)));
+      canonical.push(...confirmed.map((row) => fromRowFor(entity, row)));
     }
     return canonical;
   }
@@ -165,7 +195,7 @@ export class SupabaseRemote implements RemoteStore {
   ): Promise<PullPage<E>> {
     const { header } = await accountAuthorization(this.client, this.accountId);
     let q = this.client
-      .from(entity)
+      .from(tableFor(entity))
       .select('*')
       .order('server_updated_at')
       .order('id')
@@ -207,7 +237,7 @@ export class SupabaseRemote implements RemoteStore {
     }
     const last = rows.at(-1);
     return {
-      rows: rows.map((r) => fromRow<EntityMap[E]>(r)),
+      rows: rows.map((r) => fromRowFor(entity, r)),
       cursor: last ? JSON.stringify([last.server_updated_at, last.id]) : since,
     };
   }

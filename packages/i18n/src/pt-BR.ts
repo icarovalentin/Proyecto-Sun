@@ -2,6 +2,18 @@ import type { Catalog } from './es-PY';
 
 /** Portuguese (Brazil). Country disabled in the MVP; used for the store title and future launch. */
 export const ptBR: Catalog = {
+  'holidays.title': 'Feriados do ano',
+  'holidays.help':
+    'Revise sua lista e adicione ou altere feriados quando necessário. Plantões salvos mantêm seus valores.',
+  'holidays.year': 'Ano',
+  'holidays.date': 'Data',
+  'holidays.name': 'Nome',
+  'holidays.add': 'Adicionar feriado',
+  'holidays.remove': 'Remover',
+  'holidays.save': 'Salvar lista',
+  'holidays.saved': 'Lista salva neste dispositivo.',
+  'holidays.invalid': 'Confira datas e nomes; não repita datas.',
+  'holidays.failed': 'Não foi possível salvar a lista.',
   'app.name': 'Sun',
   'app.title': 'Sun - Gestão de Plantões',
   'app.tagline': 'Seus plantões e recebimentos, em ordem.',

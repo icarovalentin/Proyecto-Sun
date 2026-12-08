@@ -20,6 +20,16 @@ do $$ begin
     'team snapshot requires a signed-in user';
   assert not has_function_privilege('anon', 'public.sun_team_action(text,jsonb)', 'EXECUTE'),
     'team actions require a signed-in user';
+  assert has_table_privilege('authenticated', 'public.validated_calendars', 'SELECT'),
+    'authenticated can read validated calendars';
+  assert has_table_privilege('authenticated', 'public.validated_calendars', 'INSERT'),
+    'authenticated can insert validated calendars';
+  assert has_table_privilege('authenticated', 'public.validated_calendars', 'UPDATE'),
+    'authenticated can update validated calendars';
+  assert not has_table_privilege('authenticated', 'public.validated_calendars', 'DELETE'),
+    'validated calendars are soft-deleted only';
+  assert not has_table_privilege('anon', 'public.validated_calendars', 'SELECT'),
+    'anonymous visitors cannot read validated calendars';
 end $$;
 
 set role authenticated;
@@ -36,12 +46,32 @@ insert into public.guardias (id, institution_id, date, start_time, end_time, jor
 values ('22222222-2222-4222-8222-222222222222', '11111111-1111-4111-8111-111111111111',
   '2026-12-08', '07:00', '19:00', 'diurna', 'feriado', 'Virgen de Caacupé', 12, 80000, 960000, 960000,
   '2026-12-01T10:00:00Z', '2026-12-01T10:00:00Z');
+insert into public.validated_calendars (id, country_code, year, version, entries, is_complete,
+  created_at, updated_at)
+values ('77777777-7777-4777-8777-777777777777', 'PY', 2027, 'v1',
+  '[{"date":"2027-01-01","name":"Año Nuevo","kind":"fixed"}]'::jsonb, true,
+  '2026-12-01T10:00:00Z', '2026-12-01T10:00:00Z');
 
 do $$ begin
   assert (select count(*) from public.guardias) = 1, 'Ana sees her guardia';
   assert (select user_id from public.guardias limit 1) = 'aaaaaaaa-0000-4000-8000-000000000001', 'user_id defaults to auth.uid()';
   assert (select count(*) from public.profiles) = 1, 'Ana sees only her profile';
   assert (select count(*) from public.holidays) = 24, 'users read holidays';
+  assert (select count(*) from public.validated_calendars) = 1, 'Ana sees her validated calendar';
+  assert (select user_id from public.validated_calendars limit 1) =
+    'aaaaaaaa-0000-4000-8000-000000000001', 'validated calendar user_id defaults to auth.uid()';
+end $$;
+
+-- LWW guard on the validated calendar: an older copy does not overwrite
+update public.validated_calendars set version = 'stale', updated_at = '2026-11-30T00:00:00Z'
+  where id = '77777777-7777-4777-8777-777777777777';
+do $$ begin
+  assert (select version from public.validated_calendars) = 'v1', 'older calendar update is ignored';
+end $$;
+update public.validated_calendars set version = 'v2', updated_at = '2026-12-02T00:00:00Z'
+  where id = '77777777-7777-4777-8777-777777777777';
+do $$ begin
+  assert (select version from public.validated_calendars) = 'v2', 'newer calendar update applies';
 end $$;
 
 -- LWW guard: an older copy arriving late does not overwrite
@@ -68,8 +98,10 @@ set request.jwt.claim.sub = 'bbbbbbbb-0000-4000-8000-000000000002';
 do $$ begin
   assert (select count(*) from public.institutions) = 0, 'Bruno sees no institutions of Ana';
   assert (select count(*) from public.guardias) = 0, 'Bruno sees no guardias of Ana';
+  assert (select count(*) from public.validated_calendars) = 0, 'Bruno sees no calendar of Ana';
 end $$;
 update public.guardias set amount = 0 where id = '22222222-2222-4222-8222-222222222222';
+update public.validated_calendars set version = 'bruno' where id = '77777777-7777-4777-8777-777777777777';
 
 do $$
 begin
@@ -102,6 +134,7 @@ end $$;
 set request.jwt.claim.sub = 'aaaaaaaa-0000-4000-8000-000000000001';
 do $$ begin
   assert (select amount from public.guardias) = 1000000, 'Bruno''s update did not reach Ana''s row';
+  assert (select version from public.validated_calendars) = 'v2', 'Bruno''s update did not reach Ana''s calendar';
 end $$;
 insert into public.cobros (id, institution_id, period, paid_on, created_at, updated_at)
 values (gen_random_uuid(), '11111111-1111-4111-8111-111111111111', '2026-12', '2027-01-05', now(), now());
@@ -235,6 +268,7 @@ do $$ begin
   assert (select count(*) from public.institutions) = 1, 'Ana institution remains';
   assert (select count(*) from public.guardias) = 1, 'Ana guardia remains';
   assert (select count(*) from public.cobros) = 6, 'Ana payments and tombstones remain';
+  assert (select count(*) from public.validated_calendars) = 1, 'Ana validated calendar remains';
   assert (select id from public.profiles limit 1) = 'aaaaaaaa-0000-4000-8000-000000000001', 'Ana stays intact';
 end $$;
 \echo 'RLS tests passed'

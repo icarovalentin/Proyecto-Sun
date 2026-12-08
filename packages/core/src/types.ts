@@ -1,3 +1,5 @@
+import type { CountryCode } from './countries';
+
 /** Civil date in the user's country, `YYYY-MM-DD`. Never a timestamp. */
 export type IsoDate = string;
 /** Wall-clock time, `HH:MM` (24 h). */
@@ -51,3 +53,50 @@ export const DEFAULT_TIMES: InstitutionTimes = {
 
 /** Looks up the holiday name for a date, or null. */
 export type HolidayLookup = (date: IsoDate) => string | null;
+
+/** V5: tipoDia or 'bloqueado' for new guardia calculations when uncertainty exists. */
+export type TipoDiaOuBloqueado = TipoDia | 'bloqueado';
+
+/** V5: Holiday row with previousDate for transfer tracking (Supabase `holidays` table). */
+export interface HolidayRow {
+  countryCode: CountryCode;
+  date: IsoDate;
+  name: string;
+  kind: HolidayKind;
+  deletedAt?: string | null;
+  previousDate?: IsoDate | null;
+}
+
+/** V5: Holiday entry for display/calculation. */
+export interface HolidayEntry {
+  date: IsoDate;
+  name: string;
+  kind: HolidayKind;
+}
+
+/** V5: Holiday kind. */
+export type HolidayKind = 'fixed' | 'movable' | 'decree';
+
+/** V5: Validated calendar with version/completude for atomic swap. */
+export interface ValidatedCalendar {
+  id: string;
+  userId: string;
+  version: string;
+  year: number;
+  country: CountryCode;
+  entries: HolidayEntry[];
+  isComplete: boolean;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+  deletedAt: Timestamp | null;
+}
+
+/** V5: Result of holiday resolution with transfer metadata. */
+export interface ResolveHolidaysResult {
+  entries: HolidayEntry[];
+  uncertainDates: Set<IsoDate>;
+  hasIncompleteTransferSignal: boolean;
+  usedValidatedCalendar: boolean;
+  validatedCalendarVersion?: string;
+  blockedDates: Set<IsoDate>;
+}

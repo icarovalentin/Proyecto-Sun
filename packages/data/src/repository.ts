@@ -1,5 +1,7 @@
 import {
   alive,
+  DEFAULT_COUNTRY,
+  isTariffBlocked,
   isGuardiaLocked,
   softDelete,
   systemClock,
@@ -8,6 +10,7 @@ import {
   type Cobro,
   type Guardia,
   type IsoDate,
+  type ValidatedCalendar,
 } from '@sun/core';
 import {
   ACCOUNT_DELETION_KEY,
@@ -92,6 +95,52 @@ export class LocalRepository {
       },
     );
     return saved;
+  }
+
+  /** Validate and record a payment against one consistent local snapshot. */
+  async saveCobroWithHolidayCheck(record: Cobro): Promise<Cobro> {
+    return this.db.transaction(
+      'rw',
+      [
+        this.db.cobros,
+        this.db.guardias,
+        this.db.holidays,
+        this.db.profiles,
+        this.db.validatedCalendars,
+        this.db.outbox,
+        this.db.meta,
+      ],
+      async () => {
+        if (this.db.accountId && (await this.db.meta.get(ACCOUNT_DELETION_KEY))) {
+          throw new Error('account_deleted');
+        }
+        const profiles = alive(await this.db.profiles.toArray());
+        const country = profiles[0]?.countryCode ?? DEFAULT_COUNTRY;
+        const guardias = (await this.db.guardias.toArray()).filter(
+          (g) =>
+            !g.deletedAt &&
+            g.institutionId === record.institutionId &&
+            g.date.startsWith(`${record.period}-`),
+        );
+        const holidays = await this.db.holidays.toArray();
+        const calendars = await this.db.validatedCalendars
+          .where('userId')
+          .equals(this.db.accountId ?? 'local')
+          .toArray();
+        for (const guardia of guardias) {
+          const year = Number(guardia.date.slice(0, 4));
+          const calendar = calendars
+            .filter((c) => c.country === country && c.year === year && c.isComplete && !c.deletedAt)
+            .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
+          if (isTariffBlocked(country, year, holidays, guardia.date, calendar)) {
+            throw new Error('Tarifa bloqueada: calendário de feriados não validado');
+          }
+        }
+        await this.db.cobros.put(record);
+        await this.db.outbox.add({ entity: 'cobros', id: record.id, queuedAt: this.clock.now() });
+        return record;
+      },
+    );
   }
 
   /** Soft delete: the deletion syncs like any other change. */
@@ -278,6 +327,52 @@ export class LocalRepository {
   /** "Desmarcar": removes the batch's cobro so its guardias can be edited again. */
   async unmarkPaid(cobro: Cobro): Promise<void> {
     await this.remove('cobros', cobro.id);
+  }
+
+  /** Gets the latest complete validated calendar for a user/country/year. */
+  async getValidatedCalendar(
+    userId: string,
+    countryCode: string,
+    year: number,
+  ): Promise<ValidatedCalendar | null> {
+    try {
+      const all = await this.db.validatedCalendars.where('userId').equals(userId).toArray();
+      const filtered = all.filter((c) => c.country === countryCode && c.year === year);
+      const complete = filtered.filter((c) => c.isComplete && !c.deletedAt);
+      if (complete.length === 0) return null;
+      // Return the most recently updated complete calendar
+      const result = complete.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
+      return result ?? null;
+    } catch {
+      // Table might not exist in older database versions or test environments
+      return null;
+    }
+  }
+
+  /** Gets all validated calendars for a user/country/year. */
+  async getValidatedCalendars(
+    userId: string,
+    countryCode: string,
+    year: number,
+  ): Promise<ValidatedCalendar[]> {
+    const all = await this.db.validatedCalendars.where('userId').equals(userId).toArray();
+    return all.filter((c) => c.country === countryCode && c.year === year);
+  }
+
+  /** Saves a validated calendar and queues it like any other user change. */
+  async saveValidatedCalendar(calendar: ValidatedCalendar): Promise<ValidatedCalendar> {
+    return (await this.save('validatedCalendars', calendar)) as ValidatedCalendar;
+  }
+
+  /** Soft-deletes the validated calendars for a user/country/year so the removal syncs. */
+  async clearValidatedCalendar(userId: string, countryCode: string, year: number): Promise<void> {
+    const all = await this.db.validatedCalendars.where('userId').equals(userId).toArray();
+    const filtered = all.filter(
+      (c) => c.country === countryCode && c.year === year && !c.deletedAt,
+    );
+    for (const cal of filtered) {
+      await this.save('validatedCalendars', softDelete(cal, this.clock) as ValidatedCalendar);
+    }
   }
 
   /** Bumps updatedAt and saves. */

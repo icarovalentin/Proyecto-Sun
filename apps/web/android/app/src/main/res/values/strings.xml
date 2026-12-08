@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">Sun</string>
     <string name="title_activity_main">Sun - Gestor de guardias</string>
-    <string name="package_name">com.kodaapps.sun</string>
-    <string name="custom_url_scheme">com.kodaapps.sun</string>
+    <string name="package_name" translatable="false">com.kodaapps.sun</string>
+    <string name="custom_url_scheme" translatable="false">com.kodaapps.sun</string>
 </resources>
