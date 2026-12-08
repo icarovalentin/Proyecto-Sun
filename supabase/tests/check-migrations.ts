@@ -232,7 +232,7 @@ export async function main(
     const accessToken = opts.env
       ? opts.env.SUPABASE_ACCESS_TOKEN
       : process.env.SUPABASE_ACCESS_TOKEN;
-    if (!accessToken) {
+    if (!accessToken?.trim()) {
       error(
         '❌ --live exige SUPABASE_ACCESS_TOKEN no ambiente. state.json não será usado como fallback.',
       );
