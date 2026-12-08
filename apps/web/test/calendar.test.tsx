@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { DEFAULT_TIMES, holidayLookup, type Clock, type Period } from '@sun/core';
 import { SunDatabase } from '@sun/data';
 import { SunApp } from '../src/App';
+import { type AuthController, type AuthUser } from '../src/data/auth';
 import {
   buildMonthGrid,
   calendarBandBackground,
@@ -47,6 +48,38 @@ afterEach(async () => {
   vi.unstubAllGlobals();
   for (const db of dbs.splice(0)) await db.delete();
 });
+
+// Authenticated user for mandatory account mode
+const authUser: AuthUser = {
+  id: 'test-user',
+  email: 'test@example.com',
+  name: 'Test User',
+  signupOnboarding: true,
+};
+
+// Create a fake auth controller for tests
+function createFakeAuthController(user: AuthUser | null): AuthController {
+  return {
+    configured: true,
+    client: null,
+    getUser: async () => user,
+    subscribe(listener) {
+      listener(user, 'INITIAL_SESSION');
+      return () => {};
+    },
+    watchCallbacks: () => () => {},
+    isRecovering: () => false,
+    updatePassword: async () => ({ ok: true }),
+    cancelRecovery: async () => ({ ok: true }),
+    signInWithGoogle: async () => ({ ok: true }),
+    signUpWithEmail: async () => ({ ok: true }),
+    signInWithEmail: async () => ({ ok: true }),
+    resetPassword: async () => ({ ok: true }),
+    resendConfirmation: async () => ({ ok: true }),
+    signOut: async () => ({ ok: true }),
+    deleteAccount: async () => ({ ok: true }),
+  };
+}
 
 describe('calendarModel (F1-2)', () => {
   it('composes lighter days and darker nights for each institution in both themes without color-mix', () => {
@@ -358,7 +391,9 @@ describe('CalendarioScreen rendering with live SunStore', () => {
     await store.saveGuardia(ips.id, { date: '2026-12-02', start: '19:00', end: '07:00' });
     await store.markBatchPaid(ips.id, '2026-12', { paidOn: '2026-12-28' });
 
-    const html = renderToStaticMarkup(<SunApp initialRoute="calendario" store={store} />);
+    const html = renderToStaticMarkup(
+      <SunApp initialRoute="calendario" store={store} auth={createFakeAuthController(authUser)} />,
+    );
     const { t } = store.getSnapshot();
     expect(html).toContain('Diciembre');
     expect(html).toMatch(/sol-cal-weekdays[^>]*><span><span class="sol-wd-short">DO<\/span>/);
@@ -393,7 +428,7 @@ describe('CalendarioScreen rendering with live SunStore', () => {
     await store.markBatchPaid(ips.id, '2026-12', { paidOn: '2026-12-28' });
 
     const html = renderToStaticMarkup(
-      <SunProvider store={store}>
+      <SunProvider store={store} auth={createFakeAuthController(authUser)}>
         <CalendarioScreen initialSelectedDate="2026-12-02" onNavigate={() => {}} />
       </SunProvider>,
     );
@@ -421,7 +456,7 @@ describe('CalendarioScreen rendering with live SunStore', () => {
     });
 
     const html = renderToStaticMarkup(
-      <SunProvider store={store}>
+      <SunProvider store={store} auth={createFakeAuthController(authUser)}>
         <CalendarioScreen initialSelectedDate="2026-12-09" onNavigate={() => {}} />
       </SunProvider>,
     );

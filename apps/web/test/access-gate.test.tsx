@@ -4,11 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { DEFAULT_TIMES, type Clock } from '@sun/core';
 import { SunDatabase } from '@sun/data';
 import { SunApp } from '../src/App';
-import {
-  hasExistingGuestData,
-  hasMigratableGuestData,
-  requiresAccountEntry,
-} from '../src/data/accessGate';
+import { hasMigratableGuestData, requiresAccountEntry } from '../src/data/accessGate';
 import { SunStore } from '../src/data/store';
 
 let seq = 0;
@@ -28,13 +24,13 @@ afterEach(async () => {
   for (const db of dbs.splice(0)) await db.delete();
 });
 
-describe('account access requirement & guest preservation', () => {
+describe('account access requirement — mandatory account for all access (guest mode removed)', () => {
   it('gates new unauthenticated visitors on onboarding + email auth', async () => {
     const store = makeGuestStore();
     await store.refresh();
     const snap = store.getSnapshot();
 
-    expect(hasExistingGuestData(snap)).toBe(false);
+    // New visitor has no existing guest data
     expect(requiresAccountEntry({ user: null, authLoading: false, ready: true, state: snap })).toBe(
       true,
     );
@@ -44,7 +40,7 @@ describe('account access requirement & guest preservation', () => {
           id: 'u1',
           email: 'ana@example.com',
           name: 'Ana',
-          signupOnboarding: true,
+          signupOnboarding: true as const,
         },
         authLoading: false,
         ready: true,
@@ -63,7 +59,7 @@ describe('account access requirement & guest preservation', () => {
     expect(entrarHtml).toContain('¿Olvidaste tu contraseña?');
   });
 
-  it('preserves existing guest data and offers safe account migration without deleting anything', async () => {
+  it('preserves existing guest data and shows mandatory migration/export screen (no dismiss)', async () => {
     const store = makeGuestStore();
     await store.refresh();
     const inst = await store.saveInstitution({
@@ -79,18 +75,76 @@ describe('account access requirement & guest preservation', () => {
     await store.saveGuardia(inst.id, { date: '2026-12-01', start: '07:00', end: '19:00' });
 
     const snap = store.getSnapshot();
-    expect(hasExistingGuestData(snap)).toBe(true);
+    // Now ALL unauthenticated access requires account (no guest exception)
     expect(requiresAccountEntry({ user: null, authLoading: false, ready: true, state: snap })).toBe(
-      false,
+      true,
     );
     expect(
       hasMigratableGuestData({ user: null, authLoading: false, ready: true, state: snap }),
     ).toBe(true);
 
     const html = renderToStaticMarkup(<SunApp initialRoute="calendario" store={store} />);
+    // Shows full-screen mandatory migration screen with 3 options
+    expect(html).toContain('Respaldá tus guardias en una cuenta');
+    expect(html).toContain('Crear cuenta y migrar');
+    expect(html).toContain('Ya tengo cuenta');
+    expect(html).toContain('Exportar copia JSON');
+    // No "Más tarde" dismiss option
+    expect(html).not.toContain('Más tarde');
+    // Does not show onboarding step 1
+    expect(html).not.toContain('Paso 1 de 5');
+    expect(store.getSnapshot().guardias).toHaveLength(1);
+  });
+
+  it('allows export without account creation', async () => {
+    const store = makeGuestStore();
+    await store.refresh();
+    const inst = await store.saveInstitution({
+      name: 'IPS Ingavi',
+      color: '#0F9D8A',
+      rates: {
+        diurna: { semana: 50_000, finde: null, feriado: null },
+        nocturna: { semana: null, finde: null, feriado: null },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: 10,
+    });
+    await store.saveGuardia(inst.id, { date: '2026-12-01', start: '07:00', end: '19:00' });
+
+    const snap = store.getSnapshot();
+    expect(
+      hasMigratableGuestData({ user: null, authLoading: false, ready: true, state: snap }),
+    ).toBe(true);
+
+    // The export button should be available in the mandatory screen
+    const html = renderToStaticMarkup(<SunApp initialRoute="calendario" store={store} />);
+    expect(html).toContain('Exportar copia JSON');
+  });
+
+  it('blocks local access entirely without account — no guest data read before confirmation', async () => {
+    const store = makeGuestStore();
+    await store.refresh();
+    const inst = await store.saveInstitution({
+      name: 'IPS Ingavi',
+      color: '#0F9D8A',
+      rates: {
+        diurna: { semana: 50_000, finde: null, feriado: null },
+        nocturna: { semana: null, finde: null, feriado: null },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: 10,
+    });
+    await store.saveGuardia(inst.id, { date: '2026-12-01', start: '07:00', end: '19:00' });
+
+    const snap = store.getSnapshot();
+    expect(
+      hasMigratableGuestData({ user: null, authLoading: false, ready: true, state: snap }),
+    ).toBe(true);
+
+    // Unauthenticated user cannot access any route except entrar/recuperar/confirmar
+    const html = renderToStaticMarkup(<SunApp initialRoute="finanzas" store={store} />);
     expect(html).toContain('Respaldá tus guardias en una cuenta');
     expect(html).toContain('Crear cuenta y migrar');
     expect(html).not.toContain('Paso 1 de 5');
-    expect(store.getSnapshot().guardias).toHaveLength(1);
   });
 });

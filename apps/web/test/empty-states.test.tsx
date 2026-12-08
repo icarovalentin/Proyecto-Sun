@@ -6,6 +6,7 @@ import { SunDatabase } from '@sun/data';
 import { SunApp } from '../src/App';
 import { LogoutSheet } from '../src/components/Overlays';
 import { SunStore } from '../src/data/store';
+import { type AuthController, type AuthUser } from '../src/data/auth';
 
 let seq = 0;
 const dbs: SunDatabase[] = [];
@@ -20,6 +21,38 @@ function createStore(nowIso = '2026-12-02T12:00:00Z') {
   return new SunStore({ db, clock: fakeClock(nowIso), nowDate: () => new Date(nowIso) });
 }
 
+// Authenticated user for mandatory account mode
+const authUser: AuthUser = {
+  id: 'test-user',
+  email: 'test@example.com',
+  name: 'Test User',
+  signupOnboarding: true,
+};
+
+// Create a fake auth controller for tests
+function createFakeAuthController(user: AuthUser | null): AuthController {
+  return {
+    configured: true,
+    client: null,
+    getUser: async () => user,
+    subscribe(listener) {
+      listener(user, 'INITIAL_SESSION');
+      return () => {};
+    },
+    watchCallbacks: () => () => {},
+    isRecovering: () => false,
+    updatePassword: async () => ({ ok: true }),
+    cancelRecovery: async () => ({ ok: true }),
+    signInWithGoogle: async () => ({ ok: true }),
+    signUpWithEmail: async () => ({ ok: true }),
+    signInWithEmail: async () => ({ ok: true }),
+    resetPassword: async () => ({ ok: true }),
+    resendConfirmation: async () => ({ ok: true }),
+    signOut: async () => ({ ok: true }),
+    deleteAccount: async () => ({ ok: true }),
+  };
+}
+
 afterEach(async () => {
   for (const db of dbs.splice(0)) await db.delete();
 });
@@ -30,20 +63,28 @@ describe('Empty states 32–35 & Logout dialog 31', () => {
     await store.refresh();
     await store.savePrefs({ onboardingDone: true });
 
-    const calHtml = renderToStaticMarkup(<SunApp initialRoute="calendario" store={store} />);
+    const calHtml = renderToStaticMarkup(
+      <SunApp initialRoute="calendario" store={store} auth={createFakeAuthController(authUser)} />,
+    );
     expect(calHtml).toContain('Tu mes está libre');
     expect(calHtml).toContain('Sin guardias este mes');
     expect(calHtml).toContain('Cargar guardia');
 
-    const finHtml = renderToStaticMarkup(<SunApp initialRoute="finanzas" store={store} />);
+    const finHtml = renderToStaticMarkup(
+      <SunApp initialRoute="finanzas" store={store} auth={createFakeAuthController(authUser)} />,
+    );
     expect(finHtml).toContain('Todavía no hay nada que cobrar');
     expect(finHtml).toContain('Cargar guardia');
 
-    const resHtml = renderToStaticMarkup(<SunApp initialRoute="resumen" store={store} />);
+    const resHtml = renderToStaticMarkup(
+      <SunApp initialRoute="resumen" store={store} auth={createFakeAuthController(authUser)} />,
+    );
     expect(resHtml).toContain('Tu sol del año se arma solo');
     expect(resHtml).toContain('Cargar guardia');
 
-    const perfilHtml = renderToStaticMarkup(<SunApp initialRoute="perfil" store={store} />);
+    const perfilHtml = renderToStaticMarkup(
+      <SunApp initialRoute="perfil" store={store} auth={createFakeAuthController(authUser)} />,
+    );
     expect(perfilHtml).toContain('Sumá dónde trabajás');
     expect(perfilHtml).toContain('Agregar institución');
   });

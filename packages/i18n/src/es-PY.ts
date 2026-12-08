@@ -555,7 +555,16 @@ export const esPY = {
     'Tus datos locales siguen a salvo en este dispositivo. Creá una cuenta o entrá con tu correo para migrarlos sin perder nada.',
   'onb.guestMigratePrimary': 'Crear cuenta y migrar',
   'onb.guestMigrateSignIn': 'Ya tengo cuenta',
-  'onb.guestMigrateLater': 'Más tarde',
+  'onb.guestMigrateNow': 'Migrar mis datos a esta cuenta',
+  'onb.guestMigrateExport': 'Exportar copia JSON',
+  'onb.guestMigrateExportConfirmTitle': '¿Guardaste tu copia?',
+  'onb.guestMigrateExportConfirmSub':
+    'La descarga ya comenzó. Los datos de visitante solo se borrarán cuando confirmes que guardaste el archivo JSON.',
+  'onb.guestMigrateExportConfirm': 'Sí, guardé la copia y quiero borrar los datos de visitante',
+  'onb.guestMigrateExportBack': 'Todavía no guardé la copia',
+  'onb.guestMigrateError':
+    'No pudimos completar la operación. Tus datos de visitante siguen guardados. Probá de nuevo.',
+  'onb.guestMigrateRetry': 'Buscar mis datos de nuevo',
   'onb.instTitle': '¿Dónde hacés guardias?',
   'onb.signupInstLead': 'Para cargar tu primera guardia, agregá una institución y su tarifa base.',
   'onb.saveError': 'No pudimos guardar los cambios. Probá de nuevo.',

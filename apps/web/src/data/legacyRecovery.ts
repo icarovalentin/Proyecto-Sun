@@ -1,5 +1,5 @@
 import { SunDatabase } from '@sun/data';
-import { getNativeSqliteBridge, readLegacyNativeRows, type NativeKvRow } from './nativeSqlite';
+import { readLegacyNativeRows, type NativeKvRow } from './nativeSqlite';
 
 const TABLES = [
   'profiles',
@@ -14,7 +14,7 @@ const TABLES = [
 type LegacyTable = (typeof TABLES)[number];
 type Rows = Record<LegacyTable, unknown[]>;
 export interface LegacyBackup {
-  source: 'indexeddb' | 'sqlite' | 'guest' | 'guest-sqlite';
+  source: 'indexeddb' | 'sqlite';
   json: string;
   nativeUnavailable?: boolean;
 }
@@ -74,21 +74,9 @@ function backup(
   };
 }
 
-function hasGuestUserRecords(rows: Rows): boolean {
-  return (
-    rows.profiles.length > 0 ||
-    rows.institutions.length > 0 ||
-    rows.guardias.length > 0 ||
-    rows.cobros.length > 0
-  );
-}
-
-/** Read both historical stores independently. Neither source identifies an account owner. */
+/** Read only historical unowned stores. Current guest workspaces use GuestMigrationScreen. */
 export async function readLegacyBackups(
   readNative: () => Promise<NativeKvRow[]> = readLegacyNativeRows,
-  includeGuest = false,
-  readGuestNative: () => Promise<NativeKvRow[]> = async () =>
-    (await getNativeSqliteBridge()?.dumpAll())?.rows ?? [],
 ): Promise<LegacyBackup[]> {
   const results: LegacyBackup[] = [];
   if (await SunDatabase.exists('sun')) {
@@ -100,19 +88,6 @@ export async function readLegacyBackups(
         return result;
       });
       if (TABLES.some((table) => rows[table].length)) results.push(backup('indexeddb', rows));
-    } finally {
-      db.close();
-    }
-  }
-  if (includeGuest && (await SunDatabase.exists('sun:guest'))) {
-    const db = new SunDatabase('sun:guest');
-    try {
-      const rows = await db.transaction('r', db.tables, async () => {
-        const result = emptyRows();
-        for (const table of TABLES) result[table] = await db[table].toArray();
-        return result;
-      });
-      if (hasGuestUserRecords(rows)) results.push(backup('guest', rows));
     } finally {
       db.close();
     }
@@ -139,31 +114,6 @@ export async function readLegacyBackups(
       }
     }
     results.push(backup('sqlite', rows, invalidRows));
-  }
-  if (includeGuest) {
-    let guestRows: NativeKvRow[] = [];
-    try {
-      guestRows = await readGuestNative();
-    } catch (error) {
-      nativeError = error;
-    }
-    if (guestRows.length) {
-      const rows = emptyRows();
-      const invalidRows: NativeKvRow[] = [];
-      for (const row of guestRows) {
-        if (!TABLES.includes(row.tbl as LegacyTable)) {
-          invalidRows.push(row);
-          continue;
-        }
-        try {
-          rows[row.tbl as LegacyTable].push(JSON.parse(row.payload));
-        } catch {
-          invalidRows.push(row);
-        }
-      }
-      if (hasGuestUserRecords(rows) || invalidRows.length)
-        results.push(backup('guest-sqlite', rows, invalidRows));
-    }
   }
   if (nativeError) {
     if (!results.length) throw nativeError;

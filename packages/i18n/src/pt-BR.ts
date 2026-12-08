@@ -553,7 +553,16 @@ export const ptBR: Catalog = {
     'Seus dados locais continuam salvos neste dispositivo. Crie uma conta ou entre com seu e-mail para migrá-los com segurança.',
   'onb.guestMigratePrimary': 'Criar conta e migrar',
   'onb.guestMigrateSignIn': 'Já tenho conta',
-  'onb.guestMigrateLater': 'Mais tarde',
+  'onb.guestMigrateNow': 'Migrar meus dados para esta conta',
+  'onb.guestMigrateExport': 'Exportar backup JSON',
+  'onb.guestMigrateExportConfirmTitle': 'Você salvou o backup?',
+  'onb.guestMigrateExportConfirmSub':
+    'O download já começou. Os dados de visitante só serão apagados quando você confirmar que salvou o arquivo JSON.',
+  'onb.guestMigrateExportConfirm': 'Sim, salvei o backup e quero apagar os dados de visitante',
+  'onb.guestMigrateExportBack': 'Ainda não salvei o backup',
+  'onb.guestMigrateError':
+    'Não foi possível concluir. Seus dados de visitante continuam guardados. Tente novamente.',
+  'onb.guestMigrateRetry': 'Procurar meus dados novamente',
   'onb.instTitle': 'Onde você dá plantão?',
   'onb.signupInstLead':
     'Para registrar seu primeiro plantão, adicione uma instituição e a tarifa base.',

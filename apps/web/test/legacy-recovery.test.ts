@@ -72,35 +72,14 @@ describe('legacy upgrade recovery', () => {
     legacy.close();
   });
 
-  it('offers guest data to a signed-in account only after explicit adoption', async () => {
+  it('never exposes the current guest workspace as a legacy recovery source', async () => {
     const guest = openAccountStore(null);
     await guest.init();
     await guest.db.institutions.put(institution);
-    const account = openAccountStore('aaaaaaaa-0000-4000-8000-000000000001');
-    await account.init();
+    const backups = await readLegacyBackups(async () => []);
 
-    const backups = await readLegacyBackups(async () => [], true);
-    const guestBackup = backups.find((item) => item.source === 'guest');
-    expect(guestBackup).toBeDefined();
-    expect(await account.db.institutions.count()).toBe(0);
-    await account.importBackupJson(guestBackup!.json);
-    expect((await account.refresh()).institutions[0]?.name).toBe('Legacy hospital');
+    expect(backups).toEqual([]);
     expect(await guest.db.institutions.count()).toBe(1);
-  });
-
-  it('offers the guest Android mirror when WebView data was evicted', async () => {
-    const rows: NativeKvRow[] = [
-      { tbl: 'institutions', rowKey: institution.id, payload: JSON.stringify(institution) },
-    ];
-    const backups = await readLegacyBackups(
-      async () => [],
-      true,
-      async () => rows,
-    );
-    const guest = backups.find((item) => item.source === 'guest-sqlite');
-    expect(guest).toBeDefined();
-    expect(JSON.parse(guest!.json).institutions).toEqual([institution]);
-    expect(rows).toHaveLength(1);
   });
 
   it('offers Android legacy rows separately, even when IndexedDB has different data', async () => {
@@ -140,11 +119,11 @@ describe('legacy upgrade recovery', () => {
     expect(JSON.parse(backups[0]!.json).legacy.invalidRows).toHaveLength(1);
   });
 
-  it('does not offer empty meta-only guest storage as a migration backup', async () => {
+  it('ignores empty meta-only guest storage', async () => {
     const guest = openAccountStore(null);
     await guest.init();
     await guest.savePrefs({ theme: 'oscuro' });
-    const backups = await readLegacyBackups(async () => [], true);
-    expect(backups.find((b) => b.source === 'guest')).toBeUndefined();
+    const backups = await readLegacyBackups(async () => []);
+    expect(backups).toEqual([]);
   });
 });

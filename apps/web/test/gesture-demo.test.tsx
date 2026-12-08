@@ -7,7 +7,6 @@ import { DEFAULT_TIMES, type Clock } from '@sun/core';
 import { SunDatabase } from '@sun/data';
 import { createTranslator } from '@sun/i18n';
 import { SunApp } from '../src/App';
-import { hasExistingGuestData } from '../src/data/accessGate';
 import type { AuthController, AuthUser } from '../src/data/auth';
 import { SunStore } from '../src/data/store';
 import { GestureDemoOverlay } from '../src/demo/GestureDemoOverlay';
@@ -236,7 +235,7 @@ describe('GestureDemoOverlay standalone (no SunProvider / no SunDatabase)', () =
 });
 
 describe('SunApp demo integration, local-only pref, autostart, owner reset & Perfil replay', () => {
-  it('saves gestureDemoDone locally without sync/outbox or flipping hasExistingGuestData', async () => {
+  it('saves gestureDemoDone locally without sync/outbox', async () => {
     const store = makeStore();
     await store.refresh();
     await store.savePrefs({ gestureDemoDone: true });
@@ -244,7 +243,6 @@ describe('SunApp demo integration, local-only pref, autostart, owner reset & Per
     expect(snap.prefs.gestureDemoDone).toBe(true);
     expect(snap.prefs.onboardingDone).toBe(false);
     expect(snap.pendingChanges).toBe(0);
-    expect(hasExistingGuestData(snap)).toBe(false);
   });
 
   it('autostarts ONLY for signupOnboarding after signup completion, persists dismissal, and resets on owner switch', async () => {
@@ -280,7 +278,7 @@ describe('SunApp demo integration, local-only pref, autostart, owner reset & Per
       id: signupId,
       email: 'ana@example.com',
       name: 'Ana',
-      signupOnboarding: true,
+      signupOnboarding: true as const,
     });
 
     const guardiasBefore = store.getSnapshot().guardias.length;

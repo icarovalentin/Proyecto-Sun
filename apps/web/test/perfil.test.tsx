@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { DEFAULT_TIMES, rateFor, type Clock } from '@sun/core';
 import { SunDatabase } from '@sun/data';
 import { SunApp } from '../src/App';
+import { type AuthController, type AuthUser } from '../src/data/auth';
 import { SunStore, ValidationException } from '../src/data/store';
 
 let seq = 0;
@@ -31,6 +32,38 @@ function createDevice(name = `sun-perf-test-${++seq}`) {
 afterEach(async () => {
   for (const db of dbs.splice(0)) await db.delete();
 });
+
+// Authenticated user for mandatory account mode
+const authUser: AuthUser = {
+  id: 'test-user',
+  email: 'test@example.com',
+  name: 'Test User',
+  signupOnboarding: true,
+};
+
+// Create a fake auth controller for tests
+function createFakeAuthController(user: AuthUser | null): AuthController {
+  return {
+    configured: true,
+    client: null,
+    getUser: async () => user,
+    subscribe(listener) {
+      listener(user, 'INITIAL_SESSION');
+      return () => {};
+    },
+    watchCallbacks: () => () => {},
+    isRecovering: () => false,
+    updatePassword: async () => ({ ok: true }),
+    cancelRecovery: async () => ({ ok: true }),
+    signInWithGoogle: async () => ({ ok: true }),
+    signUpWithEmail: async () => ({ ok: true }),
+    signInWithEmail: async () => ({ ok: true }),
+    resetPassword: async () => ({ ok: true }),
+    resendConfirmation: async () => ({ ok: true }),
+    signOut: async () => ({ ok: true }),
+    deleteAccount: async () => ({ ok: true }),
+  };
+}
 
 describe('Perfil, Instituciones & Ajustes (F1-6)', () => {
   it('creating an institution with only base rate works and inherits correctly (R5/D16)', async () => {
@@ -110,16 +143,22 @@ describe('Perfil, Instituciones & Ajustes (F1-6)', () => {
       diaPago: 10,
     });
 
-    const perfilHtml = renderToStaticMarkup(<SunApp initialRoute="perfil" store={store} />);
+    const perfilHtml = renderToStaticMarkup(
+      <SunApp initialRoute="perfil" store={store} auth={createFakeAuthController(authUser)} />,
+    );
     expect(perfilHtml).toContain('Dra. Laura Giménez');
     expect(perfilHtml).toContain('IPS Ingavi');
     expect(perfilHtml).toContain('Paga el día 10 · desde ₲ 75.000/h');
 
-    const instHtml = renderToStaticMarkup(<SunApp initialRoute="institucion" store={store} />);
+    const instHtml = renderToStaticMarkup(
+      <SunApp initialRoute="institucion" store={store} auth={createFakeAuthController(authUser)} />,
+    );
     expect(instHtml).toContain('TARIFA POR HORA');
     expect(instHtml).toContain('Día de pago');
 
-    const ajustesHtml = renderToStaticMarkup(<SunApp initialRoute="ajustes" store={store} />);
+    const ajustesHtml = renderToStaticMarkup(
+      <SunApp initialRoute="ajustes" store={store} auth={createFakeAuthController(authUser)} />,
+    );
     expect(ajustesHtml).toContain('Ajustes');
     expect(ajustesHtml).toContain('Paraguay');
     expect(ajustesHtml).toContain('Más países pronto');

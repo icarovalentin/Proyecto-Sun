@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { DEFAULT_TIMES, holidayLookup, type Clock } from '@sun/core';
 import { LockedError, SunDatabase } from '@sun/data';
 import { SunApp } from '../src/App';
+import { type AuthController, type AuthUser } from '../src/data/auth';
 import { SunProvider } from '../src/data/SunContext';
 import { SunStore } from '../src/data/store';
 import { buildInforme } from '../src/pdf/informeModel';
@@ -43,6 +44,38 @@ function createStore(nowIso = '2026-12-02T12:00:00Z') {
 afterEach(async () => {
   for (const db of dbs.splice(0)) await db.delete();
 });
+
+// Authenticated user for mandatory account mode
+const authUser: AuthUser = {
+  id: 'test-user',
+  email: 'test@example.com',
+  name: 'Test User',
+  signupOnboarding: true,
+};
+
+// Create a fake auth controller for tests
+function createFakeAuthController(user: AuthUser | null): AuthController {
+  return {
+    configured: true,
+    client: null,
+    getUser: async () => user,
+    subscribe(listener) {
+      listener(user, 'INITIAL_SESSION');
+      return () => {};
+    },
+    watchCallbacks: () => () => {},
+    isRecovering: () => false,
+    updatePassword: async () => ({ ok: true }),
+    cancelRecovery: async () => ({ ok: true }),
+    signInWithGoogle: async () => ({ ok: true }),
+    signUpWithEmail: async () => ({ ok: true }),
+    signInWithEmail: async () => ({ ok: true }),
+    resetPassword: async () => ({ ok: true }),
+    resendConfirmation: async () => ({ ok: true }),
+    signOut: async () => ({ ok: true }),
+    deleteAccount: async () => ({ ok: true }),
+  };
+}
 
 async function seedSampleData(store: SunStore) {
   await store.refresh();
@@ -158,7 +191,9 @@ describe('Finanzas, Guardias and Lote Solsticio screens (F1-4)', () => {
     const { store } = createStore();
     await seedSampleData(store);
 
-    const html = renderToStaticMarkup(<SunApp initialRoute="finanzas" store={store} />);
+    const html = renderToStaticMarkup(
+      <SunApp initialRoute="finanzas" store={store} auth={createFakeAuthController(authUser)} />,
+    );
     expect(html).toContain('Guardias &amp; Finanzas');
     expect(html).toContain('GENERADO');
     expect(html).toContain('Lotes por institución');
@@ -172,7 +207,9 @@ describe('Finanzas, Guardias and Lote Solsticio screens (F1-4)', () => {
     const { store } = createStore();
     await seedSampleData(store);
 
-    const html = renderToStaticMarkup(<SunApp initialRoute="guardias" store={store} />);
+    const html = renderToStaticMarkup(
+      <SunApp initialRoute="guardias" store={store} auth={createFakeAuthController(authUser)} />,
+    );
     expect(html).toContain('Todas');
     expect(html).toContain('1 – 5 DIC');
     expect(html).toContain('6 – 12 DIC');
