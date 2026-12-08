@@ -55,5 +55,13 @@ jobs:
       PGPASSWORD: postgres
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Migration gate (repo vs applied state)
+        run: pnpm db:check-migrations
       - name: Migration, seed and RLS tests
         run: supabase/tests/run.sh
