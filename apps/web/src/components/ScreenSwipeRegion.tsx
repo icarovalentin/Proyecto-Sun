@@ -42,7 +42,12 @@ export function ScreenSwipeRegion({
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const restoreFocus = useRef(false);
   const pendingAnnouncement = useRef<SwipeTab | null>(null);
-  const focusAtStart = useRef<Element | null>(null);
+  /** The element focus is allowed to keep during this gesture. Starts at focusAtStart. */
+  const focusAnchor = useRef<Element | null>(null);
+  /** Latched: once focus leaves, the gesture stays cancelled through the session and animation. */
+  const focusCancelled = useRef(false);
+  /** Latest settleBack, so the focus listener never needs to depend on a per-render function. */
+  const settleRef = useRef<() => void>(() => {});
   const [neighbor, setNeighbor] = useState<SwipeTab | null>(null);
   const [announcement, setAnnouncement] = useState('');
   const isEnabled =
@@ -63,19 +68,35 @@ export function ScreenSwipeRegion({
   );
 
   /**
-   * Focus may legitimately move onto the bar itself when a finger lands on a link, so only a
-   * move anywhere else counts as leaving the gesture. Anything outside the bar cancels: a
-   * keyboard user tabbing away mid-gesture must never trigger a swipe navigation.
+   * Decides whether a focus change cancels the gesture.
+   *
+   * Landing on the bar from outside it is the normal result of touching a link, so it is allowed
+   * once and becomes the new anchor. Anything else cancels: leaving the bar, or swapping between
+   * bar items when the gesture started on one of them.
    */
-  const focusLeftGesture = useCallback(
-    (startedFocus: Element | null) => {
-      const active = document.activeElement;
+  const focusChangeCancels = useCallback(
+    (active: Element | null, anchor: Element | null) => {
       if (!active) return true;
-      if (active === startedFocus) return false;
-      return !barRef.current?.contains(active);
+      if (active === anchor) return false;
+      const bar = barRef.current;
+      const activeInBar = !!bar?.contains(active);
+      const anchorInBar = !!anchor && !!bar?.contains(anchor);
+      return !(activeInBar && !anchorInBar);
     },
     [barRef],
   );
+
+  /** Ends the in-flight gesture or animation without navigating, keeping the focus cancel latched. */
+  const cancelForFocus = useCallback(() => {
+    focusCancelled.current = true;
+    if (session.current?.intent === 'horizontal') suppressTouchSequence.current = true;
+    session.current = null;
+    if (timer.current) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
+    settleRef.current();
+  }, []);
 
   const clearVisual = useCallback(() => {
     originOffset.current = 0;
@@ -109,6 +130,8 @@ export function ScreenSwipeRegion({
     session.current = null;
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
+    focusAnchor.current = null;
+    focusCancelled.current = false;
     clearVisual();
     const announced = pendingAnnouncement.current;
     pendingAnnouncement.current = null;
@@ -131,13 +154,30 @@ export function ScreenSwipeRegion({
     }
   }, [route, label, clearVisual]);
 
+  // A focus move during the session or its settle animation cancels the gesture for good.
+  useEffect(() => {
+    if (!isEnabled) return;
+    const onFocusIn = () => {
+      if (focusCancelled.current) return;
+      if (!session.current && !timer.current) return;
+      if (focusChangeCancels(document.activeElement, focusAnchor.current)) {
+        cancelForFocus();
+        return;
+      }
+      focusAnchor.current = document.activeElement;
+    };
+    document.addEventListener('focusin', onFocusIn);
+    return () => document.removeEventListener('focusin', onFocusIn);
+  }, [isEnabled, focusChangeCancels, cancelForFocus]);
+
   function start(event: TouchEvent) {
     if (event.touches.length !== 1) {
       if (session.current?.intent === 'horizontal') suppressTouchSequence.current = true;
       session.current = null;
       if (timer.current) clearTimeout(timer.current);
       timer.current = null;
-      focusAtStart.current = null;
+      focusAnchor.current = null;
+      focusCancelled.current = false;
       clearVisual();
       return;
     }
@@ -159,7 +199,8 @@ export function ScreenSwipeRegion({
       window.innerWidth,
     );
     if (!initial) return;
-    focusAtStart.current = document.activeElement;
+    focusAnchor.current = document.activeElement;
+    focusCancelled.current = false;
     if (timer.current && panel.current) {
       const offset = translateXFromMatrix(getComputedStyle(panel.current).transform);
       clearTimeout(timer.current);
@@ -197,16 +238,16 @@ export function ScreenSwipeRegion({
     if (!session.current || event.touches.length !== 1) {
       if (session.current?.intent === 'horizontal') suppressTouchSequence.current = true;
       session.current = null;
-      focusAtStart.current = null;
+      focusAnchor.current = null;
       clearVisual();
       return;
     }
     const touch = event.touches[0]!;
     const next = moveScreenSwipe(session.current, { x: touch.clientX, y: touch.clientY });
-    if (navigationBlocked() || focusLeftGesture(focusAtStart.current)) {
+    if (navigationBlocked() || focusCancelled.current) {
       if (next.intent === 'horizontal') suppressTouchSequence.current = true;
       session.current = null;
-      focusAtStart.current = null;
+      focusAnchor.current = null;
       clearVisual();
       return;
     }
@@ -239,25 +280,25 @@ export function ScreenSwipeRegion({
     if (!current) {
       if (suppressTouchSequence.current) event.preventDefault();
       if (!event.touches.length || cancelled) suppressTouchSequence.current = false;
-      focusAtStart.current = null;
+      focusAnchor.current = null;
+      focusCancelled.current = false;
       clearVisual();
       return;
     }
-    const startedFocus = focusAtStart.current;
-    focusAtStart.current = null;
     if (current.intent === 'horizontal') event.preventDefault();
     if (event.touches.length && current.intent === 'horizontal')
       suppressTouchSequence.current = true;
     if (cancelled || event.touches.length || event.changedTouches.length !== 1) {
+      focusAnchor.current = null;
       settleBack();
       return;
     }
     const touch = event.changedTouches[0]!;
     const ended = moveScreenSwipe(current, { x: touch.clientX, y: touch.clientY });
     if (ended.intent === 'horizontal') event.preventDefault();
-    const focusMoved = focusLeftGesture(startedFocus);
-    if (navigationBlocked() || focusMoved) {
-      if (focusMoved) suppressTouchSequence.current = true;
+    if (navigationBlocked() || focusCancelled.current) {
+      if (focusCancelled.current) suppressTouchSequence.current = true;
+      focusAnchor.current = null;
       settleBack();
       return;
     }
@@ -265,17 +306,26 @@ export function ScreenSwipeRegion({
     const direction = endScreenSwipe(ended, event.timeStamp, width, originOffset.current);
     const destination = direction ? screenNeighbor(route, direction) : null;
     if (!destination) {
+      focusAnchor.current = null;
       settleBack();
       return;
     }
     event.preventDefault();
+    // From here the session turns into the settle animation; focusAnchor stays armed for it.
     const focusAtRelease = document.activeElement;
     const navigate = () => {
       timer.current = null;
-      if (navigationBlocked() || document.activeElement !== focusAtRelease) {
+      focusAnchor.current = null;
+      if (
+        navigationBlocked() ||
+        focusCancelled.current ||
+        document.activeElement !== focusAtRelease
+      ) {
+        focusCancelled.current = false;
         clearVisual();
         return;
       }
+      focusCancelled.current = false;
       clearVisual();
       restoreFocus.current = !!panel.current?.contains(document.activeElement);
       pendingAnnouncement.current = restoreFocus.current ? null : destination;
@@ -332,6 +382,7 @@ export function ScreenSwipeRegion({
       clearVisual();
     }, 180);
   }
+  settleRef.current = settleBack;
   const handlers = useRef({ start, move, finish });
   handlers.current = { start, move, finish };
   useEffect(() => {

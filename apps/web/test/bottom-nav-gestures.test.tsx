@@ -69,6 +69,9 @@ function Shell({ start }: { start: AppRoute }) {
       <button type="button" className="outside">
         fuera
       </button>
+      <button type="button" className="other">
+        otro
+      </button>
     </AppShell>
   );
 }
@@ -316,6 +319,46 @@ describe('focus changes during the gesture', () => {
     dispatch(bar, 'touchend', [], [moved], 100);
     await settle();
     expect(navigations).toEqual(['equipos']);
+  });
+
+  it('stays cancelled when focus leaves and comes back to where it started', async () => {
+    const { view, bar } = setup('calendario');
+    const origin = view.container.querySelector<HTMLButtonElement>('button.outside')!;
+    const other = view.container.querySelector<HTMLButtonElement>('button.other')!;
+    origin.focus();
+    expect(document.activeElement).toBe(origin);
+    const start = touchAt(240);
+    const moved = touchAt(100);
+    dispatch(bar, 'touchstart', [start], [start], 0);
+    dispatch(bar, 'touchmove', [moved], [moved], 50);
+    other.focus();
+    origin.focus();
+    expect(document.activeElement).toBe(origin);
+    dispatch(bar, 'touchend', [], [moved], 100);
+    await settle();
+    expect(navigations).toEqual([]);
+  });
+
+  it('cancels when focus swaps between bar items before the release', async () => {
+    const { bar } = setup('calendario');
+    bar.querySelector<HTMLAnchorElement>('a[href="#/calendario"]')!.focus();
+    const start = touchAt(240);
+    const moved = touchAt(100);
+    dispatch(bar, 'touchstart', [start], [start], 0);
+    dispatch(bar, 'touchmove', [moved], [moved], 50);
+    bar.querySelector<HTMLAnchorElement>('a[href="#/perfil"]')!.focus();
+    dispatch(bar, 'touchend', [], [moved], 100);
+    await settle();
+    expect(navigations).toEqual([]);
+  });
+
+  it('cancels when focus moves while the settle animation runs', async () => {
+    const { view, bar } = setup('calendario');
+    const other = view.container.querySelector<HTMLButtonElement>('button.outside')!;
+    swipeLeft(bar);
+    other.focus();
+    await settle();
+    expect(navigations).toEqual([]);
   });
 });
 
