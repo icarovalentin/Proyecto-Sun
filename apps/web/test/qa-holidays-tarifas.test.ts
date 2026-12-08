@@ -390,8 +390,8 @@ describe('Criação avulsa e em lote de feriados', () => {
   });
 });
 
-describe('Linha do estoque com exclusão lógica (audit gap)', () => {
-  it('tombstone na tabela local não chega à criação: transferência confirmada continua bloqueada', async () => {
+describe('Linha do estoque com exclusão lógica (contrato V5 — tombstones)', () => {
+  it('transferência confirmada resolve: origem deixa de bloquear e vira finde, destino mantém feriado', async () => {
     const { db, store, institution } = await createStore('qa-hol-tombstone-gap');
     try {
       await putHoliday(db, {
@@ -408,21 +408,44 @@ describe('Linha do estoque com exclusão lógica (audit gap)', () => {
       });
       await store.refresh();
 
-      expect(await store.checkTariffBlocked('2027-06-12', institution.id)).toMatchObject({
-        isBlocked: true,
-        suggestedTipoDia: 'bloqueado',
+      expect(await store.checkTariffBlocked('2027-06-12', institution.id)).toBeNull();
+      const origin = await store.saveGuardia(institution.id, {
+        date: '2027-06-12',
+        start: '07:00',
+        end: '19:00',
       });
-      await expect(
-        store.saveGuardia(institution.id, { date: '2027-06-12', start: '07:00', end: '19:00' }),
-      ).rejects.toThrow('Tarifa bloqueada');
+      const target = await store.saveGuardia(institution.id, {
+        date: '2027-06-14',
+        start: '07:00',
+        end: '19:00',
+      });
+
+      expect(origin).toMatchObject({
+        date: '2027-06-12',
+        tipoDia: 'finde',
+        holidayName: null,
+        amount: 696_000,
+      });
+      expect(target).toMatchObject({
+        date: '2027-06-14',
+        tipoDia: 'feriado',
+        holidayName: 'Paz del Chaco (trasladado)',
+        amount: 960_000,
+      });
+      expect(await db.guardias.count()).toBe(2);
     } finally {
       await db.delete();
     }
   });
 
-  it('a mesma data aceita cobrança: os dois portais divergem', async () => {
+  it('criação e cobrança concordam; guardia histórica é preservada na cobrança', async () => {
     const { db, store, institution } = await createStore('qa-hol-tombstone-pay');
     try {
+      const historical = await putHistorical(db, institution.id, '2027-06-12', {
+        tipoDia: 'feriado',
+        rate: 80_000,
+        holidayName: 'Paz del Chaco',
+      });
       await putHoliday(db, {
         date: '2027-06-12',
         name: 'Paz del Chaco',
@@ -435,17 +458,17 @@ describe('Linha do estoque com exclusão lógica (audit gap)', () => {
         kind: 'decree',
         previousDate: '2027-06-12',
       });
-      const historical = await putHistorical(db, institution.id, '2027-06-12', {
-        tipoDia: 'feriado',
-        rate: 80_000,
-        holidayName: 'Paz del Chaco',
-      });
       await store.refresh();
 
-      await expect(
-        store.saveGuardia(institution.id, { date: '2027-06-12', start: '07:00', end: '19:00' }),
-      ).rejects.toThrow('Tarifa bloqueada');
+      // Criação nova em 2027-06-12 não é mais bloqueada (transferência confirmada)
+      const created = await store.saveGuardia(institution.id, {
+        date: '2027-06-12',
+        start: '07:00',
+        end: '19:00',
+      });
+      expect(created).toMatchObject({ tipoDia: 'finde', holidayName: null });
 
+      // Cobrança do lote aceita e preserva a guardia histórica gravada
       const payment = await store.markBatchPaid(institution.id, '2027-06', {
         paidOn: '2027-07-05',
       });

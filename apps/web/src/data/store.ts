@@ -433,7 +433,7 @@ export class SunStore {
       this.repo.list('institutions'),
       this.repo.list('guardias', { includeDeleted: true }),
       this.repo.list('cobros'),
-      this.repo.list('holidays'),
+      this.repo.list('holidays', { includeDeleted: true }),
       this.repo.pendingChanges(),
       this.db.meta.get(PREFS_KEY),
       this.db.meta.get(SIGNUP_PROGRESS_KEY),
@@ -880,7 +880,7 @@ export class SunStore {
     const [inst, profiles, holidays] = await Promise.all([
       this.repo.get('institutions', draft.institutionId),
       this.repo.list('profiles'),
-      this.repo.list('holidays'),
+      this.repo.list('holidays', { includeDeleted: true }),
     ]);
     if (!inst || inst.deletedAt)
       throw new ValidationException(['error.guardia.institutionRequired']);
@@ -993,7 +993,7 @@ export class SunStore {
 
       const inst = await this.repo.get('institutions', draft.institutionId);
       const profiles = await this.repo.list('profiles');
-      const holidays = await this.repo.list('holidays');
+      const holidays = await this.repo.list('holidays', { includeDeleted: true });
       if (!inst || inst.deletedAt)
         throw new ValidationException(['error.guardia.institutionRequired']);
 
@@ -1678,7 +1678,7 @@ export class SunStore {
     const [cobros, profiles, holidays] = await Promise.all([
       this.repo.list('cobros'),
       this.repo.list('profiles'),
-      this.repo.list('holidays'),
+      this.repo.list('holidays', { includeDeleted: true }),
     ]);
     const country = profiles[0]?.countryCode ?? DEFAULT_COUNTRY;
     const ratingContext: RatingContext = {
@@ -1801,7 +1801,7 @@ export class SunStore {
           const allGuardias = await this.repo.list('guardias', { includeDeleted: true });
           const currentInstitution = await this.repo.get('institutions', institutionId);
           const currentProfiles = await this.repo.list('profiles');
-          const currentHolidays = await this.repo.list('holidays');
+          const currentHolidays = await this.repo.list('holidays', { includeDeleted: true });
           if (!currentInstitution) {
             throw new ValidationException(['error.recalculate.institutionNotFound']);
           }
