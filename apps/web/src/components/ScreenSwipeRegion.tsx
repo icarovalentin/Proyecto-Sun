@@ -166,12 +166,12 @@ export function ScreenSwipeRegion({
       }
       focusAnchor.current = document.activeElement;
     };
+    // A drop to no destination emits focusout alone, with no focusin to pair it, wherever the
+    // focused element sits; the allowed out->bar move always carries a relatedTarget.
     const onFocusOut = (event: FocusEvent) => {
       if (focusCancelled.current) return;
       if (!session.current && !timer.current) return;
       if (event.relatedTarget !== null) return;
-      const bar = barRef.current;
-      if (!bar?.contains(event.target as Node)) return;
       cancelForFocus();
     };
     document.addEventListener('focusin', onFocusIn);
@@ -180,7 +180,7 @@ export function ScreenSwipeRegion({
       document.removeEventListener('focusin', onFocusIn);
       document.removeEventListener('focusout', onFocusOut);
     };
-  }, [isEnabled, focusChangeCancels, cancelForFocus, barRef]);
+  }, [isEnabled, focusChangeCancels, cancelForFocus]);
 
   function start(event: TouchEvent) {
     if (event.touches.length !== 1) {

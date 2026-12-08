@@ -387,6 +387,36 @@ describe('focus changes during the gesture', () => {
     await settle();
     expect(navigations).toEqual([]);
   });
+
+  it('cancels when an outside anchor drops focus to the body and returns before release', async () => {
+    const { view, bar } = setup('calendario');
+    const origin = view.container.querySelector<HTMLButtonElement>('button.outside')!;
+    origin.focus();
+    const start = touchAt(240);
+    const moved = touchAt(100);
+    dispatch(bar, 'touchstart', [start], [start], 0);
+    dispatch(bar, 'touchmove', [moved], [moved], 50);
+    origin.blur();
+    expect(document.activeElement).toBe(document.body);
+    origin.focus();
+    expect(document.activeElement).toBe(origin);
+    dispatch(bar, 'touchend', [], [moved], 100);
+    await settle();
+    expect(navigations).toEqual([]);
+  });
+
+  it('cancels when an outside anchor drops focus to the body and returns during settle', async () => {
+    const { view, bar } = setup('calendario');
+    const origin = view.container.querySelector<HTMLButtonElement>('button.outside')!;
+    origin.focus();
+    swipeLeft(bar);
+    origin.blur();
+    expect(document.activeElement).toBe(document.body);
+    origin.focus();
+    expect(document.activeElement).toBe(origin);
+    await settle();
+    expect(navigations).toEqual([]);
+  });
 });
 
 describe('announcement', () => {
