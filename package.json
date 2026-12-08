@@ -14,6 +14,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build",
+    "db:check-migrations": "node supabase/tests/check-migrations.ts",
     "dev": "pnpm --filter @sun/web dev"
   },
   "devDependencies": {
