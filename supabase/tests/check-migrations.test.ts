@@ -91,48 +91,329 @@ describe('migration gate checker', () => {
   });
 
   describe('CLI flows', () => {
-    it('--apply registers a new migration and bumps updatedAt', () => {
+    it('--apply registers a new migration and bumps updatedAt', async () => {
       const dir = tempDir();
       make(dir, ['20261202000000_init', '20261208000000_new'], ['20261202000000_init']);
-      expect(main(['--apply=20261208000000_new.sql'], options(dir))).toBe(0);
+      expect(await main(['--apply=20261208000000_new.sql'], options(dir))).toBe(0);
       expect(readApplied(dir)).toEqual(['20261202000000_init', '20261208000000_new']);
       expect(readUpdatedAt(dir)).toBe('2026-12-08T12:00:00.000Z');
-      expect(main([], options(dir))).toBe(0);
+      expect(await main([], options(dir))).toBe(0);
     });
 
-    it('--apply is idempotent when the migration is already registered', () => {
+    it('--apply is idempotent when the migration is already registered', async () => {
       const dir = tempDir();
       make(dir, ['20261202000000_init'], ['20261202000000_init']);
-      expect(main(['--apply=20261202000000_init.sql'], options(dir))).toBe(0);
+      expect(await main(['--apply=20261202000000_init.sql'], options(dir))).toBe(0);
       expect(readApplied(dir)).toEqual(['20261202000000_init']);
     });
 
-    it('--apply rejects a migration file that does not exist', () => {
+    it('--apply rejects a migration file that does not exist', async () => {
       const dir = tempDir();
       make(dir, ['20261202000000_init'], ['20261202000000_init']);
-      expect(main(['--apply=20990101000000_ghost.sql'], options(dir))).toBe(1);
+      expect(await main(['--apply=20990101000000_ghost.sql'], options(dir))).toBe(1);
       expect(readApplied(dir)).toEqual(['20261202000000_init']);
     });
 
-    it('--fix removes a missing_file divergence', () => {
+    it('--fix removes a missing_file divergence', async () => {
       const dir = tempDir();
       make(dir, ['20261202000000_init'], ['20261202000000_init', '20261208000000_removed']);
-      expect(main(['--fix'], options(dir))).toBe(0);
+      expect(await main(['--fix'], options(dir))).toBe(0);
       expect(readApplied(dir)).toEqual(['20261202000000_init']);
-      expect(main([], options(dir))).toBe(0);
+      expect(await main([], options(dir))).toBe(0);
     });
 
-    it('--fix is blocked while a not_applied migration exists', () => {
+    it('--fix is blocked while a not_applied migration exists', async () => {
       const dir = tempDir();
       make(dir, ['20261202000000_init', '20261208000000_new'], ['20261202000000_init']);
       const errors: string[] = [];
-      const result = main(['--fix'], {
+      const result = await main(['--fix'], {
         ...options(dir),
         error: (m) => errors.push(m),
       });
       expect(result).toBe(1);
       expect(errors.join('\n')).toContain('--fix não é permitido');
       expect(readApplied(dir)).toEqual(['20261202000000_init']);
+    });
+  });
+
+  describe('live Management API mode', () => {
+    const liveEnv = { SUPABASE_ACCESS_TOKEN: 'test-token-not-a-secret' };
+
+    function jsonResponse(body: unknown, status = 200): Response {
+      return new Response(JSON.stringify(body), {
+        status,
+        headers: { 'content-type': 'application/json' },
+      });
+    }
+
+    it('passes with exact version_name matches and uses the default project ref', async () => {
+      const dir = tempDir();
+      const files = ['20261202000000_init', '20261202010000_grants'];
+      make(dir, files, []);
+      const requests: Array<{ url: string; authorization: string | null }> = [];
+      const fetchMock: typeof fetch = async (input, init) => {
+        requests.push({
+          url: String(input),
+          authorization: new Headers(init?.headers).get('authorization'),
+        });
+        return jsonResponse([
+          { version: '20261202000000', name: 'init' },
+          { version: '20261202010000', name: 'grants' },
+        ]);
+      };
+
+      expect(
+        await main(['--live'], {
+          ...options(dir),
+          env: liveEnv,
+          fetch: fetchMock,
+        }),
+      ).toBe(0);
+      expect(requests).toEqual([
+        {
+          url: 'https://api.supabase.com/v1/projects/jmwykvyumdgeebaefmkx/database/migrations',
+          authorization: 'Bearer test-token-not-a-secret',
+        },
+      ]);
+      expect(readApplied(dir)).toEqual([]);
+    });
+
+    it('fails closed without SUPABASE_ACCESS_TOKEN and never calls fetch', async () => {
+      const dir = tempDir();
+      const files = ['20261202000000_init'];
+      make(dir, files, files);
+      let fetchCalled = false;
+      const errors: string[] = [];
+
+      expect(
+        await main(['--live'], {
+          ...options(dir),
+          env: {},
+          fetch: async () => {
+            fetchCalled = true;
+            return jsonResponse([]);
+          },
+          error: (message) => errors.push(message),
+        }),
+      ).toBe(1);
+      expect(fetchCalled).toBe(false);
+      expect(errors.join('\n')).toContain('SUPABASE_ACCESS_TOKEN');
+    });
+
+    it('fails closed when the Management API returns an error, even if state.json matches', async () => {
+      const dir = tempDir();
+      const files = ['20261202000000_init'];
+      make(dir, files, files);
+      const errors: string[] = [];
+
+      expect(
+        await main(['--live'], {
+          ...options(dir),
+          env: liveEnv,
+          fetch: async () => jsonResponse({ message: 'unavailable' }, 503),
+          error: (message) => errors.push(message),
+        }),
+      ).toBe(1);
+      expect(errors.join('\n')).toContain('503');
+      expect(errors.join('\n')).toContain('não será usado como fallback');
+    });
+
+    it('fails closed when the Management API cannot be reached', async () => {
+      const dir = tempDir();
+      make(dir, ['20261202000000_init'], ['20261202000000_init']);
+      const errors: string[] = [];
+
+      expect(
+        await main(['--live'], {
+          ...options(dir),
+          env: liveEnv,
+          fetch: async () => {
+            throw new Error('socket unavailable');
+          },
+          error: (message) => errors.push(message),
+        }),
+      ).toBe(1);
+      expect(errors.join('\n')).toContain('socket unavailable');
+    });
+
+    it('rejects an invalid API payload instead of treating it as an empty migration list', async () => {
+      const dir = tempDir();
+      make(dir, ['20261202000000_init'], ['20261202000000_init']);
+      const errors: string[] = [];
+
+      expect(
+        await main(['--live'], {
+          ...options(dir),
+          env: liveEnv,
+          fetch: async () => jsonResponse({ migrations: [] }),
+          error: (message) => errors.push(message),
+        }),
+      ).toBe(1);
+      expect(errors.join('\n')).toContain('resposta inválida');
+    });
+
+    it.each([[{ version: '20261202000000' }], [{ version: '', name: 'init' }]])(
+      'rejects an array containing an invalid migration item: %j',
+      async (item) => {
+        const dir = tempDir();
+        make(dir, ['20261202000000_init'], ['20261202000000_init']);
+        const errors: string[] = [];
+
+        expect(
+          await main(['--live'], {
+            ...options(dir),
+            env: liveEnv,
+            fetch: async () => jsonResponse([item]),
+            error: (message) => errors.push(message),
+          }),
+        ).toBe(1);
+        expect(errors.join('\n')).toContain('resposta inválida');
+      },
+    );
+
+    it('rejects malformed JSON with HTTP 200 instead of falling back to state.json', async () => {
+      const dir = tempDir();
+      make(dir, ['20261202000000_init'], ['20261202000000_init']);
+      const errors: string[] = [];
+
+      expect(
+        await main(['--live'], {
+          ...options(dir),
+          env: liveEnv,
+          fetch: async () =>
+            new Response('[{"version":', {
+              status: 200,
+              headers: { 'content-type': 'application/json' },
+            }),
+          error: (message) => errors.push(message),
+        }),
+      ).toBe(1);
+      expect(errors.join('\n')).toContain('resposta inválida');
+    });
+
+    it('treats a whitespace-only access token as missing without calling fetch', async () => {
+      const dir = tempDir();
+      make(dir, ['20261202000000_init'], ['20261202000000_init']);
+      let fetchCalled = false;
+      const errors: string[] = [];
+
+      expect(
+        await main(['--live'], {
+          ...options(dir),
+          env: { SUPABASE_ACCESS_TOKEN: '   ' },
+          fetch: async () => {
+            fetchCalled = true;
+            return jsonResponse([]);
+          },
+          error: (message) => errors.push(message),
+        }),
+      ).toBe(1);
+      expect(fetchCalled).toBe(false);
+      expect(errors.join('\n')).toContain('SUPABASE_ACCESS_TOKEN');
+    });
+
+    it('does not mask a new init migration as an old baseline with the same suffix', async () => {
+      const dir = tempDir();
+      make(dir, ['20261209000000_init'], ['20261209000000_init']);
+      const errors: string[] = [];
+
+      expect(
+        await main(['--live'], {
+          ...options(dir),
+          env: liveEnv,
+          fetch: async () => jsonResponse([{ version: '20261202000000', name: 'init' }]),
+          error: (message) => errors.push(message),
+        }),
+      ).toBe(1);
+      expect(errors.join('\n')).toContain('20261209000000_init');
+      expect(errors.join('\n')).toContain('NÃO foi aplicada');
+    });
+
+    it('reports a remote migration whose file is absent by its full version_name', async () => {
+      const dir = tempDir();
+      make(dir, ['20261202000000_init'], ['20261202000000_init']);
+      const errors: string[] = [];
+
+      expect(
+        await main(['--live'], {
+          ...options(dir),
+          env: liveEnv,
+          fetch: async () =>
+            jsonResponse([
+              { version: '20261202000000', name: 'init' },
+              { version: '20261203000000', name: 'remote_only' },
+            ]),
+          error: (message) => errors.push(message),
+        }),
+      ).toBe(1);
+      expect(errors.join('\n')).toContain('20261203000000_remote_only');
+      expect(errors.join('\n')).toContain('não existe no diretório');
+    });
+
+    it('allows a custom project ref and treats --supabase-ref as live mode', async () => {
+      const dir = tempDir();
+      make(dir, ['20261202000000_init'], []);
+      let requestedUrl = '';
+
+      expect(
+        await main(['--supabase-ref=abcdefghijklmnopqrst'], {
+          ...options(dir),
+          env: liveEnv,
+          fetch: async (input) => {
+            requestedUrl = String(input);
+            return jsonResponse([{ version: '20261202000000', name: 'init' }]);
+          },
+        }),
+      ).toBe(0);
+      expect(requestedUrl).toContain('/projects/abcdefghijklmnopqrst/');
+    });
+
+    it('rejects an invalid project ref before calling fetch', async () => {
+      const dir = tempDir();
+      make(dir, ['20261202000000_init'], ['20261202000000_init']);
+      let fetchCalled = false;
+      const errors: string[] = [];
+
+      expect(
+        await main(['--live', '--supabase-ref=../../other'], {
+          ...options(dir),
+          env: liveEnv,
+          fetch: async () => {
+            fetchCalled = true;
+            return jsonResponse([]);
+          },
+          error: (message) => errors.push(message),
+        }),
+      ).toBe(1);
+      expect(fetchCalled).toBe(false);
+      expect(errors.join('\n')).toContain('ref do projeto inválido');
+    });
+
+    it('keeps live mode read-only by rejecting --apply and --fix without fetching', async () => {
+      const dir = tempDir();
+      make(dir, ['20261202000000_init'], []);
+      let fetchCalled = false;
+      const fetchMock: typeof fetch = async () => {
+        fetchCalled = true;
+        return jsonResponse([]);
+      };
+
+      expect(
+        await main(['--live', '--apply=20261202000000_init.sql'], {
+          ...options(dir),
+          env: liveEnv,
+          fetch: fetchMock,
+        }),
+      ).toBe(1);
+      expect(
+        await main(['--live', '--fix'], {
+          ...options(dir),
+          env: liveEnv,
+          fetch: fetchMock,
+        }),
+      ).toBe(1);
+      expect(fetchCalled).toBe(false);
+      expect(readApplied(dir)).toEqual([]);
     });
   });
 });
