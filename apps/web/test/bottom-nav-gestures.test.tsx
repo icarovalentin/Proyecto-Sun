@@ -292,8 +292,8 @@ describe('cancellation', () => {
   });
 });
 
-describe('known gaps (documented, fixed in the next increment)', () => {
-  it.fails('cancels when focus moves before the finger is released', async () => {
+describe('focus changes during the gesture', () => {
+  it('cancels when focus moves outside the bar before the finger is released', async () => {
     const { view, bar } = setup('calendario');
     const other = view.container.querySelector<HTMLButtonElement>('button.outside')!;
     const start = touchAt(240);
@@ -306,7 +306,21 @@ describe('known gaps (documented, fixed in the next increment)', () => {
     expect(navigations).toEqual([]);
   });
 
-  it.fails('marks the announcement region atomic so a change is read out whole', () => {
+  it('keeps navigating when focus lands on the bar, which is the normal result of tapping a link', async () => {
+    const { bar } = setup('calendario');
+    const start = touchAt(240);
+    const moved = touchAt(100);
+    dispatch(bar, 'touchstart', [start], [start], 0);
+    dispatch(bar, 'touchmove', [moved], [moved], 50);
+    bar.querySelector<HTMLAnchorElement>('a[href="#/equipos"]')!.focus();
+    dispatch(bar, 'touchend', [], [moved], 100);
+    await settle();
+    expect(navigations).toEqual(['equipos']);
+  });
+});
+
+describe('announcement', () => {
+  it('marks the status region atomic so each change is read out whole', () => {
     const { view } = setup();
     expect(view.container.querySelector('.sol-screen-swipe-live')).toHaveAttribute(
       'aria-atomic',

@@ -42,6 +42,7 @@ export function ScreenSwipeRegion({
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const restoreFocus = useRef(false);
   const pendingAnnouncement = useRef<SwipeTab | null>(null);
+  const focusAtStart = useRef<Element | null>(null);
   const [neighbor, setNeighbor] = useState<SwipeTab | null>(null);
   const [announcement, setAnnouncement] = useState('');
   const isEnabled =
@@ -59,6 +60,21 @@ export function ScreenSwipeRegion({
   const label = useCallback(
     (tab: SwipeTab) => t.t(tab === 'finanzas' ? 'nav.finanzasShort' : `nav.${tab}`),
     [t],
+  );
+
+  /**
+   * Focus may legitimately move onto the bar itself when a finger lands on a link, so only a
+   * move anywhere else counts as leaving the gesture. Anything outside the bar cancels: a
+   * keyboard user tabbing away mid-gesture must never trigger a swipe navigation.
+   */
+  const focusLeftGesture = useCallback(
+    (startedFocus: Element | null) => {
+      const active = document.activeElement;
+      if (!active) return true;
+      if (active === startedFocus) return false;
+      return !barRef.current?.contains(active);
+    },
+    [barRef],
   );
 
   const clearVisual = useCallback(() => {
@@ -121,6 +137,7 @@ export function ScreenSwipeRegion({
       session.current = null;
       if (timer.current) clearTimeout(timer.current);
       timer.current = null;
+      focusAtStart.current = null;
       clearVisual();
       return;
     }
@@ -142,6 +159,7 @@ export function ScreenSwipeRegion({
       window.innerWidth,
     );
     if (!initial) return;
+    focusAtStart.current = document.activeElement;
     if (timer.current && panel.current) {
       const offset = translateXFromMatrix(getComputedStyle(panel.current).transform);
       clearTimeout(timer.current);
@@ -179,14 +197,16 @@ export function ScreenSwipeRegion({
     if (!session.current || event.touches.length !== 1) {
       if (session.current?.intent === 'horizontal') suppressTouchSequence.current = true;
       session.current = null;
+      focusAtStart.current = null;
       clearVisual();
       return;
     }
     const touch = event.touches[0]!;
     const next = moveScreenSwipe(session.current, { x: touch.clientX, y: touch.clientY });
-    if (navigationBlocked()) {
+    if (navigationBlocked() || focusLeftGesture(focusAtStart.current)) {
       if (next.intent === 'horizontal') suppressTouchSequence.current = true;
       session.current = null;
+      focusAtStart.current = null;
       clearVisual();
       return;
     }
@@ -219,9 +239,12 @@ export function ScreenSwipeRegion({
     if (!current) {
       if (suppressTouchSequence.current) event.preventDefault();
       if (!event.touches.length || cancelled) suppressTouchSequence.current = false;
+      focusAtStart.current = null;
       clearVisual();
       return;
     }
+    const startedFocus = focusAtStart.current;
+    focusAtStart.current = null;
     if (current.intent === 'horizontal') event.preventDefault();
     if (event.touches.length && current.intent === 'horizontal')
       suppressTouchSequence.current = true;
@@ -232,7 +255,9 @@ export function ScreenSwipeRegion({
     const touch = event.changedTouches[0]!;
     const ended = moveScreenSwipe(current, { x: touch.clientX, y: touch.clientY });
     if (ended.intent === 'horizontal') event.preventDefault();
-    if (navigationBlocked()) {
+    const focusMoved = focusLeftGesture(startedFocus);
+    if (navigationBlocked() || focusMoved) {
+      if (focusMoved) suppressTouchSequence.current = true;
       settleBack();
       return;
     }
@@ -360,7 +385,7 @@ export function ScreenSwipeRegion({
         )}
       </div>
       {isEnabled && (
-        <span className="sol-screen-swipe-live" role="status" aria-live="polite">
+        <span className="sol-screen-swipe-live" role="status" aria-live="polite" aria-atomic="true">
           {announcement}
         </span>
       )}
