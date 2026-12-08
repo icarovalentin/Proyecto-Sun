@@ -1,11 +1,4 @@
-import {
-  normalizeBonificacion,
-  preview,
-  split24,
-  type RatingContext,
-  type ShiftTimes,
-  isRateSet,
-} from './rates';
+import { normalizeBonificacion, preview, split24, type RatingContext, isRateSet } from './rates';
 import {
   createRecord,
   randomIds,
@@ -20,12 +13,55 @@ import { assertAmount, roundAmount } from './money';
 import { durationMinutes } from './time';
 import { calculateTipoDia, hasConfirmedHoliday, holidayLookupContract } from './holidays';
 import type { CountryCode } from './countries';
-import type { Amount, HolidayOverride, Jornada, ValidatedCalendar, HolidayRow } from './types';
+import type {
+  Amount,
+  GuardiaTipo,
+  GuardiaInput,
+  HolidayOverride,
+  Jornada,
+  ValidatedCalendar,
+  HolidayRow,
+  ShiftTimes,
+} from './types';
+import { GUARDIA_TIPOS } from './types';
 
-export interface GuardiaInput extends ShiftTimes {
-  note?: string;
-  /** Final amount typed by the user. Omit to accept the suggestion. */
-  amount?: Amount;
+/** Normalizes a guardia's tipo: absent, null or empty legacy value → `regular`. */
+export function guardiaTipo(
+  guardia: Pick<Guardia, 'tipo'> | Pick<GuardiaInput, 'tipo'>,
+): GuardiaTipo {
+  return guardia.tipo && GUARDIA_TIPOS.includes(guardia.tipo) ? guardia.tipo : 'regular';
+}
+
+/** A shift that is not a regular one (a coverage or a one-off shift). */
+export function isCobertura(guardia: Pick<Guardia, 'tipo'>): boolean {
+  return guardiaTipo(guardia) !== 'regular';
+}
+
+/** Trims the covered-doctor text; empty text becomes null. */
+export function normalizeCoberturaDe(value?: string | null): string | null {
+  if (value === undefined || value === null) return null;
+  const trimmed = value.trim();
+  return trimmed ? trimmed : null;
+}
+
+/**
+ * Which institution's rates price a coverage: the one named by `institucionOriginalId` when it
+ * is another institution the user knows, otherwise the institution the guardia is registered at.
+ * Returns null when the id names an unknown institution, so the caller can refuse instead of
+ * pricing the shift with the wrong table.
+ */
+export function findPricingInstitution<T extends Pick<Institution, 'id' | 'rates'>>(
+  target: T,
+  institutions: readonly T[],
+  institucionOriginalId?: string | null,
+): T | null {
+  if (!institucionOriginalId || institucionOriginalId === target.id) return target;
+  return institutions.find((i) => i.id === institucionOriginalId) ?? null;
+}
+
+/** Optional esporádica fields, normalized for storage. */
+function esporadicaFields(input: GuardiaInput): Pick<Guardia, 'tipo' | 'coberturaDe'> {
+  return { tipo: guardiaTipo(input), coberturaDe: normalizeCoberturaDe(input.coberturaDe) };
 }
 
 type Snapshot = Pick<
@@ -86,6 +122,8 @@ export function createGuardia(
       end,
       ...snapshot(institution, { date, start, end, bonificacion, holidayOverride }, ctx, amount),
       note,
+      ...esporadicaFields(input),
+      institucionOriginalId: input.institucionOriginalId ?? null,
     },
     clock,
     ids,
@@ -97,6 +135,9 @@ export interface Create24hOptions {
   bonificacion?: Amount | null;
   note?: string;
   amount?: Amount;
+  tipo?: GuardiaTipo | null;
+  coberturaDe?: string | null;
+  institucionOriginalId?: string | null;
 }
 
 /** R3: registers a 24 h shift as two guardias of 12 h. */
@@ -113,6 +154,11 @@ export function create24h(
     typeof options === 'object' && options !== null ? options.bonificacion : options;
   const note = typeof options === 'object' && options !== null ? options.note : undefined;
   const amount = typeof options === 'object' && options !== null ? options.amount : undefined;
+  const tipo = typeof options === 'object' && options !== null ? options.tipo : undefined;
+  const coberturaDe =
+    typeof options === 'object' && options !== null ? options.coberturaDe : undefined;
+  const institucionOriginalId =
+    typeof options === 'object' && options !== null ? options.institucionOriginalId : undefined;
   const [a, b] = split24(date, institution.times, startWith);
   const holidayOverride = typeof options === 'object' ? options?.holidayOverride : null;
   return [
@@ -124,6 +170,9 @@ export function create24h(
         bonificacion,
         note,
         amount,
+        tipo,
+        coberturaDe,
+        institucionOriginalId,
       },
       ctx,
       clock,
@@ -137,6 +186,9 @@ export function create24h(
         bonificacion,
         note,
         amount,
+        tipo,
+        coberturaDe,
+        institucionOriginalId,
       },
       ctx,
       clock,
@@ -239,6 +291,7 @@ export function snapshotV5({
   validatedCalendar,
   manualAmount,
   country,
+  pricingInstitution,
 }: {
   institution: Pick<Institution, 'id' | 'rates'>;
   shift: ShiftTimes & { holidayOverride?: HolidayOverride | null };
@@ -246,6 +299,8 @@ export function snapshotV5({
   validatedCalendar: ValidatedCalendar | null;
   manualAmount?: Amount;
   country: CountryCode;
+  /** Rates used for the snapshot: another institution's for a coverage, else `institution`. */
+  pricingInstitution?: Pick<Institution, 'id' | 'rates'>;
 }): Pick<
   Guardia,
   | 'jornada'
@@ -261,6 +316,7 @@ export function snapshotV5({
 > {
   const holidayOverride = shift.holidayOverride ?? null;
   const year = Number(shift.date.slice(0, 4));
+  const rateSource = pricingInstitution ?? institution;
 
   // Calculate tipoDia using V5 contract (respects holidayOverride)
   const tipoDiaCalc = calculateTipoDia(
@@ -294,11 +350,11 @@ export function snapshotV5({
 
   // Calculate rate based on effective tipoDia
   const jornada = shift.start >= '07:00' && shift.start < '19:00' ? 'diurna' : 'nocturna';
-  const rate = isRateSet(institution.rates[jornada][tipoDiaForStorage])
-    ? institution.rates[jornada][tipoDiaForStorage]
-    : isRateSet(institution.rates[jornada].semana)
-      ? institution.rates[jornada].semana
-      : institution.rates.diurna.semana;
+  const rate = isRateSet(rateSource.rates[jornada][tipoDiaForStorage])
+    ? rateSource.rates[jornada][tipoDiaForStorage]
+    : isRateSet(rateSource.rates[jornada].semana)
+      ? rateSource.rates[jornada].semana
+      : rateSource.rates.diurna.semana;
 
   const minutes = durationMinutes(shift.start, shift.end);
   const hours = minutes / 60;
@@ -337,6 +393,7 @@ export function rescheduleGuardiaV5(
   validatedCalendar: ValidatedCalendar | null,
   country: CountryCode,
   clock: Clock = systemClock,
+  options?: { pricingInstitution?: Pick<Institution, 'id' | 'rates'> },
 ): Guardia {
   const manual = guardia.amountIsManual ? guardia.amount : undefined;
   const bonificacion =
@@ -360,8 +417,49 @@ export function rescheduleGuardiaV5(
         validatedCalendar,
         manualAmount: manual,
         country,
+        pricingInstitution: options?.pricingInstitution,
       }),
     },
     clock,
+  );
+}
+
+/**
+ * Creates a guardias esporádica (one-off or coverage) with the V5 snapshot priced by
+ * `pricingInstitution` (the original institution's table) when it differs from the one the
+ * guardia is registered at. The guardia still feeds the batch of `targetInstitution`.
+ */
+export function createGuardiaV5(
+  targetInstitution: Pick<Institution, 'id' | 'rates'>,
+  input: GuardiaInput,
+  holidayTable: readonly HolidayRow[],
+  validatedCalendar: ValidatedCalendar | null,
+  country: CountryCode,
+  pricingInstitution?: Pick<Institution, 'id' | 'rates'> | null,
+  clock: Clock = systemClock,
+  ids: IdSource = randomIds,
+): Guardia {
+  const { date, start, end, note = '', amount, bonificacion, holidayOverride } = input;
+  return createRecord(
+    {
+      institutionId: targetInstitution.id,
+      date,
+      start,
+      end,
+      ...snapshotV5({
+        institution: targetInstitution,
+        shift: { date, start, end, bonificacion, holidayOverride },
+        holidayTable,
+        validatedCalendar,
+        manualAmount: amount,
+        country,
+        pricingInstitution: pricingInstitution ?? undefined,
+      }),
+      note,
+      ...esporadicaFields(input),
+      institucionOriginalId: input.institucionOriginalId ?? null,
+    },
+    clock,
+    ids,
   );
 }

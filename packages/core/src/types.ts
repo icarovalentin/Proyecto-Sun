@@ -20,9 +20,28 @@ export type Jornada = 'diurna' | 'nocturna';
 export type TipoDia = 'semana' | 'finde' | 'feriado';
 /** Manual holiday override per guardia: null/undefined uses automatic calendar/country rules. */
 export type HolidayOverride = 'feriado' | 'no_feriado';
+/**
+ * Guardias esporádicas: `regular` is the usual shift (the default), `esporadica` is a one-off
+ * coverage the user took on their own, `cobertura` replaces a named colleague (`coberturaDe`).
+ */
+export type GuardiaTipo = 'regular' | 'esporadica' | 'cobertura';
 
 export const JORNADAS: readonly Jornada[] = ['diurna', 'nocturna'];
 export const TIPOS_DIA: readonly TipoDia[] = ['semana', 'finde', 'feriado'];
+export const GUARDIA_TIPOS: readonly GuardiaTipo[] = ['regular', 'esporadica', 'cobertura'];
+
+/** Input for creating a guardia (also used by create24h options). */
+export interface GuardiaInput extends ShiftTimes {
+  note?: string;
+  /** Final amount typed by the user. Omit to accept the suggestion. */
+  amount?: Amount;
+  /** Guardias esporádicas. Omitted means `regular`. */
+  tipo?: GuardiaTipo | null;
+  /** Who is covered ("Dr. Javier"). Required when `tipo` is `cobertura`. */
+  coberturaDe?: string | null;
+  /** Institution whose rates price this shift when the coverage is at another one. */
+  institucionOriginalId?: string | null;
+}
 
 /** One rate per hour, or null when the user left the field empty. */
 export type RateRow = Record<TipoDia, Amount | null>;
@@ -99,4 +118,14 @@ export interface ResolveHolidaysResult {
   usedValidatedCalendar: boolean;
   validatedCalendarVersion?: string;
   blockedDates: Set<IsoDate>;
+}
+
+/** Shift times for pricing/preview. */
+export interface ShiftTimes {
+  date: IsoDate;
+  start: HHMM;
+  end: HHMM;
+  /** Optional bonus added to the suggested amount for this shift (0 when omitted/null). */
+  bonificacion?: Amount | null;
+  holidayOverride?: HolidayOverride | null;
 }
