@@ -187,9 +187,10 @@ export function readLiveMap(file: string = LIVE_MAP_FILE): LiveMap {
 }
 
 export interface Divergence {
-  kind: 'not_applied' | 'missing_file';
+  kind: 'not_applied' | 'missing_file' | 'duplicate_live_match';
   name: string;
   liveName?: string;
+  otherName?: string;
 }
 
 /**
@@ -224,20 +225,29 @@ export function diffLiveMigrations(
   const divergences: Divergence[] = [];
   const liveNames = new Set(state.applied);
   const allowedMissing = new Set(liveMap.allowMissingLive);
-  const consumedLive = new Set<string>();
+  const consumedLive = new Map<string, string>();
+
+  const consumeLive = (name: string, liveName: string) => {
+    const otherName = consumedLive.get(liveName);
+    if (otherName) {
+      divergences.push({ kind: 'duplicate_live_match', name, otherName, liveName });
+      return;
+    }
+    consumedLive.set(liveName, name);
+  };
 
   for (const name of files) {
     const mappedLiveName = liveMap.matches[name];
     if (mappedLiveName) {
       if (liveNames.has(mappedLiveName)) {
-        consumedLive.add(mappedLiveName);
+        consumeLive(name, mappedLiveName);
       } else {
         divergences.push({ kind: 'not_applied', name, liveName: mappedLiveName });
       }
       continue;
     }
     if (liveNames.has(name)) {
-      consumedLive.add(name);
+      consumeLive(name, name);
       continue;
     }
     if (!allowedMissing.has(name)) divergences.push({ kind: 'not_applied', name });
@@ -250,6 +260,14 @@ export function diffLiveMigrations(
 }
 
 export function describeDivergence(div: Divergence, source: 'state' | 'live' = 'state'): string {
+  if (div.kind === 'duplicate_live_match') {
+    return [
+      `❌ Diagnóstico live: o registro "${div.liveName}" foi casado com dois arquivos: "${div.otherName}" e "${div.name}".`,
+      `   A reconciliação precisa ser um-para-um, inclusive entre match exato e par explícito.`,
+      `   Revise supabase/migrations/live-map.json e os arquivos locais; nenhum estado foi alterado.`,
+    ].join('\n');
+  }
+
   if (div.kind === 'not_applied') {
     const steps =
       source === 'live'
