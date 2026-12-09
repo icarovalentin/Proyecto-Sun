@@ -433,6 +433,7 @@ export function OnboardingScreen({
             </div>
             <button
               type="button"
+              data-guest-migration-focus
               onClick={() => {
                 if (auth.user) setStep(3);
                 else if (onOpenAccount) onOpenAccount('entrar');

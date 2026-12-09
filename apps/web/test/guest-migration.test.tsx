@@ -108,7 +108,9 @@ describe('mandatory guest last call', () => {
     );
 
     await waitFor(async () => expect(await guest.db.institutions.count()).toBe(0));
-    expect(await screen.findByText('Empezar')).toBeInTheDocument();
+    const start = await screen.findByRole('button', { name: 'Empezar' });
+    expect(start).toBeInTheDocument();
+    expect(start).toHaveFocus();
     expect(screen.queryByRole('dialog', { name: '¿Guardaste tu copia?' })).toBeNull();
     const success = await screen.findByText(
       'Los datos de visitante fueron borrados. Tu copia de seguridad está guardada.',
@@ -185,6 +187,8 @@ describe('mandatory guest last call', () => {
     expect(
       screen.queryByRole('dialog', { name: 'Respaldá tus guardias en una cuenta' }),
     ).toBeNull();
+    await waitFor(() => expect(document.activeElement?.closest('.sol-main')).not.toBeNull());
+    expect(document.activeElement).not.toBe(document.body);
     const success = await screen.findByText(
       'Tus datos fueron migrados a la cuenta. Los datos de visitante fueron borrados.',
     );
@@ -225,13 +229,17 @@ describe('mandatory guest last call', () => {
       </SunProvider>,
     );
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Exportar copia JSON' }));
+    const exportButton = await screen.findByRole('button', { name: 'Exportar copia JSON' });
+    exportButton.focus();
+    fireEvent.click(exportButton);
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Tus datos de visitante siguen guardados',
     );
     expect(screen.queryByRole('button', { name: /Sí, guardé la copia/ })).toBeNull();
     expect(URL.createObjectURL).not.toHaveBeenCalled();
+    expect(exportButton).toHaveFocus();
+    expect(exportButton).toHaveAttribute('aria-disabled', 'false');
     expect(await guest.db.institutions.count()).toBe(1);
   });
 

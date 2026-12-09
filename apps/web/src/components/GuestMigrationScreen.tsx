@@ -191,7 +191,7 @@ export function GuestMigrationScreen({
             <>
               <button
                 type="button"
-                disabled={busy}
+                aria-disabled={busy}
                 onClick={() => void confirmExport()}
                 style={{
                   ...buttonStyle,
@@ -204,7 +204,7 @@ export function GuestMigrationScreen({
               </button>
               <button
                 type="button"
-                disabled={busy}
+                aria-disabled={busy}
                 onClick={cancelExport}
                 style={{
                   ...buttonStyle,
@@ -221,7 +221,8 @@ export function GuestMigrationScreen({
               {auth.user ? (
                 <button
                   type="button"
-                  disabled={busy || !backup}
+                  disabled={!backup}
+                  aria-disabled={busy || !backup}
                   onClick={() => void migrate()}
                   style={{
                     ...buttonStyle,
@@ -236,8 +237,10 @@ export function GuestMigrationScreen({
                 <>
                   <button
                     type="button"
-                    disabled={busy}
-                    onClick={onCreateAccount}
+                    aria-disabled={busy}
+                    onClick={() => {
+                      if (!busy) onCreateAccount();
+                    }}
                     style={{
                       ...buttonStyle,
                       border: 'none',
@@ -249,8 +252,10 @@ export function GuestMigrationScreen({
                   </button>
                   <button
                     type="button"
-                    disabled={busy}
-                    onClick={onSignIn}
+                    aria-disabled={busy}
+                    onClick={() => {
+                      if (!busy) onSignIn();
+                    }}
                     style={{
                       ...buttonStyle,
                       border: '1.5px solid var(--line)',
@@ -265,7 +270,7 @@ export function GuestMigrationScreen({
               {!nativePlatform && (
                 <button
                   type="button"
-                  disabled={busy}
+                  aria-disabled={busy}
                   onClick={() => void exportJson()}
                   style={{
                     ...buttonStyle,

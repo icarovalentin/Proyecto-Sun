@@ -489,6 +489,7 @@ function SunShellRouter({
       (accountGuestLoading || currentGuestLookup?.backup || currentGuestLookup?.error),
     );
   const [onboardingFlow, setOnboardingFlow] = useState(false);
+  const [guestMigrationFocusPending, setGuestMigrationFocusPending] = useState(false);
   const [deferredSignup, setDeferredSignup] = useState<string | null>(null);
   const [demoReplayOpen, setDemoReplayOpen] = useState(false);
   const [demoSessionDismissed, setDemoSessionDismissed] = useState(false);
@@ -503,6 +504,16 @@ function SunShellRouter({
     }
     previousResolvedOwner.current = resolvedOwner;
   }, [resolvedOwner]);
+
+  useEffect(() => {
+    if (!guestMigrationFocusPending || showGuestMigrationScreen) return;
+    const target =
+      document.querySelector<HTMLElement>('[data-guest-migration-focus]') ??
+      document.querySelector<HTMLElement>('.sol-main button, .sol-main a, main button, main a');
+    if (!target) return;
+    target.focus();
+    setGuestMigrationFocusPending(false);
+  }, [guestMigrationFocusPending, showGuestMigrationScreen]);
 
   useEffect(() => {
     if (needsOnboarding) setOnboardingFlow(true);
@@ -554,6 +565,7 @@ function SunShellRouter({
         onCreateAccount={() => navigate('entrar', { createAccount: true })}
         onSignIn={() => navigate('entrar')}
         onDone={(message) => {
+          setGuestMigrationFocusPending(true);
           if (guestLookupKey) {
             setGuestLookup({ key: guestLookupKey, backup: null, error: false, loading: false });
           }
