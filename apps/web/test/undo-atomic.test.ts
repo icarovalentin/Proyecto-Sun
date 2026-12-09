@@ -1,7 +1,13 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DEFAULT_TIMES } from '@sun/core';
-import { GuardiaConflictError, LockedError, SunDatabase, UndoExpiredError } from '@sun/data';
+import {
+  GuardiaConflictError,
+  LockedError,
+  SunDatabase,
+  UNDO_WINDOW_MS,
+  UndoExpiredError,
+} from '@sun/data';
 import { SunStore } from '../src/data/store';
 import { advanceSessionEpoch, isCurrentEpoch } from '../src/ui/sessionEpoch';
 let count = 0;
@@ -62,6 +68,14 @@ describe('transactional undo', () => {
     expect(result.filter((x) => x.status === 'fulfilled')).toHaveLength(1);
     expect(result.filter((x) => x.status === 'rejected')).toHaveLength(1);
     expect(await db.outbox.count()).toBe(n + 1);
+  });
+  it('issues delete offers with the shared undo window', async () => {
+    const { first, shift } = await fixture();
+    const startedAt = Date.now();
+    const offer = await first.removeGuardiaForUndo(shift);
+    const finishedAt = Date.now();
+    expect(offer.expiresAt).toBeGreaterThanOrEqual(startedAt + UNDO_WINDOW_MS);
+    expect(offer.expiresAt).toBeLessThanOrEqual(finishedAt + UNDO_WINDOW_MS);
   });
   it('refuses stale delete and expired or altered tombstone without writing', async () => {
     const { first, second, shift, db } = await fixture();
