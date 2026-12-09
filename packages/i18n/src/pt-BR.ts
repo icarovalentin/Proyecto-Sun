@@ -551,15 +551,24 @@ export const ptBR: Catalog = {
   'onb.guestMigrateTitle': 'Proteja seus plantões em uma conta',
   'onb.guestMigrateSub':
     'Seus dados locais continuam salvos neste dispositivo. Crie uma conta ou entre com seu e-mail para migrá-los com segurança.',
+  'onb.guestMigrateNativeSub':
+    'Seus dados locais continuam salvos. No Android, crie uma conta ou entre com seu e-mail e escolha migrar: é o único caminho que confirma a importação antes de apagar os dados de visitante.',
   'onb.guestMigratePrimary': 'Criar conta e migrar',
   'onb.guestMigrateSignIn': 'Já tenho conta',
   'onb.guestMigrateNow': 'Migrar meus dados para esta conta',
   'onb.guestMigrateExport': 'Exportar backup JSON',
   'onb.guestMigrateExportConfirmTitle': 'Você salvou o backup?',
   'onb.guestMigrateExportConfirmSub':
-    'O download já começou. Os dados de visitante só serão apagados quando você confirmar que salvou o arquivo JSON.',
+    'Se o navegador ofereceu salvar o arquivo, guarde-o em um lugar seguro. Os dados de visitante só serão apagados quando você confirmar que salvou o JSON.',
   'onb.guestMigrateExportConfirm': 'Sim, salvei o backup e quero apagar os dados de visitante',
   'onb.guestMigrateExportBack': 'Ainda não salvei o backup',
+  'onb.guestMigrateExportReadyStatus':
+    'O backup JSON foi preparado. Verifique se o navegador ofereceu salvar o arquivo antes de apagar os dados de visitante.',
+  'onb.guestMigrateExportBackStatus':
+    'Você voltou sem apagar nada. Os dados de visitante continuam guardados.',
+  'onb.guestMigrateErasingStatus': 'Estamos apagando os dados de visitante após sua confirmação.',
+  'onb.guestMigrateStartedStatus':
+    'Estamos migrando seus dados para esta conta. Aguarde antes de fechar o aplicativo.',
   'onb.guestMigrateError':
     'Não foi possível concluir. Seus dados de visitante continuam guardados. Tente novamente.',
   'onb.guestMigrateRetry': 'Procurar meus dados novamente',

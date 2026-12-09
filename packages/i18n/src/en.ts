@@ -548,15 +548,24 @@ export const en: Catalog = {
   'onb.guestMigrateTitle': 'Back up your local shifts to an account',
   'onb.guestMigrateSub':
     'Your existing device data remains safe. Create an email account or sign in to migrate without losing anything.',
+  'onb.guestMigrateNativeSub':
+    'Your local data remains safe. On Android, create an account or sign in and choose migration: it is the only path that confirms the import before erasing guest data.',
   'onb.guestMigratePrimary': 'Create account & migrate',
   'onb.guestMigrateSignIn': 'I have an account',
   'onb.guestMigrateNow': 'Migrate my data to this account',
   'onb.guestMigrateExport': 'Export JSON backup',
   'onb.guestMigrateExportConfirmTitle': 'Did you save your backup?',
   'onb.guestMigrateExportConfirmSub':
-    'Your download has started. Guest data will only be erased after you confirm that you saved the JSON file.',
+    'If your browser offered to save the file, keep it somewhere safe. Guest data will only be erased after you confirm that you saved the JSON.',
   'onb.guestMigrateExportConfirm': 'Yes, I saved the backup and want to erase guest data',
   'onb.guestMigrateExportBack': 'I have not saved the backup yet',
+  'onb.guestMigrateExportReadyStatus':
+    'The JSON backup is ready. Check whether your browser offered to save the file before erasing guest data.',
+  'onb.guestMigrateExportBackStatus':
+    'You went back without erasing anything. Your guest data is still saved.',
+  'onb.guestMigrateErasingStatus': 'We are erasing guest data after your confirmation.',
+  'onb.guestMigrateStartedStatus':
+    'We are migrating your data to this account. Wait before closing the app.',
   'onb.guestMigrateError':
     'We could not complete the operation. Your guest data is still saved. Try again.',
   'onb.guestMigrateRetry': 'Look for my data again',
