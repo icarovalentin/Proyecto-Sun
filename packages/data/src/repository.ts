@@ -33,7 +33,7 @@ export class GuardiaConflictError extends Error {}
 export class UndoExpiredError extends Error {}
 
 /** Absolute undo window, measured from the destructive action rather than a later tap. */
-export const UNDO_WINDOW_MS = 30_000;
+export const UNDO_WINDOW_MS = 12_000;
 
 /** Equality includes every stored field and ignores object key order. */
 export function sameStoredValue(a: unknown, b: unknown): boolean {
