@@ -642,6 +642,15 @@ export class SunStore {
     if (!inst) throw new ValidationException(['error.guardia.institutionRequired']);
 
     const existing = existingId ? this.state.guardias.find((g) => g.id === existingId) : undefined;
+    // Legacy null with coverage metadata is ambiguous: a partial edit must not reclassify it.
+    if (
+      existing &&
+      input.tipo === undefined &&
+      existing.tipo == null &&
+      (existing.coberturaDe != null || existing.institucionOriginalId != null)
+    ) {
+      throw new ValidationException(['error.guardia.tipoInvalid']);
+    }
     // Explicit null/tipo='regular' canonicalizes a regular shift and clears coverage-only data.
     // On edit, omitted fields keep the stored values; esporádicas may still use original rates.
     const tipo = canonicalGuardiaTipo(input.tipo !== undefined ? input.tipo : existing?.tipo);

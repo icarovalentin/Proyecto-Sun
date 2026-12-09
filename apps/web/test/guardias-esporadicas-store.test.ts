@@ -137,6 +137,44 @@ describe('saveGuardia: coberturas precificadas pela instituição original', () 
     expect(edited.amount).toBe(960_000);
   });
 
+  it('edição parcial de legado null com cobertura exige tipo sem alterar registro ou outbox', async () => {
+    const store = makeStore();
+    await store.refresh();
+    const { a, b } = await twoInstitutions(store);
+    const created = await store.saveGuardia(a.id, {
+      date: '2026-12-09',
+      start: '07:00',
+      end: '19:00',
+      tipo: 'cobertura',
+      coberturaDe: 'Dr. Legado',
+      institucionOriginalId: b.id,
+    });
+    await store.db.guardias.put({ ...created, tipo: null });
+    await store.refresh();
+    const before = await store.repo.get('guardias', created.id);
+    const outboxBefore = await store.db.outbox.toArray();
+
+    await expect(
+      store.saveGuardia(
+        a.id,
+        { date: '2026-12-09', start: '07:00', end: '19:00', note: 'Somente nota' },
+        created.id,
+      ),
+    ).rejects.toThrow('error.guardia.tipoInvalid');
+
+    const after = await store.repo.get('guardias', created.id);
+    expect(after).toEqual(before);
+    expect(after).toMatchObject({
+      tipo: null,
+      coberturaDe: 'Dr. Legado',
+      institucionOriginalId: b.id,
+      rate: 80_000,
+      amount: 960_000,
+      note: created.note,
+    });
+    expect(await store.db.outbox.toArray()).toEqual(outboxBefore);
+  });
+
   it('edição pode trocar o nome coberto', async () => {
     const store = makeStore();
     await store.refresh();
