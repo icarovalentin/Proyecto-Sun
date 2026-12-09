@@ -1,5 +1,7 @@
+// @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { COUNTRIES, DEFAULT_TIMES, holidayLookup, type Clock } from '@sun/core';
 import { SunDatabase } from '@sun/data';
@@ -20,6 +22,7 @@ import {
   weekStripFor,
 } from '../src/guardias/registroModel';
 import { RegistroScreen } from '../src/screens/RegistroScreen';
+import { markRegistroForReview, stageRegistroSubmission } from '../src/guardias/registroRecovery';
 
 let seq = 0;
 const dbs: SunDatabase[] = [];
@@ -35,7 +38,34 @@ function makeStore(clock: Clock) {
   return new SunStore({ db, clock, nowDate: () => new Date('2026-12-02T12:00:00Z') });
 }
 
+async function makeCoverageStore() {
+  const store = makeStore(fakeClock('2026-12-02T12:00:00Z'));
+  await store.refresh();
+  const institution = await store.saveInstitution({
+    name: 'IPS Ingavi',
+    color: '#0F9D8A',
+    rates: {
+      diurna: { semana: 50_000, finde: 58_000, feriado: 80_000 },
+      nocturna: { semana: 60_000, finde: 68_000, feriado: 90_000 },
+    },
+    times: DEFAULT_TIMES,
+    diaPago: 10,
+  });
+  const original = await store.saveInstitution({
+    name: 'Sanatorio Original',
+    color: '#7950F2',
+    rates: {
+      diurna: { semana: 70_000, finde: 75_000, feriado: 90_000 },
+      nocturna: { semana: 80_000, finde: 85_000, feriado: 100_000 },
+    },
+    times: DEFAULT_TIMES,
+    diaPago: 15,
+  });
+  return { store, institution, original };
+}
+
 afterEach(async () => {
+  cleanup();
   for (const db of dbs.splice(0)) await db.delete();
 });
 
@@ -193,6 +223,93 @@ describe('registroModel (F1-3)', () => {
     expect(unmarkedOfficial.previews[0]?.tipoDia).toBe('semana');
     expect(unmarkedOfficial.previews[0]?.holidayName).toBeNull();
     expect(unmarkedOfficial.totalSuggested).toBe(600_000);
+  });
+
+  it('prices 12h, 24h and batch previews with the original institution rates', async () => {
+    const store = makeStore(fakeClock('2026-12-02T12:00:00Z'));
+    await store.refresh();
+
+    const ips = await store.saveInstitution({
+      name: 'IPS Ingavi',
+      color: '#0F9D8A',
+      rates: {
+        diurna: { semana: 50_000, finde: 58_000, feriado: 80_000 },
+        nocturna: { semana: 60_000, finde: 68_000, feriado: 90_000 },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: 10,
+    });
+    const original = await store.saveInstitution({
+      name: 'Sanatorio Original',
+      color: '#7950F2',
+      rates: {
+        diurna: { semana: 70_000, finde: 75_000, feriado: 90_000 },
+        nocturna: { semana: 80_000, finde: 85_000, feriado: 100_000 },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: 15,
+    });
+    const base = {
+      institution: ips,
+      institutions: [ips, original],
+      institucionOriginalId: original.id,
+      blockMode: 'diurna' as const,
+      start: '07:00' as const,
+      end: '19:00' as const,
+      startWith24: 'diurna' as const,
+      ctx: pyCtx,
+      existingGuardias: [],
+    };
+
+    const single = evaluateRegistro({ ...base, date: '2026-12-01' });
+    expect(single.totalSuggested).toBe(840_000);
+    const savedSingle = await store.saveGuardia(ips.id, {
+      date: '2026-12-01',
+      start: '07:00',
+      end: '19:00',
+      tipo: 'cobertura',
+      coberturaDe: 'Dra. Vera',
+      institucionOriginalId: original.id,
+    });
+    expect(savedSingle.amount).toBe(single.totalSuggested);
+
+    const fullDay = evaluateRegistro({ ...base, date: '2026-12-01', blockMode: '24h' });
+    expect(fullDay.totalSuggested).toBe(1_800_000);
+    const saved24 = await store.save24hGuardia(ips.id, '2026-12-01', 'diurna', {
+      tipo: 'cobertura',
+      coberturaDe: 'Dra. Vera',
+      institucionOriginalId: original.id,
+    });
+    expect(saved24.map((guardia) => guardia.amount)).toEqual(
+      fullDay.previews.map((item) => item.suggestedAmount),
+    );
+
+    const batch = evaluateRegistro({
+      ...base,
+      date: '2026-12-01',
+      dates: ['2026-12-01', '2026-12-05', '2026-12-08'],
+    });
+    expect(batch.totalSuggested).toBe(2_820_000);
+    const savedBatch = await store.saveGuardiasBatch({
+      institutionId: ips.id,
+      dates: ['2026-12-02', '2026-12-03'],
+      blockMode: '24h',
+      start: '07:00',
+      end: '19:00',
+      tipo: 'cobertura',
+      coberturaDe: 'Dra. Vera',
+      institucionOriginalId: original.id,
+    });
+    const saved24Preview = evaluateRegistro({
+      ...base,
+      date: '2026-12-02',
+      dates: ['2026-12-02', '2026-12-03'],
+      blockMode: '24h',
+    });
+    expect(savedBatch.map((guardia) => guardia.amount)).toEqual(
+      saved24Preview.previews.map((item) => item.suggestedAmount),
+    );
+    expect(savedBatch.every((guardia) => guardia.institucionOriginalId === original.id)).toBe(true);
   });
 
   it('computes clock dial angles and active hour labels', () => {
@@ -412,5 +529,192 @@ describe('RegistroScreen rendering (F1-3)', () => {
     );
     expect(manualHtml).toContain('₲ 735.000');
     expect(manualHtml).not.toContain('+ ₲ 150.000 bonif.');
+  });
+});
+
+describe('RegistroScreen coberturas', () => {
+  it('requires the covered person and saves a 12h coverage with the live original-rate preview', async () => {
+    const { store, institution, original } = await makeCoverageStore();
+    const onNavigate = vi.fn();
+    render(
+      <SunProvider store={store}>
+        <RegistroScreen initialDate="2026-12-01" onNavigate={onNavigate} />
+      </SunProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cobertura' }));
+    const coveredPerson = screen.getByLabelText('A QUIÉN CUBRÍS');
+    const originalInstitution = screen.getByLabelText('INSTITUCIÓN DE LA TARIFA');
+    const save = screen.getByRole('button', { name: /^Guardar/ });
+    expect(coveredPerson).toBeRequired();
+    expect(coveredPerson).toHaveAttribute('maxlength', '120');
+
+    fireEvent.click(save);
+    const inlineError = screen.getByRole('alert');
+    expect(inlineError).toHaveTextContent('Ingresá a quién cubrís.');
+    expect(coveredPerson).toHaveAttribute('aria-invalid', 'true');
+    expect(coveredPerson).toHaveAttribute('aria-describedby', inlineError.id);
+    expect(await store.db.guardias.count()).toBe(0);
+
+    fireEvent.change(coveredPerson, { target: { value: 'Dra. Vera' } });
+    fireEvent.change(originalInstitution, { target: { value: original.id } });
+    expect(save).toHaveTextContent('₲ 840.000');
+    fireEvent.click(save);
+
+    await waitFor(() => expect(onNavigate).toHaveBeenCalledWith('calendario'));
+    const saved = await store.db.guardias.toArray();
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).toMatchObject({
+      institutionId: institution.id,
+      tipo: 'cobertura',
+      coberturaDe: 'Dra. Vera',
+      institucionOriginalId: original.id,
+      amount: 840_000,
+    });
+  });
+
+  it('creates a 24h batch with coverage metadata and the previewed original rates', async () => {
+    const { store, institution, original } = await makeCoverageStore();
+    const onNavigate = vi.fn();
+    render(
+      <SunProvider store={store}>
+        <RegistroScreen
+          initialDates={['2026-12-01', '2026-12-02']}
+          initialBlockMode="24h"
+          onNavigate={onNavigate}
+        />
+      </SunProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cobertura' }));
+    fireEvent.change(screen.getByLabelText('A QUIÉN CUBRÍS'), {
+      target: { value: 'Dra. Vera' },
+    });
+    fireEvent.change(screen.getByLabelText('INSTITUCIÓN DE LA TARIFA'), {
+      target: { value: original.id },
+    });
+    const save = screen.getByRole('button', { name: /^Guardar/ });
+    expect(save).toHaveTextContent('₲ 3.600.000');
+    fireEvent.click(save);
+
+    await waitFor(() => expect(onNavigate).toHaveBeenCalledWith('calendario'));
+    const saved = (await store.db.guardias.toArray()).sort(
+      (a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start),
+    );
+    expect(saved).toHaveLength(4);
+    expect(saved.map((guardia) => guardia.amount)).toEqual([840_000, 960_000, 840_000, 960_000]);
+    expect(
+      saved.every(
+        (guardia) =>
+          guardia.institutionId === institution.id &&
+          guardia.tipo === 'cobertura' &&
+          guardia.coberturaDe === 'Dra. Vera' &&
+          guardia.institucionOriginalId === original.id,
+      ),
+    ).toBe(true);
+  });
+
+  it('preserves coverage when duplicating and clears its extra fields when edited to regular', async () => {
+    const { store, institution, original } = await makeCoverageStore();
+    const coverage = await store.saveGuardia(institution.id, {
+      date: '2026-12-01',
+      start: '07:00',
+      end: '19:00',
+      tipo: 'cobertura',
+      coberturaDe: 'Dra. Vera',
+      institucionOriginalId: original.id,
+    });
+
+    const duplicateNavigate = vi.fn();
+    render(
+      <SunProvider store={store}>
+        <RegistroScreen duplicateFromId={coverage.id} onNavigate={duplicateNavigate} />
+      </SunProvider>,
+    );
+    expect(screen.getByRole('button', { name: 'Cobertura' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByLabelText('A QUIÉN CUBRÍS')).toHaveValue('Dra. Vera');
+    expect(screen.getByLabelText('INSTITUCIÓN DE LA TARIFA')).toHaveValue(original.id);
+    fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
+    await waitFor(() => expect(duplicateNavigate).toHaveBeenCalledWith('calendario'));
+    expect(await store.db.guardias.count()).toBe(2);
+    cleanup();
+
+    const editNavigate = vi.fn();
+    render(
+      <SunProvider store={store}>
+        <RegistroScreen editGuardiaId={coverage.id} onNavigate={editNavigate} />
+      </SunProvider>,
+    );
+    expect(screen.getByLabelText('A QUIÉN CUBRÍS')).toHaveValue('Dra. Vera');
+    expect(screen.getByLabelText('INSTITUCIÓN DE LA TARIFA')).toHaveValue(original.id);
+    fireEvent.click(screen.getByRole('button', { name: 'Regular' }));
+    expect(screen.queryByLabelText('A QUIÉN CUBRÍS')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
+    await waitFor(() => expect(editNavigate).toHaveBeenCalledWith('calendario'));
+
+    expect(await store.db.guardias.get(coverage.id)).toMatchObject({
+      tipo: 'regular',
+      coberturaDe: null,
+      institucionOriginalId: null,
+      amount: 600_000,
+    });
+    const duplicate = (await store.db.guardias.toArray()).find(
+      (guardia) => guardia.id !== coverage.id,
+    );
+    expect(duplicate).toMatchObject({
+      tipo: 'cobertura',
+      coberturaDe: 'Dra. Vera',
+      institucionOriginalId: original.id,
+      amount: 840_000,
+    });
+  });
+
+  it('restores coverage fields from a pending draft and saves them after review', async () => {
+    const { store, institution, original } = await makeCoverageStore();
+    const draft = await stageRegistroSubmission(store.db, {
+      idempotencyKey: 'coverage-review',
+      institutionId: institution.id,
+      dates: ['2026-12-01', '2026-12-02'],
+      anchorDate: '2026-12-01',
+      blockMode: 'diurna',
+      start: '07:00',
+      end: '19:00',
+      startWith24: 'diurna',
+      bonificacion: 0,
+      tipo: 'cobertura',
+      coberturaDe: 'Dra. Vera',
+      institucionOriginalId: original.id,
+      note: '',
+    });
+    await markRegistroForReview(store.db, draft, ['cal.lockedHint']);
+    const onNavigate = vi.fn();
+    render(
+      <SunProvider store={store}>
+        <RegistroScreen onNavigate={onNavigate} />
+      </SunProvider>,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Revisar borrador' }));
+    expect(screen.getByLabelText('A QUIÉN CUBRÍS')).toHaveValue('Dra. Vera');
+    expect(screen.getByLabelText('INSTITUCIÓN DE LA TARIFA')).toHaveValue(original.id);
+    const save = screen.getByRole('button', { name: /^Guardar/ });
+    expect(save).toHaveTextContent('₲ 1.680.000');
+    fireEvent.click(save);
+
+    await waitFor(() => expect(onNavigate).toHaveBeenCalledWith('calendario'));
+    const saved = await store.db.guardias.toArray();
+    expect(saved).toHaveLength(2);
+    expect(
+      saved.every(
+        (guardia) =>
+          guardia.tipo === 'cobertura' &&
+          guardia.coberturaDe === 'Dra. Vera' &&
+          guardia.institucionOriginalId === original.id &&
+          guardia.amount === 840_000,
+      ),
+    ).toBe(true);
   });
 });
