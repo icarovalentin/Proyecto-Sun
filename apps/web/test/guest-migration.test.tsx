@@ -4,9 +4,12 @@ import 'fake-indexeddb/auto';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_TIMES } from '@sun/core';
+import { SunDatabase } from '@sun/data';
 import { SunApp } from '../src/App';
+import { GuestMigrationScreen } from '../src/components/GuestMigrationScreen';
 import { openAccountStore } from '../src/data/accountStorage';
 import type { AuthController, AuthUser } from '../src/data/auth';
+import { SunProvider } from '../src/data/SunContext';
 
 const accountId = 'aaaaaaaa-0000-4000-8000-000000000001';
 const authUser: AuthUser = {
@@ -64,6 +67,7 @@ beforeEach(() => {
     value: vi.fn(),
   });
   vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList);
 });
 
 afterEach(async () => {
@@ -82,9 +86,11 @@ describe('mandatory guest last call', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Exportar copia JSON' }));
     expect(await screen.findByText('¿Guardaste tu copia?')).toBeInTheDocument();
+    expect(await screen.findByRole('status')).toHaveTextContent('La copia JSON fue preparada');
     expect(await guest.db.institutions.count()).toBe(1);
 
     fireEvent.click(screen.getByRole('button', { name: 'Todavía no guardé la copia' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Volviste sin borrar nada');
     expect(await guest.db.institutions.count()).toBe(1);
 
     fireEvent.click(screen.getByRole('button', { name: 'Exportar copia JSON' }));
@@ -98,13 +104,58 @@ describe('mandatory guest last call', () => {
     expect(await screen.findByText('Empezar')).toBeInTheDocument();
   });
 
+  it('moves focus into the mandatory dialog, traps Tab and restores focus on exit', async () => {
+    const guest = await seedGuest();
+    const previous = document.createElement('button');
+    previous.textContent = 'Previous focus';
+    document.body.append(previous);
+    previous.focus();
+
+    const view = render(<SunApp store={guest} auth={fakeAuth(null)} remote={null} />);
+    try {
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Respaldá tus guardias en una cuenta',
+      });
+      expect(dialog).toHaveFocus();
+      expect(dialog).toHaveAttribute('aria-describedby', 'guest-migrate-description');
+      expect(document.getElementById('guest-migrate-description')).toHaveTextContent(
+        'Tus datos locales siguen a salvo',
+      );
+
+      const first = screen.getByRole('button', { name: 'Crear cuenta y migrar' });
+      const last = screen.getByRole('button', { name: 'Exportar copia JSON' });
+      last.focus();
+      fireEvent.keyDown(dialog, { key: 'Tab' });
+      expect(first).toHaveFocus();
+      fireEvent.keyDown(dialog, { key: 'Tab', shiftKey: true });
+      expect(last).toHaveFocus();
+
+      view.unmount();
+      expect(previous).toHaveFocus();
+    } finally {
+      view.unmount();
+      previous.remove();
+    }
+  });
+
   it('migrates into the authenticated account before clearing the guest workspace', async () => {
     const guest = await seedGuest();
     const account = openAccountStore(accountId);
     await account.refresh();
+    const importBackup = account.importBackupJson.bind(account);
+    let releaseImport!: () => void;
+    const importGate = new Promise<void>((resolve) => (releaseImport = resolve));
+    vi.spyOn(account, 'importBackupJson').mockImplementation(async (json) => {
+      await importGate;
+      return importBackup(json);
+    });
     render(<SunApp store={account} auth={fakeAuth(authUser)} remote={null} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Migrar mis datos a esta cuenta' }));
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Estamos migrando tus datos a esta cuenta',
+    );
+    releaseImport();
 
     await waitFor(async () => expect(await account.db.institutions.count()).toBe(1));
     await waitFor(async () => expect(await guest.db.institutions.count()).toBe(0));
@@ -126,6 +177,68 @@ describe('mandatory guest last call', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Tus datos de visitante siguen guardados',
     );
+    expect(await guest.db.institutions.count()).toBe(1);
+    expect(await account.db.institutions.count()).toBe(0);
+  });
+
+  it('shows an export error without offering deletion when backup creation fails', async () => {
+    const guest = await seedGuest();
+    vi.spyOn(guest, 'exportBackupJson').mockRejectedValueOnce(new Error('export failed'));
+    render(
+      <SunProvider store={guest} auth={fakeAuth(null)} remote={null}>
+        <GuestMigrationScreen
+          backup={null}
+          onCreateAccount={vi.fn()}
+          onSignIn={vi.fn()}
+          onDone={vi.fn()}
+        />
+      </SunProvider>,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Exportar copia JSON' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Tus datos de visitante siguen guardados',
+    );
+    expect(screen.queryByRole('button', { name: /Sí, guardé la copia/ })).toBeNull();
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
+    expect(await guest.db.institutions.count()).toBe(1);
+  });
+
+  it('keeps the unauthenticated gate and guest data after a reload', async () => {
+    const guest = await seedGuest();
+    const first = render(<SunApp store={guest} auth={fakeAuth(null)} remote={null} />);
+    expect(await screen.findByRole('button', { name: 'Exportar copia JSON' })).toBeInTheDocument();
+    first.unmount();
+
+    const reloaded = openAccountStore(null);
+    render(<SunApp store={reloaded} auth={fakeAuth(null)} remote={null} />);
+    expect(
+      await screen.findByRole('dialog', { name: 'Respaldá tus guardias en una cuenta' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Empezar')).toBeNull();
+    expect(await reloaded.db.institutions.count()).toBe(1);
+  });
+
+  it('retries a failed guest lookup without losing data', async () => {
+    const guest = await seedGuest();
+    const account = openAccountStore(accountId);
+    await account.refresh();
+    const databaseExists = SunDatabase.exists.bind(SunDatabase);
+    let failGuestRead = true;
+    vi.spyOn(SunDatabase, 'exists').mockImplementation(async (name) => {
+      if (failGuestRead && name === 'sun:guest') {
+        failGuestRead = false;
+        throw new Error('storage unavailable');
+      }
+      return databaseExists(name);
+    });
+    render(<SunApp store={account} auth={fakeAuth(authUser)} remote={null} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Buscar mis datos de nuevo' }));
+    expect(
+      await screen.findByRole('button', { name: 'Migrar mis datos a esta cuenta' }),
+    ).toBeInTheDocument();
     expect(await guest.db.institutions.count()).toBe(1);
     expect(await account.db.institutions.count()).toBe(0);
   });

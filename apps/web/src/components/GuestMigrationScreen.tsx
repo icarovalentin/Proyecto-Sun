@@ -1,6 +1,8 @@
+import { Capacitor } from '@capacitor/core';
 import { useState } from 'react';
 import { clearGuestDataAfterConfirmation } from '../data/guestMigration';
 import { useSun } from '../data/SunContext';
+import { useManagedOverlayFocus } from './Overlays';
 
 const buttonStyle = {
   minHeight: 48,
@@ -38,16 +40,21 @@ export function GuestMigrationScreen({
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState(false);
   const [exportReady, setExportReady] = useState<string | null>(null);
+  const [announcement, setAnnouncement] = useState('');
   const t = state.t;
+  const nativePlatform = Capacitor.isNativePlatform();
+  const { overlayRef, onKeyDown } = useManagedOverlayFocus<HTMLDivElement>(true, 'container');
 
   const exportJson = async () => {
-    if (busy) return;
+    if (busy || nativePlatform) return;
     setBusy(true);
     setFailure(false);
+    setAnnouncement('');
     try {
       const json = backup ?? (await store.exportBackupJson());
       downloadBackup(json);
       setExportReady(json);
+      setAnnouncement(t.t('onb.guestMigrateExportReadyStatus'));
     } catch {
       setFailure(true);
     } finally {
@@ -56,9 +63,10 @@ export function GuestMigrationScreen({
   };
 
   const confirmExport = async () => {
-    if (!exportReady || busy) return;
+    if (!exportReady || busy || nativePlatform) return;
     setBusy(true);
     setFailure(false);
+    setAnnouncement(t.t('onb.guestMigrateErasingStatus'));
     try {
       await clearGuestDataAfterConfirmation(store);
       setExportReady(null);
@@ -70,10 +78,18 @@ export function GuestMigrationScreen({
     }
   };
 
+  const cancelExport = () => {
+    if (busy) return;
+    setExportReady(null);
+    setFailure(false);
+    setAnnouncement(t.t('onb.guestMigrateExportBackStatus'));
+  };
+
   const migrate = async () => {
     if (!backup || busy) return;
     setBusy(true);
     setFailure(false);
+    setAnnouncement(t.t('onb.guestMigrateStartedStatus'));
     try {
       await store.importBackupJson(backup);
       await clearGuestDataAfterConfirmation(store);
@@ -87,6 +103,9 @@ export function GuestMigrationScreen({
 
   return (
     <div
+      ref={overlayRef}
+      onKeyDown={onKeyDown}
+      tabIndex={-1}
       style={{
         position: 'fixed',
         inset: 0,
@@ -103,6 +122,7 @@ export function GuestMigrationScreen({
       role="dialog"
       aria-modal="true"
       aria-labelledby="guest-migrate-title"
+      aria-describedby="guest-migrate-description"
     >
       <div style={{ maxWidth: 420, width: '100%', textAlign: 'center' }}>
         <h1
@@ -118,6 +138,7 @@ export function GuestMigrationScreen({
           {t.t(exportReady ? 'onb.guestMigrateExportConfirmTitle' : 'onb.guestMigrateTitle')}
         </h1>
         <p
+          id="guest-migrate-description"
           style={{
             margin: '0 0 24px',
             fontSize: 14.5,
@@ -126,13 +147,24 @@ export function GuestMigrationScreen({
             lineHeight: 1.5,
           }}
         >
-          {t.t(exportReady ? 'onb.guestMigrateExportConfirmSub' : 'onb.guestMigrateSub')}
+          {t.t(
+            nativePlatform
+              ? 'onb.guestMigrateNativeSub'
+              : exportReady
+                ? 'onb.guestMigrateExportConfirmSub'
+                : 'onb.guestMigrateSub',
+          )}
         </p>
-        {(failure || loadError) && (
-          <p role="alert" style={{ color: 'var(--danger, #b42318)', fontWeight: 700 }}>
-            {t.t('onb.guestMigrateError')}
-          </p>
-        )}
+        <p
+          className={failure || loadError ? undefined : 'sol-visually-hidden'}
+          role={failure || loadError ? 'alert' : 'status'}
+          aria-live={failure || loadError ? 'assertive' : 'polite'}
+          style={
+            failure || loadError ? { color: 'var(--danger, #b42318)', fontWeight: 700 } : undefined
+          }
+        >
+          {failure || loadError ? t.t('onb.guestMigrateError') : announcement}
+        </p>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {loadError && !backup ? (
             <button
@@ -165,7 +197,7 @@ export function GuestMigrationScreen({
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => setExportReady(null)}
+                onClick={cancelExport}
                 style={{
                   ...buttonStyle,
                   border: '1.5px solid var(--line)',
@@ -222,19 +254,21 @@ export function GuestMigrationScreen({
                   </button>
                 </>
               )}
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void exportJson()}
-                style={{
-                  ...buttonStyle,
-                  border: '1.5px solid var(--line)',
-                  background: 'transparent',
-                  color: 'var(--ink)',
-                }}
-              >
-                {t.t('onb.guestMigrateExport')}
-              </button>
+              {!nativePlatform && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void exportJson()}
+                  style={{
+                    ...buttonStyle,
+                    border: '1.5px solid var(--line)',
+                    background: 'transparent',
+                    color: 'var(--ink)',
+                  }}
+                >
+                  {t.t('onb.guestMigrateExport')}
+                </button>
+              )}
             </>
           )}
         </div>
