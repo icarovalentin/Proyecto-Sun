@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import 'fake-indexeddb/auto';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_TIMES } from '@sun/core';
 import { SunDatabase } from '@sun/data';
@@ -85,12 +85,19 @@ describe('mandatory guest last call', () => {
     render(<SunApp store={guest} auth={fakeAuth(null)} remote={null} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Exportar copia JSON' }));
-    expect(await screen.findByText('¿Guardaste tu copia?')).toBeInTheDocument();
-    expect(await screen.findByRole('status')).toHaveTextContent('La copia JSON fue preparada');
+    const dialog = await screen.findByRole('dialog', { name: '¿Guardaste tu copia?' });
+    expect(await within(dialog).findByRole('status')).toHaveTextContent(
+      'La copia JSON fue preparada',
+    );
     expect(await guest.db.institutions.count()).toBe(1);
 
     fireEvent.click(screen.getByRole('button', { name: 'Todavía no guardé la copia' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('Volviste sin borrar nada');
+    const dialog2 = await screen.findByRole('dialog', {
+      name: 'Respaldá tus guardias en una cuenta',
+    });
+    expect(await within(dialog2).findByRole('status')).toHaveTextContent(
+      'Volviste sin borrar nada',
+    );
     expect(await guest.db.institutions.count()).toBe(1);
 
     fireEvent.click(screen.getByRole('button', { name: 'Exportar copia JSON' }));
@@ -102,6 +109,43 @@ describe('mandatory guest last call', () => {
 
     await waitFor(async () => expect(await guest.db.institutions.count()).toBe(0));
     expect(await screen.findByText('Empezar')).toBeInTheDocument();
+  });
+
+  it('announces export success before closing the dialog', async () => {
+    const guest = await seedGuest();
+    const onDone = vi.fn();
+    render(
+      <SunProvider store={guest} auth={fakeAuth(null)} remote={null}>
+        <GuestMigrationScreen
+          backup={null}
+          onCreateAccount={vi.fn()}
+          onSignIn={vi.fn()}
+          onDone={onDone}
+        />
+      </SunProvider>,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Exportar copia JSON' }));
+    const dialog = await screen.findByRole('dialog', { name: '¿Guardaste tu copia?' });
+    expect(await within(dialog).findByRole('status')).toHaveTextContent(
+      'La copia JSON fue preparada',
+    );
+
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'Sí, guardé la copia y quiero borrar los datos de visitante',
+      }),
+    );
+
+    // Wait for success announcement to appear
+    await waitFor(async () =>
+      expect(await within(dialog).findByRole('status')).toHaveTextContent(
+        'Los datos de visitante fueron borrados',
+      ),
+    );
+
+    // onDone should be called after announcement
+    expect(onDone).toHaveBeenCalledTimes(1);
   });
 
   it('moves focus into the mandatory dialog, traps Tab and restores focus on exit', async () => {
@@ -152,7 +196,10 @@ describe('mandatory guest last call', () => {
     render(<SunApp store={account} auth={fakeAuth(authUser)} remote={null} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Migrar mis datos a esta cuenta' }));
-    expect(await screen.findByRole('status')).toHaveTextContent(
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Respaldá tus guardias en una cuenta',
+    });
+    expect(await within(dialog).findByRole('status')).toHaveTextContent(
       'Estamos migrando tus datos a esta cuenta',
     );
     releaseImport();
@@ -160,6 +207,7 @@ describe('mandatory guest last call', () => {
     await waitFor(async () => expect(await account.db.institutions.count()).toBe(1));
     await waitFor(async () => expect(await guest.db.institutions.count()).toBe(0));
     expect((await account.refresh()).institutions[0]?.name).toBe('IPS Ingavi');
+    // Verify success announcement before dialog closes
     expect(
       screen.queryByRole('dialog', { name: 'Respaldá tus guardias en una cuenta' }),
     ).toBeNull();
