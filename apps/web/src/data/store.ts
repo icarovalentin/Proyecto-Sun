@@ -1,6 +1,7 @@
 import {
   COUNTRIES,
   DEFAULT_COUNTRY,
+  GUARDIA_TIPOS,
   addDays,
   batchKey,
   buildBatches,
@@ -28,6 +29,7 @@ import {
   checkRateThreshold,
   collectBatchRateWarnings,
   findPricingInstitution,
+  guardiaTipo,
   normalizeCoberturaDe,
   type Amount,
   type Batch,
@@ -135,6 +137,14 @@ export class ValidationException extends Error {
     super(errors.join(', '));
     this.name = 'ValidationException';
   }
+}
+
+/** Canonical storage value without silently accepting an invalid external input. */
+function canonicalGuardiaTipo(tipo: GuardiaTipo | null | undefined): GuardiaTipo {
+  if (tipo !== undefined && tipo !== null && !GUARDIA_TIPOS.includes(tipo)) {
+    throw new ValidationException(['error.guardia.tipoInvalid']);
+  }
+  return guardiaTipo({ tipo });
 }
 
 /** Optional institution data printed on the monthly PDF report (device-local until sync). */
@@ -632,16 +642,21 @@ export class SunStore {
     if (!inst) throw new ValidationException(['error.guardia.institutionRequired']);
 
     const existing = existingId ? this.state.guardias.find((g) => g.id === existingId) : undefined;
-    // Esporádicas fields: explicit input wins; on edit, omitted fields keep the stored values.
-    const tipo = input.tipo !== undefined ? input.tipo : (existing?.tipo ?? null);
-    const coberturaDe = normalizeCoberturaDe(
-      input.coberturaDe !== undefined ? input.coberturaDe : existing?.coberturaDe,
-    );
-    const institucionOriginalId =
+    // Explicit null/tipo='regular' canonicalizes a regular shift and clears coverage-only data.
+    // On edit, omitted fields keep the stored values; esporádicas may still use original rates.
+    const tipo = canonicalGuardiaTipo(input.tipo !== undefined ? input.tipo : existing?.tipo);
+    const coberturaDe =
+      tipo === 'cobertura'
+        ? normalizeCoberturaDe(
+            input.coberturaDe !== undefined ? input.coberturaDe : existing?.coberturaDe,
+          )
+        : null;
+    const requestedOriginalId =
       input.institucionOriginalId !== undefined
         ? input.institucionOriginalId
-        : (existing?.institucionOriginalId ?? null);
-    // Any tipo with an original institution prices by that table; unknown ids are refused.
+        : existing?.institucionOriginalId;
+    const institucionOriginalId = tipo === 'regular' ? null : (requestedOriginalId ?? null);
+    // Non-regular shifts with an original institution use its rates; unknown ids are refused.
     const pricingInstitution = findPricingInstitution(
       inst,
       this.state.institutions,
@@ -687,7 +702,7 @@ export class SunStore {
         date: input.date,
         start: input.start,
         end: input.end,
-        amount: updated.amount,
+        amount: input.amount ?? updated.amount,
         tipo,
         coberturaDe,
         institucionOriginalId,
@@ -731,9 +746,9 @@ export class SunStore {
         amount: previewAmount,
         bonificacion: input.bonificacion,
         holidayOverride: input.holidayOverride,
-        tipo: input.tipo ?? null,
-        coberturaDe: input.coberturaDe ?? null,
-        institucionOriginalId: input.institucionOriginalId ?? null,
+        tipo,
+        coberturaDe,
+        institucionOriginalId,
       });
       if (errors.length) throw new ValidationException(errors);
 
@@ -790,9 +805,10 @@ export class SunStore {
 
     const shifts = split24(date, inst.times, startWith);
     const details = typeof options === 'object' && options !== null ? options : null;
-    const tipo = details?.tipo ?? null;
-    const coberturaDe = normalizeCoberturaDe(details?.coberturaDe);
-    const institucionOriginalId = details?.institucionOriginalId ?? null;
+    const tipo = canonicalGuardiaTipo(details?.tipo);
+    const coberturaDe = tipo === 'cobertura' ? normalizeCoberturaDe(details?.coberturaDe) : null;
+    const institucionOriginalId =
+      tipo === 'regular' ? null : (details?.institucionOriginalId ?? null);
     const pricingInstitution = findPricingInstitution(
       inst,
       this.state.institutions,
@@ -868,6 +884,9 @@ export class SunStore {
     amount?: Amount;
     note?: string;
     holidayOverride?: HolidayOverride | null;
+    tipo?: GuardiaTipo | null;
+    coberturaDe?: string | null;
+    institucionOriginalId?: string | null;
   }): Promise<{
     batchRateWarnings: Array<{
       tipoDia: string;
@@ -887,6 +906,18 @@ export class SunStore {
     ]);
     if (!inst || inst.deletedAt)
       throw new ValidationException(['error.guardia.institutionRequired']);
+
+    const tipo = canonicalGuardiaTipo(draft.tipo);
+    const coberturaDe = tipo === 'cobertura' ? normalizeCoberturaDe(draft.coberturaDe) : null;
+    const institucionOriginalId = tipo === 'regular' ? null : (draft.institucionOriginalId ?? null);
+    const pricingInstitution = findPricingInstitution(
+      inst,
+      this.state.institutions,
+      institucionOriginalId,
+    );
+    if (institucionOriginalId && !pricingInstitution) {
+      throw new ValidationException(['error.guardia.institucionOriginalInvalid']);
+    }
 
     if (
       draft.bonificacion !== undefined &&
@@ -941,8 +972,31 @@ export class SunStore {
       }
     }
 
-    // Collect batch rate warnings
-    const batchRateWarnings = collectBatchRateWarnings(inst.rates, shiftsForWarning, ratingContext);
+    const allErrors = new Set<string>();
+    for (const shift of shiftsForWarning) {
+      for (const error of validateGuardia({
+        institutionId: draft.institutionId,
+        date: shift.date,
+        start: shift.start,
+        end: shift.end,
+        amount: draft.amount ?? 0,
+        bonificacion: bonus,
+        holidayOverride: shift.holidayOverride,
+        tipo,
+        coberturaDe,
+        institucionOriginalId,
+      })) {
+        allErrors.add(error);
+      }
+    }
+    if (allErrors.size > 0) throw new ValidationException([...allErrors]);
+
+    // Warnings must use the same original-institution rates as the eventual write.
+    const batchRateWarnings = collectBatchRateWarnings(
+      (pricingInstitution ?? inst).rates,
+      shiftsForWarning,
+      ratingContext,
+    );
 
     return { batchRateWarnings };
   }
@@ -1002,13 +1056,17 @@ export class SunStore {
 
       if (uniqueDates.length === 0) throw new ValidationException(['error.guardia.dateInvalid']);
 
-      // Any tipo with an original institution prices by that table; unknown id is refused.
+      const tipo = canonicalGuardiaTipo(draft.tipo);
+      const coberturaDe = tipo === 'cobertura' ? normalizeCoberturaDe(draft.coberturaDe) : null;
+      const institucionOriginalId =
+        tipo === 'regular' ? null : (draft.institucionOriginalId ?? null);
+      // Any non-regular tipo with an original institution prices by that table.
       const pricingInstitution = findPricingInstitution(
         inst,
         this.state.institutions,
-        draft.institucionOriginalId,
+        institucionOriginalId,
       );
-      if (draft.institucionOriginalId && !pricingInstitution) {
+      if (institucionOriginalId && !pricingInstitution) {
         throw new ValidationException(['error.guardia.institucionOriginalInvalid']);
       }
       if (
@@ -1073,9 +1131,9 @@ export class SunStore {
                 pricingInstitution: pricingInstitution ?? undefined,
               }),
               note: draft.note ?? '',
-              tipo: draft.tipo ?? null,
-              coberturaDe: normalizeCoberturaDe(draft.coberturaDe),
-              institucionOriginalId: draft.institucionOriginalId ?? null,
+              tipo,
+              coberturaDe,
+              institucionOriginalId,
             },
             this.clock,
             this.ids,
@@ -1102,9 +1160,9 @@ export class SunStore {
                 pricingInstitution: pricingInstitution ?? undefined,
               }),
               note: draft.note ?? '',
-              tipo: draft.tipo ?? null,
-              coberturaDe: normalizeCoberturaDe(draft.coberturaDe),
-              institucionOriginalId: draft.institucionOriginalId ?? null,
+              tipo,
+              coberturaDe,
+              institucionOriginalId,
             },
             this.clock,
             this.ids,
@@ -1135,9 +1193,9 @@ export class SunStore {
                   pricingInstitution: pricingInstitution ?? undefined,
                 }),
                 note: draft.note ?? '',
-                tipo: draft.tipo ?? null,
-                coberturaDe: normalizeCoberturaDe(draft.coberturaDe),
-                institucionOriginalId: draft.institucionOriginalId ?? null,
+                tipo,
+                coberturaDe,
+                institucionOriginalId,
               },
               this.clock,
               this.ids,

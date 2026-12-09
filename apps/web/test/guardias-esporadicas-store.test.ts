@@ -156,6 +156,96 @@ describe('saveGuardia: coberturas precificadas pela instituição original', () 
     expect(edited.coberturaDe).toBe('Dra. Ana');
     expect(edited.tipo).toBe('cobertura');
   });
+
+  it.each([undefined, null] as const)(
+    'criação com tipo %s grava o valor canônico regular',
+    async (tipo) => {
+      const store = makeStore();
+      await store.refresh();
+      const { a } = await twoInstitutions(store);
+      const created = await store.saveGuardia(a.id, {
+        date: '2026-12-08',
+        start: '07:00',
+        end: '19:00',
+        tipo,
+      });
+      expect(created.tipo).toBe('regular');
+    },
+  );
+
+  it('criação rejeita tipo inválido em vez de canonicalizá-lo', async () => {
+    const store = makeStore();
+    await store.refresh();
+    const { a } = await twoInstitutions(store);
+    await expect(
+      store.saveGuardia(a.id, {
+        date: '2026-12-08',
+        start: '07:00',
+        end: '19:00',
+        tipo: 'invalido' as never,
+      }),
+    ).rejects.toThrow('error.guardia.tipoInvalid');
+  });
+
+  it('edição que muda somente o tipo para regular limpa os extras e usa a tarifa da instituição alvo', async () => {
+    const store = makeStore();
+    await store.refresh();
+    const { a, b } = await twoInstitutions(store);
+    const created = await store.saveGuardia(a.id, {
+      date: '2026-12-09',
+      start: '07:00',
+      end: '19:00',
+      tipo: 'cobertura',
+      coberturaDe: 'Dr. Javier',
+      institucionOriginalId: b.id,
+    });
+    const edited = await store.saveGuardia(
+      a.id,
+      { date: '2026-12-09', start: '07:00', end: '19:00', tipo: 'regular' },
+      created.id,
+    );
+    expect(edited).toMatchObject({
+      tipo: 'regular',
+      coberturaDe: null,
+      institucionOriginalId: null,
+      rate: 50_000,
+      amount: 600_000,
+    });
+  });
+
+  it('criação valida coberturaDe depois de normalizar os espaços', async () => {
+    const store = makeStore();
+    await store.refresh();
+    const { a } = await twoInstitutions(store);
+    const coberturaDe = 'D'.repeat(120);
+    const created = await store.saveGuardia(a.id, {
+      date: '2026-12-08',
+      start: '07:00',
+      end: '19:00',
+      tipo: 'cobertura',
+      coberturaDe: `  ${coberturaDe}  `,
+    });
+    expect(created.coberturaDe).toBe(coberturaDe);
+  });
+
+  it('edição com amount negativo falha como ValidationException sem persistir', async () => {
+    const store = makeStore();
+    await store.refresh();
+    const { a } = await twoInstitutions(store);
+    const created = await store.saveGuardia(a.id, {
+      date: '2026-12-08',
+      start: '07:00',
+      end: '19:00',
+    });
+    await expect(
+      store.saveGuardia(
+        a.id,
+        { date: '2026-12-08', start: '07:00', end: '19:00', amount: -1 },
+        created.id,
+      ),
+    ).rejects.toThrow(ValidationException);
+    expect((await store.repo.get('guardias', created.id))?.amount).toBe(created.amount);
+  });
 });
 
 describe('saveGuardiasBatch: validação dos campos esporádicos', () => {
@@ -221,6 +311,63 @@ describe('saveGuardiasBatch: validação dos campos esporádicos', () => {
     });
     expect(guardias[0]?.coberturaDe).toBe('Dra. Ana');
   });
+
+  it('lote sem tipo grava o valor canônico regular', async () => {
+    const store = makeStore();
+    await store.refresh();
+    const { a } = await twoInstitutions(store);
+    const guardias = await store.saveGuardiasBatch({ ...draftBase, institutionId: a.id });
+    expect(guardias[0]?.tipo).toBe('regular');
+  });
+
+  it('prévia do lote usa as tarifas da instituição original para os avisos', async () => {
+    const store = makeStore();
+    await store.refresh();
+    const { a, b } = await twoInstitutions(store);
+    await store.saveInstitution(
+      {
+        name: b.name,
+        color: b.color,
+        rates: {
+          diurna: { semana: 10_000, finde: 60_000, feriado: 60_000 },
+          nocturna: { semana: 60_000, finde: 60_000, feriado: 60_000 },
+        },
+        times: b.times,
+        diaPago: b.diaPago,
+      },
+      b.id,
+    );
+    const result = await store.validateGuardiasBatch({
+      ...draftBase,
+      dates: ['2026-12-09'],
+      institutionId: a.id,
+      tipo: 'cobertura',
+      coberturaDe: 'Dr. Javier',
+      institucionOriginalId: b.id,
+      holidayOverride: 'feriado',
+    });
+    expect(result.batchRateWarnings).toEqual([
+      { tipoDia: 'feriado', count: 1, rate: 60_000, baseRate: 10_000, ratio: 6 },
+    ]);
+  });
+
+  it('prévia do lote aplica as mesmas validações dos campos esporádicos da gravação', async () => {
+    const store = makeStore();
+    await store.refresh();
+    const { a, b } = await twoInstitutions(store);
+    await expect(
+      store.validateGuardiasBatch({ ...draftBase, institutionId: a.id, tipo: 'cobertura' }),
+    ).rejects.toThrow('error.guardia.coberturaDeRequired');
+    await expect(
+      store.validateGuardiasBatch({
+        ...draftBase,
+        institutionId: a.id,
+        tipo: 'cobertura',
+        coberturaDe: 'Dr. Javier',
+        institucionOriginalId: b.id + 'inexistente',
+      }),
+    ).rejects.toThrow('error.guardia.institucionOriginalInvalid');
+  });
 });
 
 describe('moveGuardia / save24hGuardia: campos esporádicos preservados', () => {
@@ -269,5 +416,13 @@ describe('moveGuardia / save24hGuardia: campos esporádicos preservados', () => 
     await expect(
       store.save24hGuardia(a.id, '2026-12-09', 'diurna', { tipo: 'cobertura' }),
     ).rejects.toThrow('error.guardia.coberturaDeRequired');
+  });
+
+  it('save24hGuardia sem tipo grava o valor canônico regular nos dois turnos', async () => {
+    const store = makeStore();
+    await store.refresh();
+    const { a } = await twoInstitutions(store);
+    const guardias = await store.save24hGuardia(a.id, '2026-12-09');
+    expect(guardias.map((guardia) => guardia.tipo)).toEqual(['regular', 'regular']);
   });
 });
