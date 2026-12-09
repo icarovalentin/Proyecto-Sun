@@ -362,16 +362,22 @@ describe('Confirmed real gestures on CalendarioScreen & RegistroScreen', () => {
     const lowerCell = view.container.querySelector<HTMLButtonElement>(
       'button[data-date="2026-12-28"]',
     )!;
-    fireEvent.pointerDown(lowerCell, { pointerId: 1, clientX: 140, clientY: 540 });
-    fireEvent.click(lowerCell, { clientX: 140, clientY: 540, detail: 1 });
-    expect(screen.getByRole('dialog')).toHaveTextContent('DÍA LIBRE');
+    // Keep both taps inside the gesture window even when rendering is slow under a loaded suite.
+    vi.useFakeTimers();
+    try {
+      fireEvent.pointerDown(lowerCell, { pointerId: 1, clientX: 140, clientY: 540 });
+      fireEvent.click(lowerCell, { clientX: 140, clientY: 540, detail: 1 });
+      expect(screen.getByRole('dialog')).toHaveTextContent('DÍA LIBRE');
 
-    // Second tap lands on a button inside the opened SolSheet covering the cell
-    const diurnaBtn = within(screen.getByRole('dialog')).getByRole('button', { name: /Diurna/ });
-    fireEvent.click(diurnaBtn, { clientX: 144, clientY: 542, detail: 1 });
-    expect(onNavigate).toHaveBeenCalledTimes(1);
-    expect(onNavigate).toHaveBeenCalledWith('registro', { date: '2026-12-28' });
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      // Second tap lands on a button inside the opened SolSheet covering the cell
+      const diurnaBtn = within(screen.getByRole('dialog')).getByRole('button', { name: /Diurna/ });
+      fireEvent.click(diurnaBtn, { clientX: 144, clientY: 542, detail: 1 });
+      expect(onNavigate).toHaveBeenCalledTimes(1);
+      expect(onNavigate).toHaveBeenCalledWith('registro', { date: '2026-12-28' });
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('clears long-press click suppression on reopen and blocks moving into a paid target month (A3)', async () => {
