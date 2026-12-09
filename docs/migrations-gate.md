@@ -76,8 +76,9 @@ conecte `--live` como uma etapa bloqueante do build ou da publicação.
 Não há normalização silenciosa: ter apenas o mesmo sufixo **não basta** sem um par em
 `matches`, e um arquivo ou registro desconhecido continua gerando divergência. Um novo
 `init`, por exemplo, não é mascarado pelo baseline antigo. Também não se ignora um item
-só porque ele não foi encontrado. Nenhum arquivo de migration deve ser renomeado para
-resolver essa diferença de convenção.
+só porque ele não foi encontrado. A reconciliação é um-para-um: um registro ao vivo não
+pode cobrir dois arquivos, nem pela combinação de um match exato com um par explícito.
+Nenhum arquivo de migration deve ser renomeado para resolver essa diferença de convenção.
 
 Os testes do modo ao vivo injetam `fetch` e usam um token fictício; `pnpm check` não
 precisa de credenciais nem faz chamadas reais à Management API.
