@@ -31,8 +31,10 @@ pnpm db:check-migrations --apply=20261208000000_guardia_cobertura.sql
 
 ## Conferência ao vivo no Supabase
 
-Para uma verificação de release, o modo `--live` substitui o `state.json` pela resposta
-da Management API (`GET /v1/projects/{ref}/database/migrations`), sem alterar o banco:
+O modo `--live` é um **diagnóstico somente leitura e não bloqueia release**. O gate que
+bloqueia release continua sendo `pnpm db:check-migrations` no modo offline, contra
+`state.json`. O diagnóstico live substitui o `state.json` pela resposta da Management API
+(`GET /v1/projects/{ref}/database/migrations`), sem alterar o banco nem o estado offline:
 
 ```sh
 # SUPABASE_ACCESS_TOKEN deve existir apenas no ambiente, nunca no código ou no comando.
@@ -54,11 +56,28 @@ Nenhuma dessas falhas usa `state.json` como fallback: um sucesso offline não co
 estado do banco ao vivo. O token é enviado somente no header `Authorization` e não é
 incluído nas mensagens de erro.
 
-A comparação usa sempre o identificador completo `version_name` (por exemplo,
-`20261202000000_init`). Não há correspondência por sufixo nem exceção automática para
-baselines legados: um `init` antigo nunca mascara outro `init` com timestamp diferente.
-Se surgir um baseline legado sem nome completo equivalente, ele precisa de um contrato
-explícito separado antes de qualquer compatibilidade no checker.
+O próprio comando informa no output que `--live` é diagnóstico e não é o gate de release.
+Uma divergência ou falha da API ainda retorna `exit 1` para deixar claro que o diagnóstico
+não passou; isso não muda o gate de release, que é exclusivamente o modo offline. Não
+conecte `--live` como uma etapa bloqueante do build ou da publicação.
+
+### Contrato de nomes ao vivo
+
+`supabase/migrations/live-map.json` torna explícitas as duas convenções de timestamp:
+
+- `matches` liga o nome completo do arquivo versionado ao nome completo do registro na
+  Management API. O par precisa ter o mesmo sufixo depois do timestamp. Assim, por exemplo,
+  `20261203000000_profile_report_fields` casa com
+  `20261203030710_profile_report_fields` porque esse par está escrito no mapa.
+- Um identificador completo idêntico nos dois lados casa diretamente, sem mapa.
+- `allowMissingLive` lista nominalmente os baselines legados sem par ao vivo:
+  `20261202000000_init` e `20261202010000_grants`.
+
+Não há normalização silenciosa: ter apenas o mesmo sufixo **não basta** sem um par em
+`matches`, e um arquivo ou registro desconhecido continua gerando divergência. Um novo
+`init`, por exemplo, não é mascarado pelo baseline antigo. Também não se ignora um item
+só porque ele não foi encontrado. Nenhum arquivo de migration deve ser renomeado para
+resolver essa diferença de convenção.
 
 Os testes do modo ao vivo injetam `fetch` e usam um token fictício; `pnpm check` não
 precisa de credenciais nem faz chamadas reais à Management API.

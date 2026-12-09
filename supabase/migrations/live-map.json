@@ -1,0 +1,14 @@
+{
+  "matches": {
+    "20261203000000_profile_report_fields": "20261203030710_profile_report_fields",
+    "20261203010000_sync_confirmation": "20261203030932_sync_confirmation",
+    "20261203031000_teams": "20261203152426_teams",
+    "20261203032000_guardia_holiday_override": "20261203152440_guardia_holiday_override",
+    "20261203033000_guardia_bonificacion": "20261203152450_guardia_bonificacion",
+    "20261204010000_pin_sync_trigger_search_path": "20261208141041_pin_sync_trigger_search_path",
+    "20261204020000_holiday_previous_date": "20261208141104_holiday_previous_date",
+    "20261204020001_validated_calendar": "20261208141129_validated_calendar",
+    "20261208000000_guardia_cobertura": "20261208153103_guardia_cobertura"
+  },
+  "allowMissingLive": ["20261202000000_init", "20261202010000_grants"]
+}
