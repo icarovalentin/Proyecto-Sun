@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import type { Guardia } from '@sun/core';
+import { UNDO_WINDOW_MS } from '@sun/data';
 import {
   offerUndoDelete,
   takeUndoDelete,
@@ -10,7 +11,11 @@ import {
 } from '../src/ui/undo';
 const before = { id: 'fake-shift', note: 'original', updatedAt: 't1', deletedAt: null } as Guardia;
 const tombstone = { ...before, updatedAt: 't2', deletedAt: 't2' } as Guardia;
-const offer = (): UndoDeleteOffer => ({ before, deleted: tombstone, expiresAt: Date.now() + 6000 });
+const offer = (): UndoDeleteOffer => ({
+  before,
+  deleted: tombstone,
+  expiresAt: Date.now() + UNDO_WINDOW_MS,
+});
 afterEach(() => vi.useRealTimers());
 describe('undo handoff identity isolation', () => {
   it('delivers an unexpired offer once to its owner', () => {
@@ -30,7 +35,7 @@ describe('undo handoff identity isolation', () => {
     vi.useFakeTimers();
     const item = offer();
     offerUndoDelete(item, 'A');
-    vi.advanceTimersByTime(6000);
+    vi.advanceTimersByTime(UNDO_WINDOW_MS);
     expect(takeUndoDelete('A')).toBeNull();
   });
   it('requires exact tombstone and full moved record, including metadata', () => {

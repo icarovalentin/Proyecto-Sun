@@ -32,6 +32,9 @@ export class IncompleteGuardiasReceiptError extends Error {}
 export class GuardiaConflictError extends Error {}
 export class UndoExpiredError extends Error {}
 
+/** Absolute undo window, measured from the destructive action rather than a later tap. */
+export const UNDO_WINDOW_MS = 12_000;
+
 /** Equality includes every stored field and ignores object key order. */
 export function sameStoredValue(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true;
@@ -176,7 +179,7 @@ export class LocalRepository {
         const cobros = await this.db.cobros.filter((c) => c.deletedAt === null).toArray();
         if (isGuardiaLocked(current, cobros)) throw new LockedError(current.id);
         const deleted = softDelete(current, this.clock);
-        const expiresAt = Date.now() + 6000;
+        const expiresAt = Date.now() + UNDO_WINDOW_MS;
         await this.db.guardias.put(deleted);
         await this.db.outbox.add({
           entity: 'guardias',
