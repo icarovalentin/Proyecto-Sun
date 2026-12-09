@@ -1,5 +1,7 @@
+// @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DEFAULT_TIMES, type Clock } from '@sun/core';
 import { SunDatabase } from '@sun/data';
@@ -22,6 +24,7 @@ function createStore(nowIso = '2026-12-02T12:00:00Z') {
 }
 
 afterEach(async () => {
+  cleanup();
   for (const db of dbs.splice(0)) await db.delete();
 });
 
@@ -156,5 +159,88 @@ describe('GuardiaDetalleScreen (refs 21–23)', () => {
     expect(html).toContain('Feriado');
     expect(html).toContain('manual');
     expect(html).toContain('₲ 960.000');
+  });
+
+  it('shows coverage context only when relevant and keeps edit and duplicate linked to the guardia', async () => {
+    const store = createStore();
+    await store.refresh();
+    const institution = await store.saveInstitution({
+      name: 'IPS Ingavi',
+      color: '#0F9D8A',
+      rates: {
+        diurna: { semana: 50_000, finde: 58_000, feriado: 80_000 },
+        nocturna: { semana: 60_000, finde: 68_000, feriado: 90_000 },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: 10,
+    });
+    const original = await store.saveInstitution({
+      name: 'Sanatorio Original',
+      color: '#7950F2',
+      rates: {
+        diurna: { semana: 70_000, finde: 75_000, feriado: 90_000 },
+        nocturna: { semana: 80_000, finde: 85_000, feriado: 100_000 },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: 15,
+    });
+    const coverage = await store.saveGuardia(institution.id, {
+      date: '2026-12-01',
+      start: '07:00',
+      end: '19:00',
+      tipo: 'cobertura',
+      coberturaDe: 'Dra. Vera',
+      institucionOriginalId: original.id,
+    });
+    const sporadic = await store.saveGuardia(institution.id, {
+      date: '2026-12-02',
+      start: '07:00',
+      end: '19:00',
+      tipo: 'esporadica',
+    });
+    const regular = await store.saveGuardia(institution.id, {
+      date: '2026-12-03',
+      start: '07:00',
+      end: '19:00',
+    });
+
+    const onNavigate = vi.fn();
+    render(
+      <SunProvider store={store}>
+        <GuardiaDetalleScreen guardiaId={coverage.id} onBack={() => {}} onNavigate={onNavigate} />
+      </SunProvider>,
+    );
+    expect(screen.getByText('Tipo')).toBeInTheDocument();
+    expect(screen.getByText('Cobertura')).toBeInTheDocument();
+    expect(screen.getByText('Cubre a')).toBeInTheDocument();
+    expect(screen.getByText('Dra. Vera')).toBeInTheDocument();
+    expect(screen.getByText('Tarifa de')).toBeInTheDocument();
+    expect(screen.getByText('Sanatorio Original')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    expect(onNavigate).toHaveBeenLastCalledWith('registro', { editId: coverage.id });
+    fireEvent.click(screen.getByRole('button', { name: 'Duplicar' }));
+    expect(onNavigate).toHaveBeenLastCalledWith('registro', { duplicateId: coverage.id });
+    cleanup();
+
+    render(
+      <SunProvider store={store}>
+        <GuardiaDetalleScreen guardiaId={sporadic.id} onBack={() => {}} onNavigate={() => {}} />
+      </SunProvider>,
+    );
+    expect(screen.getByText('Tipo')).toBeInTheDocument();
+    expect(screen.getByText('Esporádica')).toBeInTheDocument();
+    expect(screen.queryByText('Cubre a')).toBeNull();
+    expect(screen.queryByText('Tarifa de')).toBeNull();
+    cleanup();
+
+    render(
+      <SunProvider store={store}>
+        <GuardiaDetalleScreen guardiaId={regular.id} onBack={() => {}} onNavigate={() => {}} />
+      </SunProvider>,
+    );
+    expect(screen.queryByText('Tipo')).toBeNull();
+    expect(screen.queryByText('Cubre a')).toBeNull();
+    expect(screen.queryByText('Tarifa de')).toBeNull();
   });
 });
