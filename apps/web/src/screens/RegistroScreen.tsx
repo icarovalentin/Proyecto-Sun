@@ -13,12 +13,15 @@ import {
 import {
   COUNTRIES,
   dayTypeOf,
+  findPricingInstitution,
   formatNumber,
+  guardiaTipo,
   isGuardiaLocked,
   jornadaOf,
   randomIds,
   shiftPricingKey,
   type Guardia,
+  type GuardiaTipo,
   type HHMM,
   type HolidayOverride,
   type IsoDate,
@@ -146,6 +149,15 @@ export function RegistroScreen({
   const [institutionId, setInstitutionId] = useState<string>(
     () => templateGuardia?.institutionId ?? institutions[0]?.id ?? '',
   );
+  const [tipo, setTipo] = useState<GuardiaTipo>(() =>
+    guardiaTipo(templateGuardia ?? { tipo: null }),
+  );
+  const [coberturaDe, setCoberturaDe] = useState(() => templateGuardia?.coberturaDe ?? '');
+  const [institucionOriginalId, setInstitucionOriginalId] = useState(
+    () => templateGuardia?.institucionOriginalId ?? '',
+  );
+  const [coberturaAttempted, setCoberturaAttempted] = useState(false);
+  const coberturaErrorId = useId();
   const resolvedInitialDates = templateGuardia
     ? [templateGuardia.date]
     : initialDates && initialDates.length > 0
@@ -223,6 +235,9 @@ export function RegistroScreen({
   );
   const [initialSnapshot, setInitialSnapshot] = useState(() => ({
     institutionId: templateGuardia?.institutionId ?? institutions[0]?.id ?? '',
+    tipo: guardiaTipo(templateGuardia ?? { tipo: null }),
+    coberturaDe: templateGuardia?.coberturaDe ?? '',
+    institucionOriginalId: templateGuardia?.institucionOriginalId ?? '',
     dates: resolvedInitialDates,
     blockMode: (templateGuardia?.jornada ?? initialBlockMode ?? 'diurna') as BlockMode,
     start: templateGuardia
@@ -264,6 +279,9 @@ export function RegistroScreen({
 
   const dirty =
     institutionId !== initialSnapshot.institutionId ||
+    tipo !== initialSnapshot.tipo ||
+    coberturaDe !== initialSnapshot.coberturaDe ||
+    institucionOriginalId !== initialSnapshot.institucionOriginalId ||
     selectedDates.length !== initialSnapshot.dates.length ||
     selectedDates.some((d, idx) => d !== initialSnapshot.dates[idx]) ||
     startWith24 !== 'diurna' ||
@@ -291,6 +309,15 @@ export function RegistroScreen({
     [institutions],
   );
 
+  const pricingInstitution = institution
+    ? (findPricingInstitution(
+        institution,
+        institutions,
+        tipo === 'cobertura' ? institucionOriginalId : null,
+      ) ?? institution)
+    : undefined;
+  const showCoberturaError = tipo === 'cobertura' && coberturaAttempted && !coberturaDe.trim();
+
   const isLocked = editingGuardia ? isGuardiaLocked(editingGuardia, cobros) : false;
 
   const parsedBonificacion = useMemo(() => {
@@ -305,6 +332,8 @@ export function RegistroScreen({
     if (!institution) return null;
     return evaluateRegistro({
       institution,
+      institutions,
+      institucionOriginalId: tipo === 'cobertura' ? institucionOriginalId : null,
       date: primaryDate,
       dates: selectedDates,
       blockMode,
@@ -319,6 +348,9 @@ export function RegistroScreen({
     });
   }, [
     institution,
+    institutions,
+    institucionOriginalId,
+    tipo,
     primaryDate,
     selectedDates,
     blockMode,
@@ -487,6 +519,10 @@ export function RegistroScreen({
     setRevisingKey(submission.idempotencyKey);
     setPendingSubmission(undefined);
     setInstitutionId(submission.institutionId);
+    setTipo(submission.tipo ?? 'regular');
+    setCoberturaDe(submission.coberturaDe ?? '');
+    setInstitucionOriginalId(submission.institucionOriginalId ?? '');
+    setCoberturaAttempted(false);
     setSelectedDates(submission.dates);
     setAnchorDate(submission.anchorDate);
     selectHolidayOverride(submission.holidayOverride ?? null);
@@ -538,6 +574,9 @@ export function RegistroScreen({
             note: note.trim(),
             amount: parsedManualAmount ?? undefined,
             resetAmount: manualAmountText === null,
+            tipo,
+            coberturaDe: tipo === 'cobertura' ? coberturaDe.trim() : null,
+            institucionOriginalId: tipo === 'cobertura' ? institucionOriginalId || null : null,
           },
           editingGuardia.id,
         );
@@ -557,6 +596,9 @@ export function RegistroScreen({
             bonificacion: effectiveBonificacion,
             holidayOverride,
             amount: parsedManualAmount ?? undefined,
+            tipo,
+            coberturaDe: tipo === 'cobertura' ? coberturaDe.trim() : null,
+            institucionOriginalId: tipo === 'cobertura' ? institucionOriginalId || null : null,
             note: note.trim(),
             expectedPricing: evaluation.shifts.map((shift, index) =>
               shiftPricingKey(shift, evaluation.previews[index]!),
@@ -598,6 +640,11 @@ export function RegistroScreen({
       return;
     }
 
+    if (!pendingSubmission && tipo === 'cobertura' && !coberturaDe.trim()) {
+      setCoberturaAttempted(true);
+      return;
+    }
+
     if (
       !pendingSubmission &&
       bonificacionEnabled &&
@@ -626,6 +673,9 @@ export function RegistroScreen({
         holidayOverride,
         amount: parsedManualAmount ?? undefined,
         note: note.trim(),
+        tipo,
+        coberturaDe: tipo === 'cobertura' ? coberturaDe.trim() : null,
+        institucionOriginalId: tipo === 'cobertura' ? institucionOriginalId || null : null,
       });
       if (validation && validation.batchRateWarnings.length > 0) {
         setBatchRateWarnings(validation.batchRateWarnings);
@@ -1203,6 +1253,98 @@ export function RegistroScreen({
       </section>
 
       <section
+        style={{ padding: '14px 16px 0px', display: 'flex', flexDirection: 'column', gap: 10 }}
+      >
+        <span style={eyebrow}>{t.t('reg.tipoLabel')}</span>
+        <div
+          role="group"
+          aria-label={t.t('reg.tipoLabel')}
+          style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}
+        >
+          {(['regular', 'esporadica', 'cobertura'] as const).map((option) => {
+            const active = tipo === option;
+            return (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  setTipo(option);
+                  setCoberturaAttempted(false);
+                  setErrorMsg(null);
+                }}
+                style={{
+                  minHeight: 44,
+                  flex: '1 1 96px',
+                  padding: '0px 12px',
+                  borderRadius: 12,
+                  border: active ? '1.5px solid var(--ink)' : '1.5px solid var(--line)',
+                  background: active ? 'var(--ink)' : 'transparent',
+                  color: active ? 'var(--bg)' : 'var(--ink)',
+                  font: '700 13px Manrope, sans-serif',
+                }}
+              >
+                {option === 'regular' ? t.t('reg.tipoRegular') : t.t(`guardia.tipo.${option}`)}
+              </button>
+            );
+          })}
+        </div>
+        {tipo === 'cobertura' && (
+          <>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <span style={eyebrow}>{t.t('reg.coberturaDeLabel')}</span>
+              <input
+                type="text"
+                required
+                maxLength={120}
+                value={coberturaDe}
+                placeholder={t.t('reg.coberturaDePlaceholder')}
+                aria-invalid={showCoberturaError || undefined}
+                aria-describedby={showCoberturaError ? coberturaErrorId : undefined}
+                onChange={(event) => {
+                  setCoberturaDe(event.target.value);
+                  setErrorMsg(null);
+                }}
+                onBlur={() => setCoberturaAttempted(true)}
+                style={field}
+              />
+              {showCoberturaError && (
+                <span
+                  id={coberturaErrorId}
+                  role="alert"
+                  style={{ fontSize: 12, color: 'var(--bad-ink)' }}
+                >
+                  {t.t('error.guardia.coberturaDeRequired')}
+                </span>
+              )}
+            </label>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <span style={eyebrow}>{t.t('reg.institucionOriginalLabel')}</span>
+              <select
+                value={institucionOriginalId === institution.id ? '' : institucionOriginalId}
+                onChange={(event) => {
+                  setInstitucionOriginalId(event.target.value);
+                  setErrorMsg(null);
+                }}
+                style={field}
+              >
+                <option value="">
+                  {t.t('reg.institucionOriginalCurrent', { inst: shortName(institution.name) })}
+                </option>
+                {institutions
+                  .filter((item) => item.id !== institution.id)
+                  .map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+          </>
+        )}
+      </section>
+
+      <section
         style={{ padding: '14px 16px 0px', display: 'flex', flexDirection: 'column', gap: 8 }}
       >
         <div
@@ -1515,7 +1657,7 @@ export function RegistroScreen({
                   ),
                 ),
               ].join(', '),
-              inst: institution.name,
+              inst: pricingInstitution?.name ?? institution.name,
             })}
             {bonusRateLabel && ` · ${bonusRateLabel}`}
           </span>
@@ -1532,7 +1674,7 @@ export function RegistroScreen({
                 weekday: t.date(primaryDate, { weekday: 'long' }),
                 dayType:
                   firstPreview.holidayName ?? t.t(`tipoDia.${firstPreview.tipoDia}`).toLowerCase(),
-                inst: institution.name,
+                inst: pricingInstitution?.name ?? institution.name,
               },
             )}
             {evaluation.inheritsFrom &&
