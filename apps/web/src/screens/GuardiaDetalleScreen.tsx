@@ -1,5 +1,5 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
-import { crossesMidnight, isGuardiaLocked } from '@sun/core';
+import { crossesMidnight, guardiaTipo, isGuardiaLocked } from '@sun/core';
 import { GuardiaConflictError, LockedError } from '@sun/data';
 import { capitalize } from '../calendar/calendarModel';
 import { DISPLAY, Rich, SolBanner, SolBtn, SolDialog, SolIcon } from '../components/Overlays';
@@ -166,6 +166,12 @@ export function GuardiaDetalleScreen({
 
   const instName = inst?.name ?? guardia.institutionId;
   const instColor = inst?.color ?? '#3E3A4D';
+  const tipo = guardiaTipo(guardia);
+  const rateSourceName =
+    guardia.institucionOriginalId && guardia.institucionOriginalId !== guardia.institutionId
+      ? (institutions.find((item) => item.id === guardia.institucionOriginalId)?.name ??
+        guardia.institucionOriginalId)
+      : null;
   const crosses = crossesMidnight(guardia.start, guardia.end);
   const shortDate = cleanDate(t.date(guardia.date));
   const monthLabelLower = t.date(`${guardia.date.slice(0, 7)}-01`, { month: 'long' });
@@ -367,6 +373,15 @@ export function GuardiaDetalleScreen({
           overflow: 'hidden',
         }}
       >
+        {tipo !== 'regular' && (
+          <DetailRow label={t.t('guardia.rowType')} value={t.t(`guardia.tipo.${tipo}`)} />
+        )}
+        {tipo === 'cobertura' && guardia.coberturaDe && (
+          <DetailRow label={t.t('guardia.rowCoveredPerson')} value={guardia.coberturaDe} />
+        )}
+        {rateSourceName && (
+          <DetailRow label={t.t('guardia.rowRateSource')} value={rateSourceName} />
+        )}
         <DetailRow
           label={t.t('guardia.rowJornada')}
           value={`${t.t(`jornada.${guardia.jornada}`)} · ${t.t('guardia.hours', { hours: guardia.hours })}`}
