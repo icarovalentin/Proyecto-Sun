@@ -70,6 +70,9 @@ export function GuestMigrationScreen({
     try {
       await clearGuestDataAfterConfirmation(store);
       setExportReady(null);
+      setAnnouncement(t.t('onb.guestMigrateExportSuccessStatus'));
+      // Yield to event loop to allow screen readers to announce success before dialog closes
+      await Promise.resolve();
       onDone();
     } catch {
       setFailure(true);
@@ -93,6 +96,9 @@ export function GuestMigrationScreen({
     try {
       await store.importBackupJson(backup);
       await clearGuestDataAfterConfirmation(store);
+      setAnnouncement(t.t('onb.guestMigrateSuccessStatus'));
+      // Yield to event loop to allow screen readers to announce success before dialog closes
+      await Promise.resolve();
       onDone();
     } catch {
       setFailure(true);
@@ -160,7 +166,15 @@ export function GuestMigrationScreen({
           role={failure || loadError ? 'alert' : 'status'}
           aria-live={failure || loadError ? 'assertive' : 'polite'}
           style={
-            failure || loadError ? { color: 'var(--danger, #b42318)', fontWeight: 700 } : undefined
+            failure || loadError
+              ? {
+                  padding: '10px 14px',
+                  borderRadius: 14,
+                  background: 'var(--bad-bg)',
+                  color: 'var(--bad-ink)',
+                  fontWeight: 700,
+                }
+              : undefined
           }
         >
           {failure || loadError ? t.t('onb.guestMigrateError') : announcement}

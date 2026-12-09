@@ -568,6 +568,9 @@ export const en: Catalog = {
     'We are migrating your data to this account. Wait before closing the app.',
   'onb.guestMigrateError':
     'We could not complete the operation. Your guest data is still saved. Try again.',
+  'onb.guestMigrateExportSuccessStatus': 'Guest data has been erased. Your backup is saved.',
+  'onb.guestMigrateSuccessStatus':
+    'Your data has been migrated to the account. Guest data has been erased.',
   'onb.guestMigrateRetry': 'Look for my data again',
   'onb.instTitle': 'Where do you work shifts?',
   'onb.signupInstLead': 'To log your first shift, add an institution and its base rate.',

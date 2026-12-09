@@ -574,6 +574,10 @@ export const esPY = {
     'Estamos migrando tus datos a esta cuenta. Esperá antes de cerrar la aplicación.',
   'onb.guestMigrateError':
     'No pudimos completar la operación. Tus datos de visitante siguen guardados. Probá de nuevo.',
+  'onb.guestMigrateExportSuccessStatus':
+    'Los datos de visitante fueron borrados. Tu copia de seguridad está guardada.',
+  'onb.guestMigrateSuccessStatus':
+    'Tus datos fueron migrados a la cuenta. Los datos de visitante fueron borrados.',
   'onb.guestMigrateRetry': 'Buscar mis datos de nuevo',
   'onb.instTitle': '¿Dónde hacés guardias?',
   'onb.signupInstLead': 'Para cargar tu primera guardia, agregá una institución y su tarifa base.',

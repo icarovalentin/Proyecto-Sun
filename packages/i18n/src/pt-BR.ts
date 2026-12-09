@@ -571,6 +571,10 @@ export const ptBR: Catalog = {
     'Estamos migrando seus dados para esta conta. Aguarde antes de fechar o aplicativo.',
   'onb.guestMigrateError':
     'Não foi possível concluir. Seus dados de visitante continuam guardados. Tente novamente.',
+  'onb.guestMigrateExportSuccessStatus':
+    'Os dados de visitante foram apagados. Seu backup está salvo.',
+  'onb.guestMigrateSuccessStatus':
+    'Seus dados foram migrados para a conta. Os dados de visitante foram apagados.',
   'onb.guestMigrateRetry': 'Procurar meus dados novamente',
   'onb.instTitle': 'Onde você dá plantão?',
   'onb.signupInstLead':
