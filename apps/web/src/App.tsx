@@ -97,10 +97,12 @@ function SunShellRouter({
   initialRoute,
   initialEquiposInvite,
   t: overrideT,
+  onGuestMigrationDone,
 }: {
   initialRoute?: AppRoute;
   initialEquiposInvite?: InviteIntent | null;
   t?: Translator;
+  onGuestMigrationDone: (message: string) => void;
 }) {
   const { state, store, auth, sync } = useSun();
   const t = overrideT ?? state.t;
@@ -551,11 +553,12 @@ function SunShellRouter({
         onRetry={() => setGuestLookupRevision((revision) => revision + 1)}
         onCreateAccount={() => navigate('entrar', { createAccount: true })}
         onSignIn={() => navigate('entrar')}
-        onDone={() => {
+        onDone={(message) => {
           if (guestLookupKey) {
             setGuestLookup({ key: guestLookupKey, backup: null, error: false, loading: false });
           }
           if (isAccountRoute) navigate('calendario');
+          onGuestMigrationDone(message);
         }}
       />
     );
@@ -1077,13 +1080,31 @@ export function SunApp({
   auth?: AuthController;
   remote?: RemoteStore | null;
 }) {
+  const [guestMigrationMessage, setGuestMigrationMessage] = useState('');
+  useEffect(() => {
+    if (!guestMigrationMessage) return;
+    const clearMessage = () => setGuestMigrationMessage('');
+    window.addEventListener('pointerdown', clearMessage, { once: true });
+    window.addEventListener('keydown', clearMessage, { once: true });
+    window.addEventListener('click', clearMessage, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', clearMessage);
+      window.removeEventListener('keydown', clearMessage);
+      window.removeEventListener('click', clearMessage);
+    };
+  }, [guestMigrationMessage]);
+
   return (
     <SunProvider store={store} auth={auth} remote={remote}>
       <SunShellRouter
         initialRoute={initialRoute}
         initialEquiposInvite={initialEquiposInvite}
         t={t}
+        onGuestMigrationDone={setGuestMigrationMessage}
       />
+      <span className="sol-visually-hidden" role="status" aria-live="polite" aria-atomic="true">
+        {guestMigrationMessage}
+      </span>
       <RecoveryGate />
       <SwUpdateGate t={t} />
       <PostCommitRecoveryGate />
