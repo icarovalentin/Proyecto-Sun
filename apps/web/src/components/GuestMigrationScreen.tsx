@@ -34,7 +34,7 @@ export function GuestMigrationScreen({
   onRetry?: () => void;
   onCreateAccount: () => void;
   onSignIn: () => void;
-  onDone: () => void;
+  onDone: (message: string) => void;
 }) {
   const { state, store, auth } = useSun();
   const [busy, setBusy] = useState(false);
@@ -70,10 +70,7 @@ export function GuestMigrationScreen({
     try {
       await clearGuestDataAfterConfirmation(store);
       setExportReady(null);
-      setAnnouncement(t.t('onb.guestMigrateExportSuccessStatus'));
-      // Yield to event loop to allow screen readers to announce success before dialog closes
-      await Promise.resolve();
-      onDone();
+      onDone(t.t('onb.guestMigrateExportSuccessStatus'));
     } catch {
       setFailure(true);
     } finally {
@@ -96,10 +93,7 @@ export function GuestMigrationScreen({
     try {
       await store.importBackupJson(backup);
       await clearGuestDataAfterConfirmation(store);
-      setAnnouncement(t.t('onb.guestMigrateSuccessStatus'));
-      // Yield to event loop to allow screen readers to announce success before dialog closes
-      await Promise.resolve();
-      onDone();
+      onDone(t.t('onb.guestMigrateSuccessStatus'));
     } catch {
       setFailure(true);
     } finally {

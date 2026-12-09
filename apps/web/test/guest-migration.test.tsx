@@ -109,43 +109,18 @@ describe('mandatory guest last call', () => {
 
     await waitFor(async () => expect(await guest.db.institutions.count()).toBe(0));
     expect(await screen.findByText('Empezar')).toBeInTheDocument();
-  });
-
-  it('announces export success before closing the dialog', async () => {
-    const guest = await seedGuest();
-    const onDone = vi.fn();
-    render(
-      <SunProvider store={guest} auth={fakeAuth(null)} remote={null}>
-        <GuestMigrationScreen
-          backup={null}
-          onCreateAccount={vi.fn()}
-          onSignIn={vi.fn()}
-          onDone={onDone}
-        />
-      </SunProvider>,
+    expect(screen.queryByRole('dialog', { name: '¿Guardaste tu copia?' })).toBeNull();
+    const success = await screen.findByText(
+      'Los datos de visitante fueron borrados. Tu copia de seguridad está guardada.',
     );
+    expect(success).toHaveAttribute('role', 'status');
+    expect(success).toHaveAttribute('aria-live', 'polite');
+    expect(success).toHaveAttribute('aria-atomic', 'true');
+    expect(success.closest('[role="dialog"]')).toBeNull();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Exportar copia JSON' }));
-    const dialog = await screen.findByRole('dialog', { name: '¿Guardaste tu copia?' });
-    expect(await within(dialog).findByRole('status')).toHaveTextContent(
-      'La copia JSON fue preparada',
-    );
-
-    fireEvent.click(
-      await screen.findByRole('button', {
-        name: 'Sí, guardé la copia y quiero borrar los datos de visitante',
-      }),
-    );
-
-    // Wait for success announcement to appear
-    await waitFor(async () =>
-      expect(await within(dialog).findByRole('status')).toHaveTextContent(
-        'Los datos de visitante fueron borrados',
-      ),
-    );
-
-    // onDone should be called after announcement
-    expect(onDone).toHaveBeenCalledTimes(1);
+    fireEvent.pointerDown(document.body);
+    await waitFor(() => expect(success).toBeEmptyDOMElement());
+    expect(success).toHaveAttribute('role', 'status');
   });
 
   it('moves focus into the mandatory dialog, traps Tab and restores focus on exit', async () => {
@@ -207,10 +182,16 @@ describe('mandatory guest last call', () => {
     await waitFor(async () => expect(await account.db.institutions.count()).toBe(1));
     await waitFor(async () => expect(await guest.db.institutions.count()).toBe(0));
     expect((await account.refresh()).institutions[0]?.name).toBe('IPS Ingavi');
-    // Verify success announcement before dialog closes
     expect(
       screen.queryByRole('dialog', { name: 'Respaldá tus guardias en una cuenta' }),
     ).toBeNull();
+    const success = await screen.findByText(
+      'Tus datos fueron migrados a la cuenta. Los datos de visitante fueron borrados.',
+    );
+    expect(success).toHaveAttribute('role', 'status');
+    expect(success).toHaveAttribute('aria-live', 'polite');
+    expect(success).toHaveAttribute('aria-atomic', 'true');
+    expect(success.closest('[role="dialog"]')).toBeNull();
   });
 
   it('preserves guest data and shows an error when account migration fails', async () => {
@@ -222,9 +203,10 @@ describe('mandatory guest last call', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Migrar mis datos a esta cuenta' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Tus datos de visitante siguen guardados',
-    );
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Tus datos de visitante siguen guardados');
+    expect(alert).toHaveAttribute('style', expect.stringContaining('background: var(--bad-bg)'));
+    expect(alert).toHaveAttribute('style', expect.stringContaining('color: var(--bad-ink)'));
     expect(await guest.db.institutions.count()).toBe(1);
     expect(await account.db.institutions.count()).toBe(0);
   });
