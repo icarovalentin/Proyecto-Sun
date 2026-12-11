@@ -177,6 +177,7 @@ describe('mandatory guest last call', () => {
   });
 
   it('migrates into the authenticated account before clearing the guest workspace', async () => {
+    window.history.replaceState(null, '', '#/equipos');
     const guest = await seedGuest();
     const account = openAccountStore(accountId);
     await account.refresh();
@@ -207,6 +208,7 @@ describe('mandatory guest last call', () => {
     await waitFor(() =>
       expect(document.activeElement).toHaveAttribute('data-guest-migration-focus', 'calendario'),
     );
+    expect(window.location.hash).toBe('#/calendario');
     expect(document.activeElement).toHaveAttribute('role', 'group');
     expect(document.activeElement?.closest('.sol-main')).not.toBeNull();
     expect(document.activeElement).not.toBe(document.body);
@@ -218,6 +220,32 @@ describe('mandatory guest last call', () => {
     expect(success).toHaveAttribute('aria-atomic', 'true');
     expect(success.closest('[role="dialog"]')).toBeNull();
   });
+
+  it.each([{ desktop: false }, { desktop: true }])(
+    'focuses the populated calendar grid after migration (desktop: $desktop)',
+    async ({ desktop }) => {
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: desktop && query.includes('960px'),
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }));
+      const guest = await seedGuest();
+      const institution = (await guest.refresh()).institutions[0]!;
+      await guest.saveGuardia(institution.id, { date: '2026-12-01', start: '07:00', end: '19:00' });
+      const account = openAccountStore(accountId);
+      await account.refresh();
+      render(<SunApp store={account} auth={fakeAuth(authUser)} remote={null} />);
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Migrar mis datos a esta cuenta' }),
+      );
+      const grid = await screen.findByRole('grid');
+      await waitFor(() => expect(grid).toHaveFocus());
+      expect(grid).toHaveAttribute('data-guest-migration-focus', 'calendario');
+      expect(grid.classList.contains('sol-cal-grid')).toBe(!desktop);
+      vi.unstubAllGlobals();
+    },
+  );
 
   it('preserves guest data and shows an error when account migration fails', async () => {
     const guest = await seedGuest();
