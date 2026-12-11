@@ -36,6 +36,11 @@ Testes do banco (precisa de um Postgres local): `PGHOST=... PGUSER=postgres supa
 
 Os feriados ficam na tabela `holidays`: quando um ano tem linhas lá, o app usa essas linhas; senão usa as regras embutidas. Todo dezembro, conferir os decretos do ano seguinte (tarefa F3-6).
 
+O gate bloqueante de migrations é offline: `pnpm db:check-migrations`. O modo
+`pnpm db:check-migrations --live` é somente um diagnóstico de leitura da Management API e
+**não bloqueia release**. O contrato explícito de timestamps e baselines fica em
+`supabase/migrations/live-map.json`; detalhes em [`docs/migrations-gate.md`](docs/migrations-gate.md).
+
 ## Vercel
 
 Endereço: https://sunguardias.vercel.app. Importar o repositório na Vercel deixando o Root Directory na raiz (`.`). O `vercel.json` da raiz já define instalação (pnpm), build do `apps/web` e a pasta de saída.

@@ -7,6 +7,7 @@ import {
   diffMigrations,
   listMigrationFiles,
   main,
+  readLiveMap,
   readState,
 } from './check-migrations';
 
@@ -23,12 +24,21 @@ function tempDir(): string {
   return join(dir, 'supabase', 'migrations');
 }
 
+function writeLiveMap(
+  dir: string,
+  matches: Record<string, string> = {},
+  allowMissingLive: string[] = [],
+) {
+  writeFileSync(join(dir, 'live-map.json'), JSON.stringify({ matches, allowMissingLive }, null, 2));
+}
+
 function make(dir: string, files: string[], applied: string[]) {
   for (const file of files) writeFileSync(join(dir, `${file}.sql`), '-- schema\n');
   writeFileSync(
     join(dir, 'state.json'),
     JSON.stringify({ applied, updatedAt: '2026-12-08T00:00:00.000Z' }, null, 2),
   );
+  writeLiveMap(dir);
 }
 
 function readApplied(dir: string): string[] {
@@ -45,6 +55,7 @@ function options(dir: string) {
   return {
     dir,
     stateFile: join(dir, 'state.json'),
+    liveMapFile: join(dir, 'live-map.json'),
     now: () => '2026-12-08T12:00:00.000Z',
     log: () => undefined,
     error: () => undefined,
@@ -145,6 +156,128 @@ describe('migration gate checker', () => {
         headers: { 'content-type': 'application/json' },
       });
     }
+
+    it('matches an explicitly mapped suffix when the timestamps differ', async () => {
+      const dir = tempDir();
+      const fileName = '20261203000000_profile_report_fields';
+      const liveName = '20261203030710_profile_report_fields';
+      make(dir, [fileName], []);
+      writeLiveMap(dir, { [fileName]: liveName });
+      const logs: string[] = [];
+
+      expect(
+        await main(['--live'], {
+          ...options(dir),
+          env: liveEnv,
+          fetch: async () =>
+            jsonResponse([{ version: '20261203030710', name: 'profile_report_fields' }]),
+          log: (message) => logs.push(message),
+        }),
+      ).toBe(0);
+      expect(logs.join('\n')).toContain('NÃO é o gate de release');
+      expect(readApplied(dir)).toEqual([]);
+    });
+
+    it('rejects one live record consumed by an exact file and an explicitly mapped file', async () => {
+      const dir = tempDir();
+      const liveName = '20261203030710_profile_report_fields';
+      const mappedFile = '20261203000000_profile_report_fields';
+      make(dir, [mappedFile, liveName], []);
+      writeLiveMap(dir, { [mappedFile]: liveName });
+      const errors: string[] = [];
+
+      expect(
+        await main(['--live'], {
+          ...options(dir),
+          env: liveEnv,
+          fetch: async () =>
+            jsonResponse([{ version: '20261203030710', name: 'profile_report_fields' }]),
+          error: (message) => errors.push(message),
+        }),
+      ).toBe(1);
+      expect(errors.join('\n')).toContain(mappedFile);
+      expect(errors.join('\n')).toContain(liveName);
+      expect(errors.join('\n')).toContain('um-para-um');
+      expect(readApplied(dir)).toEqual([]);
+    });
+
+    it('rejects a live-map pair whose suffixes differ', () => {
+      const dir = tempDir();
+      make(dir, ['20261203000000_expected_table'], []);
+      writeLiveMap(dir, {
+        '20261203000000_expected_table': '20261203030710_different_table',
+      });
+
+      expect(() => readLiveMap(join(dir, 'live-map.json'))).toThrow('mesmo sufixo');
+    });
+
+    it('rejects two live-map entries pointing to the same live record', () => {
+      const dir = tempDir();
+      make(
+        dir,
+        ['20261203000000_profile_report_fields', '20261203010000_profile_report_fields'],
+        [],
+      );
+      writeLiveMap(dir, {
+        '20261203000000_profile_report_fields': '20261203030710_profile_report_fields',
+        '20261203010000_profile_report_fields': '20261203030710_profile_report_fields',
+      });
+
+      expect(() => readLiveMap(join(dir, 'live-map.json'))).toThrow('mapeado mais de uma vez');
+    });
+
+    it('rejects duplicate names in allowMissingLive', () => {
+      const dir = tempDir();
+      const baseline = '20261202000000_init';
+      make(dir, [baseline], []);
+      writeLiveMap(dir, {}, [baseline, baseline]);
+
+      expect(() => readLiveMap(join(dir, 'live-map.json'))).toThrow('nomes duplicados');
+    });
+
+    it('rejects a name present in both matches and allowMissingLive', () => {
+      const dir = tempDir();
+      const baseline = '20261202000000_init';
+      make(dir, [baseline], []);
+      writeLiveMap(dir, { [baseline]: baseline }, [baseline]);
+
+      expect(() => readLiveMap(join(dir, 'live-map.json'))).toThrow(
+        'não pode estar em matches e allowMissingLive',
+      );
+    });
+
+    it('reports a divergence when the live suffix does not match the file suffix', async () => {
+      const dir = tempDir();
+      make(dir, ['20261203000000_expected_table'], []);
+      const errors: string[] = [];
+
+      expect(
+        await main(['--live'], {
+          ...options(dir),
+          env: liveEnv,
+          fetch: async () => jsonResponse([{ version: '20261203030710', name: 'different_table' }]),
+          error: (message) => errors.push(message),
+        }),
+      ).toBe(1);
+      expect(errors.join('\n')).toContain('20261203000000_expected_table');
+      expect(errors.join('\n')).toContain('20261203030710_different_table');
+    });
+
+    it('allows only the explicitly listed init and grants baselines without live pairs', async () => {
+      const dir = tempDir();
+      const files = ['20261202000000_init', '20261202010000_grants'];
+      make(dir, files, []);
+      writeLiveMap(dir, {}, files);
+
+      expect(
+        await main(['--live'], {
+          ...options(dir),
+          env: liveEnv,
+          fetch: async () => jsonResponse([]),
+        }),
+      ).toBe(0);
+      expect(readApplied(dir)).toEqual([]);
+    });
 
     it('passes with exact version_name matches and uses the default project ref', async () => {
       const dir = tempDir();
@@ -326,7 +459,7 @@ describe('migration gate checker', () => {
         }),
       ).toBe(1);
       expect(errors.join('\n')).toContain('20261209000000_init');
-      expect(errors.join('\n')).toContain('NÃO foi aplicada');
+      expect(errors.join('\n')).toContain('não foi confirmada na Management API');
     });
 
     it('reports a remote migration whose file is absent by its full version_name', async () => {
