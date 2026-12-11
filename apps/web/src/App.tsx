@@ -577,7 +577,7 @@ function SunShellRouter({
           if (guestLookupKey) {
             setGuestLookup({ key: guestLookupKey, backup: null, error: false, loading: false });
           }
-          if (isAccountRoute) navigate('calendario');
+          if (guestLookupKey || isAccountRoute) navigate('calendario');
           onGuestMigrationDone(message);
         }}
       />
