@@ -62,6 +62,17 @@ import { useDesktop } from '../ui/useDesktop';
 import { Rich, SolBanner, SolBtn, SolDialog } from '../components/Overlays';
 import { useDirtyForm } from '../pwa/swUpdate';
 
+function initialRegistroTipo(guardia: Guardia | undefined): GuardiaTipo {
+  if (
+    guardia &&
+    guardia.tipo == null &&
+    (Boolean(guardia.coberturaDe) || Boolean(guardia.institucionOriginalId))
+  ) {
+    return 'cobertura';
+  }
+  return guardiaTipo(guardia ?? { tipo: null });
+}
+
 export interface RegistroScreenProps {
   isSessionCurrent?: () => boolean;
   initialDate?: IsoDate;
@@ -149,9 +160,7 @@ export function RegistroScreen({
   const [institutionId, setInstitutionId] = useState<string>(
     () => templateGuardia?.institutionId ?? institutions[0]?.id ?? '',
   );
-  const [tipo, setTipo] = useState<GuardiaTipo>(() =>
-    guardiaTipo(templateGuardia ?? { tipo: null }),
-  );
+  const [tipo, setTipo] = useState<GuardiaTipo>(() => initialRegistroTipo(templateGuardia));
   const [coberturaDe, setCoberturaDe] = useState(() => templateGuardia?.coberturaDe ?? '');
   const [institucionOriginalId, setInstitucionOriginalId] = useState(
     () => templateGuardia?.institucionOriginalId ?? '',
@@ -235,7 +244,7 @@ export function RegistroScreen({
   );
   const [initialSnapshot, setInitialSnapshot] = useState(() => ({
     institutionId: templateGuardia?.institutionId ?? institutions[0]?.id ?? '',
-    tipo: guardiaTipo(templateGuardia ?? { tipo: null }),
+    tipo: initialRegistroTipo(templateGuardia),
     coberturaDe: templateGuardia?.coberturaDe ?? '',
     institucionOriginalId: templateGuardia?.institucionOriginalId ?? '',
     dates: resolvedInitialDates,

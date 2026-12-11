@@ -672,6 +672,73 @@ describe('RegistroScreen coberturas', () => {
     });
   });
 
+  it('infers legacy coverage metadata when editing and duplicating without changing the rate', async () => {
+    const { store, institution, original } = await makeCoverageStore();
+    const legacy = await store.saveGuardia(institution.id, {
+      date: '2026-12-01',
+      start: '07:00',
+      end: '19:00',
+      tipo: 'cobertura',
+      coberturaDe: 'Dra. Legado',
+      institucionOriginalId: original.id,
+    });
+    await store.db.guardias.update(legacy.id, { tipo: null });
+
+    const duplicateNavigate = vi.fn();
+    render(
+      <SunProvider store={store}>
+        <RegistroScreen duplicateFromId={legacy.id} onNavigate={duplicateNavigate} />
+      </SunProvider>,
+    );
+    expect(screen.getByRole('button', { name: 'Cobertura' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Regular' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    expect(screen.getByLabelText('A QUIÉN CUBRÍS')).toHaveValue('Dra. Legado');
+    expect(screen.getByLabelText('INSTITUCIÓN DE LA TARIFA')).toHaveValue(original.id);
+    const duplicateSave = screen.getByRole('button', { name: /^Guardar/ });
+    expect(duplicateSave).toHaveTextContent('₲ 840.000');
+    fireEvent.click(duplicateSave);
+    await waitFor(() => expect(duplicateNavigate).toHaveBeenCalledWith('calendario'));
+    const duplicate = (await store.db.guardias.toArray()).find(
+      (guardia) => guardia.id !== legacy.id,
+    );
+    expect(duplicate).toMatchObject({
+      tipo: 'cobertura',
+      coberturaDe: 'Dra. Legado',
+      institucionOriginalId: original.id,
+      rate: 70_000,
+      amount: 840_000,
+    });
+    cleanup();
+
+    const editNavigate = vi.fn();
+    render(
+      <SunProvider store={store}>
+        <RegistroScreen editGuardiaId={legacy.id} onNavigate={editNavigate} />
+      </SunProvider>,
+    );
+    expect(screen.getByRole('button', { name: 'Cobertura' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    const editSave = screen.getByRole('button', { name: /^Guardar/ });
+    expect(editSave).toHaveTextContent('₲ 840.000');
+    fireEvent.click(editSave);
+    await waitFor(() => expect(editNavigate).toHaveBeenCalledWith('calendario'));
+    expect(await store.db.guardias.get(legacy.id)).toMatchObject({
+      tipo: 'cobertura',
+      coberturaDe: 'Dra. Legado',
+      institucionOriginalId: original.id,
+      rate: 70_000,
+      amount: 840_000,
+    });
+  });
+
   it('restores coverage fields from a pending draft and saves them after review', async () => {
     const { store, institution, original } = await makeCoverageStore();
     const draft = await stageRegistroSubmission(store.db, {
