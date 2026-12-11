@@ -489,7 +489,9 @@ function SunShellRouter({
       (accountGuestLoading || currentGuestLookup?.backup || currentGuestLookup?.error),
     );
   const [onboardingFlow, setOnboardingFlow] = useState(false);
-  const [guestMigrationFocusPending, setGuestMigrationFocusPending] = useState(false);
+  const [guestMigrationFocusPending, setGuestMigrationFocusPending] = useState<
+    'onboarding' | 'entrar' | 'calendario' | null
+  >(null);
   const [deferredSignup, setDeferredSignup] = useState<string | null>(null);
   const [demoReplayOpen, setDemoReplayOpen] = useState(false);
   const [demoSessionDismissed, setDemoSessionDismissed] = useState(false);
@@ -507,13 +509,13 @@ function SunShellRouter({
 
   useEffect(() => {
     if (!guestMigrationFocusPending || showGuestMigrationScreen) return;
-    const target =
-      document.querySelector<HTMLElement>('[data-guest-migration-focus]') ??
-      document.querySelector<HTMLElement>('.sol-main button, .sol-main a, main button, main a');
+    const target = document.querySelector<HTMLElement>(
+      `[data-guest-migration-focus="${guestMigrationFocusPending}"]`,
+    );
     if (!target) return;
     target.focus();
-    setGuestMigrationFocusPending(false);
-  }, [guestMigrationFocusPending, showGuestMigrationScreen]);
+    setGuestMigrationFocusPending(null);
+  }, [guestMigrationFocusPending, showGuestMigrationScreen, route, state.ready]);
 
   useEffect(() => {
     if (needsOnboarding) setOnboardingFlow(true);
@@ -562,10 +564,16 @@ function SunShellRouter({
         backup={auth.user ? (currentGuestLookup?.backup ?? null) : null}
         loadError={Boolean(auth.user && currentGuestLookup?.error)}
         onRetry={() => setGuestLookupRevision((revision) => revision + 1)}
-        onCreateAccount={() => navigate('entrar', { createAccount: true })}
-        onSignIn={() => navigate('entrar')}
+        onCreateAccount={() => {
+          setGuestMigrationFocusPending('entrar');
+          navigate('entrar', { createAccount: true });
+        }}
+        onSignIn={() => {
+          setGuestMigrationFocusPending('entrar');
+          navigate('entrar');
+        }}
         onDone={(message) => {
-          setGuestMigrationFocusPending(true);
+          setGuestMigrationFocusPending(guestLookupKey ? 'calendario' : 'onboarding');
           if (guestLookupKey) {
             setGuestLookup({ key: guestLookupKey, backup: null, error: false, loading: false });
           }

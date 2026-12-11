@@ -1469,6 +1469,8 @@ export function CalendarioScreen({
               {...(paintMode ? {} : monthSwipe)}
               {...paintGridProps}
               role="group"
+              tabIndex={-1}
+              data-guest-migration-focus="calendario"
               aria-label={`${monthName} ${yearLabel}`}
               aria-multiselectable={paintMode || undefined}
               aria-describedby={gestureHintId}
@@ -1822,6 +1824,8 @@ export function CalendarioScreen({
             {...paintGridProps}
             className="sol-cal-grid"
             role="grid"
+            tabIndex={-1}
+            data-guest-migration-focus="calendario"
             aria-label={`${monthName} ${yearLabel}`}
             aria-multiselectable={paintMode || undefined}
             aria-describedby={gestureHintId}
