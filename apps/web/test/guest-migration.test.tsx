@@ -58,6 +58,7 @@ async function seedGuest() {
 }
 
 beforeEach(() => {
+  window.history.replaceState(null, '', '#/calendario');
   Object.defineProperty(URL, 'createObjectURL', {
     configurable: true,
     value: vi.fn(() => 'blob:sun-test'),
@@ -110,6 +111,7 @@ describe('mandatory guest last call', () => {
     await waitFor(async () => expect(await guest.db.institutions.count()).toBe(0));
     const start = await screen.findByRole('button', { name: 'Empezar' });
     expect(start).toBeInTheDocument();
+    expect(start).toHaveAttribute('data-guest-migration-focus', 'onboarding');
     expect(start).toHaveFocus();
     expect(screen.queryByRole('dialog', { name: '¿Guardaste tu copia?' })).toBeNull();
     const success = await screen.findByText(
@@ -159,6 +161,21 @@ describe('mandatory guest last call', () => {
     }
   });
 
+  it.each([
+    { action: 'Crear cuenta y migrar', heading: 'Creá tu cuenta' },
+    { action: 'Ya tengo cuenta', heading: 'Hola de nuevo' },
+  ])('moves focus to the account heading after $action', async ({ action, heading }) => {
+    const guest = await seedGuest();
+    render(<SunApp store={guest} auth={fakeAuth(null)} remote={null} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: action }));
+    const accountHeading = await screen.findByRole('heading', { name: heading });
+    expect(accountHeading).toHaveAttribute('data-guest-migration-focus', 'entrar');
+    expect(accountHeading).toHaveFocus();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(await guest.db.institutions.count()).toBe(1);
+  });
+
   it('migrates into the authenticated account before clearing the guest workspace', async () => {
     const guest = await seedGuest();
     const account = openAccountStore(accountId);
@@ -187,7 +204,11 @@ describe('mandatory guest last call', () => {
     expect(
       screen.queryByRole('dialog', { name: 'Respaldá tus guardias en una cuenta' }),
     ).toBeNull();
-    await waitFor(() => expect(document.activeElement?.closest('.sol-main')).not.toBeNull());
+    await waitFor(() =>
+      expect(document.activeElement).toHaveAttribute('data-guest-migration-focus', 'calendario'),
+    );
+    expect(document.activeElement).toHaveAttribute('role', 'group');
+    expect(document.activeElement?.closest('.sol-main')).not.toBeNull();
     expect(document.activeElement).not.toBe(document.body);
     const success = await screen.findByText(
       'Tus datos fueron migrados a la cuenta. Los datos de visitante fueron borrados.',

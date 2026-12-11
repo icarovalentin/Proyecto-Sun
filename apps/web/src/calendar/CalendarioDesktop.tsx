@@ -277,6 +277,8 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
           {...p.monthSwipe}
           {...p.paintGridProps}
           role="grid"
+          tabIndex={-1}
+          data-guest-migration-focus="calendario"
           aria-label={`${p.monthName} ${p.yearLabel}`}
           aria-multiselectable={p.paintMode || undefined}
           aria-describedby={p.gridDescribedBy}
