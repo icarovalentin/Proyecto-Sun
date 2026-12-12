@@ -83,7 +83,7 @@ describe('Papelera restore validation (F1/F2 fixes)', () => {
       await waitFor(() => {
         const heading = container.querySelector('h2[tabIndex="-1"]');
         expect(heading).toBeInTheDocument();
-        expect(heading).toHaveTextContent('ELIMINADAS (30 DÍAS)');
+        expect(heading).toHaveTextContent(t.t('trash.deletedHeading'));
         expect(restoreButton).not.toBeDisabled();
       });
 
@@ -118,7 +118,7 @@ describe('Papelera restore validation (F1/F2 fixes)', () => {
     try {
       await waitFor(() => {
         expect(container.querySelector('h2[tabIndex="-1"]')).toHaveTextContent(
-          'ELIMINADAS (30 DÍAS)',
+          t.t('trash.deletedHeading'),
         );
         // shortName strips "Hospital" -> "Test"
         expect(getByText((content) => content.includes('Test'))).toBeInTheDocument();
@@ -143,7 +143,7 @@ describe('Papelera restore validation (F1/F2 fixes)', () => {
       // Verify the list reflects the restoration (empty state)
       await waitFor(() => {
         expect(container2.querySelector('h2[tabIndex="-1"]')).toHaveTextContent(
-          'ELIMINADAS (30 DÍAS)',
+          t.t('trash.deletedHeading'),
         );
         expect(queryByText((content) => content.includes('Test'))).not.toBeInTheDocument();
         // Use partial text match for empty state message
@@ -193,7 +193,7 @@ describe('Papelera restore validation (F1/F2 fixes)', () => {
 
     try {
       await waitFor(() => {
-        expect(getByText('ELIMINADAS (30 DÍAS)')).toBeInTheDocument();
+        expect(getByText(t.t('trash.deletedHeading'))).toBeInTheDocument();
         // shortName strips "Hospital" -> "Cobro"
         expect(getByText((content) => content.includes('Cobro'))).toBeInTheDocument();
       });
@@ -234,7 +234,7 @@ describe('Papelera restore validation (F1/F2 fixes)', () => {
 
     try {
       await waitFor(() => {
-        expect(getByText('ELIMINADAS (30 DÍAS)')).toBeInTheDocument();
+        expect(getByText(t.t('trash.deletedHeading'))).toBeInTheDocument();
       });
 
       const restoreButton = getByRole('button', { name: t.t('trash.restore') });
@@ -302,7 +302,7 @@ describe('Papelera restore validation (F1/F2 fixes)', () => {
     try {
       // Wait for the deleted guardia to appear in the UI and for refreshing to complete
       await waitFor(() => {
-        expect(getByText('ELIMINADAS (30 DÍAS)')).toBeInTheDocument();
+        expect(getByText(t.t('trash.deletedHeading'))).toBeInTheDocument();
         // shortName strips "Hospital" -> "Conflict"
         expect(getByText((content) => content.includes('Conflict'))).toBeInTheDocument();
       });
@@ -344,7 +344,7 @@ describe('Papelera restore validation (F1/F2 fixes)', () => {
     try {
       await waitFor(() => {
         expect(container.querySelector('h2[tabIndex="-1"]')).toHaveTextContent(
-          'ELIMINADAS (30 DÍAS)',
+          t.t('trash.deletedHeading'),
         );
       });
 

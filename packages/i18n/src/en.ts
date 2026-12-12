@@ -808,7 +808,7 @@ export const en: Catalog = {
   'trash.lostHeading': 'SAVED IN TRASH',
   'trash.useVersion': 'Use this version',
   'trash.discard': 'Discard',
-  'trash.deletedHeading': 'DELETED (30 DAYS)',
+  'trash.deletedHeading': 'DELETED',
   'trash.deletedMeta': '{jornada} · deleted {date}',
   'trash.restoreConflict': 'The shift changed. Reopen the trash to review the current version.',
   'trash.restoreLocked': 'The shift cannot be restored because it is locked by a payment.',

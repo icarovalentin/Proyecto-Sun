@@ -11,6 +11,11 @@ describe('catalogs', () => {
     for (const c of [esPY, ptBR, en])
       for (const v of Object.values(c)) expect(v.trim()).not.toBe('');
   });
+  it('trash.deletedHeading promises no retention window', () => {
+    expect(esPY['trash.deletedHeading']).toBe('ELIMINADAS');
+    expect(en['trash.deletedHeading']).toBe('DELETED');
+    expect(ptBR['trash.deletedHeading']).toBe('EXCLUÍDOS');
+  });
   it('store titles per language (D8)', () => {
     expect(APP_TITLES).toEqual({
       es: 'Sun - Gestor de guardias',
