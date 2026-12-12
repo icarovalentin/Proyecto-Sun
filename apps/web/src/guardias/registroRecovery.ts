@@ -1,4 +1,4 @@
-import type { Amount, HHMM, HolidayOverride, IsoDate, Jornada } from '@sun/core';
+import type { Amount, GuardiaTipo, HHMM, HolidayOverride, IsoDate, Jornada } from '@sun/core';
 import {
   ACCOUNT_DELETION_KEY,
   guardiasBatchCommitKey,
@@ -21,6 +21,9 @@ export interface PendingRegistroSubmission {
   bonificacion: Amount;
   holidayOverride?: HolidayOverride | null;
   amount?: Amount;
+  tipo?: GuardiaTipo | null;
+  coberturaDe?: string | null;
+  institucionOriginalId?: string | null;
   note: string;
   expectedPricing?: readonly string[];
   reviewErrors?: readonly string[];

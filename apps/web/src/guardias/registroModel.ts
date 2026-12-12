@@ -3,6 +3,7 @@ import {
   conflictsFor,
   crossesMidnight,
   dayOfWeek,
+  findPricingInstitution,
   isHHMM,
   parseMoney,
   preview,
@@ -192,6 +193,8 @@ function mergeConflicts(reports: ConflictReport<Guardia>[]): ConflictReport<Guar
 
 export function evaluateRegistro({
   institution,
+  institutions,
+  institucionOriginalId,
   date,
   dates,
   blockMode,
@@ -205,6 +208,8 @@ export function evaluateRegistro({
   editingId,
 }: {
   institution: Institution;
+  institutions?: readonly Institution[];
+  institucionOriginalId?: string | null;
   date: IsoDate;
   dates?: readonly IsoDate[];
   blockMode: BlockMode;
@@ -218,6 +223,9 @@ export function evaluateRegistro({
   editingId?: string;
 }): RegistroEvaluation {
   const activeDates = dates !== undefined ? [...new Set(dates)].sort() : [date];
+  const pricingInstitution =
+    findPricingInstitution(institution, institutions ?? [institution], institucionOriginalId) ??
+    institution;
   const safeBonus =
     bonificacion !== undefined &&
     bonificacion !== null &&
@@ -245,7 +253,7 @@ export function evaluateRegistro({
         holidayOverride: activeDates.length === 1 && s.date === d ? holidayOverride : null,
       })),
     );
-    const previews = shifts.map((s) => preview(institution.rates, s, ctx));
+    const previews = shifts.map((s) => preview(pricingInstitution.rates, s, ctx));
     const totalSuggested = previews.reduce((sum, p) => sum + p.suggestedAmount, 0);
     const reports = shifts.map((s) => conflictsFor({ id: editingId, ...s }, existingGuardias));
     return {
@@ -276,11 +284,11 @@ export function evaluateRegistro({
     bonificacion: safeBonus,
     holidayOverride: activeDates.length === 1 ? holidayOverride : null,
   }));
-  const previews = shifts.map((s) => preview(institution.rates, s, ctx));
+  const previews = shifts.map((s) => preview(pricingInstitution.rates, s, ctx));
   const totalSuggested = previews.reduce((sum, p) => sum + p.suggestedAmount, 0);
   const reports = shifts.map((s) => conflictsFor({ id: editingId, ...s }, existingGuardias));
   const firstPreview = previews[0]!;
-  const src = rateSource(institution.rates, firstPreview.jornada, firstPreview.tipoDia);
+  const src = rateSource(pricingInstitution.rates, firstPreview.jornada, firstPreview.tipoDia);
   const inheritsFrom =
     previews.length === 1 &&
     (src.jornada !== firstPreview.jornada || src.tipoDia !== firstPreview.tipoDia)
