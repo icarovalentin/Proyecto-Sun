@@ -245,6 +245,10 @@ describe('Finanzas, Guardias and Lote Solsticio screens (F1-4)', () => {
     expect(html).toContain('aria-label="Cobertura"');
     expect(html).toMatch(/aria-label="[^"]*Cobertura[^"]*día hábil[^"]*Agendada"/);
     expect(html).toContain('title="IPS Ingavi"');
+    expect(html).toContain('Atípicas: Esporádicas y coberturas');
+    expect(html).toContain('2 coberturas');
+    expect(html).toContain('habituales');
+    expect(html).toContain('class="sol-visually-hidden"');
   });
 
   it('locks shift editing when a batch is marked paid in Lote and unlocks on unmark (R12)', async () => {

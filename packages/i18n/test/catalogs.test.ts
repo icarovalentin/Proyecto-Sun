@@ -1,6 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import { APP_TITLES, createTranslator, en, esPY, ptBR } from '../src';
 
+it('formats all shift type counts for zero, one and two in each language', () => {
+  for (const locale of ['es-PY', 'pt-BR', 'en'] as const) {
+    const translator = createTranslator('PY', locale);
+    for (const key of [
+      'fin.tipoCountRegular',
+      'fin.tipoCountEsporadica',
+      'fin.tipoCountCobertura',
+    ] as const) {
+      for (const count of [0, 1, 2]) {
+        expect(translator.t(key, { count })).toContain(String(count));
+        expect(translator.t(key, { count })).not.toMatch(/[{}#]/);
+      }
+    }
+    expect(translator.t('fin.tipoCountRegular', { count: 1 })).not.toBe(
+      translator.t('fin.tipoCountRegular', { count: 2 }),
+    );
+  }
+});
+
 describe('catalogs', () => {
   it('every catalog has exactly the es-PY keys', () => {
     const keys = Object.keys(esPY).sort();

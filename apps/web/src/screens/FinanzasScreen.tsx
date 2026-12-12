@@ -1,9 +1,12 @@
 import { Fragment, useMemo, useState } from 'react';
 import { SolEmptyState } from '../components/Overlays';
 import {
+  countByTipo,
+  filterGuardiasByTipo,
   isGuardiaLocked,
   periodOf,
   sumAmounts,
+  totalsByTipo,
   type Batch,
   type Cobro,
   type IsoDate,
@@ -86,6 +89,7 @@ export function FinanzasScreen({
   const [filterInstitutionId, setFilterInstitutionId] = useState<string | null>(
     initialInstitutionId,
   );
+  const [showAtipicas, setShowAtipicas] = useState(true);
   const [toastBatch, setToastBatch] = useState<{ cobro: Cobro; instName: string } | null>(null);
   const [showRecalcInstSelector, setShowRecalcInstSelector] = useState(false);
 
@@ -126,10 +130,37 @@ export function FinanzasScreen({
     [batches],
   );
 
-  const guardiasFiltered = useMemo(
-    () => filterGuardias(guardias, periodFilter, filterInstitutionId),
-    [guardias, periodFilter, filterInstitutionId],
+  // Infer legacy coverage only in the presentation model, without changing stored data.
+  const guardiasForDisplay = useMemo(
+    () =>
+      guardias.map((g) =>
+        g.tipo == null && presentationTipo(g) === 'cobertura'
+          ? { ...g, tipo: 'cobertura' as const }
+          : g,
+      ),
+    [guardias],
   );
+  const guardiasFiltered = useMemo(
+    () =>
+      filterGuardias(
+        filterGuardiasByTipo(guardiasForDisplay, showAtipicas),
+        periodFilter,
+        filterInstitutionId,
+      ),
+    [guardiasForDisplay, periodFilter, filterInstitutionId, showAtipicas],
+  );
+  const tipoCounts = useMemo(() => countByTipo(guardiasFiltered), [guardiasFiltered]);
+  const tipoTotals = useMemo(() => totalsByTipo(guardiasFiltered), [guardiasFiltered]);
+  const tipoSummary = (['regular', 'esporadica', 'cobertura'] as const)
+    .filter((tipo) => tipoCounts[tipo] > 0)
+    .map((tipo) => t.t(`fin.tipoCount${capitalize(tipo)}`, { count: tipoCounts[tipo] }))
+    .join(' · ');
+  const tipoSummaryAria = (['regular', 'esporadica', 'cobertura'] as const)
+    .map(
+      (tipo) =>
+        `${t.t(`fin.tipoCount${capitalize(tipo)}`, { count: tipoCounts[tipo] })}: ${t.money(tipoTotals[tipo])}`,
+    )
+    .join(' · ');
   const guardiasSummary = useMemo(
     () => ({
       count: guardiasFiltered.length,
@@ -425,8 +456,6 @@ export function FinanzasScreen({
   const guardiasContentEl = (
     <>
       <div
-        role="group"
-        aria-label={t.t('cal.filterLabel')}
         style={{
           display: 'flex',
           gap: 6,
@@ -434,29 +463,52 @@ export function FinanzasScreen({
           overflowX: 'auto',
         }}
       >
-        <button
-          type="button"
-          aria-pressed={filterInstitutionId === null}
-          onClick={() => setFilterInstitutionId(null)}
-          style={chip(filterInstitutionId === null)}
+        <div
+          role="group"
+          aria-label={t.t('fin.filterTipoGroup')}
+          style={{ display: 'flex', flexShrink: 0 }}
         >
-          {t.t('cal.filterAll')}
-        </button>
-        {institutions.map((inst) => {
-          const on = filterInstitutionId === inst.id;
-          return (
-            <button
-              key={inst.id}
-              type="button"
-              aria-pressed={on}
-              onClick={() => setFilterInstitutionId(on ? null : inst.id)}
-              style={chip(on)}
-            >
-              <span style={{ width: 8, height: 8, borderRadius: '50%', background: inst.color }} />
-              {tinyName(inst.name)}
-            </button>
-          );
-        })}
+          <button
+            type="button"
+            aria-pressed={showAtipicas}
+            aria-label={`${t.t('fin.filterTipoAtipicas')}: ${t.t('fin.filterTipoHint')}`}
+            onClick={() => setShowAtipicas((current) => !current)}
+            style={chip(showAtipicas)}
+          >
+            {t.t('fin.filterTipoAtipicas')}
+          </button>
+        </div>
+        <div
+          role="group"
+          aria-label={t.t('cal.filterLabel')}
+          style={{ display: 'flex', gap: 6, flexShrink: 0 }}
+        >
+          <button
+            type="button"
+            aria-pressed={filterInstitutionId === null}
+            onClick={() => setFilterInstitutionId(null)}
+            style={chip(filterInstitutionId === null)}
+          >
+            {t.t('cal.filterAll')}
+          </button>
+          {institutions.map((inst) => {
+            const on = filterInstitutionId === inst.id;
+            return (
+              <button
+                key={inst.id}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setFilterInstitutionId(on ? null : inst.id)}
+                style={chip(on)}
+              >
+                <span
+                  style={{ width: 8, height: 8, borderRadius: '50%', background: inst.color }}
+                />
+                {tinyName(inst.name)}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <p
@@ -471,6 +523,13 @@ export function FinanzasScreen({
           ? t.t('fin.showingOnly', { inst: filterInstName })
           : `${t.t('cal.summaryCounts', { count: guardiasSummary.count, hours: guardiasSummary.hours })} ${t.money(guardiasSummary.total)} ${t.t('cal.projected')}`}
       </p>
+
+      {tipoSummary && (
+        <p className="sol-gf-type-summary" style={{ margin: desktop ? '2px 0 0' : '6px 20px 0px' }}>
+          <span aria-hidden="true">{tipoSummary}</span>
+          <span className="sol-visually-hidden">{tipoSummaryAria}</span>
+        </p>
+      )}
 
       <div
         style={{
