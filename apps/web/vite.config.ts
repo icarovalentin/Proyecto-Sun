@@ -9,8 +9,14 @@ const packageInfo = JSON.parse(
 ) as { version: string };
 let commit = '';
 try {
-  const dirty = execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim();
+  const dirty = execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trimEnd();
   if (process.env.VERCEL) console.info(`Build identity diagnostic: git status ${dirty ? 'dirty' : 'clean'}`);
+  if (process.env.VERCEL && dirty) {
+    console.info('Build identity diagnostic: entries', dirty.split('\n').map((entry) => ({
+      status: entry.slice(0, 2),
+      pathHash: createHash('sha256').update(entry.slice(3).trim()).digest('hex'),
+    })));
+  }
   if (!dirty) {
     const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
     const provider = process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA || '';
