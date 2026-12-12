@@ -3162,6 +3162,13 @@ button {
 
 /* ---------------------------------------------------------------- Guardias & Finanzas (AFinanzas + AGuardias + ALote) */
 
+.sol-gf-type-summary {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: normal;
+}
+
 .sol-fin-shift-name {
   display: block;
   overflow: hidden;
