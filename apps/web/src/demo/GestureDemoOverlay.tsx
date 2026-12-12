@@ -128,7 +128,7 @@ export function GestureDemoOverlay({
     if (event.key !== 'Tab') return;
     const controls = focusableInside(dialog);
     const first = controls[0];
-    const last = controls.at(-1);
+    const last = controls[controls.length - 1];
     const active = document.activeElement;
     if (!first || active === dialog || active === (event.shiftKey ? first : last)) {
       event.preventDefault();
