@@ -220,7 +220,7 @@ describe('Finanzas, Guardias and Lote Solsticio screens (F1-4)', () => {
   });
 
   it('labels coverage shifts and keeps regular shifts without a badge', async () => {
-    const { store } = createStore();
+    const { store, db } = createStore();
     const { ips } = await seedSampleData(store);
     await store.saveGuardia(ips.id, {
       date: '2026-12-15',
@@ -229,11 +229,21 @@ describe('Finanzas, Guardias and Lote Solsticio screens (F1-4)', () => {
       tipo: 'cobertura',
       coberturaDe: 'Dra. Vera',
     });
+    const legacy = await store.saveGuardia(ips.id, {
+      date: '2026-12-16',
+      start: '07:00',
+      end: '19:00',
+      tipo: 'cobertura',
+      coberturaDe: 'Dr. Legado',
+    });
+    await db.guardias.update(legacy.id, { tipo: null });
+    await store.refresh();
     const html = renderToStaticMarkup(
       <SunApp initialRoute="guardias" store={store} auth={createFakeAuthController(authUser)} />,
     );
     expect(html.match(/class="sol-fin-coverage-badge"/g)).toHaveLength(1);
     expect(html).toContain('aria-label="Cobertura"');
+    expect(html).toMatch(/aria-label="[^"]*Cobertura[^"]*día hábil[^"]*Agendada"/);
     expect(html).toContain('title="IPS Ingavi"');
   });
 

@@ -1,6 +1,7 @@
 import { Fragment, useMemo, useState } from 'react';
 import { SolEmptyState } from '../components/Overlays';
 import {
+  guardiaTipo,
   isGuardiaLocked,
   periodOf,
   sumAmounts,
@@ -507,8 +508,7 @@ export function FinanzasScreen({
                 g.tipoDia === 'semana'
                   ? t.t('fin.dayWorkday')
                   : t.t(`tipoDia.${g.tipoDia}`).toLowerCase();
-              const hasCoverageBadge =
-                g.tipo === 'cobertura' || (!g.tipo && Boolean(g.coberturaDe));
+              const hasCoverageBadge = guardiaTipo(g) === 'cobertura';
               const statusLabel = locked
                 ? t.t('fin.statusCobrado')
                 : isDone
@@ -518,6 +518,18 @@ export function FinanzasScreen({
                 <button
                   key={g.id}
                   type="button"
+                  aria-label={[
+                    shortWeekday2(g.date, t.locale),
+                    Number(g.date.slice(8, 10)),
+                    inst?.name ?? g.institutionId,
+                    hasCoverageBadge ? t.t('guardia.tipo.cobertura') : '',
+                    `${t.t(`jornada.${g.jornada}`)} ${g.start.slice(0, 2)}–${g.end.slice(0, 2)}`,
+                    dayTypeLabel,
+                    t.money(g.amount),
+                    statusLabel,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
                   onClick={() => onNavigate('guardia', { guardiaId: g.id, returnTo: 'guardias' })}
                   style={{
                     minHeight: 62,
