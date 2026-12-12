@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { isDeepStrictEqual } from 'node:util';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
@@ -9,8 +10,14 @@ const packageInfo = JSON.parse(
 ) as { version: string };
 let commit = '';
 try {
-  const dirty = execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim();
-  if (!dirty) {
+  const dirty = execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trimEnd();
+  let clean = !dirty;
+  if (process.env.VERCEL && dirty === ' M vercel.json') {
+    const original = execFileSync('git', ['show', 'HEAD:vercel.json'], { encoding: 'utf8' });
+    const current = readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8');
+    clean = isDeepStrictEqual(JSON.parse(original), JSON.parse(current));
+  }
+  if (clean) {
     const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
     const provider = process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA || '';
     commit = !provider || provider === head ? head : '';
