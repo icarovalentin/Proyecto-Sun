@@ -9,27 +9,13 @@ const packageInfo = JSON.parse(
 ) as { version: string };
 let commit = '';
 try {
-  const dirty = execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trimEnd();
-  if (process.env.VERCEL) console.info(`Build identity diagnostic: git status ${dirty ? 'dirty' : 'clean'}`);
-  if (process.env.VERCEL && dirty) {
-    console.info('Build identity diagnostic: entries', dirty.split('\n').map((entry) => ({
-      status: entry.slice(0, 2),
-      pathHash: createHash('sha256').update(entry.slice(3).trim()).digest('hex'),
-    })));
-    const original = JSON.parse(execFileSync('git', ['show', 'HEAD:vercel.json'], { encoding: 'utf8' }));
-    const current = JSON.parse(readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8'));
-    const known = ['$schema', 'framework', 'installCommand', 'buildCommand', 'outputDirectory', 'headers', 'rewrites'];
-    console.info('Build identity diagnostic: changed config keys', known.filter((key) => JSON.stringify(original[key]) !== JSON.stringify(current[key])));
-    console.info('Build identity diagnostic: unknown config keys', Object.keys(current).filter((key) => !known.includes(key)).length);
-  }
+  const dirty = execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim();
   if (!dirty) {
     const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
     const provider = process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA || '';
-    if (process.env.VERCEL) console.info(`Build identity diagnostic: provider ${provider ? (provider === head ? 'matches' : 'differs') : 'absent'}`);
     commit = !provider || provider === head ? head : '';
   }
 } catch {
-  if (process.env.VERCEL) console.info('Build identity diagnostic: Git unavailable');
   // Without Git we cannot verify that the built files match the provider's commit.
   commit = '';
 }
