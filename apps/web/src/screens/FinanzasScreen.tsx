@@ -800,7 +800,15 @@ export function FinanzasScreen({
         >
           {t.t('fin.title')}
         </h1>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 8,
+          }}
+        >
           <div
             role="tablist"
             aria-label={t.t('fin.title')}
@@ -819,7 +827,7 @@ export function FinanzasScreen({
               </button>
             ))}
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 'auto' }}>
             {periodMenuEl}
             {recalcButton}
           </div>
