@@ -130,14 +130,24 @@ export function FinanzasScreen({
     [batches],
   );
 
+  // Infer legacy coverage only in the presentation model, without changing stored data.
+  const guardiasForDisplay = useMemo(
+    () =>
+      guardias.map((g) =>
+        g.tipo == null && presentationTipo(g) === 'cobertura'
+          ? { ...g, tipo: 'cobertura' as const }
+          : g,
+      ),
+    [guardias],
+  );
   const guardiasFiltered = useMemo(
     () =>
       filterGuardias(
-        filterGuardiasByTipo(guardias, showAtipicas),
+        filterGuardiasByTipo(guardiasForDisplay, showAtipicas),
         periodFilter,
         filterInstitutionId,
       ),
-    [guardias, periodFilter, filterInstitutionId, showAtipicas],
+    [guardiasForDisplay, periodFilter, filterInstitutionId, showAtipicas],
   );
   const tipoCounts = useMemo(() => countByTipo(guardiasFiltered), [guardiasFiltered]);
   const tipoTotals = useMemo(() => totalsByTipo(guardiasFiltered), [guardiasFiltered]);

@@ -246,7 +246,7 @@ describe('Finanzas, Guardias and Lote Solsticio screens (F1-4)', () => {
     expect(html).toMatch(/aria-label="[^"]*Cobertura[^"]*día hábil[^"]*Agendada"/);
     expect(html).toContain('title="IPS Ingavi"');
     expect(html).toContain('Atípicas: Esporádicas y coberturas');
-    expect(html).toContain('1 cobertura');
+    expect(html).toContain('2 coberturas');
     expect(html).toContain('habituales');
     expect(html).toContain('class="sol-visually-hidden"');
   });
