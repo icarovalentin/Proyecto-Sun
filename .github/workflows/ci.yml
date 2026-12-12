@@ -55,5 +55,7 @@ jobs:
       PGPASSWORD: postgres
     steps:
       - uses: actions/checkout@v4
+      - name: Migration gate (repo vs applied state)
+        run: pnpm db:check-migrations
       - name: Migration, seed and RLS tests
         run: supabase/tests/run.sh
