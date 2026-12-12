@@ -3205,9 +3205,21 @@ button {
   letter-spacing: 0.02em;
 }
 
-@media (max-width: 359px) {
-  .sol-fin-daytype-with-badge {
-    display: none;
+.sol-fin-daytype {
+  flex: none;
+  white-space: nowrap;
+}
+
+@media (max-width: 399px) {
+  .sol-fin-shift-detail.has-coverage {
+    flex-wrap: wrap;
+    row-gap: 0;
+    line-height: 1;
+  }
+
+  .sol-fin-shift-detail.has-coverage .sol-fin-shift-detail-text {
+    order: 2;
+    flex-basis: 100%;
   }
 }
 

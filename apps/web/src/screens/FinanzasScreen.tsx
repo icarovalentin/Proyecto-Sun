@@ -1,7 +1,6 @@
 import { Fragment, useMemo, useState } from 'react';
 import { SolEmptyState } from '../components/Overlays';
 import {
-  guardiaTipo,
   isGuardiaLocked,
   periodOf,
   sumAmounts,
@@ -23,6 +22,7 @@ import {
   type PeriodFilter,
 } from '../finanzas/finanzasModel';
 import { FinanzasDesktop } from '../finanzas/FinanzasDesktop';
+import { presentationTipo } from '../finanzas/presentationTipo';
 import { useInforme } from '../pdf/useInforme';
 import type { AppRoute } from '../routes';
 import { abbrevName, tinyName } from '../ui/names';
@@ -508,7 +508,7 @@ export function FinanzasScreen({
                 g.tipoDia === 'semana'
                   ? t.t('fin.dayWorkday')
                   : t.t(`tipoDia.${g.tipoDia}`).toLowerCase();
-              const hasCoverageBadge = guardiaTipo(g) === 'cobertura';
+              const hasCoverageBadge = presentationTipo(g) === 'cobertura';
               const statusLabel = locked
                 ? t.t('fin.statusCobrado')
                 : isDone
@@ -533,14 +533,14 @@ export function FinanzasScreen({
                   onClick={() => onNavigate('guardia', { guardiaId: g.id, returnTo: 'guardias' })}
                   style={{
                     minHeight: 62,
-                    padding: '8px 14px 8px 10px',
+                    padding: desktop ? '8px 14px 8px 10px' : '7px 14px 7px 10px',
                     borderRadius: 20,
                     border: 'none',
                     background: 'var(--cell)',
                     color: 'var(--ink)',
                     display: 'flex',
                     alignItems: 'center',
-                    gap: 12,
+                    gap: desktop ? 12 : 6,
                     boxSizing: 'border-box',
                     textAlign: 'left',
                     font: 'inherit',
@@ -593,7 +593,13 @@ export function FinanzasScreen({
                     <b className="sol-fin-shift-name" title={inst?.name ?? g.institutionId}>
                       {inst?.name ?? g.institutionId}
                     </b>
-                    <span className="sol-fin-shift-detail">
+                    <span
+                      className={
+                        hasCoverageBadge
+                          ? 'sol-fin-shift-detail has-coverage'
+                          : 'sol-fin-shift-detail'
+                      }
+                    >
                       {hasCoverageBadge && (
                         <span
                           className="sol-fin-coverage-badge"
@@ -604,13 +610,8 @@ export function FinanzasScreen({
                       )}
                       <span className="sol-fin-shift-detail-text">
                         {t.t(`jornada.${g.jornada}`)} {g.start.slice(0, 2)}–{g.end.slice(0, 2)}
-                        <span
-                          className={hasCoverageBadge ? 'sol-fin-daytype-with-badge' : undefined}
-                        >
-                          {' · '}
-                          {dayTypeLabel}
-                        </span>
                       </span>
+                      <span className="sol-fin-daytype">{dayTypeLabel}</span>
                     </span>
                   </span>
                   <span

@@ -241,7 +241,7 @@ describe('Finanzas, Guardias and Lote Solsticio screens (F1-4)', () => {
     const html = renderToStaticMarkup(
       <SunApp initialRoute="guardias" store={store} auth={createFakeAuthController(authUser)} />,
     );
-    expect(html.match(/class="sol-fin-coverage-badge"/g)).toHaveLength(1);
+    expect(html.match(/class="sol-fin-coverage-badge"/g)).toHaveLength(2);
     expect(html).toContain('aria-label="Cobertura"');
     expect(html).toMatch(/aria-label="[^"]*Cobertura[^"]*día hábil[^"]*Agendada"/);
     expect(html).toContain('title="IPS Ingavi"');
