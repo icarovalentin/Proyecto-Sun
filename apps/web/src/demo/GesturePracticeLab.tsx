@@ -633,13 +633,13 @@ export function GesturePracticeLab({
           data-testid="demo-back-surface"
           role="button"
           aria-label={
-            state.backStack.at(-1) === 'detail'
+            state.backStack[state.backStack.length - 1] === 'detail'
               ? t.t('demo.gBackSurfaceBackLabel')
               : t.t('demo.gBackSurfaceReopenLabel')
           }
           tabIndex={0}
           onKeyDown={(e) => {
-            const isDetail = state.backStack.at(-1) === 'detail';
+            const isDetail = state.backStack[state.backStack.length - 1] === 'detail';
             if (
               isDetail &&
               (e.key === 'Enter' ||
@@ -687,11 +687,13 @@ export function GesturePracticeLab({
           }}
         >
           <strong>
-            {state.backStack.at(-1) === 'detail' ? t.t('demo.gBackDetail') : t.t('demo.gBackRoot')}
+            {state.backStack[state.backStack.length - 1] === 'detail'
+              ? t.t('demo.gBackDetail')
+              : t.t('demo.gBackRoot')}
           </strong>
         </div>
         <div className="sol-demo-btn-row">
-          {state.backStack.at(-1) === 'detail' ? (
+          {state.backStack[state.backStack.length - 1] === 'detail' ? (
             <button type="button" className="sol-demo-chip-btn" onClick={triggerPracticeBack}>
               <SolIcon name="back" size={14} sw={2.4} />
               {t.t('demo.gBackBtn')}

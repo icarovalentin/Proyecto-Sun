@@ -122,6 +122,7 @@ describe('demoModel pure gesture logic', () => {
     state = applyPracticeBackPop(state);
     expect(state.backStack).toEqual(['calendar']);
     expect(applyPracticeBackPop(state).backStack).toEqual(['calendar']);
+    Object.defineProperty(state.backStack, 'at', { value: undefined });
     expect(reopenPracticeBackDetail(state).backStack).toEqual(['calendar', 'detail']);
 
     state = applyPracticePaintPreset(state);
