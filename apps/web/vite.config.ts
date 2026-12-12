@@ -16,6 +16,11 @@ try {
       status: entry.slice(0, 2),
       pathHash: createHash('sha256').update(entry.slice(3).trim()).digest('hex'),
     })));
+    const original = JSON.parse(execFileSync('git', ['show', 'HEAD:vercel.json'], { encoding: 'utf8' }));
+    const current = JSON.parse(readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8'));
+    const known = ['$schema', 'framework', 'installCommand', 'buildCommand', 'outputDirectory', 'headers', 'rewrites'];
+    console.info('Build identity diagnostic: changed config keys', known.filter((key) => JSON.stringify(original[key]) !== JSON.stringify(current[key])));
+    console.info('Build identity diagnostic: unknown config keys', Object.keys(current).filter((key) => !known.includes(key)).length);
   }
   if (!dirty) {
     const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
