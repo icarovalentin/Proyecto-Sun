@@ -49,6 +49,7 @@ import {
   type AppRoute,
 } from './routes';
 import { AjustesScreen } from './screens/AjustesScreen';
+import { SobreScreen } from './screens/SobreScreen';
 import { CalendarioScreen } from './screens/CalendarioScreen';
 import {
   CuentaConfirmarScreen,
@@ -889,6 +890,7 @@ function SunShellRouter({
         />
       )}
       {route === 'ajustes' && <AjustesScreen onNavigate={(next) => navigate(next)} />}
+      {route === 'sobre' && <SobreScreen onBack={() => navigate('ajustes')} />}
       {route === 'papelera' && <PapeleraScreen onBack={() => navigate('ajustes')} />}
       {route === 'recalculacao' && (
         <RecalculacaoScreen

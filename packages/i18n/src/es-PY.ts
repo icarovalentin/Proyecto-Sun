@@ -3,6 +3,11 @@
  * Placeholders use {name}.
  */
 export const esPY = {
+  'sobre.title': 'Acerca de Sun',
+  'sobre.version': 'Versión',
+  'sobre.commit': 'Commit',
+  'sobre.build': 'Compilación',
+  'sobre.unavailable': 'No disponible',
   'holidays.title': 'Feriados del año',
   'holidays.help':
     'Revisá tu lista y agregá o cambiá feriados cuando sea necesario. Las guardias ya guardadas mantienen sus importes.',
