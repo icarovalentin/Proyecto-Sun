@@ -10,12 +10,15 @@ const packageInfo = JSON.parse(
 let commit = '';
 try {
   const dirty = execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim();
+  if (process.env.VERCEL) console.info(`Build identity diagnostic: git status ${dirty ? 'dirty' : 'clean'}`);
   if (!dirty) {
     const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
     const provider = process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA || '';
+    if (process.env.VERCEL) console.info(`Build identity diagnostic: provider ${provider ? (provider === head ? 'matches' : 'differs') : 'absent'}`);
     commit = !provider || provider === head ? head : '';
   }
 } catch {
+  if (process.env.VERCEL) console.info('Build identity diagnostic: Git unavailable');
   // Without Git we cannot verify that the built files match the provider's commit.
   commit = '';
 }
