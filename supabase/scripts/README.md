@@ -1,73 +1,68 @@
-# Migration deploy gate
+# Diagnóstico local do gate de migrations (read-only)
 
-Prevents the 2026-12-08 incident: V5 code was published to production while its migrations
-(`validated_calendar`, `holiday_previous_date`) were never applied to the Supabase project,
-so every sync hit a missing table (HTTP 404 `PGRST205`).
+Previne o incidente de 2026-12-08: código V5 foi publicado enquanto as migrations
+(`validated_calendar`, `holiday_previous_date`) não tinham sido aplicadas ao Supabase,
+travando todo sync com erro 404 `PGRST205`.
 
-## What it does
+## O que este script faz
 
-`preflight_migrations.ps1` compares the forward migration files committed in
-`supabase/migrations/` against the migrations actually applied in the Supabase project.
+`preflight_migrations.ps1` compara as migrations de forward em
+`supabase/migrations/` contra o estado aplicado **versionado no repo** (`state.json`)
+ou, opcionalmente, contra a Management API do Supabase.
 
-- **Pending** (committed here but not applied in prod) => **exit 1, blocks the release** and writes a report.
-- **Drift** (applied in prod but not on this branch) => **warning only** (prod is ahead; e.g. a migration still on an open PR).
-- It **never applies anything**. Applying a migration is a separate, explicitly authorized human step.
+- **Pending** (no diretório mas não no state.json / API) => exit 1 + relatório.
+- **Drift** (no state.json / API mas ausente do diretório) => aviso.
+- **Nunca aplica nada**. Aplicar migration é passo humano, autorizado e separado.
 
-## How to run
+**O GATE BLOQUEANTE DE RELEASE** é o checker Node:
 
-**Live (recommended)** — reads directly from the Supabase Management API, requires a Supabase personal access token in `SUPABASE_ACCESS_TOKEN`:
-
-```powershell
-.\supabase\scripts\preflight_migrations.ps1 -SupabaseRef jmwykvyumdgeebaefmkx -Live
+```bash
+pnpm db:check-migrations
 ```
 
-**Offline** (committed snapshot, used when no token is available):
+Executado no job `database` do CI (GitHub Actions). Este script PowerShell é um diagnóstico
+manual auxiliar, para operadores Windows; não substitui o checker, não protege Vercel nem
+branch protection, não garante bloqueio de publicação externa.
+
+## Como rodar
+
+**Offline (padrão)** — usa `supabase/migrations/state.json` + `supabase/migrations/live-map.json`:
 
 ```powershell
 .\supabase\scripts\preflight_migrations.ps1
 ```
 
-The snapshot `supabase/applied_migrations.json` is a point-in-time copy of the project's
-applied migrations. Refresh it before a release so the offline check is not stale. To refresh
-from the Supabase Console/MCP, list the project's applied migrations and rewrite the file as
-`[{ "version": ..., "name": ... }, ...]`.
+**Live** — lê da Management API, exige `SUPABASE_ACCESS_TOKEN`:
 
-## Parameters
-
-| Parameter      | Required  | Description                                                                  |
-| -------------- | --------- | ---------------------------------------------------------------------------- |
-| `-SupabaseRef` | Live only | 20-char project ref (e.g. `jmwykvyumdgeebaefmkx`)                            |
-| `-Live`        | No        | Use live API; without token fails closed, never falls back to snapshot       |
-| `-AppliedJson` | No        | Custom snapshot path (default: `supabase/applied_migrations.json`)           |
-| `-LiveMapJson` | No        | Custom live-map path (default: `supabase/migrations/live-map.json`)          |
-| `-Baseline`    | No        | Migrations treated as satisfied without tracking (default: `init`, `grants`) |
-| `-ReportPath`  | No        | Output report path (default: `supabase/scripts/migration_gate_report.md`)    |
-
-## Baseline
-
-`init` and `grants` are applied out-of-band (the core tables exist in prod) but predate
-migration tracking, so they are absent from the applied list. They are in the default
-`-Baseline` and treated as satisfied. Add to `-Baseline` only if a migration is verified
-applied but untracked.
-
-## Live-map (offline mode)
-
-`supabase/migrations/live-map.json` maps repo `version_name` to live `version_name` when
-timestamps differ (rebase, squash, timestamp changes). Format:
-
-```json
-{
-  "matches": { "repo_version_name": "live_version_name", ... },
-  "allowMissingLive": ["init", "grants"]
-}
+```powershell
+.\supabase\scripts\preflight_migrations.ps1 -SupabaseRef jmwykvyumdgeebaefmkx -Live
 ```
 
-## One-to-one reconciliation
+## Parâmetros
 
-- Each repo migration maps to exactly ONE applied record (via live-map or direct match).
-- Each applied record is consumed by at most ONE repo migration.
-- Duplicate detection happens BEFORE deduplication (both repo and applied sides).
+| Parâmetro      | Obrigatório | Descrição                                                                          |
+| -------------- | ----------- | ---------------------------------------------------------------------------------- |
+| `-SupabaseRef` | Live only   | Ref do projeto de 20 caracteres (ex.: `jmwykvyumdgeebaefmkx`)                      |
+| `-Live`        | Não         | Usa API live; sem token falha fechado (nunca cai no offline)                       |
+| `-StateJson`   | Não         | Caminho customizado do state.json (padrão: `supabase/migrations/state.json`)       |
+| `-LiveMapJson` | Não         | Caminho customizado do live-map.json (padrão: `supabase/migrations/live-map.json`) |
+| `-ReportPath`  | Não         | Relatório de saída (padrão: `supabase/scripts/migration_gate_report.md`)           |
 
-## Report
+## Fonte de verdade (offline)
 
-Each run writes `supabase/scripts/migration_gate_report.md`.
+`supabase/migrations/state.json` — lista de `version_name` já aplicadas.
+`supabase/migrations/live-map.json` — pares explícitos repo→live e `allowMissingLive` (nomes completos).
+
+**No modo offline, `allowMissingLive` NÃO é usado**; o state.json é a verdade.
+`allowMissingLive` só serve no modo live, para permitir ausências intencionais
+na Management API (ex.: `init`/`grants` aplicados antes do tracking).
+
+## Reconciliação um-para-um
+
+- Cada migration do repo casa com exatamente UM registro aplicado (live-map ou match exato).
+- Cada registro aplicado é consumido por no máximo UMA migration do repo.
+- Duplicatas detectadas ANTES de qualquer dedup (repo e applied).
+
+## Relatório
+
+Cada execução grava `supabase/scripts/migration_gate_report.md`.

@@ -128,8 +128,8 @@ foreach ($rm in $repoMigrations) {
     if ($appliedNames -contains $liveName) { Consume $liveName $rm; $matched = $true }
   }
   if (-not $matched -and ($appliedNames -contains $rm)) { Consume $rm $rm; $matched = $true }
-  # Baseline só por nome completo declarado em allowMissingLive.
-  if (-not $matched -and ($allowMissingLive -contains $rm)) { $matched = $true }
+  # allowMissingLive SÓ no modo live (diagnóstico contra API). No offline, state.json é a verdade.
+  if (-not $matched -and $isLive -and ($allowMissingLive -contains $rm)) { $matched = $true }
   if (-not $matched) { $pending += $rm }
 }
 
