@@ -10,8 +10,8 @@
 # separate, explicitly authorized step done by a human.
 #
 # Usage:
-#   .\preflight_migrations.ps1                         # offline (snapshot + live-map), default
-#   .\preflight_migrations.ps1 -SupabaseRef REF -Live  # live, requires SUPABASE_ACCESS_TOKEN
+#   .\preflight_migrations.ps1                        # offline (snapshot + live-map), default
+#   .\preflight_migrations.ps1 -SupabaseRef REF -Live # live, requires SUPABASE_ACCESS_TOKEN
 #   .\preflight_migrations.ps1 -AppliedJson path\to\snapshot.json   # offline with custom snapshot
 param(
   [string]$Repo = "",
@@ -46,10 +46,14 @@ function Fail([string]$msg, [string[]]$lines) {
 
 if (-not (Test-Path $MigrationsDir)) { Fail "migrations dir not found: $MigrationsDir" @() }
 
+function getSuffix([string]$fullName) {
+  return $fullName -replace '^\d+_', ''
+}
+
 # 1) Committed forward migrations (exclude rollback files).
 $repoMigrations = @()
 Get-ChildItem $MigrationsDir -Filter *.sql | Where-Object { $_.Name -notmatch '\.rollback\.sql$' } | ForEach-Object {
-  $repoMigrations += $_.BaseName
+  $repoMigrations += $_.BaseName  # full version_name, e.g. "20261208000000_validated_calendar"
 }
 $repoMigrations = $repoMigrations | Sort-Object -Unique
 
@@ -61,10 +65,6 @@ foreach ($rm in $repoMigrations) {
 $dupRepo = $repoCount.GetEnumerator() | Where-Object { $_.Value -gt 1 }
 if ($dupRepo) {
   Fail "diretório de migrations contém arquivos duplicados (mesmo version_name): $($dupRepo | ForEach-Object { $_.Key })" @()
-}
-
-function getSuffix([string]$fullName) {
-  return $fullName -replace '^\d+_', ''
 }
 
 # 2) Live-map (offline or live mode) - maps repo file (version_name) -> live record (version_name)
@@ -99,7 +99,7 @@ if ($Live) {
   try {
     $resp = Invoke-RestMethod -Uri "$SupabaseApiBase/projects/$SupabaseRef/database/migrations" -Headers @{ Authorization = "Bearer $token" } -Method Get
     $appliedFullNames = @($resp | ForEach-Object {
-      if ($_.version -and $_.name) { "${_.version}_${_.name}" }
+      if ($_.version -and $_.name) { "$($_.version)_$($_.name)" }
     } | Where-Object { $_ })
 
     # Check for duplicates in live response (one-to-one requirement) BEFORE unique
