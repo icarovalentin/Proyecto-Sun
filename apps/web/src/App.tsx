@@ -140,7 +140,8 @@ function SunShellRouter({
   const [registroEntries, setRegistroEntries] = useState<
     { owner: string; key: string; historyKey: string; opts: NavOpts; dirty: boolean }[]
   >([]);
-  const registroKey = route === 'registro' ? historyKeys.current.at(-1) : undefined;
+  const registroKey =
+    route === 'registro' ? historyKeys.current[historyKeys.current.length - 1] : undefined;
   const currentRegistroEntries = registroEntries.filter((entry) => entry.owner === owner);
   const displayedRegistroEntries =
     registroKey && !currentRegistroEntries.some((entry) => entry.historyKey === registroKey)
@@ -301,7 +302,11 @@ function SunShellRouter({
         window.history.replaceState(
           {
             ...window.history.state,
-            sunNavigation: { route: next, opts: {}, key: historyKeys.current.at(-1) },
+            sunNavigation: {
+              route: next,
+              opts: {},
+              key: historyKeys.current[historyKeys.current.length - 1],
+            },
           },
           '',
         );
@@ -401,7 +406,11 @@ function SunShellRouter({
       window.history.replaceState(
         {
           ...window.history.state,
-          sunNavigation: { route: next, opts, key: historyKeys.current.at(-1) },
+          sunNavigation: {
+            route: next,
+            opts,
+            key: historyKeys.current[historyKeys.current.length - 1],
+          },
         },
         '',
         href,
@@ -412,7 +421,11 @@ function SunShellRouter({
       window.history.pushState(
         {
           ...window.history.state,
-          sunNavigation: { route: next, opts, key: historyKeys.current.at(-1) },
+          sunNavigation: {
+            route: next,
+            opts,
+            key: historyKeys.current[historyKeys.current.length - 1],
+          },
         },
         '',
         href,
@@ -760,7 +773,7 @@ function SunShellRouter({
               <SolBtn
                 onClick={() => {
                   navigate('registro', entry.opts);
-                  const nextKey = historyKeys.current.at(-1);
+                  const nextKey = historyKeys.current[historyKeys.current.length - 1];
                   if (nextKey)
                     setRegistroEntries((entries) =>
                       entries.map((item) =>
