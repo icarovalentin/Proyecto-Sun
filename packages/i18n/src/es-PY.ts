@@ -833,7 +833,7 @@ export const esPY = {
   'trash.lostHeading': 'VERSIÓN GUARDADA EN LA PAPELERA',
   'trash.useVersion': 'Usar esta versión',
   'trash.discard': 'Descartar',
-  'trash.deletedHeading': 'ELIMINADAS (30 DÍAS)',
+  'trash.deletedHeading': 'ELIMINADAS',
   'trash.deletedMeta': '{jornada} · eliminada el {date}',
   'trash.restoreConflict':
     'La guardia cambió. Volvé a abrir la papelera para revisar la versión actual.',

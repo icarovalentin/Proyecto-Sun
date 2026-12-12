@@ -826,7 +826,7 @@ export const ptBR: Catalog = {
   'trash.lostHeading': 'VERSÃO SALVA NA LIXEIRA',
   'trash.useVersion': 'Usar esta versão',
   'trash.discard': 'Descartar',
-  'trash.deletedHeading': 'EXCLUÍDOS (30 DIAS)',
+  'trash.deletedHeading': 'EXCLUÍDOS',
   'trash.deletedMeta': '{jornada} · excluído em {date}',
   'trash.restoreConflict':
     'O plantão mudou. Abra a lixeira novamente para conferir a versão atual.',
