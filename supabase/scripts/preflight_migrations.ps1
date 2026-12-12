@@ -1,41 +1,40 @@
-﻿# Preflight: block a production release when the schema it depends on is not applied.
+﻿# Diagnóstico local do gate de migrations (read-only).
 #
-# Why this exists: on 2026-12-08 the Feriados V5 code shipped to production while its
-# migrations (validated_calendar, holiday_previous_date) had NOT been applied to the
-# Supabase project. Every sync then hit a missing table (404 PGRST205). This gate compares
-# the migration files committed in this repo against the migrations actually applied in the
-# Supabase project and FAILS the build if any committed migration is still pending in prod.
+# O GATE BLOQUEANTE DE RELEASE é o checker Node:
+#   pnpm db:check-migrations   (job "database" do CI)
+# Este script é uma segunda leitura do MESMO estado versionado, para operadores
+# no Windows. Ele não aplica nada e não é uma fonte de verdade concorrente.
 #
-# It never applies anything. Pending migration => exit 1 (block) + report. Applying is a
-# separate, explicitly authorized step done by a human.
+# Fonte única (compartilhada com o checker):
+#   supabase/migrations/state.json   -> migrations já aplicadas, por version_name completo
+#   supabase/migrations/live-map.json -> pares explícitos repo -> nome ao vivo
 #
-# Usage:
-#   .\preflight_migrations.ps1                        # offline (snapshot + live-map), default
-#   .\preflight_migrations.ps1 -SupabaseRef REF -Live # live, requires SUPABASE_ACCESS_TOKEN
-#   .\preflight_migrations.ps1 -AppliedJson path\to\snapshot.json   # offline with custom snapshot
+# Runtime suportado: Windows PowerShell 5.1 e PowerShell 7 (sem o operador ??).
+#
+# Uso:
+#   .\preflight_migrations.ps1                        # offline (state.json + live-map.json)
+#   .\preflight_migrations.ps1 -SupabaseRef REF       # live; exige SUPABASE_ACCESS_TOKEN
+#   .\preflight_migrations.ps1 -Live                  # live; exige SUPABASE_ACCESS_TOKEN
 param(
   [string]$Repo = "",
   [string]$MigrationsDir = "",
-  [string]$AppliedJson = "",
+  [string]$StateJson = "",
   [string]$LiveMapJson = "",
   [string]$SupabaseRef = "",
   [string]$SupabaseApiBase = "https://api.supabase.com/v1",
-  [string[]]$Baseline = @("init", "grants"),
   [string]$ReportPath = "",
   [switch]$Live
 )
 $ErrorActionPreference = "Stop"
 
-# init/grants were applied before migration tracking started (core tables exist in prod),
-# so they are legitimately absent from the tracked list. They are treated as satisfied.
 if ([string]::IsNullOrEmpty($Repo)) { $Repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path }
 if ([string]::IsNullOrEmpty($MigrationsDir)) { $MigrationsDir = Join-Path $Repo "supabase\migrations" }
-if ([string]::IsNullOrEmpty($AppliedJson)) { $AppliedJson = Join-Path $Repo "supabase\applied_migrations.json" }
-if ([string]::IsNullOrEmpty($LiveMapJson)) { $LiveMapJson = Join-Path $Repo "supabase\migrations\live-map.json" }
+if ([string]::IsNullOrEmpty($StateJson)) { $StateJson = Join-Path $MigrationsDir "state.json" }
+if ([string]::IsNullOrEmpty($LiveMapJson)) { $LiveMapJson = Join-Path $MigrationsDir "live-map.json" }
 if ([string]::IsNullOrEmpty($ReportPath)) { $ReportPath = Join-Path $PSScriptRoot "migration_gate_report.md" }
 
 function Write-Report([string]$status, [string[]]$lines) {
-  $body = @("# Migration deploy gate (repo vs Supabase)", "", "Status: $status", "When: $(Get-Date -Format o)", "") + $lines
+  $body = @("# Migration deploy gate (repo vs estado aplicado)", "", "Status: $status", "When: $(Get-Date -Format o)", "") + $lines
   Set-Content -Path $ReportPath -Value ($body -join "`n") -Encoding UTF8
 }
 function Fail([string]$msg, [string[]]$lines) {
@@ -43,173 +42,122 @@ function Fail([string]$msg, [string[]]$lines) {
   Write-Output "MIGRATION_GATE_FAIL: $msg"
   exit 1
 }
+function DuplicatesOf([string[]]$names) {
+  $counts = @{}
+  foreach ($name in $names) {
+    if ($counts.ContainsKey($name)) { $counts[$name] = $counts[$name] + 1 } else { $counts[$name] = 1 }
+  }
+  $dups = @()
+  foreach ($kv in $counts.GetEnumerator()) { if ($kv.Value -gt 1) { $dups += $kv.Key } }
+  return $dups
+}
 
 if (-not (Test-Path $MigrationsDir)) { Fail "migrations dir not found: $MigrationsDir" @() }
 
-function getSuffix([string]$fullName) {
-  return $fullName -replace '^\d+_', ''
-}
-
-# 1) Committed forward migrations (exclude rollback files).
+# 1) Migrations de forward do repo (rollback fica de fora).
 $repoMigrations = @()
 Get-ChildItem $MigrationsDir -Filter *.sql | Where-Object { $_.Name -notmatch '\.rollback\.sql$' } | ForEach-Object {
-  $repoMigrations += $_.BaseName  # full version_name, e.g. "20261208000000_validated_calendar"
+  $repoMigrations += $_.BaseName
 }
-$repoMigrations = $repoMigrations | Sort-Object -Unique
+$repoMigrations = $repoMigrations | Sort-Object
 
-# Check for duplicate version_name in repo
-$repoCount = @{}
-foreach ($rm in $repoMigrations) {
-  $repoCount[$rm] = ($repoCount[$rm] ?? 0) + 1
-}
-$dupRepo = $repoCount.GetEnumerator() | Where-Object { $_.Value -gt 1 }
-if ($dupRepo) {
-  Fail "diretório de migrations contém arquivos duplicados (mesmo version_name): $($dupRepo | ForEach-Object { $_.Key })" @()
-}
-
-# 2) Live-map (offline or live mode) - maps repo file (version_name) -> live record (version_name)
+# 2) live-map: pares explícitos e baseline por NOME COMPLETO (allowMissingLive).
+#    Sem match por sufixo: um init novo nunca é coberto pelo init antigo.
 $liveMap = @{}
 $allowMissingLive = @()
-
-if (Test-Path $LiveMapJson) {
-  $lm = Get-Content $LiveMapJson -Raw | ConvertFrom-Json
-  if ($lm.matches) {
-    foreach ($kv in $lm.matches.PSObject.Properties) {
-      $liveMap[$kv.Name] = $kv.Value
-    }
-  }
-  if ($lm.allowMissingLive) {
-    $allowMissingLive = @($lm.allowMissingLive)
+if (-not (Test-Path $LiveMapJson)) { Fail "live-map.json não encontrado em $LiveMapJson" @() }
+$lm = Get-Content $LiveMapJson -Raw | ConvertFrom-Json
+if ($lm.matches) {
+  foreach ($kv in $lm.matches.PSObject.Properties) {
+    $liveMap[$kv.Name] = $kv.Value
   }
 }
+if ($lm.allowMissingLive) { $allowMissingLive = @($lm.allowMissingLive) }
+$allowDupes = DuplicatesOf $allowMissingLive
+if ($allowDupes.Count -gt 0) { Fail "allowMissingLive contém nomes duplicados: $($allowDupes -join ', ')" @() }
+foreach ($name in $allowMissingLive) {
+  if ($liveMap.ContainsKey($name)) { Fail "'$name' não pode estar em matches e allowMissingLive ao mesmo tempo" @() }
+}
 
-# 3) Applied migrations: live via Management API if -Live + ref+token, else committed snapshot + live-map.
-$appliedFullNames = @()  # array of live version_name strings
+# 3) Estado aplicado: mesmo state.json do checker, ou a Management API quando -Live.
+$appliedNames = @()
 $source = ""
 $token = $env:SUPABASE_ACCESS_TOKEN
+$isLive = [bool]$Live -or -not [string]::IsNullOrEmpty($SupabaseRef)
 
-if ($Live) {
-  if ([string]::IsNullOrEmpty($SupabaseRef)) {
-    Fail "-Live requer -SupabaseRef <20-char project ref>" @()
-  }
-  if ([string]::IsNullOrEmpty($token)) {
-    Fail "-Live exige SUPABASE_ACCESS_TOKEN no ambiente; state.json não será usado como fallback" @()
-  }
+if ($isLive) {
+  if ([string]::IsNullOrEmpty($SupabaseRef)) { Fail "-Live requer -SupabaseRef <ref de 20 caracteres>" @() }
+  if ([string]::IsNullOrEmpty($token)) { Fail "-Live/-SupabaseRef exige SUPABASE_ACCESS_TOKEN; state.json não será usado como fallback" @() }
   $source = "live (Supabase Management API, project $SupabaseRef)"
   try {
-    $resp = Invoke-RestMethod -Uri "$SupabaseApiBase/projects/$SupabaseRef/database/migrations" -Headers @{ Authorization = "Bearer $token" } -Method Get
-    $appliedFullNames = @($resp | ForEach-Object {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    $resp = Invoke-RestMethod -Uri "$SupabaseApiBase/projects/$SupabaseRef/database/migrations" -Headers @{ Authorization = "Bearer $token" } -Method Get -TimeoutSec 10
+    if ($null -eq $resp) { Fail "Management API retornou resposta vazia; state.json não será usado como fallback" @() }
+    $appliedNames = @($resp | ForEach-Object {
       if ($_.version -and $_.name) { "$($_.version)_$($_.name)" }
-    } | Where-Object { $_ })
-
-    # Check for duplicates in live response (one-to-one requirement) BEFORE unique
-    $appliedCount = @{}
-    foreach ($an in $appliedFullNames) {
-      $appliedCount[$an] = ($appliedCount[$an] ?? 0) + 1
-    }
-    $dupApplied = $appliedCount.GetEnumerator() | Where-Object { $_.Value -gt 1 }
-    if ($dupApplied) {
-      Fail "Management API response contains duplicate records (um-para-um violado): $($dupApplied | ForEach-Object { $_.Key })" @()
-    }
-
-    $appliedFullNames = $appliedFullNames | Sort-Object -Unique
+    })
+    $dupes = DuplicatesOf $appliedNames
+    if ($dupes.Count -gt 0) { Fail "a Management API retornou registros duplicados (um-para-um violado): $($dupes -join ', ')" @() }
   } catch {
     Fail "could not read applied migrations from the Management API: $($_.Exception.Message)" @("- source: $source")
   }
-} elseif (Test-Path $AppliedJson) {
-  $source = "snapshot ($AppliedJson) + live-map ($LiveMapJson)"
-  $data = Get-Content $AppliedJson -Raw | ConvertFrom-Json
-  $appliedFullNames = @($data | ForEach-Object {
-    $n = if ($_.PSObject.Properties.Name -contains 'name') { $_.name } else { $_ }
-    $v = if ($_.PSObject.Properties.Name -contains 'version') { $_.version } else { $n -replace '^(\d+)_(.+)$', '$1' }
-    "${v}_${n}"
-  } | Where-Object { $_ })
-
-  # Check for duplicates in applied snapshot (one-to-one requirement) BEFORE unique
-  $appliedCount = @{}
-  foreach ($an in $appliedFullNames) {
-    $appliedCount[$an] = ($appliedCount[$an] ?? 0) + 1
-  }
-  $dupApplied = $appliedCount.GetEnumerator() | Where-Object { $_.Value -gt 1 }
-  if ($dupApplied) {
-    Fail "applied snapshot contém registros duplicados (um-para-um violado): $($dupApplied | ForEach-Object { $_.Key })" @()
-  }
-
-  $appliedFullNames = $appliedFullNames | Sort-Object -Unique
 } else {
-  Fail "no applied-migrations source: use -Live with -SupabaseRef + SUPABASE_ACCESS_TOKEN, or provide -AppliedJson" @()
+  if (-not (Test-Path $StateJson)) { Fail "state.json não encontrado em $StateJson; use -Live com -SupabaseRef + SUPABASE_ACCESS_TOKEN" @() }
+  $source = "offline ($StateJson + $LiveMapJson)"
+  $state = Get-Content $StateJson -Raw | ConvertFrom-Json
+  if (-not $state.applied) { Fail "state.json inválido: 'applied' é obrigatório" @() }
+  $appliedNames = @($state.applied)
+  $dupes = DuplicatesOf $appliedNames
+  if ($dupes.Count -gt 0) { Fail "state.json contém migrations duplicadas (um-para-um violado): $($dupes -join ', ')" @() }
 }
 
-# 4) One-to-one reconciliation using live-map:
-# - Each repo migration must map to exactly ONE applied record (via live-map or direct version_name match).
-# - Each applied record can be consumed by at most ONE repo migration.
-# - Baseline entries (init, grants) are explicitly allowed to be missing from live.
-$consumedApplied = @{}
+# 4) Reconciliação um-para-um.
+$consumed = @{}
 $pending = @()
-
-function consumeApplied([string]$appliedName, [string]$repoName) {
-  if ($consumedApplied[$appliedName]) {
-    Fail "reconciliação um-para-um violada: o registro ao vivo '$appliedName' já foi consumido por '$($consumedApplied[$appliedName])' e agora '$repoName' também tenta usá-lo" @()
+function Consume([string]$liveName, [string]$repoName) {
+  if ($consumed.ContainsKey($liveName)) {
+    Fail "reconciliação um-para-um violada: '$liveName' já consumida por '$($consumed[$liveName])' e '$repoName' também a reclama" @()
   }
-  $consumedApplied[$appliedName] = $repoName
+  $consumed[$liveName] = $repoName
 }
 
 foreach ($rm in $repoMigrations) {
   $matched = $false
-
-  # Try live-map explicit match first
-  if ($liveMap[$rm]) {
+  if ($liveMap.ContainsKey($rm)) {
     $liveName = $liveMap[$rm]
-    if ($appliedFullNames -contains $liveName) {
-      consumeApplied $liveName $rm
-      $matched = $true
-    }
-    # else: live-map points to a record not in the applied snapshot - will show as pending
+    if ($appliedNames -contains $liveName) { Consume $liveName $rm; $matched = $true }
   }
-
-  if (-not $matched) {
-    # Try direct version_name match
-    if ($appliedFullNames -contains $rm) {
-      consumeApplied $rm $rm
-      $matched = $true
-    }
-  }
-
-  if (-not $matched -and ($Baseline -contains $rm -or $Baseline -contains (getSuffix $rm))) {
-    $matched = $true
-  }
-
-  if (-not $matched) {
-    $pending += $rm
-  }
+  if (-not $matched -and ($appliedNames -contains $rm)) { Consume $rm $rm; $matched = $true }
+  # Baseline só por nome completo declarado em allowMissingLive.
+  if (-not $matched -and ($allowMissingLive -contains $rm)) { $matched = $true }
+  if (-not $matched) { $pending += $rm }
 }
 
-# Drift: applied records not consumed by any repo migration
 $drift = @()
-foreach ($an in $appliedFullNames) {
-  if (-not $consumedApplied[$an]) {
-    $drift += $an
-  }
-}
+foreach ($an in $appliedNames) { if (-not $consumed.ContainsKey($an)) { $drift += $an } }
 
 $lines = @()
 $lines += "## Inputs"
 $lines += "- repo forward migrations: $($repoMigrations.Count) ($($repoMigrations -join ', '))"
 $lines += "- applied source: $source"
-$lines += "- applied migrations: $($appliedFullNames.Count) ($($appliedFullNames -join ', '))"
+$lines += "- applied migrations: $($appliedNames.Count) ($($appliedNames -join ', '))"
 $lines += "- live-map pairs: $($liveMap.Count) ($($liveMap.Keys -join ', '))"
-$lines += "- baseline (applied out-of-band, treated as satisfied): $($Baseline -join ', ')"
+$lines += "- allowMissingLive (nomes completos revisados): $($allowMissingLive -join ', ')"
 $lines += ""
-$lines += "## Pending (committed but NOT applied in prod) => BLOCKS deploy"
+$lines += "## Pending (commitado mas NÃO aplicado) => BLOQUEIA o deploy"
 if ($pending.Count -eq 0) { $lines += "- (none)" } else { foreach ($p in $pending) { $lines += "- $p" } }
 $lines += ""
-$lines += "## Drift (applied in prod but NOT on this branch) => WARNING only"
+$lines += "## Drift (aplicado mas ausente desta branch) => AVISO"
 if ($drift.Count -eq 0) { $lines += "- (none)" } else { foreach ($d in $drift) { $lines += "- $d" } }
+$lines += ""
+$lines += "## Alcance deste script"
+$lines += "- Read-only. Não aplica migration, não altera state.json, não publica."
+$lines += "- O gate bloqueante é: pnpm db:check-migrations (job database do CI)."
 
 if ($pending.Count -gt 0) {
-  Fail "$($pending.Count) committed migration(s) not applied in prod: $($pending -join ', '). A deploy depending on them would hit a missing table/column. Apply them explicitly (authorized human) before releasing." $lines
+  Fail "$($pending.Count) migration(s) commitada(s) sem confirmação no estado aplicado: $($pending -join ', '). Aplicá-las é passo humano e autorizado." $lines
 }
 
-Write-Report "MIGRATION_GATE_OK" $lines
-Write-Output "MIGRATION_GATE_OK report=$ReportPath drift=$($drift.Count)"
+Write-Report "MIGRATION_DIAGNOSTIC_OK" $lines
+Write-Output "MIGRATION_DIAGNOSTIC_OK report=$ReportPath drift=$($drift.Count)"
 exit 0
