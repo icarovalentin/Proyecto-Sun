@@ -515,13 +515,9 @@ export function FinanzasScreen({
       </p>
 
       {tipoSummary && (
-        <p
-          className="sol-gf-type-summary"
-          aria-label={tipoSummaryAria}
-          role="text"
-          style={{ margin: desktop ? '2px 0 0' : '6px 20px 0px' }}
-        >
+        <p className="sol-gf-type-summary" style={{ margin: desktop ? '2px 0 0' : '6px 20px 0px' }}>
           <span aria-hidden="true">{tipoSummary}</span>
+          <span className="sol-visually-hidden">{tipoSummaryAria}</span>
         </p>
       )}
 

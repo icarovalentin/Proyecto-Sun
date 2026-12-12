@@ -248,6 +248,7 @@ describe('Finanzas, Guardias and Lote Solsticio screens (F1-4)', () => {
     expect(html).toContain('Atípicas: Esporádicas y coberturas');
     expect(html).toContain('1 cobertura');
     expect(html).toContain('habituales');
+    expect(html).toContain('class="sol-visually-hidden"');
   });
 
   it('locks shift editing when a batch is marked paid in Lote and unlocks on unmark (R12)', async () => {
