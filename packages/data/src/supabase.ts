@@ -235,7 +235,7 @@ export class SupabaseRemote implements RemoteStore {
       timestamp = nextTime;
       id = nextId;
     }
-    const last = rows.at(-1);
+    const last = rows[rows.length - 1];
     return {
       rows: rows.map((r) => fromRowFor(entity, r)),
       cursor: last ? JSON.stringify([last.server_updated_at, last.id]) : since,

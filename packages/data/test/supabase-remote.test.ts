@@ -53,6 +53,26 @@ function clientWithFetch(request: typeof fetch) {
 }
 
 describe('SupabaseRemote', () => {
+  it('reads a synthetic page without Array.at', async () => {
+    let calls = 0;
+    const { client } = clientWithFetch(async () =>
+      Response.json(calls++ === 0 ? [{ id: first, server_updated_at: timestamp }] : []),
+    );
+    const remote = new SupabaseRemote(client, accountA);
+    const original = Object.getOwnPropertyDescriptor(Array.prototype, 'at')!;
+    try {
+      Object.defineProperty(Array.prototype, 'at', { ...original, value: undefined });
+      const page = await remote.pull('institutions', null, 2);
+      expect(page.rows).toHaveLength(1);
+      expect(JSON.parse(page.cursor!)).toEqual([timestamp, first]);
+      const empty = await remote.pull('institutions', page.cursor, 2);
+      expect(empty.rows).toEqual([]);
+      expect(empty.cursor).toBe(page.cursor);
+    } finally {
+      Object.defineProperty(Array.prototype, 'at', original);
+    }
+  });
+
   it('replays a timestamp-only cursor and reads all IDs at the same microsecond across pages', async () => {
     const received: URL[] = [];
     const dataset = [
