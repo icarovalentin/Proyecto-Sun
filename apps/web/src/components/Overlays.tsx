@@ -420,6 +420,7 @@ function Backdrop({
 }
 
 const managedOverlays: HTMLElement[] = [];
+const lastOverlayItem = <T,>(items: readonly T[]) => items[items.length - 1];
 let bodyScrollLocks = 0;
 let bodyScrollPrevious = '';
 
@@ -443,11 +444,12 @@ export function useManagedOverlayFocus<T extends HTMLElement = HTMLElement>(
     if (!enabled || !overlay) return;
     const previous = document.activeElement;
     managedOverlays.push(overlay);
-    const initial = initialFocus === 'last-control' ? overlayControls(overlay).at(-1) : overlay;
+    const initial =
+      initialFocus === 'last-control' ? lastOverlayItem(overlayControls(overlay)) : overlay;
     (initial ?? overlay).focus({ preventScroll: true });
     const containFocus = (event: FocusEvent) => {
       if (
-        managedOverlays.at(-1) === overlay &&
+        lastOverlayItem(managedOverlays) === overlay &&
         event.target instanceof Node &&
         !overlay.contains(event.target)
       ) {
@@ -457,18 +459,25 @@ export function useManagedOverlayFocus<T extends HTMLElement = HTMLElement>(
     document.addEventListener('focusin', containFocus);
     return () => {
       document.removeEventListener('focusin', containFocus);
-      const wasTop = managedOverlays.at(-1) === overlay;
+      const wasTop = lastOverlayItem(managedOverlays) === overlay;
       managedOverlays.splice(managedOverlays.indexOf(overlay), 1);
       if (!wasTop) return;
       const target =
-        previous instanceof HTMLElement && previous.isConnected ? previous : managedOverlays.at(-1);
+        previous instanceof HTMLElement && previous.isConnected
+          ? previous
+          : lastOverlayItem(managedOverlays);
       target?.focus({ preventScroll: true });
     };
   }, [enabled, initialFocus]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     const overlay = event.currentTarget;
-    if (managedOverlays.at(-1) !== overlay || event.altKey || event.ctrlKey || event.metaKey)
+    if (
+      lastOverlayItem(managedOverlays) !== overlay ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey
+    )
       return;
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -479,7 +488,7 @@ export function useManagedOverlayFocus<T extends HTMLElement = HTMLElement>(
     if (event.key !== 'Tab') return;
     const controls = overlayControls(overlay);
     const first = controls[0];
-    const last = controls.at(-1);
+    const last = lastOverlayItem(controls);
     const active = document.activeElement;
     if (!first || active === overlay || active === (event.shiftKey ? first : last)) {
       event.preventDefault();
