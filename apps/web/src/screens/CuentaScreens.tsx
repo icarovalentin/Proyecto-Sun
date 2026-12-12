@@ -74,12 +74,14 @@ function TitleBlock({
   padding = '26px 22px 0px',
   center = false,
   headingRef,
+  guestMigrationFocus = false,
 }: {
   title: string;
   lead: ReactNode;
   padding?: string;
   center?: boolean;
   headingRef?: RefObject<HTMLHeadingElement | null>;
+  guestMigrationFocus?: boolean;
 }) {
   return (
     <section
@@ -94,6 +96,7 @@ function TitleBlock({
       <h1
         ref={headingRef}
         tabIndex={headingRef ? -1 : undefined}
+        data-guest-migration-focus={guestMigrationFocus ? 'entrar' : undefined}
         style={{
           margin: 0,
           ...DISPLAY,
@@ -212,6 +215,7 @@ export function CuentaEntrarScreen({
       <CuentaHeader backLabel={t.t('nav.back')} onBack={onBack} />
       <TitleBlock
         headingRef={headingRef}
+        guestMigrationFocus
         title={t.t(creatingAccount ? 'onb.accountTitle' : 'cuenta.loginTitle')}
         lead={t.t(creatingAccount ? 'onb.accountLead' : 'cuenta.loginLead')}
       />

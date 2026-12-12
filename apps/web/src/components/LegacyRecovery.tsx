@@ -29,7 +29,7 @@ export function LegacyRecovery({
       return () => {
         active = false;
       };
-    void readLegacyBackups(undefined, identity !== 'guest').then(
+    void readLegacyBackups().then(
       (result) => {
         if (active) setBackups(result);
       },
@@ -88,17 +88,7 @@ export function LegacyRecovery({
       </p>
       {backups?.map((item) => (
         <div key={item.source} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <strong>
-            {t.t(
-              item.source === 'indexeddb'
-                ? 'legacy.web'
-                : item.source === 'sqlite'
-                  ? 'legacy.android'
-                  : item.source === 'guest'
-                    ? 'legacy.guestSource'
-                    : 'legacy.guestAndroid',
-            )}
-          </strong>
+          <strong>{t.t(item.source === 'indexeddb' ? 'legacy.web' : 'legacy.android')}</strong>
           <SolBtn kind="outline" onClick={() => setSelected({ backup: item, identity })}>
             {t.t('legacy.choose')}
           </SolBtn>
@@ -111,15 +101,7 @@ export function LegacyRecovery({
       {selectedBackup && (
         <>
           <strong>
-            {t.t(
-              selectedBackup.source === 'indexeddb'
-                ? 'legacy.web'
-                : selectedBackup.source === 'sqlite'
-                  ? 'legacy.android'
-                  : selectedBackup.source === 'guest'
-                    ? 'legacy.guestSource'
-                    : 'legacy.guestAndroid',
-            )}
+            {t.t(selectedBackup.source === 'indexeddb' ? 'legacy.web' : 'legacy.android')}
           </strong>
           {preview && (
             <p>

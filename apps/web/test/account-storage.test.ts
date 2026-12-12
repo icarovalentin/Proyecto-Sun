@@ -1,10 +1,16 @@
 import 'fake-indexeddb/auto';
 import { ACCOUNT_DELETION_KEY, SunDatabase, withSyncLock, type SupabaseClient } from '@sun/data';
+import { DEFAULT_TIMES } from '@sun/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { eraseAccount, openAccountStore, initializeAccountStore } from '../src/data/accountStorage';
+import {
+  clearGuestDataAfterConfirmation,
+  readGuestMigrationBackup,
+} from '../src/data/guestMigration';
 import type { NativeAccountBridge, NativeKvRow } from '../src/data/nativeSqlite';
 
 const mirrors = vi.hoisted(() => new Map<string, NativeKvRow[]>());
+const nativeFailures = vi.hoisted(() => ({ wipeAll: false }));
 vi.mock('@capacitor/core', () => ({
   Capacitor: { getPlatform: () => 'android', isNativePlatform: () => true },
   registerPlugin: (name: string) =>
@@ -17,6 +23,7 @@ vi.mock('@capacitor/core', () => ({
             mirrors.set(accountId, structuredClone(rows));
           },
           wipeAll: async ({ accountId }: { accountId: string }) => {
+            if (nativeFailures.wipeAll) throw new Error('native wipe failed');
             mirrors.delete(accountId);
           },
           eraseAccount: async ({ accountId }: { accountId: string }) => {
@@ -53,6 +60,7 @@ function fakeClient(
 }
 
 afterEach(async () => {
+  nativeFailures.wipeAll = false;
   mirrors.clear();
   for (const db of [
     SunDatabase.forAccount(accountA),
@@ -86,18 +94,56 @@ describe('account storage', () => {
     expect(mirrors.get('legacy')).toHaveLength(1);
   });
 
-  it('keeps a guest Android mirror separate from account mirrors after WebView eviction', async () => {
+  it('uses an evicted guest Android mirror only for last-call migration and keeps it until confirmation', async () => {
     const guest = openAccountStore(null);
     await guest.init();
     await guest.savePrefs({ email: 'guest@example.test' });
+    await guest.saveInstitution({
+      name: 'Guest hospital',
+      color: '#0D9488',
+      rates: {
+        diurna: { semana: 1, finde: null, feriado: null },
+        nocturna: { semana: null, finde: null, feriado: null },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: 5,
+    });
     expect(mirrors.has('guest')).toBe(true);
     await guest.db.delete();
 
-    const restored = openAccountStore(null);
+    const backup = await readGuestMigrationBackup();
+    expect(backup).not.toBeNull();
+    expect(JSON.parse(backup!).prefs.email).toBe('guest@example.test');
+    expect(JSON.parse(backup!).institutions[0].name).toBe('Guest hospital');
+    expect(mirrors.has('guest')).toBe(true);
+
     const account = openAccountStore(accountA);
-    expect((await restored.init()).prefs.email).toBe('guest@example.test');
     expect((await account.init()).prefs.email).toBe('');
     expect(mirrors.has(accountA)).toBe(false);
+
+    await clearGuestDataAfterConfirmation(account);
+    expect(mirrors.has('guest')).toBe(false);
+    expect((await openAccountStore(null).init()).institutions).toEqual([]);
+  });
+
+  it('fails closed and preserves guest records when native cleanup fails', async () => {
+    const guest = openAccountStore(null);
+    await guest.init();
+    await guest.saveInstitution({
+      name: 'Guest hospital',
+      color: '#0D9488',
+      rates: {
+        diurna: { semana: 1, finde: null, feriado: null },
+        nocturna: { semana: null, finde: null, feriado: null },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: 5,
+    });
+    nativeFailures.wipeAll = true;
+
+    await expect(clearGuestDataAfterConfirmation(guest)).rejects.toThrow('native wipe failed');
+    expect(await guest.db.institutions.count()).toBe(1);
+    expect(mirrors.has('guest')).toBe(true);
   });
 
   it('waits for captured account sync, then erases only that account if the session switches', async () => {

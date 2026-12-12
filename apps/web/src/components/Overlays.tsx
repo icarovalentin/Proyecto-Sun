@@ -431,12 +431,12 @@ function overlayControls(overlay: HTMLElement) {
   ).filter((element) => element.tabIndex >= 0 && element.getClientRects().length > 0);
 }
 
-function useManagedOverlayFocus(
+export function useManagedOverlayFocus<T extends HTMLElement = HTMLElement>(
   enabled: boolean,
   initialFocus: 'container' | 'last-control',
   onClose?: () => void,
 ) {
-  const overlayRef = useRef<HTMLElement>(null);
+  const overlayRef = useRef<T>(null);
 
   useLayoutEffect(() => {
     const overlay = overlayRef.current;

@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { COUNTRIES, DEFAULT_TIMES, holidayLookup, type Clock } from '@sun/core';
 import { SunDatabase } from '@sun/data';
 import { SunApp } from '../src/App';
+import { type AuthController, type AuthUser } from '../src/data/auth';
 import { SunProvider } from '../src/data/SunContext';
 import { SunStore } from '../src/data/store';
 import {
@@ -38,6 +39,38 @@ function makeStore(clock: Clock) {
 afterEach(async () => {
   for (const db of dbs.splice(0)) await db.delete();
 });
+
+// Authenticated user for mandatory account mode
+const authUser: AuthUser = {
+  id: 'test-user',
+  email: 'test@example.com',
+  name: 'Test User',
+  signupOnboarding: true,
+};
+
+// Create a fake auth controller for tests
+function createFakeAuthController(user: AuthUser | null): AuthController {
+  return {
+    configured: true,
+    client: null,
+    getUser: async () => user,
+    subscribe(listener) {
+      listener(user, 'INITIAL_SESSION');
+      return () => {};
+    },
+    watchCallbacks: () => () => {},
+    isRecovering: () => false,
+    updatePassword: async () => ({ ok: true }),
+    cancelRecovery: async () => ({ ok: true }),
+    signInWithGoogle: async () => ({ ok: true }),
+    signUpWithEmail: async () => ({ ok: true }),
+    signInWithEmail: async () => ({ ok: true }),
+    resetPassword: async () => ({ ok: true }),
+    resendConfirmation: async () => ({ ok: true }),
+    signOut: async () => ({ ok: true }),
+    deleteAccount: async () => ({ ok: true }),
+  };
+}
 
 describe('registroModel (F1-3)', () => {
   const pyCtx = { holidays: holidayLookup('PY'), weekendDays: [0, 6] };
@@ -221,7 +254,9 @@ describe('RegistroScreen rendering (F1-3)', () => {
     });
     await store.saveGuardia(ips.id, { date: '2026-12-02', start: '07:00', end: '19:00' });
 
-    const html = renderToStaticMarkup(<SunApp initialRoute="registro" store={store} />);
+    const html = renderToStaticMarkup(
+      <SunApp initialRoute="registro" store={store} auth={createFakeAuthController(authUser)} />,
+    );
     expect(html).toContain('Nueva guardia');
     expect(html).toContain('VAS A GENERAR');
     expect(html).toContain('IPS Ingavi');
@@ -257,7 +292,7 @@ describe('RegistroScreen rendering (F1-3)', () => {
     });
 
     const editHtml = renderToStaticMarkup(
-      <SunProvider store={store}>
+      <SunProvider store={store} auth={createFakeAuthController(authUser)}>
         <RegistroScreen editGuardiaId={manual.id} onNavigate={() => {}} />
       </SunProvider>,
     );
@@ -265,7 +300,7 @@ describe('RegistroScreen rendering (F1-3)', () => {
     expect(editHtml).toContain('₲ 960.000');
 
     const dupHtml = renderToStaticMarkup(
-      <SunProvider store={store}>
+      <SunProvider store={store} auth={createFakeAuthController(authUser)}>
         <RegistroScreen duplicateFromId={manual.id} onNavigate={() => {}} />
       </SunProvider>,
     );

@@ -553,9 +553,32 @@ export const esPY = {
   'onb.guestMigrateTitle': 'Respaldá tus guardias en una cuenta',
   'onb.guestMigrateSub':
     'Tus datos locales siguen a salvo en este dispositivo. Creá una cuenta o entrá con tu correo para migrarlos sin perder nada.',
+  'onb.guestMigrateNativeSub':
+    'Tus datos locales siguen a salvo. En Android, creá una cuenta o entrá con tu correo y elegí migrar: es el único camino que confirma la importación antes de borrar los datos de visitante.',
   'onb.guestMigratePrimary': 'Crear cuenta y migrar',
   'onb.guestMigrateSignIn': 'Ya tengo cuenta',
-  'onb.guestMigrateLater': 'Más tarde',
+  'onb.guestMigrateNow': 'Migrar mis datos a esta cuenta',
+  'onb.guestMigrateExport': 'Exportar copia JSON',
+  'onb.guestMigrateExportConfirmTitle': '¿Guardaste tu copia?',
+  'onb.guestMigrateExportConfirmSub':
+    'Si el navegador ofreció guardar el archivo, conservalo en un lugar seguro. Los datos de visitante solo se borrarán cuando confirmes que guardaste el JSON.',
+  'onb.guestMigrateExportConfirm': 'Sí, guardé la copia y quiero borrar los datos de visitante',
+  'onb.guestMigrateExportBack': 'Todavía no guardé la copia',
+  'onb.guestMigrateExportReadyStatus':
+    'La copia JSON fue preparada. Verificá si el navegador ofreció guardar el archivo antes de borrar los datos de visitante.',
+  'onb.guestMigrateExportBackStatus':
+    'Volviste sin borrar nada. Los datos de visitante siguen guardados.',
+  'onb.guestMigrateErasingStatus':
+    'Estamos borrando los datos de visitante después de tu confirmación.',
+  'onb.guestMigrateStartedStatus':
+    'Estamos migrando tus datos a esta cuenta. Esperá antes de cerrar la aplicación.',
+  'onb.guestMigrateError':
+    'No pudimos completar la operación. Tus datos de visitante siguen guardados. Probá de nuevo.',
+  'onb.guestMigrateExportSuccessStatus':
+    'Los datos de visitante fueron borrados. Tu copia de seguridad está guardada.',
+  'onb.guestMigrateSuccessStatus':
+    'Tus datos fueron migrados a la cuenta. Los datos de visitante fueron borrados.',
+  'onb.guestMigrateRetry': 'Buscar mis datos de nuevo',
   'onb.instTitle': '¿Dónde hacés guardias?',
   'onb.signupInstLead': 'Para cargar tu primera guardia, agregá una institución y su tarifa base.',
   'onb.saveError': 'No pudimos guardar los cambios. Probá de nuevo.',
