@@ -228,7 +228,7 @@ export function applyPracticeBackPop(state: DemoPracticeState): DemoPracticeStat
 }
 
 export function reopenPracticeBackDetail(state: DemoPracticeState): DemoPracticeState {
-  if (state.backStack.at(-1) === 'detail') return state;
+  if (state.backStack[state.backStack.length - 1] === 'detail') return state;
   return {
     ...state,
     backStack: [...state.backStack, 'detail'],
