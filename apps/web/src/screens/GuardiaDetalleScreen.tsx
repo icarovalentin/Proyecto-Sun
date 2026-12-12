@@ -166,7 +166,7 @@ export function GuardiaDetalleScreen({
 
   const instName = inst?.name ?? guardia.institutionId;
   const instColor = inst?.color ?? '#3E3A4D';
-  const tipo = guardiaTipo(guardia);
+  const tipo = guardia.tipo == null && guardia.coberturaDe ? 'cobertura' : guardiaTipo(guardia);
   const rateSourceName =
     guardia.institucionOriginalId && guardia.institucionOriginalId !== guardia.institutionId
       ? (institutions.find((item) => item.id === guardia.institucionOriginalId)?.name ??

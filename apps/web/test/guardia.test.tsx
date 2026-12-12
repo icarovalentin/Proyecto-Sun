@@ -223,6 +223,37 @@ describe('GuardiaDetalleScreen (refs 21–23)', () => {
     expect(onNavigate).toHaveBeenLastCalledWith('registro', { duplicateId: coverage.id });
     cleanup();
 
+    await store.db.guardias.update(coverage.id, { tipo: null });
+    await store.refresh();
+    render(
+      <SunProvider store={store}>
+        <GuardiaDetalleScreen guardiaId={coverage.id} onBack={() => {}} onNavigate={onNavigate} />
+      </SunProvider>,
+    );
+    expect(screen.getByText('Cobertura')).toBeInTheDocument();
+    expect(screen.getByText('Dra. Vera')).toBeInTheDocument();
+    expect(screen.getByText('Sanatorio Original')).toBeInTheDocument();
+    expect(screen.getAllByText('₲ 840.000').length).toBeGreaterThan(0);
+    cleanup();
+
+    await store.db.guardias.update(coverage.id, { coberturaDe: null });
+    await store.refresh();
+    render(
+      <SunProvider store={store}>
+        <GuardiaDetalleScreen guardiaId={coverage.id} onBack={() => {}} onNavigate={onNavigate} />
+      </SunProvider>,
+    );
+    expect(screen.queryByText('Cobertura')).toBeNull();
+    expect(screen.queryByText('Cubre a')).toBeNull();
+    expect(screen.getByText('Sanatorio Original')).toBeInTheDocument();
+    expect(screen.getAllByText('₲ 840.000').length).toBeGreaterThan(0);
+    expect(await store.db.guardias.get(coverage.id)).toMatchObject({
+      tipo: null,
+      coberturaDe: null,
+      institucionOriginalId: original.id,
+    });
+    cleanup();
+
     render(
       <SunProvider store={store}>
         <GuardiaDetalleScreen guardiaId={sporadic.id} onBack={() => {}} onNavigate={() => {}} />
