@@ -124,6 +124,7 @@ export const en: Catalog = {
   'reg.tipoRegular': 'Regular',
   'guardia.tipo.esporadica': 'One-off',
   'guardia.tipo.cobertura': 'Coverage',
+  'fin.coverageBadge': 'COB',
   'reg.coberturaDeLabel': 'WHO YOU ARE COVERING',
   'reg.coberturaDePlaceholder': 'E.g.: Dr. Vera',
   'reg.institucionOriginalLabel': 'RATE INSTITUTION',

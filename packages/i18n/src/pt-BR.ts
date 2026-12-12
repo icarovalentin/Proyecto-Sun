@@ -125,6 +125,7 @@ export const ptBR: Catalog = {
   'reg.tipoRegular': 'Regular',
   'guardia.tipo.esporadica': 'Esporádica',
   'guardia.tipo.cobertura': 'Cobertura',
+  'fin.coverageBadge': 'COB',
   'reg.coberturaDeLabel': 'QUEM VOCÊ COBRE',
   'reg.coberturaDePlaceholder': 'Ex.: Dra. Vera',
   'reg.institucionOriginalLabel': 'INSTITUIÇÃO DA TARIFA',

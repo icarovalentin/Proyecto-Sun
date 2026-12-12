@@ -127,6 +127,7 @@ export const esPY = {
   'reg.tipoRegular': 'Regular',
   'guardia.tipo.esporadica': 'Esporádica',
   'guardia.tipo.cobertura': 'Cobertura',
+  'fin.coverageBadge': 'COB',
   'reg.coberturaDeLabel': 'A QUIÉN CUBRÍS',
   'reg.coberturaDePlaceholder': 'Ej.: Dra. Vera',
   'reg.institucionOriginalLabel': 'INSTITUCIÓN DE LA TARIFA',
