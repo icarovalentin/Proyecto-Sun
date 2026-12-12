@@ -507,7 +507,8 @@ export function FinanzasScreen({
                 g.tipoDia === 'semana'
                   ? t.t('fin.dayWorkday')
                   : t.t(`tipoDia.${g.tipoDia}`).toLowerCase();
-              const detail = `${t.t(`jornada.${g.jornada}`)} ${g.start.slice(0, 2)}–${g.end.slice(0, 2)} · ${dayTypeLabel}`;
+              const hasCoverageBadge =
+                g.tipo === 'cobertura' || (!g.tipo && Boolean(g.coberturaDe));
               const statusLabel = locked
                 ? t.t('fin.statusCobrado')
                 : isDone
@@ -577,9 +578,27 @@ export function FinanzasScreen({
                       minWidth: 0,
                     }}
                   >
-                    <b style={{ fontSize: 14 }}>{inst?.name ?? g.institutionId}</b>
-                    <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)' }}>
-                      {detail}
+                    <b className="sol-fin-shift-name" title={inst?.name ?? g.institutionId}>
+                      {inst?.name ?? g.institutionId}
+                    </b>
+                    <span className="sol-fin-shift-detail">
+                      {hasCoverageBadge && (
+                        <span
+                          className="sol-fin-coverage-badge"
+                          aria-label={t.t('guardia.tipo.cobertura')}
+                        >
+                          {t.t('fin.coverageBadge')}
+                        </span>
+                      )}
+                      <span className="sol-fin-shift-detail-text">
+                        {t.t(`jornada.${g.jornada}`)} {g.start.slice(0, 2)}–{g.end.slice(0, 2)}
+                        <span
+                          className={hasCoverageBadge ? 'sol-fin-daytype-with-badge' : undefined}
+                        >
+                          {' · '}
+                          {dayTypeLabel}
+                        </span>
+                      </span>
                     </span>
                   </span>
                   <span
@@ -588,6 +607,8 @@ export function FinanzasScreen({
                       flexDirection: 'column',
                       alignItems: 'flex-end',
                       gap: 2,
+                      flexShrink: 0,
+                      whiteSpace: 'nowrap',
                     }}
                   >
                     <b style={{ fontFamily: DISPLAY, fontSize: 15 }}>{t.money(g.amount)}</b>

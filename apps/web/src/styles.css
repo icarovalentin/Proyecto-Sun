@@ -3162,6 +3162,64 @@ button {
 
 /* ---------------------------------------------------------------- Guardias & Finanzas (AFinanzas + AGuardias + ALote) */
 
+.sol-fin-shift-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+}
+
+.sol-fin-shift-detail {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sol-fin-shift-detail-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.sol-fin-coverage-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 6px;
+  box-sizing: border-box;
+  border: 1px solid #bfe3cd;
+  background: #e7f5ec;
+  color: #0f6b3a;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+@media (max-width: 359px) {
+  .sol-fin-daytype-with-badge {
+    display: none;
+  }
+}
+
+@media (min-width: 900px) {
+  .sol-fin-coverage-badge {
+    height: 22px;
+    padding: 3px 7px;
+    border-radius: 7px;
+    font-size: 12px;
+  }
+}
+
 .sol-gf-page {
   max-width: 780px;
   gap: 0;
