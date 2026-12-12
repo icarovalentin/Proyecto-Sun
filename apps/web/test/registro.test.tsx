@@ -774,6 +774,54 @@ describe('RegistroScreen coberturas', () => {
     });
   });
 
+  it.each(['edit', 'duplicate'] as const)(
+    'preserves legacy original institution without a colleague on %s',
+    async (mode) => {
+      const { store, institution, original } = await makeCoverageStore();
+      const legacy = await store.saveGuardia(institution.id, {
+        date: '2026-12-01',
+        start: '07:00',
+        end: '19:00',
+        tipo: 'esporadica',
+        institucionOriginalId: original.id,
+      });
+      await store.db.guardias.update(legacy.id, { tipo: null });
+      await store.refresh();
+      const onNavigate = vi.fn();
+      render(
+        <SunProvider store={store}>
+          <RegistroScreen
+            {...(mode === 'edit' ? { editGuardiaId: legacy.id } : { duplicateFromId: legacy.id })}
+            onNavigate={onNavigate}
+          />
+        </SunProvider>,
+      );
+      expect(screen.getByRole('button', { name: 'Cobertura' })).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      );
+      expect(screen.getByRole('button', { name: 'Regular' })).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      );
+      const save = screen.getByRole('button', { name: /^Guardar/ });
+      expect(save).toHaveTextContent('₲ 840.000');
+      fireEvent.click(save);
+      await waitFor(() => expect(onNavigate).toHaveBeenCalledWith('calendario'));
+      const saved =
+        mode === 'edit'
+          ? await store.db.guardias.get(legacy.id)
+          : (await store.db.guardias.toArray()).find((g) => g.id !== legacy.id);
+      expect(saved).toMatchObject({
+        tipo: mode === 'edit' ? null : 'esporadica',
+        coberturaDe: null,
+        institucionOriginalId: original.id,
+        rate: 70_000,
+        amount: 840_000,
+      });
+    },
+  );
+
   it('restores coverage fields from a pending draft and saves them after review', async () => {
     const { store, institution, original } = await makeCoverageStore();
     const draft = await stageRegistroSubmission(store.db, {

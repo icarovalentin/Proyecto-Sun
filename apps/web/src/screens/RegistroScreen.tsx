@@ -62,13 +62,9 @@ import { useDesktop } from '../ui/useDesktop';
 import { Rich, SolBanner, SolBtn, SolDialog } from '../components/Overlays';
 import { useDirtyForm } from '../pwa/swUpdate';
 
-function initialRegistroTipo(guardia: Guardia | undefined): GuardiaTipo {
-  if (
-    guardia &&
-    guardia.tipo == null &&
-    (Boolean(guardia.coberturaDe) || Boolean(guardia.institucionOriginalId))
-  ) {
-    return 'cobertura';
+function initialRegistroTipo(guardia: Guardia | undefined): GuardiaTipo | undefined {
+  if (guardia && guardia.tipo == null) {
+    return guardia.coberturaDe ? 'cobertura' : undefined;
   }
   return guardiaTipo(guardia ?? { tipo: null });
 }
@@ -160,7 +156,9 @@ export function RegistroScreen({
   const [institutionId, setInstitutionId] = useState<string>(
     () => templateGuardia?.institutionId ?? institutions[0]?.id ?? '',
   );
-  const [tipo, setTipo] = useState<GuardiaTipo>(() => initialRegistroTipo(templateGuardia));
+  const [tipo, setTipo] = useState<GuardiaTipo | undefined>(() =>
+    initialRegistroTipo(templateGuardia),
+  );
   const [coberturaDe, setCoberturaDe] = useState(() => templateGuardia?.coberturaDe ?? '');
   const [institucionOriginalId, setInstitucionOriginalId] = useState(
     () => templateGuardia?.institucionOriginalId ?? '',
@@ -322,7 +320,7 @@ export function RegistroScreen({
     ? (findPricingInstitution(
         institution,
         institutions,
-        tipo === 'cobertura' ? institucionOriginalId : null,
+        tipo === 'cobertura' || tipo === undefined ? institucionOriginalId : null,
       ) ?? institution)
     : undefined;
   const showCoberturaError = tipo === 'cobertura' && coberturaAttempted && !coberturaDe.trim();
@@ -342,7 +340,8 @@ export function RegistroScreen({
     return evaluateRegistro({
       institution,
       institutions,
-      institucionOriginalId: tipo === 'cobertura' ? institucionOriginalId : null,
+      institucionOriginalId:
+        tipo === 'cobertura' || tipo === undefined ? institucionOriginalId : null,
       date: primaryDate,
       dates: selectedDates,
       blockMode,
@@ -583,9 +582,14 @@ export function RegistroScreen({
             note: note.trim(),
             amount: parsedManualAmount ?? undefined,
             resetAmount: manualAmountText === null,
-            tipo,
-            coberturaDe: tipo === 'cobertura' ? coberturaDe.trim() : null,
-            institucionOriginalId: tipo === 'cobertura' ? institucionOriginalId || null : null,
+            ...(tipo === undefined ? {} : { tipo }),
+            ...(tipo === undefined
+              ? {}
+              : {
+                  coberturaDe: tipo === 'cobertura' ? coberturaDe.trim() : null,
+                  institucionOriginalId:
+                    tipo === 'cobertura' ? institucionOriginalId || null : null,
+                }),
           },
           editingGuardia.id,
         );
@@ -605,9 +609,10 @@ export function RegistroScreen({
             bonificacion: effectiveBonificacion,
             holidayOverride,
             amount: parsedManualAmount ?? undefined,
-            tipo,
+            tipo: tipo ?? (institucionOriginalId ? 'esporadica' : 'regular'),
             coberturaDe: tipo === 'cobertura' ? coberturaDe.trim() : null,
-            institucionOriginalId: tipo === 'cobertura' ? institucionOriginalId || null : null,
+            institucionOriginalId:
+              tipo === 'cobertura' || tipo === undefined ? institucionOriginalId || null : null,
             note: note.trim(),
             expectedPricing: evaluation.shifts.map((shift, index) =>
               shiftPricingKey(shift, evaluation.previews[index]!),
@@ -682,9 +687,10 @@ export function RegistroScreen({
         holidayOverride,
         amount: parsedManualAmount ?? undefined,
         note: note.trim(),
-        tipo,
+        tipo: tipo ?? (institucionOriginalId ? 'esporadica' : 'regular'),
         coberturaDe: tipo === 'cobertura' ? coberturaDe.trim() : null,
-        institucionOriginalId: tipo === 'cobertura' ? institucionOriginalId || null : null,
+        institucionOriginalId:
+          tipo === 'cobertura' || tipo === undefined ? institucionOriginalId || null : null,
       });
       if (validation && validation.batchRateWarnings.length > 0) {
         setBatchRateWarnings(validation.batchRateWarnings);
