@@ -83,7 +83,8 @@ describe('Sync, loading, offline & Papelera states (refs 36–39)', () => {
         <PapeleraScreen onBack={() => {}} />
       </SunProvider>,
     );
-    expect(html).toContain('ELIMINADAS (30 DÍAS)');
+    expect(html).toContain('ELIMINADAS');
+    expect(html).not.toContain('(30 DÍAS)');
     expect(html).toContain('IPS Ingavi');
     expect(html).toContain('Restaurar');
 
