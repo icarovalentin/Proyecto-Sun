@@ -7,14 +7,17 @@ import react from '@vitejs/plugin-react';
 const packageInfo = JSON.parse(
   readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
 ) as { version: string };
-let commit = process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA || '';
-if (!commit) {
-  try {
-    const dirty = execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim();
-    commit = dirty ? '' : execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
-  } catch {
-    commit = '';
-  }
+let commit = '';
+try {
+  const dirty = execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim();
+  commit = dirty
+    ? ''
+    : process.env.VERCEL_GIT_COMMIT_SHA ||
+      process.env.GITHUB_SHA ||
+      execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+} catch {
+  // Without Git we cannot verify that the built files match the provider's commit.
+  commit = '';
 }
 
 function offlineShell(): Plugin {
