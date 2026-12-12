@@ -2,6 +2,11 @@ import type { Catalog } from './es-PY';
 
 /** Portuguese (Brazil). Country disabled in the MVP; used for the store title and future launch. */
 export const ptBR: Catalog = {
+  'sobre.title': 'Sobre o Sun',
+  'sobre.version': 'Versão',
+  'sobre.commit': 'Commit',
+  'sobre.build': 'Compilação',
+  'sobre.unavailable': 'Indisponível',
   'holidays.title': 'Feriados do ano',
   'holidays.help':
     'Revise sua lista e adicione ou altere feriados quando necessário. Plantões salvos mantêm seus valores.',

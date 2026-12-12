@@ -375,6 +375,12 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
             <path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10" />,
             t.t('backup.title'),
             () => onNavigate('copia'),
+            false,
+          )}
+          {actionRow(
+            <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 8v5m0-8h.01" />,
+            t.t('sobre.title'),
+            () => onNavigate('sobre'),
             true,
           )}
           <input
