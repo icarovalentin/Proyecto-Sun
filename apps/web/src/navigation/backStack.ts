@@ -13,7 +13,7 @@ export function planNavigation(
   newDetail = false,
 ): BackStackAction {
   if (newDetail) return { action: 'push', steps: 1 };
-  const top = stack.at(-1);
+  const top = stack[stack.length - 1];
   if (top === next) return { action: 'noop', steps: 0 };
   for (let index = stack.length - 2; index >= 0; index -= 1) {
     if (stack[index] === next) return { action: 'back', steps: stack.length - 1 - index };

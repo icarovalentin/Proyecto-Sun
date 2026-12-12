@@ -2,6 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { applyNavigationPlan, planNavigation, syncBackStack } from '../src/navigation/backStack';
 import type { AppRoute } from '../src/routes';
 
+it('plans onboarding account navigation when Array.at is unavailable', () => {
+  const stack: AppRoute[] = ['calendario'];
+  Object.defineProperty(stack, 'at', { value: undefined });
+  expect(planNavigation(stack, 'entrar')).toEqual({ action: 'push', steps: 1 });
+});
+
 const walk = (stack: readonly AppRoute[], moves: AppRoute[]) => {
   let current = stack;
   const plans: string[] = [];
