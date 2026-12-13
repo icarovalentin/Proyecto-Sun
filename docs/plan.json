@@ -1211,7 +1211,7 @@
   },
   {
    "date": "2026-12-12",
-   "text": "Candidata isolada adapta Array.at, Object.hasOwn e String.replaceAll no motor PDF para WebView antiga; revisão independente e validação em aparelho pendentes."
+   "text": "Candidata isolada adapta métodos do PDF para WebView antiga e prepara gate de Sentry no release Android; revisão independente e validação em aparelho pendentes."
   }
  ]
 }
