@@ -117,6 +117,8 @@ export const en: Catalog = {
   'reg.pendingRetry': 'Confirm save',
   'reg.pendingError': 'Could not confirm the save. Try again.',
   'reg.tariffChecking': 'Checking dates before calculating the rate…',
+  'reg.editDataChanged':
+    'The shift or its institution changed. Close and reopen the entry to review it.',
   'reg.pendingTariffBlocked':
     'A holiday transfer is not confirmed. Review the draft and remove or choose another date.',
   'reg.tariffBlocked':

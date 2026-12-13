@@ -765,6 +765,42 @@ describe('datas de transferência incompleta', () => {
     expect(await screen.findByText(/traslado del feriado no está confirmado/i)).toBeInTheDocument();
     expect(await store.db.guardias.get(original.id)).toEqual(original);
   });
+
+  it.each([
+    'guardia-alterada',
+    'guardia-excluida',
+    'instituicao-alterada',
+    'instituicao-excluida',
+  ] as const)('recusa edição quando %s muda após abrir a tela', async (cenario) => {
+    const { store, institution } = await makeCoverageStore();
+    const original = await store.saveGuardia(institution.id, {
+      date: '2027-06-11',
+      start: '07:00',
+      end: '19:00',
+      note: 'inicial',
+    });
+    render(
+      <SunProvider store={store}>
+        <RegistroScreen editGuardiaId={original.id} onNavigate={() => {}} />
+      </SunProvider>,
+    );
+    if (cenario === 'guardia-alterada')
+      await store.db.guardias.put({ ...original, note: 'alteração concorrente' });
+    if (cenario === 'guardia-excluida')
+      await store.db.guardias.put({ ...original, deletedAt: '2026-12-03T00:00:00.000Z' });
+    if (cenario === 'instituicao-alterada')
+      await store.db.institutions.put({
+        ...institution,
+        rates: { ...institution.rates, diurna: { ...institution.rates.diurna, semana: 99999 } },
+      });
+    if (cenario === 'instituicao-excluida')
+      await store.db.institutions.put({ ...institution, deletedAt: '2026-12-03T00:00:00.000Z' });
+    const before = await store.db.guardias.get(original.id);
+    fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/cambió|institución/i);
+    expect(await store.db.guardias.get(original.id)).toEqual(before);
+    expect(await store.db.guardias.count()).toBe(1);
+  });
   it.each([
     { dates: ['2027-06-12'], mode: 'diurna' as const, nextDay: false },
     { dates: ['2027-06-11', '2027-06-12'], mode: 'diurna' as const, nextDay: false },
@@ -802,6 +838,30 @@ describe('datas de transferência incompleta', () => {
       expect(await store.db.guardias.count()).toBe(0);
     },
   );
+
+  it('recusa edição quando a tarifa da instituição original muda após abrir', async () => {
+    const { store, institution, original } = await makeCoverageStore();
+    const saved = await store.saveGuardia(institution.id, {
+      date: '2027-06-11',
+      start: '07:00',
+      end: '19:00',
+      tipo: 'cobertura',
+      coberturaDe: 'Ana',
+      institucionOriginalId: original.id,
+    });
+    render(
+      <SunProvider store={store}>
+        <RegistroScreen editGuardiaId={saved.id} onNavigate={() => {}} />
+      </SunProvider>,
+    );
+    await store.db.institutions.put({
+      ...original,
+      rates: { ...original.rates, diurna: { ...original.rates.diurna, semana: 99999 } },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/cambió/i);
+    expect(await store.db.guardias.get(saved.id)).toEqual(saved);
+  });
 });
 
 describe('RegistroScreen coberturas', () => {

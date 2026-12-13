@@ -62,6 +62,7 @@ import { createTranslator, type Translator } from '@sun/i18n';
 import {
   LocalRepository,
   LockedError,
+  sameStoredValue,
   SunDatabase,
   syncOnce,
   withSyncLock,
@@ -640,11 +641,13 @@ export class SunStore {
       institucionOriginalId?: string | null;
     },
     existingId?: string,
+    expectedGuardia?: Guardia,
   ): Promise<Guardia> {
     const record = await this.db.transaction(
       'rw',
       [
         this.db.holidays,
+        this.db.institutions,
         this.db.validatedCalendars,
         this.db.guardias,
         this.db.cobros,
@@ -652,12 +655,21 @@ export class SunStore {
         this.db.meta,
       ],
       async () => {
-        const inst = this.state.institutions.find((i) => i.id === institutionId);
-        if (!inst) throw new ValidationException(['error.guardia.institutionRequired']);
+        const stateInst = this.state.institutions.find((i) => i.id === institutionId);
+        const inst = await this.repo.get('institutions', institutionId);
+        if (!inst || inst.deletedAt || !stateInst)
+          throw new ValidationException(['error.guardia.institutionRequired']);
+        if (!sameStoredValue(inst, stateInst))
+          throw new ValidationException(['reg.editDataChanged']);
 
-        const existing = existingId
-          ? this.state.guardias.find((g) => g.id === existingId)
-          : undefined;
+        const existing = existingId ? await this.repo.get('guardias', existingId) : undefined;
+        const expected = expectedGuardia ?? this.state.guardias.find((g) => g.id === existingId);
+        if (
+          existingId &&
+          (!existing || existing.deletedAt || !expected || !sameStoredValue(existing, expected))
+        ) {
+          throw new ValidationException(['reg.editDataChanged']);
+        }
         // Canonicalize creation and explicit type changes only; omitted edits preserve legacy null.
         const preserveStoredTipo = existing !== undefined && input.tipo === undefined;
         const tipo = preserveStoredTipo
@@ -675,11 +687,22 @@ export class SunStore {
             : existing?.institucionOriginalId;
         const institucionOriginalId = tipo === 'regular' ? null : (requestedOriginalId ?? null);
         // Non-regular shifts with an original institution use its rates; unknown ids are refused.
-        const pricingInstitution = findPricingInstitution(
+        const statePricingInstitution = findPricingInstitution(
           inst,
           this.state.institutions,
           institucionOriginalId,
         );
+        const pricingInstitution = institucionOriginalId
+          ? await this.repo.get('institutions', institucionOriginalId)
+          : inst;
+        if (institucionOriginalId && !statePricingInstitution && !pricingInstitution) {
+          throw new ValidationException(['error.guardia.institucionOriginalInvalid']);
+        }
+        if (
+          pricingInstitution?.deletedAt ||
+          !sameStoredValue(pricingInstitution, statePricingInstitution)
+        )
+          throw new ValidationException(['reg.editDataChanged']);
         if (institucionOriginalId && !pricingInstitution) {
           throw new ValidationException(['error.guardia.institucionOriginalInvalid']);
         }
@@ -751,10 +774,7 @@ export class SunStore {
           }
           record = updated;
         } else {
-          // V5: Use snapshotV5 for new guardias - throws if blocked without manual amount
-          // If manualTipoDia is provided, it means user confirmed the tipoDia (bilateral confirmation)
-
-          // Validate using V5 contract - snapshotV5 will throw if blocked and no manual amount
+          // An uncertain holiday transfer blocks the tariff even with a manual amount.
           const previewAmount =
             manualAmount ?? preview(inst.rates, input, ratingContext).suggestedAmount;
           const errors = validateGuardia({

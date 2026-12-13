@@ -149,6 +149,10 @@ export function RegistroScreen({
     () => (editGuardiaId ? guardias.find((g) => g.id === editGuardiaId) : undefined),
     [editGuardiaId, guardias],
   );
+  const editingOriginal = useRef<Guardia | undefined>(editingGuardia);
+  if (editingOriginal.current && editingOriginal.current.id !== editGuardiaId)
+    editingOriginal.current = editingGuardia;
+  if (!editingOriginal.current && editingGuardia) editingOriginal.current = editingGuardia;
   const templateGuardia = useMemo(() => {
     if (editingGuardia) return editingGuardia;
     if (duplicateFromId) return guardias.find((g) => g.id === duplicateFromId);
@@ -588,6 +592,10 @@ export function RegistroScreen({
   const doSaveBatch = async () => {
     if (savingRef.current || (!pendingSubmission && !institution)) return;
     if (!pendingSubmission && !tariffReady) return;
+    if (!pendingSubmission && editGuardiaId && !editingGuardia) {
+      setErrorMsg(t.t('reg.editDataChanged'));
+      return;
+    }
     savingRef.current = true;
     setIsSaving(true);
     try {
@@ -615,6 +623,7 @@ export function RegistroScreen({
                 }),
           },
           editingGuardia.id,
+          editingOriginal.current,
         );
       } else if (institution && evaluation) {
         const idempotencyKey = randomIds.newId();
@@ -674,6 +683,10 @@ export function RegistroScreen({
   const handleSave = async () => {
     if (savingRef.current || (!pendingSubmission && !institution)) return;
     if (!pendingSubmission && !tariffReady) return;
+    if (!pendingSubmission && editGuardiaId && !editingGuardia) {
+      setErrorMsg(t.t('reg.editDataChanged'));
+      return;
+    }
     setErrorMsg(null);
 
     if (!pendingSubmission && selectedDates.length === 0) {
