@@ -3,5 +3,8 @@ packages:
   - packages/*
 
 overrides:
-  # Capacitor CLI 9.0 still declares tar 7, which has no patched release for these advisories.
   '@capacitor/cli@9.0.0>tar': ^8.1.2
+
+patchedDependencies:
+  '@react-pdf/render@4.7.2': patches/@react-pdf__render@4.7.2.patch
+  '@react-pdf/textkit@7.1.0': patches/@react-pdf__textkit@7.1.0.patch

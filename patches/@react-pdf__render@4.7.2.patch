@@ -1,0 +1,31 @@
+diff --git a/lib/index.js b/lib/index.js
+index d1a38acab412dfa065dc1b16ef6daa83c4e1475f..a1a95b7bef53383762370456b7fb5a9d042cd385 100644
+--- a/lib/index.js
++++ b/lib/index.js
+@@ -2412,7 +2412,7 @@ const addFormAnnotation = (ctx, name, type, box, options, extra) => {
+             dict[key] = value;
+     });
+     ctx.annotate(box.left, box.top, box.width, box.height, dict);
+-    ctx._addToParent(ctx.page.annotations.at(-1));
++    ctx._addToParent(ctx.page.annotations[ctx.page.annotations.length - 1]);
+ };
+ 
+ const renderTextInput = (ctx, node, options) => {
+@@ -2420,7 +2420,7 @@ const renderTextInput = (ctx, node, options) => {
+         return;
+     // Element's name
+     const name = node.props?.name || '';
+-    const fieldSetOptions = options.fieldSets?.at(0);
++    const fieldSetOptions = options.fieldSets?.[0];
+     if (!ctx._root.data.AcroForm) {
+         ctx.initForm();
+     }
+@@ -2475,7 +2475,7 @@ const renderCheckbox = (ctx, node, options) => {
+         return;
+     // Element's name
+     const name = node.props?.name || '';
+-    const fieldSetOptions = options.fieldSets?.at(0);
++    const fieldSetOptions = options.fieldSets?.[0];
+     if (!ctx._root.data.AcroForm) {
+         ctx.initForm();
+     }

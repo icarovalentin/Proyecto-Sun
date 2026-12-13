@@ -7,6 +7,14 @@ settings:
 overrides:
   '@capacitor/cli@9.0.0>tar': ^8.1.2
 
+patchedDependencies:
+  '@react-pdf/render@4.7.2':
+    hash: ee69f477bd175c7409bf769bc22a9ff873f9f9861e87d2b710d1a9d4c114f55b
+    path: patches/@react-pdf__render@4.7.2.patch
+  '@react-pdf/textkit@7.1.0':
+    hash: 055be4c60b90f4dc2a0d2b00cbeaea3a6363eb37ff23602fe05e0a40333fa5e9
+    path: patches/@react-pdf__textkit@7.1.0.patch
+
 importers:
 
   .:
@@ -2745,7 +2753,7 @@ snapshots:
       '@react-pdf/paginate': 1.0.2
       '@react-pdf/primitives': 4.4.0
       '@react-pdf/stylesheet': 6.3.4
-      '@react-pdf/textkit': 7.1.0
+      '@react-pdf/textkit': 7.1.0(patch_hash=055be4c60b90f4dc2a0d2b00cbeaea3a6363eb37ff23602fe05e0a40333fa5e9)
       '@react-pdf/types': 2.15.0
       emoji-regex-xs: 1.0.0
       queue: 6.0.2
@@ -2761,12 +2769,12 @@ snapshots:
       react: 19.3.1
       scheduler: 0.25.0-rc-603e6108-20241029
 
-  '@react-pdf/render@4.7.2':
+  '@react-pdf/render@4.7.2(patch_hash=ee69f477bd175c7409bf769bc22a9ff873f9f9861e87d2b710d1a9d4c114f55b)':
     dependencies:
       '@babel/runtime': 7.29.17
       '@react-pdf/fns': 3.1.3
       '@react-pdf/primitives': 4.4.0
-      '@react-pdf/textkit': 7.1.0
+      '@react-pdf/textkit': 7.1.0(patch_hash=055be4c60b90f4dc2a0d2b00cbeaea3a6363eb37ff23602fe05e0a40333fa5e9)
       '@react-pdf/types': 2.15.0
       abs-svg-path: 0.1.1
       color-string: 2.1.4
@@ -2782,7 +2790,7 @@ snapshots:
       '@react-pdf/layout': 5.2.2
       '@react-pdf/primitives': 4.4.0
       '@react-pdf/reconciler': 2.0.0(react@19.3.1)
-      '@react-pdf/render': 4.7.2
+      '@react-pdf/render': 4.7.2(patch_hash=ee69f477bd175c7409bf769bc22a9ff873f9f9861e87d2b710d1a9d4c114f55b)
       '@react-pdf/types': 2.15.0
       events: 3.3.0
       object-assign: 4.1.1
@@ -2804,7 +2812,7 @@ snapshots:
     dependencies:
       '@react-pdf/primitives': 4.4.0
 
-  '@react-pdf/textkit@7.1.0':
+  '@react-pdf/textkit@7.1.0(patch_hash=055be4c60b90f4dc2a0d2b00cbeaea3a6363eb37ff23602fe05e0a40333fa5e9)':
     dependencies:
       '@react-pdf/fns': 3.1.3
       '@react-pdf/font': 4.2.0

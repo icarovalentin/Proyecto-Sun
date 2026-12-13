@@ -1,0 +1,13 @@
+diff --git a/lib/textkit.js b/lib/textkit.js
+index ff7c1e2416cfa6c47ce8c1b63872114bbfd1bf07..36b99019125b010230443ec7624a9f837ae893d1 100644
+--- a/lib/textkit.js
++++ b/lib/textkit.js
+@@ -3192,7 +3192,7 @@ const pickFontFromFontStack = (codePoint, fontStack, lastFont) => {
+             return font;
+         }
+     }
+-    return fontStack.at(-1);
++    return fontStack[fontStack.length - 1];
+ };
+ const fontSubstitution = () => ({ string, runs }) => {
+     let lastFont = null;

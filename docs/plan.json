@@ -1,6 +1,6 @@
 {
  "project": "Sun Shift",
- "updated": "2026-12-06",
+ "updated": "2026-12-12",
  "statuses": [
   {
    "id": "backlog",
@@ -1208,6 +1208,10 @@
   {
    "date": "2026-12-04",
    "text": "Gesto de troca de tela restrito à barra inferior integrado localmente; troca de mês preservada. Revisão independente concluída; validação integrada e em aparelho pendentes."
+  },
+  {
+   "date": "2026-12-12",
+   "text": "Candidata isolada remove chamadas Array.at do motor PDF para WebView antiga; revisão independente e validação em aparelho pendentes."
   }
  ]
 }
