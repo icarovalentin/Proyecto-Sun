@@ -1,6 +1,6 @@
 {
  "project": "Sun Shift",
- "updated": "2026-12-06",
+ "updated": "2026-12-13",
  "statuses": [
   {
    "id": "backlog",
@@ -1208,6 +1208,10 @@
   {
    "date": "2026-12-04",
    "text": "Gesto de troca de tela restrito à barra inferior integrado localmente; troca de mês preservada. Revisão independente concluída; validação integrada e em aparelho pendentes."
+  },
+  {
+   "date": "2026-12-13",
+   "text": "Candidata isolada oculta tarifas em datas com transferência de feriado incerta, incluindo ambas as datas de plantões de 24 h; revisão independente pendente."
   }
  ]
 }

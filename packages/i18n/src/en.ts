@@ -116,6 +116,11 @@ export const en: Catalog = {
   'reg.pendingBody': 'Try again to confirm that these shifts were saved without duplicating them.',
   'reg.pendingRetry': 'Confirm save',
   'reg.pendingError': 'Could not confirm the save. Try again.',
+  'reg.tariffChecking': 'Checking dates before calculating the rate…',
+  'reg.tariffCheckFailed':
+    'Could not check the dates. Choose another date or reopen the entry to try again.',
+  'reg.tariffBlocked':
+    'The holiday transfer is not confirmed for {dates}. Calculation and saving are blocked. Remove or choose another date.',
   'reg.pendingReceiptInvalid':
     'Could not verify that the save is complete. Your draft is still saved.',
   'reg.pendingReviewBody': 'Review your draft before saving again.',

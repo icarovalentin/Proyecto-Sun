@@ -275,6 +275,7 @@ export interface SunState {
   cobros: Cobro[];
   holidays: Holiday[];
   validatedCalendar: ValidatedCalendar | null;
+  validatedCalendars: ValidatedCalendar[];
   batches: Batch[];
   pendingChanges: number;
   conflicts: TrashItem[];
@@ -311,6 +312,7 @@ function buildInitialState(nowDate: () => Date): SunState {
     cobros: [],
     holidays: [],
     validatedCalendar: null,
+    validatedCalendars: [],
     batches: [],
     pendingChanges: 0,
     conflicts: [],
@@ -536,6 +538,7 @@ export class SunStore {
       cobros,
       holidays,
       validatedCalendar,
+      validatedCalendars: userCalendars,
       batches,
       pendingChanges,
       conflicts,

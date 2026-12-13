@@ -3,7 +3,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { COUNTRIES, DEFAULT_TIMES, holidayLookup, type Clock } from '@sun/core';
+import { COUNTRIES, DEFAULT_TIMES, createRecord, holidayLookup, type Clock } from '@sun/core';
 import { SunDatabase } from '@sun/data';
 import { SunApp } from '../src/App';
 import { type AuthController, type AuthUser } from '../src/data/auth';
@@ -565,6 +565,46 @@ describe('RegistroScreen rendering (F1-3)', () => {
     expect(manualHtml).toContain('₲ 735.000');
     expect(manualHtml).not.toContain('+ ₲ 150.000 bonif.');
   });
+});
+
+describe('datas de transferência incompleta', () => {
+  it.each([
+    { dates: ['2027-06-12'], mode: 'diurna' as const, nextDay: false },
+    { dates: ['2027-06-11', '2027-06-12'], mode: 'diurna' as const, nextDay: false },
+    { dates: ['2027-06-11'], mode: '24h' as const, nextDay: true },
+  ])(
+    'oculta valores e bloqueia gravação para $dates, turno $mode',
+    async ({ dates, mode, nextDay }) => {
+      const { store } = await makeCoverageStore();
+      await store.db.holidays.put(
+        createRecord({
+          countryCode: 'PY' as const,
+          date: '2027-06-14',
+          name: 'Traslado',
+          kind: 'decree' as const,
+          previousDate: '2027-06-12',
+        }),
+      );
+      await store.refresh();
+      render(
+        <SunProvider store={store}>
+          <RegistroScreen initialDates={dates} initialBlockMode={mode} onNavigate={() => {}} />
+        </SunProvider>,
+      );
+      if (nextDay) {
+        await waitFor(() => expect(screen.getByRole('button', { name: /^Guardar/ })).toBeEnabled());
+        fireEvent.click(screen.getByRole('button', { name: /más opciones/i }));
+        fireEvent.click(screen.getByRole('button', { name: /empieza/i }));
+      }
+      expect(await screen.findByText(/traslado del feriado no está confirmado/i)).toHaveTextContent(
+        '2027-06-12',
+      );
+      expect(screen.getByRole('button', { name: /^Guardar/ })).toBeDisabled();
+      expect(screen.queryByText(/Tarifa automática:/)).toBeNull();
+      expect(screen.queryByRole('radiogroup', { name: /feriado/i })).toBeNull();
+      expect(await store.db.guardias.count()).toBe(0);
+    },
+  );
 });
 
 describe('RegistroScreen coberturas', () => {
