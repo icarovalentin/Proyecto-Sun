@@ -7,6 +7,7 @@ import { log } from 'node:console';
 
 const require = createRequire(resolve(process.argv[2], 'apps/web/package.json'));
 const React = require('react');
+if (process.argv[3] === 'import') delete Object.hasOwn;
 const { pdf, Document, Page, Text, TextInput, Checkbox } = await import(
   pathToFileURL(require.resolve('@react-pdf/renderer')).href
 );

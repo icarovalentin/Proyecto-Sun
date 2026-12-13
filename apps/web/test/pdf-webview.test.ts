@@ -16,4 +16,25 @@ describe('PDF em WebView antiga', () => {
     const output = execFileSync(process.execPath, [fixture, root, 'form'], { encoding: 'utf8' });
     expect(output).toContain('PDF válido:');
   });
+
+  it('carrega o motor de PDF sem Object.hasOwn', () => {
+    const fixture = fileURLToPath(new URL('./pdf-webview-fixture.mjs', import.meta.url));
+    const root = fileURLToPath(new URL('../../../', import.meta.url));
+    const output = execFileSync(process.execPath, [fixture, root, 'import'], { encoding: 'utf8' });
+    expect(output).toContain('PDF válido:');
+  });
+
+  it.each(['at', 'hasOwn', 'replaceAll', 'all'])(
+    'gera o informe real com fontes reais sem os métodos do cenário %s',
+    (missing) => {
+      const fixture = fileURLToPath(new URL('./pdf-real-fixture.mjs', import.meta.url));
+      const root = fileURLToPath(new URL('../../../', import.meta.url));
+      const output = execFileSync(process.execPath, [fixture, root, missing], {
+        encoding: 'utf8',
+      });
+      const result = JSON.parse(output) as { ok: boolean; pages: number };
+      expect(result.ok).toBe(true);
+      expect(result.pages).toBe(2);
+    },
+  );
 });

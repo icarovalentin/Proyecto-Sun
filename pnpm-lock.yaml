@@ -12,8 +12,14 @@ patchedDependencies:
     hash: ee69f477bd175c7409bf769bc22a9ff873f9f9861e87d2b710d1a9d4c114f55b
     path: patches/@react-pdf__render@4.7.2.patch
   '@react-pdf/textkit@7.1.0':
-    hash: 055be4c60b90f4dc2a0d2b00cbeaea3a6363eb37ff23602fe05e0a40333fa5e9
+    hash: 89e3c1ea02a61c3626afff00b8587720f3499949d99996a265af18dc27314340
     path: patches/@react-pdf__textkit@7.1.0.patch
+  color-string@2.1.4:
+    hash: f6653ec71c80f33b672039e16de3fb94ec9967aedcd814daf42bb61a72a92a3a
+    path: patches/color-string@2.1.4.patch
+  pdfkit@0.21.0:
+    hash: b7c0a8ec30b9aa2458b39fdd2be96cd599dfae1131482056b5ae571cfaa42c2f
+    path: patches/pdfkit@0.21.0.patch
 
 importers:
 
@@ -2733,7 +2739,7 @@ snapshots:
       '@types/fontkit': 2.0.9
       fontkit: 3.0.0
       is-url: 1.2.4
-      pdfkit: 0.21.0
+      pdfkit: 0.21.0(patch_hash=b7c0a8ec30b9aa2458b39fdd2be96cd599dfae1131482056b5ae571cfaa42c2f)
 
   '@react-pdf/hyphenate@0.1.1':
     dependencies:
@@ -2753,7 +2759,7 @@ snapshots:
       '@react-pdf/paginate': 1.0.2
       '@react-pdf/primitives': 4.4.0
       '@react-pdf/stylesheet': 6.3.4
-      '@react-pdf/textkit': 7.1.0(patch_hash=055be4c60b90f4dc2a0d2b00cbeaea3a6363eb37ff23602fe05e0a40333fa5e9)
+      '@react-pdf/textkit': 7.1.0(patch_hash=89e3c1ea02a61c3626afff00b8587720f3499949d99996a265af18dc27314340)
       '@react-pdf/types': 2.15.0
       emoji-regex-xs: 1.0.0
       queue: 6.0.2
@@ -2774,10 +2780,10 @@ snapshots:
       '@babel/runtime': 7.29.17
       '@react-pdf/fns': 3.1.3
       '@react-pdf/primitives': 4.4.0
-      '@react-pdf/textkit': 7.1.0(patch_hash=055be4c60b90f4dc2a0d2b00cbeaea3a6363eb37ff23602fe05e0a40333fa5e9)
+      '@react-pdf/textkit': 7.1.0(patch_hash=89e3c1ea02a61c3626afff00b8587720f3499949d99996a265af18dc27314340)
       '@react-pdf/types': 2.15.0
       abs-svg-path: 0.1.1
-      color-string: 2.1.4
+      color-string: 2.1.4(patch_hash=f6653ec71c80f33b672039e16de3fb94ec9967aedcd814daf42bb61a72a92a3a)
       normalize-svg-path: 1.1.0
       parse-svg-path: 0.1.2
       svg-arc-to-cubic-bezier: 3.2.0
@@ -2794,7 +2800,7 @@ snapshots:
       '@react-pdf/types': 2.15.0
       events: 3.3.0
       object-assign: 4.1.1
-      pdfkit: 0.21.0
+      pdfkit: 0.21.0(patch_hash=b7c0a8ec30b9aa2458b39fdd2be96cd599dfae1131482056b5ae571cfaa42c2f)
       prop-types: 15.8.1
       queue: 6.0.2
       react: 19.3.1
@@ -2803,7 +2809,7 @@ snapshots:
     dependencies:
       '@react-pdf/fns': 3.1.3
       '@react-pdf/types': 2.15.0
-      color-string: 2.1.4
+      color-string: 2.1.4(patch_hash=f6653ec71c80f33b672039e16de3fb94ec9967aedcd814daf42bb61a72a92a3a)
       hsl-to-hex: 1.0.0
       media-engine: 2.0.0
       postcss-value-parser: 4.2.0
@@ -2812,7 +2818,7 @@ snapshots:
     dependencies:
       '@react-pdf/primitives': 4.4.0
 
-  '@react-pdf/textkit@7.1.0(patch_hash=055be4c60b90f4dc2a0d2b00cbeaea3a6363eb37ff23602fe05e0a40333fa5e9)':
+  '@react-pdf/textkit@7.1.0(patch_hash=89e3c1ea02a61c3626afff00b8587720f3499949d99996a265af18dc27314340)':
     dependencies:
       '@react-pdf/fns': 3.1.3
       '@react-pdf/font': 4.2.0
@@ -3334,7 +3340,7 @@ snapshots:
 
   color-name@2.1.1: {}
 
-  color-string@2.1.4:
+  color-string@2.1.4(patch_hash=f6653ec71c80f33b672039e16de3fb94ec9967aedcd814daf42bb61a72a92a3a):
     dependencies:
       color-name: 2.1.1
 
@@ -3865,7 +3871,7 @@ snapshots:
 
   pathe@2.0.3: {}
 
-  pdfkit@0.21.0:
+  pdfkit@0.21.0(patch_hash=b7c0a8ec30b9aa2458b39fdd2be96cd599dfae1131482056b5ae571cfaa42c2f):
     dependencies:
       '@noble/ciphers': 2.4.0
       '@noble/hashes': 2.4.0
