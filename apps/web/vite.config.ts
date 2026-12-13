@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { isDeepStrictEqual } from 'node:util';
 import { defineConfig, type Plugin } from 'vite';
@@ -95,7 +96,7 @@ function androidSentryRelease(): Plugin {
       }
       if (!commit) throw new Error('Android release exige commit Git limpo e verificável.');
     },
-    generateBundle(_options, bundle) {
+    writeBundle(options, bundle) {
       if (process.env.SUN_ANDROID_RELEASE !== '1') return;
       const matches = Object.values(bundle).filter(
         (file) => file.type === 'chunk' && file.code.includes(dsn),
@@ -104,16 +105,18 @@ function androidSentryRelease(): Plugin {
       if (matches.length !== 1 || !match || match.type !== 'chunk') {
         throw new Error('Não foi possível confirmar Sentry no bundle Android.');
       }
-      this.emitFile({
-        type: 'asset',
-        fileName: 'sun-sentry-build.json',
-        source: JSON.stringify({
+      if (!options.dir) throw new Error('Diretório dos assets Android indisponível.');
+      writeFileSync(
+        join(options.dir, 'sun-sentry-build.json'),
+        JSON.stringify({
           version: 1,
           commit,
           chunk: match.fileName,
-          sha256: createHash('sha256').update(match.code).digest('hex'),
+          sha256: createHash('sha256')
+            .update(readFileSync(join(options.dir, match.fileName)))
+            .digest('hex'),
         }),
-      });
+      );
     },
   };
 }
