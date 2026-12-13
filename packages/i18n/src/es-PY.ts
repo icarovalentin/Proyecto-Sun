@@ -120,8 +120,8 @@ export const esPY = {
   'reg.pendingRetry': 'Confirmar guardado',
   'reg.pendingError': 'No se pudo confirmar el guardado. Volvé a intentar.',
   'reg.tariffChecking': 'Verificando las fechas para calcular la tarifa…',
-  'reg.tariffCheckFailed':
-    'No se pudieron verificar las fechas. Elegí otra fecha o volvé a abrir el registro para intentar de nuevo.',
+  'reg.pendingTariffBlocked':
+    'Un traslado de feriado no está confirmado. Revisá el borrador y quitá o elegí otra fecha.',
   'reg.tariffBlocked':
     'El traslado del feriado no está confirmado en {dates}. El cálculo y el guardado están bloqueados. Quitá o elegí otra fecha.',
   'reg.pendingReceiptInvalid':

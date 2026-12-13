@@ -21,6 +21,7 @@ import type {
   Jornada,
   ValidatedCalendar,
   HolidayRow,
+  IsoDate,
   ShiftTimes,
 } from './types';
 import { GUARDIA_TIPOS } from './types';
@@ -284,6 +285,13 @@ export function resetGuardiaAmount(guardia: Guardia, clock: Clock = systemClock)
  * If holidayOverride is provided, it takes precedence over calculateTipoDia for
  * rate calculation and display purposes (user manual confirmation).
  */
+export class TariffBlockedError extends Error {
+  constructor(readonly date: IsoDate) {
+    super('Tarifa bloqueada: data incerta sem calendário validado.');
+    this.name = 'TariffBlockedError';
+  }
+}
+
 export function snapshotV5({
   institution,
   shift,
@@ -329,7 +337,7 @@ export function snapshotV5({
   );
 
   if (tipoDiaCalc === 'bloqueado') {
-    throw new Error('Tarifa bloqueada: data incerta sem calendário validado.');
+    throw new TariffBlockedError(shift.date);
   }
 
   const tipoDiaForStorage = tipoDiaCalc;

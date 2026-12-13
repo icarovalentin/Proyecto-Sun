@@ -641,153 +641,172 @@ export class SunStore {
     },
     existingId?: string,
   ): Promise<Guardia> {
-    const inst = this.state.institutions.find((i) => i.id === institutionId);
-    if (!inst) throw new ValidationException(['error.guardia.institutionRequired']);
+    const record = await this.db.transaction(
+      'rw',
+      [
+        this.db.holidays,
+        this.db.validatedCalendars,
+        this.db.guardias,
+        this.db.cobros,
+        this.db.outbox,
+        this.db.meta,
+      ],
+      async () => {
+        const inst = this.state.institutions.find((i) => i.id === institutionId);
+        if (!inst) throw new ValidationException(['error.guardia.institutionRequired']);
 
-    const existing = existingId ? this.state.guardias.find((g) => g.id === existingId) : undefined;
-    // Canonicalize creation and explicit type changes only; omitted edits preserve legacy null.
-    const preserveStoredTipo = existing !== undefined && input.tipo === undefined;
-    const tipo = preserveStoredTipo ? (existing?.tipo ?? null) : canonicalGuardiaTipo(input.tipo);
-    const coberturaDe =
-      tipo === 'cobertura' || (preserveStoredTipo && tipo == null)
-        ? normalizeCoberturaDe(
-            input.coberturaDe !== undefined ? input.coberturaDe : existing?.coberturaDe,
-          )
-        : null;
-    const requestedOriginalId =
-      input.institucionOriginalId !== undefined
-        ? input.institucionOriginalId
-        : existing?.institucionOriginalId;
-    const institucionOriginalId = tipo === 'regular' ? null : (requestedOriginalId ?? null);
-    // Non-regular shifts with an original institution use its rates; unknown ids are refused.
-    const pricingInstitution = findPricingInstitution(
-      inst,
-      this.state.institutions,
-      institucionOriginalId,
-    );
-    if (institucionOriginalId && !pricingInstitution) {
-      throw new ValidationException(['error.guardia.institucionOriginalInvalid']);
-    }
-
-    if (
-      input.bonificacion !== undefined &&
-      input.bonificacion !== null &&
-      (!Number.isSafeInteger(input.bonificacion) || input.bonificacion < 0)
-    ) {
-      throw new ValidationException(['error.guardia.bonificacionInvalid']);
-    }
-
-    const { ratingContext, holidays, country } = this.state;
-    const validatedCalendar = await this.repo.getValidatedCalendar(
-      this.db.accountId ?? 'local',
-      country,
-      Number(input.date.slice(0, 4)),
-    );
-    const holidayTable = holidays as readonly HolidayRow[];
-    const manualAmount = input.amount;
-
-    let record: Guardia;
-    if (existing) {
-      // V5: Use rescheduleGuardiaV5 for existing guardias
-      let updated = touch(
-        existing,
-        {
-          institutionId,
-          note: input.note ?? existing.note,
-          tipo,
-          coberturaDe,
+        const existing = existingId
+          ? this.state.guardias.find((g) => g.id === existingId)
+          : undefined;
+        // Canonicalize creation and explicit type changes only; omitted edits preserve legacy null.
+        const preserveStoredTipo = existing !== undefined && input.tipo === undefined;
+        const tipo = preserveStoredTipo
+          ? (existing?.tipo ?? null)
+          : canonicalGuardiaTipo(input.tipo);
+        const coberturaDe =
+          tipo === 'cobertura' || (preserveStoredTipo && tipo == null)
+            ? normalizeCoberturaDe(
+                input.coberturaDe !== undefined ? input.coberturaDe : existing?.coberturaDe,
+              )
+            : null;
+        const requestedOriginalId =
+          input.institucionOriginalId !== undefined
+            ? input.institucionOriginalId
+            : existing?.institucionOriginalId;
+        const institucionOriginalId = tipo === 'regular' ? null : (requestedOriginalId ?? null);
+        // Non-regular shifts with an original institution use its rates; unknown ids are refused.
+        const pricingInstitution = findPricingInstitution(
+          inst,
+          this.state.institutions,
           institucionOriginalId,
-        },
-        this.clock,
-      );
-      const editErrors = validateGuardia({
-        institutionId,
-        date: input.date,
-        start: input.start,
-        end: input.end,
-        amount: input.amount ?? updated.amount,
-        tipo,
-        coberturaDe,
-        institucionOriginalId,
-      });
-      if (editErrors.length) throw new ValidationException(editErrors);
-      if (input.resetAmount) {
-        updated = resetGuardiaAmount(updated, this.clock);
-      }
-      updated = rescheduleGuardiaV5(
-        updated,
-        inst,
-        {
-          date: input.date,
-          start: input.start,
-          end: input.end,
-          bonificacion: input.bonificacion ?? 0,
-          holidayOverride: input.holidayOverride,
-        },
-        holidayTable,
-        validatedCalendar,
-        country,
-        this.clock,
-        { pricingInstitution: pricingInstitution ?? undefined },
-      );
-      if (input.amount !== undefined) {
-        updated = setGuardiaAmount(updated, input.amount, this.clock);
-      }
-      record = updated;
-    } else {
-      // V5: Use snapshotV5 for new guardias - throws if blocked without manual amount
-      // If manualTipoDia is provided, it means user confirmed the tipoDia (bilateral confirmation)
+        );
+        if (institucionOriginalId && !pricingInstitution) {
+          throw new ValidationException(['error.guardia.institucionOriginalInvalid']);
+        }
 
-      // Validate using V5 contract - snapshotV5 will throw if blocked and no manual amount
-      const previewAmount =
-        manualAmount ?? preview(inst.rates, input, ratingContext).suggestedAmount;
-      const errors = validateGuardia({
-        institutionId,
-        date: input.date,
-        start: input.start,
-        end: input.end,
-        amount: previewAmount,
-        bonificacion: input.bonificacion,
-        holidayOverride: input.holidayOverride,
-        tipo,
-        coberturaDe,
-        institucionOriginalId,
-      });
-      if (errors.length) throw new ValidationException(errors);
+        if (
+          input.bonificacion !== undefined &&
+          input.bonificacion !== null &&
+          (!Number.isSafeInteger(input.bonificacion) || input.bonificacion < 0)
+        ) {
+          throw new ValidationException(['error.guardia.bonificacionInvalid']);
+        }
 
-      // Use V5 snapshot with full holiday table and validated calendar
-      record = createRecord(
-        {
-          institutionId: inst.id,
-          date: input.date,
-          start: input.start,
-          end: input.end,
-          ...snapshotV5({
-            institution: { id: inst.id, rates: inst.rates },
-            shift: {
+        const { ratingContext, country } = this.state;
+        const holidays = await this.repo.list('holidays', { includeDeleted: true });
+        const validatedCalendar = await this.repo.getValidatedCalendar(
+          this.db.accountId ?? 'local',
+          country,
+          Number(input.date.slice(0, 4)),
+        );
+        const holidayTable = holidays as readonly HolidayRow[];
+        const manualAmount = input.amount;
+
+        let record: Guardia;
+        if (existing) {
+          // V5: Use rescheduleGuardiaV5 for existing guardias
+          let updated = touch(
+            existing,
+            {
+              institutionId,
+              note: input.note ?? existing.note,
+              tipo,
+              coberturaDe,
+              institucionOriginalId,
+            },
+            this.clock,
+          );
+          const editErrors = validateGuardia({
+            institutionId,
+            date: input.date,
+            start: input.start,
+            end: input.end,
+            amount: input.amount ?? updated.amount,
+            tipo,
+            coberturaDe,
+            institucionOriginalId,
+          });
+          if (editErrors.length) throw new ValidationException(editErrors);
+          if (input.resetAmount) {
+            updated = resetGuardiaAmount(updated, this.clock);
+          }
+          updated = rescheduleGuardiaV5(
+            updated,
+            inst,
+            {
               date: input.date,
               start: input.start,
               end: input.end,
               bonificacion: input.bonificacion ?? 0,
-              holidayOverride: input.holidayOverride ?? null,
+              holidayOverride: input.holidayOverride,
             },
             holidayTable,
             validatedCalendar,
-            manualAmount,
             country,
-            pricingInstitution: pricingInstitution ?? undefined,
-          }),
-          note: input.note ?? '',
-          tipo,
-          coberturaDe,
-          institucionOriginalId,
-        },
-        this.clock,
-        this.ids,
-      );
-    }
+            this.clock,
+            { pricingInstitution: pricingInstitution ?? undefined },
+          );
+          if (input.amount !== undefined) {
+            updated = setGuardiaAmount(updated, input.amount, this.clock);
+          }
+          record = updated;
+        } else {
+          // V5: Use snapshotV5 for new guardias - throws if blocked without manual amount
+          // If manualTipoDia is provided, it means user confirmed the tipoDia (bilateral confirmation)
 
-    await this.repo.saveGuardia(record);
+          // Validate using V5 contract - snapshotV5 will throw if blocked and no manual amount
+          const previewAmount =
+            manualAmount ?? preview(inst.rates, input, ratingContext).suggestedAmount;
+          const errors = validateGuardia({
+            institutionId,
+            date: input.date,
+            start: input.start,
+            end: input.end,
+            amount: previewAmount,
+            bonificacion: input.bonificacion,
+            holidayOverride: input.holidayOverride,
+            tipo,
+            coberturaDe,
+            institucionOriginalId,
+          });
+          if (errors.length) throw new ValidationException(errors);
+
+          // Use V5 snapshot with full holiday table and validated calendar
+          record = createRecord(
+            {
+              institutionId: inst.id,
+              date: input.date,
+              start: input.start,
+              end: input.end,
+              ...snapshotV5({
+                institution: { id: inst.id, rates: inst.rates },
+                shift: {
+                  date: input.date,
+                  start: input.start,
+                  end: input.end,
+                  bonificacion: input.bonificacion ?? 0,
+                  holidayOverride: input.holidayOverride ?? null,
+                },
+                holidayTable,
+                validatedCalendar,
+                manualAmount,
+                country,
+                pricingInstitution: pricingInstitution ?? undefined,
+              }),
+              note: input.note ?? '',
+              tipo,
+              coberturaDe,
+              institucionOriginalId,
+            },
+            this.clock,
+            this.ids,
+          );
+        }
+
+        await this.repo.saveGuardia(record);
+        return record;
+      },
+    );
     await this.refreshAndPersist();
     return record;
   }

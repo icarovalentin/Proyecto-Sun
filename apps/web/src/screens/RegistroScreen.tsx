@@ -21,6 +21,7 @@ import {
   jornadaOf,
   randomIds,
   shiftPricingKey,
+  TariffBlockedError,
   type Guardia,
   type GuardiaTipo,
   type HHMM,
@@ -565,9 +566,20 @@ export function RegistroScreen({
         registroSubmissionClaim(submission),
       );
     } catch (err) {
-      if (!(err instanceof LockedError || err instanceof ValidationException)) throw err;
-      const reasons = err instanceof LockedError ? ['cal.lockedHint'] : err.errors;
+      if (!(
+        err instanceof LockedError ||
+        err instanceof ValidationException ||
+        err instanceof TariffBlockedError
+      ))
+        throw err;
+      const reasons =
+        err instanceof LockedError
+          ? ['cal.lockedHint']
+          : err instanceof TariffBlockedError
+            ? ['reg.pendingTariffBlocked']
+            : err.errors;
       setPendingSubmission(await markRegistroForReview(store.db, submission, reasons));
+      if (err instanceof TariffBlockedError) await store.refresh();
       throw err;
     }
     await clearRegistroSubmission(store.db, submission.idempotencyKey);
@@ -641,6 +653,9 @@ export function RegistroScreen({
     } catch (err) {
       if (err instanceof LockedError) {
         setErrorMsg(t.t('cal.lockedHint'));
+      } else if (err instanceof TariffBlockedError) {
+        await store.refresh();
+        setErrorMsg(t.t('reg.tariffBlocked', { dates: err.date }));
       } else if (err instanceof ValidationException) {
         setErrorMsg(err.errors.map((k) => t.t(k)).join(' '));
       } else if (editingGuardia) {
