@@ -12,7 +12,9 @@ Decisões do Icaro nesta data, que valem sobre qualquer texto antigo abaixo:
 4. **Revisão.** O Icaro revisa e mescla os PRs. Não há commit direto na `main`.
 5. **Teste fechado da Play.** Precisa começar já: veja `docs/prompt-continuacao.md`.
 
-Entregue desde 07/12: coberturas e guardias esporádicas (migration `20261208000000_guardia_cobertura`), Feriados V5 (`20261204020000`, `20261204020001`), gate de migrations (`docs/migrations-gate.md`), compatibilidade com WebView antigo (evitar `Array.prototype.at` e afins), versão e commit em Sobre, `versionCode` 2 e gate de release Android com Sentry (PR #78). O PR #77 (confirmação da tarifa de feriado no Registro) pode ainda estar aberto: confira antes de mexer nessa área.
+Entregue desde 07/12: coberturas e guardias esporádicas (migration `20261208000000_guardia_cobertura`), Feriados V5 (`20261204020000`, `20261204020001`), gate de migrations (`docs/migrations-gate.md`), compatibilidade com WebView antigo (evitar `Array.prototype.at` e afins), versão e commit em Sobre, `versionCode` 3 e gate de release Android com Sentry (PR #78). O conteúdo do PR #77 foi incorporado pelo #78; o #77 foi fechado sem merge próprio.
+
+APK e AAB assinados foram gerados localmente para `3bdf71d`. Ainda faltam validação em aparelho e confirmação da disponibilidade global do código 3 no Play antes de considerar upload.
 
 ## Ordem do trabalho: front primeiro, back depois
 
