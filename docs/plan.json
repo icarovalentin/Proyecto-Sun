@@ -1208,12 +1208,10 @@
   {
    "date": "2026-12-04",
    "text": "Gesto de troca de tela restrito à barra inferior integrado localmente; troca de mês preservada. Revisão independente concluída; validação integrada e em aparelho pendentes."
+  },
+  {
+   "date": "2026-12-15",
+   "text": "Auditoria de contexto (Claude): main em f5e7dc6 (PR #76), CI verde; PRs #47–#76 mesclados desde 07/12 (coberturas e guardias esporádicas, Feriados V5, gate de migrations, convidado exige conta, compat. WebView antiga, versão em Sobre). Supabase live com migrations até 20261208153103. PRs #77 e #78 abertos (Sentry Android + feriados). Estimativa MVP ~65%. Tarefas ainda não reclassificadas."
   }
  ]
-}},
-    {
-      "date": "2026-12-15",
-      "text": "Auditoria de contexto (Claude): main em f5e7dc6 (PR #76), CI verde; PRs #47–#76 mesclados desde 07/12 (coberturas e guardias esporádicas, Feriados V5, gate de migrations, convidado exige conta, compat. WebView antiga, versão em Sobre). Supabase live com migrations até 20261208153103. PRs #77 e #78 abertos (Sentry Android + feriados). Estimativa MVP ~65%. Tarefas ainda não reclassificadas."
-    }
-  ]
 }
