@@ -242,6 +242,14 @@ function RegistroForm({
   const [stripAnnouncement, setStripAnnouncement] = useState('');
   const [focusDatePending, setFocusDatePending] = useState<IsoDate | null>(null);
   const savingRef = useRef(false);
+  // A hidden history entry can finish its own save, but must not redirect another screen.
+  const formStatus = useRef<'active' | 'hidden' | 'unmounted'>('unmounted');
+  useLayoutEffect(() => {
+    formStatus.current = active ? 'active' : 'hidden';
+    return () => {
+      formStatus.current = 'unmounted';
+    };
+  }, [active]);
   const dayRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const lastFocusedDate = useRef<IsoDate | null>(null);
   const dragStateRef = useRef<{
@@ -666,8 +674,9 @@ function RegistroForm({
         if (submission.idempotencyKey !== idempotencyKey) return;
         await finishSubmission(submission);
       }
+      if (formStatus.current === 'unmounted' || (isSessionCurrent && !isSessionCurrent())) return;
       onComplete?.();
-      onNavigate('calendario');
+      if (formStatus.current === 'active') onNavigate('calendario');
     } catch (err) {
       if (err instanceof LockedError) {
         setErrorMsg(t.t('cal.lockedHint'));
