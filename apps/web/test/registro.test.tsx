@@ -3,7 +3,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { COUNTRIES, DEFAULT_TIMES, holidayLookup, type Clock } from '@sun/core';
+import { COUNTRIES, DEFAULT_TIMES, createRecord, holidayLookup, type Clock } from '@sun/core';
 import { SunDatabase } from '@sun/data';
 import { SunApp } from '../src/App';
 import { type AuthController, type AuthUser } from '../src/data/auth';
@@ -23,7 +23,11 @@ import {
   weekStripFor,
 } from '../src/guardias/registroModel';
 import { RegistroScreen } from '../src/screens/RegistroScreen';
-import { markRegistroForReview, stageRegistroSubmission } from '../src/guardias/registroRecovery';
+import {
+  markRegistroForReview,
+  registroSubmissionClaim,
+  stageRegistroSubmission,
+} from '../src/guardias/registroRecovery';
 
 let seq = 0;
 const dbs: SunDatabase[] = [];
@@ -564,6 +568,332 @@ describe('RegistroScreen rendering (F1-3)', () => {
     );
     expect(manualHtml).toContain('₲ 735.000');
     expect(manualHtml).not.toContain('+ ₲ 150.000 bonif.');
+  });
+});
+
+describe('datas de transferência incompleta', () => {
+  const holiday = () =>
+    createRecord({
+      countryCode: 'PY' as const,
+      date: '2027-06-14',
+      name: 'Traslado',
+      kind: 'decree' as const,
+      previousDate: '2027-06-12',
+    });
+  const draftFor = (institutionId: string, idempotencyKey: string) => ({
+    idempotencyKey,
+    institutionId,
+    dates: ['2027-06-12'],
+    anchorDate: '2027-06-12',
+    blockMode: 'diurna' as const,
+    start: '07:00',
+    end: '19:00',
+    startWith24: 'diurna' as const,
+    bonificacion: 0,
+    note: '',
+  });
+
+  it('usa somente calendário completo, não excluído e do ano e país corretos', async () => {
+    const { store } = await makeCoverageStore();
+    await store.db.holidays.put(holiday());
+    const cal = (
+      id: string,
+      year: number,
+      country: 'PY' | 'BR',
+      updatedAt: string,
+      deletedAt: string | null = null,
+    ) => ({
+      id,
+      userId: 'local',
+      version: id,
+      year,
+      country,
+      entries: [],
+      isComplete: true,
+      createdAt: updatedAt,
+      updatedAt,
+      deletedAt,
+    });
+    await store.db.validatedCalendars.bulkPut([
+      cal('wrong-year', 2026, 'PY', '2026-12-01'),
+      cal('wrong-country', 2027, 'BR', '2026-12-02'),
+      cal('deleted', 2027, 'PY', '2026-12-03', '2026-12-04'),
+    ]);
+    await store.refresh();
+    const { rerender } = render(
+      <SunProvider store={store}>
+        <RegistroScreen initialDate="2027-06-12" onNavigate={() => {}} />
+      </SunProvider>,
+    );
+    expect(screen.getByText(/traslado del feriado no está confirmado/i)).toBeInTheDocument();
+    await store.db.validatedCalendars.bulkPut([
+      cal('older', 2027, 'PY', '2026-12-05'),
+      cal('newer', 2027, 'PY', '2026-12-06'),
+    ]);
+    await store.refresh();
+    rerender(
+      <SunProvider store={store}>
+        <RegistroScreen initialDate="2027-06-12" onNavigate={() => {}} />
+      </SunProvider>,
+    );
+    expect(screen.queryByText(/traslado del feriado no está confirmado/i)).toBeNull();
+    expect(store.getSnapshot().validatedCalendars.find((c) => c.year === 2027)?.id).toBe('newer');
+  });
+
+  it('verifica o calendário de cada ano na virada de um turno de 24 horas', async () => {
+    const { store } = await makeCoverageStore();
+    await store.db.holidays.put(
+      createRecord({
+        countryCode: 'PY' as const,
+        date: '2027-01-04',
+        name: 'Traslado',
+        kind: 'decree' as const,
+        previousDate: '2027-01-01',
+      }),
+    );
+    await store.db.validatedCalendars.put({
+      id: 'calendar-2026',
+      userId: 'local',
+      version: '1',
+      year: 2026,
+      country: 'PY',
+      entries: [],
+      isComplete: true,
+      createdAt: '2026-12-01',
+      updatedAt: '2026-12-01',
+      deletedAt: null,
+    });
+    await store.refresh();
+    render(
+      <SunProvider store={store}>
+        <RegistroScreen initialDate="2026-12-31" initialBlockMode="24h" onNavigate={() => {}} />
+      </SunProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /más opciones/i }));
+    fireEvent.click(screen.getByRole('button', { name: /empieza/i }));
+    expect(screen.getByText(/traslado del feriado no está confirmado/i)).toHaveTextContent(
+      '2027-01-01',
+    );
+    expect(screen.getByRole('button', { name: /^Guardar/ })).toBeDisabled();
+  });
+
+  it('encaminha pendência ainda não gravada para revisão com mensagem específica', async () => {
+    const { store, institution } = await makeCoverageStore();
+    await stageRegistroSubmission(store.db, draftFor(institution.id, 'pending-blocked'));
+    await store.db.holidays.put(holiday());
+    render(
+      <SunProvider store={store}>
+        <RegistroScreen onNavigate={() => {}} />
+      </SunProvider>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /confirmar guardado/i }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /revisar borrador/i })).toBeEnabled(),
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(/traslado del feriado no está confirmado/i);
+    expect(await store.db.guardias.count()).toBe(0);
+  });
+
+  it('reconhece recibo integral mesmo após mudança de feriado sem duplicar', async () => {
+    const { store, institution } = await makeCoverageStore();
+    const draft = await stageRegistroSubmission(
+      store.db,
+      draftFor(institution.id, 'receipt-complete'),
+    );
+    await store.saveGuardiasBatch(draft, registroSubmissionClaim(draft));
+    await store.db.holidays.put(holiday());
+    const onNavigate = vi.fn();
+    render(
+      <SunProvider store={store}>
+        <RegistroScreen onNavigate={onNavigate} />
+      </SunProvider>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /confirmar guardado/i }));
+    await waitFor(() => expect(onNavigate).toHaveBeenCalledWith('calendario'));
+    expect(await store.db.guardias.count()).toBe(1);
+  });
+
+  it('recusa recibo incompleto sem criar novas guardias', async () => {
+    const { store, institution } = await makeCoverageStore();
+    const draft = await stageRegistroSubmission(
+      store.db,
+      draftFor(institution.id, 'receipt-partial'),
+    );
+    const [saved] = await store.saveGuardiasBatch(draft, registroSubmissionClaim(draft));
+    await store.db.guardias.delete(saved!.id);
+    await store.db.holidays.put(holiday());
+    render(
+      <SunProvider store={store}>
+        <RegistroScreen onNavigate={() => {}} />
+      </SunProvider>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /confirmar guardado/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/no se puede verificar/i);
+    expect(await store.db.guardias.count()).toBe(0);
+  });
+
+  it('bloqueia lote quando feriado muda após a abertura sem gravar parcialmente', async () => {
+    const { store } = await makeCoverageStore();
+    render(
+      <SunProvider store={store}>
+        <RegistroScreen initialDates={['2027-06-11', '2027-06-12']} onNavigate={() => {}} />
+      </SunProvider>,
+    );
+    await store.db.holidays.put(holiday());
+    fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /revisar borrador/i })).toBeEnabled(),
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(/traslado del feriado no está confirmado/i);
+    expect(await store.db.guardias.count()).toBe(0);
+  });
+
+  it('editação com calendário alterado após abertura mantém registro original', async () => {
+    const { store, institution } = await makeCoverageStore();
+    const original = await store.saveGuardia(institution.id, {
+      date: '2027-06-12',
+      start: '07:00',
+      end: '19:00',
+    });
+    render(
+      <SunProvider store={store}>
+        <RegistroScreen editGuardiaId={original.id} onNavigate={() => {}} />
+      </SunProvider>,
+    );
+    await store.db.holidays.put(holiday());
+    fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
+    expect(await screen.findByText(/traslado del feriado no está confirmado/i)).toBeInTheDocument();
+    expect(await store.db.guardias.get(original.id)).toEqual(original);
+  });
+
+  it('carrega os campos corretos ao trocar o plantão em edição', async () => {
+    const { store, institution } = await makeCoverageStore();
+    const first = await store.saveGuardia(institution.id, {
+      date: '2027-06-11',
+      start: '07:00',
+      end: '19:00',
+      note: 'primeiro',
+    });
+    const second = await store.saveGuardia(institution.id, {
+      date: '2027-06-12',
+      start: '07:00',
+      end: '19:00',
+      note: 'segundo',
+    });
+    const onComplete = vi.fn();
+    const view = (id: string) => (
+      <SunProvider store={store}>
+        <RegistroScreen editGuardiaId={id} onNavigate={() => {}} onComplete={onComplete} />
+      </SunProvider>
+    );
+    const { rerender } = render(view(first.id));
+    expect(screen.getByDisplayValue('primeiro')).toBeInTheDocument();
+    rerender(view(second.id));
+    expect(screen.getByDisplayValue('segundo')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
+    await waitFor(() => expect(onComplete).toHaveBeenCalled());
+    expect(await store.db.guardias.get(second.id)).toMatchObject({
+      date: second.date,
+      note: 'segundo',
+    });
+    expect(await store.db.guardias.get(first.id)).toEqual(first);
+  });
+
+  it.each([
+    'guardia-alterada',
+    'guardia-excluida',
+    'instituicao-alterada',
+    'instituicao-excluida',
+  ] as const)('recusa edição quando %s muda após abrir a tela', async (cenario) => {
+    const { store, institution } = await makeCoverageStore();
+    const original = await store.saveGuardia(institution.id, {
+      date: '2027-06-11',
+      start: '07:00',
+      end: '19:00',
+      note: 'inicial',
+    });
+    render(
+      <SunProvider store={store}>
+        <RegistroScreen editGuardiaId={original.id} onNavigate={() => {}} />
+      </SunProvider>,
+    );
+    if (cenario === 'guardia-alterada')
+      await store.db.guardias.put({ ...original, note: 'alteração concorrente' });
+    if (cenario === 'guardia-excluida')
+      await store.db.guardias.put({ ...original, deletedAt: '2026-12-03T00:00:00.000Z' });
+    if (cenario === 'instituicao-alterada')
+      await store.db.institutions.put({
+        ...institution,
+        rates: { ...institution.rates, diurna: { ...institution.rates.diurna, semana: 99999 } },
+      });
+    if (cenario === 'instituicao-excluida')
+      await store.db.institutions.put({ ...institution, deletedAt: '2026-12-03T00:00:00.000Z' });
+    const before = await store.db.guardias.get(original.id);
+    fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/cambió|institución/i);
+    expect(await store.db.guardias.get(original.id)).toEqual(before);
+    expect(await store.db.guardias.count()).toBe(1);
+  });
+  it.each([
+    { dates: ['2027-06-12'], mode: 'diurna' as const, nextDay: false },
+    { dates: ['2027-06-11', '2027-06-12'], mode: 'diurna' as const, nextDay: false },
+    { dates: ['2027-06-11'], mode: '24h' as const, nextDay: true },
+  ])(
+    'oculta valores e bloqueia gravação para $dates, turno $mode',
+    async ({ dates, mode, nextDay }) => {
+      const { store } = await makeCoverageStore();
+      await store.db.holidays.put(
+        createRecord({
+          countryCode: 'PY' as const,
+          date: '2027-06-14',
+          name: 'Traslado',
+          kind: 'decree' as const,
+          previousDate: '2027-06-12',
+        }),
+      );
+      await store.refresh();
+      render(
+        <SunProvider store={store}>
+          <RegistroScreen initialDates={dates} initialBlockMode={mode} onNavigate={() => {}} />
+        </SunProvider>,
+      );
+      if (nextDay) {
+        await waitFor(() => expect(screen.getByRole('button', { name: /^Guardar/ })).toBeEnabled());
+        fireEvent.click(screen.getByRole('button', { name: /más opciones/i }));
+        fireEvent.click(screen.getByRole('button', { name: /empieza/i }));
+      }
+      expect(await screen.findByText(/traslado del feriado no está confirmado/i)).toHaveTextContent(
+        '2027-06-12',
+      );
+      expect(screen.getByRole('button', { name: /^Guardar/ })).toBeDisabled();
+      expect(screen.queryByText(/Tarifa automática:/)).toBeNull();
+      expect(screen.queryByRole('radiogroup', { name: /feriado/i })).toBeNull();
+      expect(await store.db.guardias.count()).toBe(0);
+    },
+  );
+
+  it('recusa edição quando a tarifa da instituição original muda após abrir', async () => {
+    const { store, institution, original } = await makeCoverageStore();
+    const saved = await store.saveGuardia(institution.id, {
+      date: '2027-06-11',
+      start: '07:00',
+      end: '19:00',
+      tipo: 'cobertura',
+      coberturaDe: 'Ana',
+      institucionOriginalId: original.id,
+    });
+    render(
+      <SunProvider store={store}>
+        <RegistroScreen editGuardiaId={saved.id} onNavigate={() => {}} />
+      </SunProvider>,
+    );
+    await store.db.institutions.put({
+      ...original,
+      rates: { ...original.rates, diurna: { ...original.rates.diurna, semana: 99999 } },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/cambió/i);
+    expect(await store.db.guardias.get(saved.id)).toEqual(saved);
   });
 });
 
