@@ -1256,6 +1256,10 @@
   {
    "date": "2026-12-15",
    "text": "PR #77 fechado após incorporação pelo #78; APK e AAB assinados do commit 3bdf71d gerados localmente. Disponibilidade global do versionCode 3 e validação em aparelho ainda pendentes."
+  },
+  {
+   "date": "2026-12-15",
+   "text": "Registro: corrigido na candidata local o contraste do aviso de transferência de feriado sem confirmação no tema escuro."
   }
  ]
 }

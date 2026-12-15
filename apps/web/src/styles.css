@@ -31,6 +31,7 @@
 
   --bad: #d6336c;
   --bad-ink: #a3123f;
+  --bad-text-on-bg: var(--bad-ink);
   --bad-dark: #7a1236;
   --bad-bg: #fce3ea;
 
@@ -64,6 +65,8 @@
   --sol-ink: #ffa057;
   --sol-ink-badge: #ffb27a;
   --sol-bg: #352417;
+
+  --bad-text-on-bg: #ff85aa;
 
   --hero-bg: #262438;
   --nav-bg: #23222f;

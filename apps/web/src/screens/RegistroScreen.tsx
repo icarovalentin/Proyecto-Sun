@@ -1687,7 +1687,10 @@ function RegistroForm({
         style={{ padding: '14px 16px 0px', display: 'flex', flexDirection: 'column', gap: 8 }}
       >
         {!tariffReady && (
-          <div role="status" style={{ color: 'var(--bad-ink)', fontSize: 13, lineHeight: 1.4 }}>
+          <div
+            role="status"
+            style={{ color: 'var(--bad-text-on-bg)', fontSize: 13, lineHeight: 1.4 }}
+          >
             {!state.ready
               ? t.t('reg.tariffChecking')
               : t.t('reg.tariffBlocked', { dates: blockedTariffDates.join(', ') })}
