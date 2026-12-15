@@ -1,6 +1,18 @@
 # Passagem de trabalho (F1, telas Solsticio)
 
-Atualizado em 03/12/2026. Leia junto com [AGENTS.md](../AGENTS.md).
+Atualizado em 15/12/2026. Leia junto com [AGENTS.md](../AGENTS.md).
+
+## Atualização 15/12/2026 (leia primeiro)
+
+Decisões do Icaro nesta data, que valem sobre qualquer texto antigo abaixo:
+
+1. **Conta obrigatória.** Não existe mais "usar sem conta". O visitante só vê, exporta e migra os dados locais e precisa criar conta (PR #56, "última chamada"). As menções abaixo a "sem conta", "sem login" e "seguir sem conta" descrevem a fase F1 e estão **superadas**.
+2. **Equipos bloqueado.** A aba mostra o aviso "Plan de equipos · v2" e não pode ser usada. O código de Equipos que já existe fica congelado. Não liberar nem expandir.
+3. **Design imutável.** O visual Solsticio é o padrão do app. Nenhuma tela muda sem referência aprovada em `docs/visual-reference/`.
+4. **Revisão.** O Icaro revisa e mescla os PRs. Não há commit direto na `main`.
+5. **Teste fechado da Play.** Precisa começar já: veja `docs/prompt-continuacao.md`.
+
+Entregue desde 07/12: coberturas e guardias esporádicas (migration `20261208000000_guardia_cobertura`), Feriados V5 (`20261204020000`, `20261204020001`), gate de migrations (`docs/migrations-gate.md`), compatibilidade com WebView antigo (evitar `Array.prototype.at` e afins), versão e commit em Sobre, `versionCode` 2 e gate de release Android com Sentry (PR #78). O PR #77 (confirmação da tarifa de feriado no Registro) pode ainda estar aberto: confira antes de mexer nessa área.
 
 ## Ordem do trabalho: front primeiro, back depois
 

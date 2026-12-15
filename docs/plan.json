@@ -344,9 +344,9 @@
    "id": "F2-1b",
    "phase": "F2",
    "title": "Alfa no teste fechado (começa os 14 dias)",
-   "what": "Assim que o projeto Android abrir: AAB mínimo assinado no teste fechado e 12+ testadores inscritos.",
+   "what": "Prioridade nº 1 (Icaro, 15/12/2026): colocar o teste fechado para correr já, porque os 14 dias não passam antes. Gerar o AAB assinado (android:release:prepare), subir no teste fechado do Play Console, juntar 12+ testadores e confirmar no painel que a contagem começou.",
    "doneWhen": "12 testadores inscritos e o prazo de 14 dias correndo.",
-   "status": "backlog"
+   "status": "preparacao"
   },
   {
    "id": "F2-2",
@@ -560,9 +560,9 @@
    "id": "V2-1",
    "phase": "V2",
    "title": "Equipos para instituições",
-   "what": "Função paga desde o início: admin cria e convida por link, calendário institucional, troca de guardias, fechamento do mês. Construída junto com outras funções que possam ser cobradas.",
+   "what": "Congelado (Icaro, 15/12/2026): a aba fica bloqueada com aviso no app e o código já escrito não é liberado nem expandido. Função paga desde o início: admin cria e convida por link, calendário institucional, troca de guardias, fechamento do mês. Construída junto com outras funções que possam ser cobradas.",
    "doneWhen": "Validar integração autenticada, acesso comercial e migrações em ambiente isolado antes da liberação.",
-   "status": "andamento"
+   "status": "backlog"
   },
   {
    "id": "V2-2",
@@ -813,6 +813,34 @@
    "title": "Ordem: front primeiro, back depois",
    "status": "decidida",
    "answer": "Icaro, 02/12/2026: terminar todo o front (todas as telas idênticas à referência, com dados locais) antes do back (Supabase, login, sync, funções). Assim, se a cota acabar, a próxima IA cuida só do back.",
+   "suggestion": ""
+  },
+  {
+   "id": "D-conta-obrigatoria",
+   "title": "Conta obrigatória",
+   "status": "decidida",
+   "answer": "Icaro, 15/12/2026: não há uso como visitante. Quem não tem conta só vê, exporta e migra os dados locais e precisa criar conta para continuar (PR #56). Substitui a decisão de 'usar sem conta'.",
+   "suggestion": ""
+  },
+  {
+   "id": "D-equipos-bloqueado",
+   "title": "Equipos bloqueado e congelado",
+   "status": "decidida",
+   "answer": "Icaro, 15/12/2026: a aba Equipos continua bloqueada com aviso no app e não pode ser usada. O código já escrito fica congelado até nova decisão; não liberar nem expandir.",
+   "suggestion": ""
+  },
+  {
+   "id": "D-design-imutavel",
+   "title": "Design padrão, sem mudanças",
+   "status": "decidida",
+   "answer": "Icaro, 15/12/2026: o visual Solsticio é o padrão do app e não muda. Tela nova ou alterada exige referência aprovada em docs/visual-reference.",
+   "suggestion": ""
+  },
+  {
+   "id": "D-revisao",
+   "title": "Revisão e merge pelo Icaro",
+   "status": "decidida",
+   "answer": "Icaro, 15/12/2026: ele revisa os PRs e mescla na main. A outra IA não faz commit direto na main.",
    "suggestion": ""
   }
  ],
@@ -1220,6 +1248,10 @@
   {
    "date": "2026-12-15",
    "text": "Auditoria de contexto (Claude): main após PR #78 (Sentry Android + integração Registro), CI verde; PRs #47–#78 mesclados desde 07/12 (coberturas e guardias esporádicas, Feriados V5, gate de migrations, convidado exige conta, compat. WebView antiga, versão em Sobre). Supabase live com migrations até 20261208153103. PR #77 aberto. Estimativa MVP ~65%. Tarefas ainda não reclassificadas."
+  },
+  {
+   "date": "2026-12-15",
+   "text": "Icaro decide: conta obrigatória, Equipos bloqueado e congelado, design imutável, revisão e merge por ele. AGENTS.md, handoff.md e prompt-continuacao.md reescritos; F2-1b (teste fechado) vira prioridade nº 1."
   }
  ]
 }
