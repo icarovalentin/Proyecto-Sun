@@ -15,33 +15,33 @@ voseo** ("registrá", "tenés").
 2. Rode `corepack enable && pnpm install && pnpm check` e me mostre o resultado real. Se algo falhar antes de você mexer,
    me avise antes de seguir.
 
-## 2. Onde estamos (02/12/2026)
+## 2. Onde estamos (15/12/2026)
 
-- **Pronto e na main:** F0 (regras em `packages/core` com testes), banco Supabase com RLS e motor de sync em
-  `packages/data` (ainda não ligado nas telas), F1 telas 00–15 idênticas à referência (calendário, registro, finanças,
-  lote, resumen, perfil, institución, ajustes, equipos, onboarding 1–3, desktop do calendário), PWA que abre sem
-  conexão, e o **PDF mensal por instituição (F1-9)** gerado no app (`apps/web/src/pdf/`, botão PDF do Lote).
-- **F1-13 começada:** telas 25, 27, 28, 29 e 30 já estão no app, usando as peças de `apps/web/src/components/Overlays.tsx` (porta 1:1 de `sol.py`). Reaproveite-as.
-- **Desenhado mas NÃO implementado (F1-13):** as demais telas 16–51 de `docs/visual-reference/html/` (conta, onboarding 4–5,
-  detalhe/edição/bloqueio de guardia, folha do dia, avisos, confirmações, estados vazios, erros e conexão, editar perfil,
-  nova instituição, dados do informe, copia de seguridad, borrar cuenta, dica iPhone, ícone/splash, desktop das demais
-  telas). A tabela "Falta (F1-13)" em `docs/handoff.md` diz o que cada uma faz e quais funções do store usar.
+- **Pronto na `main`:** front praticamente completo (telas 00–51, PDF, gestos), regras em `packages/core`, sync offline-first,
+  login por e-mail e senha no Supabase, lixeira de conflitos, apagar conta, feriados remotos, coberturas e guardias
+  esporádicas, gate de migrations, projeto Capacitor `com.kodaapps.sun`, `versionCode` 2 e gate de release com Sentry.
+  CI verde (cerca de 674 testes). O Supabase tem as migrations até `20261208153103`.
+- **Decisões novas do Icaro (15/12):** (1) **conta obrigatória**, sem uso como visitante; (2) **Equipos fica bloqueado
+  com aviso** e o código existente está **congelado**; (3) **o design Solsticio não muda**; (4) o Icaro revisa e mescla
+  os PRs.
+- **Falta:** F1-12 (PWA e iPhone em aparelho real), SMTP próprio para e-mails, Sentry DSN, QA dos fluxos reais, **AAB
+  assinado e teste fechado na Play** e a F4. Veja o estado exato em `docs/plan.json`.
 
 ## 3. O que fazer, nesta ordem
 
-1. **F1-13:** implementar as telas 16–51 que faltam (todas menos 25 e 27–30), uma por PR pequeno (ou grupos pequenos), cada uma **idêntica** à referência.
-2. **F1-8 e F1-12:** conferir no app as funções da v1.0 e terminar a dica de instalação no iPhone (ref 45).
-3. **F3 back:** homologar o acesso por e-mail e senha no Supabase (com confirmação e
-   recuperação, telas 16–18 e SMTP próprio). Login Google adiado. Validar a sincronização offline-first já pronta em `packages/data` (ao abrir, ao voltar o
-   sinal e após mudanças), avisos de conflito/lixeira (37, 39), salvar no Supabase os campos novos do perfil e da
-   instituição (hoje em `prefs`: `regProf`, `ci`, `phone`, `email`, `institutionInfo`) com **migração nova**, apagar
-   conta de verdade (43, exigido pelo Google Play), Sentry.
-4. **F2 Android:** projeto Capacitor (`com.kodaapps.sun`), ícone adaptativo e splash (ref 46), build AAB assinado
-   (guarde a chave com backup, fora do repositório).
-5. **Google Play** (conta pessoal "Koda Apps Inc", identidade verificada): ficha da loja (títulos em AGENTS.md),
-   política de privacidade e página de exclusão de conta publicadas na web, formulário de segurança de dados, e o
-   **teste fechado com 12+ testadores por 14 dias seguidos** antes de pedir produção. Suba o alfa o quanto antes para o
-   prazo correr. Passos que exigem minha conta (Play Console, Supabase) você me explica e eu faço.
+1. **Teste fechado da Play primeiro (prazo de 14 dias).** Prepare o AAB assinado (`pnpm --filter @sun/web android:release:prepare`,
+   veja `apps/web/scripts/README-android-release.md`; a chave de assinatura fica fora do repositório, com backup). Explique
+   ao Icaro, passo a passo, o que ele faz no Play Console: criar o teste fechado, subir o AAB, montar a lista de
+   testadores (12+ e-mails Gmail, ideal 14–15) e enviar para revisão. A contagem dos 14 dias só corre com a versão
+   publicada no teste fechado e 12 ou mais testadores inscritos de forma contínua: confirme no painel "Teste fechado" do
+   Play Console, e se o contador não aparecer, diga ao Icaro.
+2. **Fechar o que o alfa precisa:** PR #77 (confirmação da tarifa de feriado) se ainda estiver aberto, SMTP próprio e
+   Sentry DSN, e uma rodada de QA dos fluxos principais (registrar, mover, cobrar, desmarcar, editar bloqueado,
+   exportar, sincronizar) na web e num celular Android.
+3. **F1-12:** validar o PWA em Android e iPhone reais (instalar, abrir offline, atualizar sem perder dados).
+4. **F4:** QA final, ficha da loja, política de privacidade e página de exclusão, formulário de segurança de dados e
+   produção após os 14 dias.
+5. **Não faça** Equipos, notificações, widget nem as telas novas sem referência. Isso é v1.1 e v2.
 
 ## 4. Regras para não errar
 
@@ -54,7 +54,10 @@ voseo** ("registrá", "tenés").
 - **Não invente:** se algo não está no plano, na referência ou no código, pergunte. Não diga que funciona sem ter rodado:
   mostre a saída real de `pnpm check` e o screenshot.
 - **Textos** só pelo catálogo (`packages/i18n`), com as mesmas chaves em es-PY, pt-BR e en (há teste).
-- **PRs pequenos**, um branch por tarefa, nunca commit direto na `main`. Mescle só com CI verde.
+- **PRs pequenos**, um branch por tarefa, nunca commit direto na `main`. O Icaro revisa e mescla; deixe o CI verde antes de pedir.
+- **Design imutável:** o visual Solsticio é o padrão. Nenhuma tela nova ou mudada sem referência aprovada em `docs/visual-reference/`.
+- **Conta obrigatória e Equipos bloqueado:** não reabra essas decisões.
+- **Migrations:** mudou o schema? Crie um arquivo novo em `supabase/migrations`, peça ao Icaro para aplicar, e só então registre em `state.json` (`pnpm db:check-migrations --apply=<arquivo>`).
 - **Sem segredos** no repositório (só a chave `anon` do Supabase, e em variável de ambiente).
 - **Poucos testes:** só os necessários para o que você mudou.
 - **PDF:** em produção funciona; no `pnpm dev` falha por causa do pré-bundle do Vite (veja `docs/handoff.md`). Teste o
@@ -64,4 +67,4 @@ voseo** ("registrá", "tenés").
   comprovados) no mesmo PR. O painel em https://sunguardias.vercel.app/plano.html atualiza sozinho com o deploy.
 - Ao terminar cada etapa, atualize `docs/handoff.md` e a seção "Situação" do `AGENTS.md`.
 
-Comece pelo passo 1 da seção 1 e me mostre o resultado do `pnpm check`.
+Comece pelo passo 1 da seção 1, me mostre o resultado do `pnpm check` e depois siga a seção 3 a partir do item 1.
