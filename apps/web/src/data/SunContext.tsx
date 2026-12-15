@@ -118,6 +118,7 @@ export function SunProvider({
   const [syncState, setSyncState] = useState<SyncState | null>(null);
   const syncInFlight = useRef(new Map<SunStore, Promise<void>>());
   const initialBootSynced = useRef<SunStore | null>(null);
+  const mounted = useRef(true);
 
   const applyUser = useCallback(
     (next: AuthUser | null) => {
@@ -143,6 +144,7 @@ export function SunProvider({
 
   useEffect(() => {
     let active = true;
+    mounted.current = true;
     void (async () => {
       const ready = await initializeAccountStore(store);
       if (!ready && store.db.accountId) hideDeletedAccount(store.db.accountId);
@@ -163,6 +165,7 @@ export function SunProvider({
     }
     return () => {
       active = false;
+      mounted.current = false;
     };
   }, [store, hideDeletedAccount]);
 
@@ -230,7 +233,7 @@ export function SunProvider({
     const run = (async () => {
       const lastAttempt = nowHHMM();
       const update = (status: SyncState['status'], error: string | null = null) => {
-        if (activeUser.current === accountId && !activeRecovery.current) {
+        if (mounted.current && activeUser.current === accountId && !activeRecovery.current) {
           setSyncState({ store, status, error, lastAttempt });
         }
       };
