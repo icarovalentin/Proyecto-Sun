@@ -370,7 +370,7 @@
    "title": "Build assinado",
    "what": "Chave de assinatura com backup, AAB, teste em 3 celulares.",
    "doneWhen": "AAB pronto para o Play Console.",
-   "status": "backlog"
+   "status": "andamento"
   },
   {
    "id": "F3-1",
@@ -1256,6 +1256,10 @@
   {
    "date": "2026-12-15",
    "text": "PR #77 fechado após incorporação pelo #78; APK e AAB assinados do commit 3bdf71d gerados localmente. Disponibilidade global do versionCode 3 e validação em aparelho ainda pendentes."
+  },
+  {
+   "date": "2026-12-15",
+   "text": "F2-5: candidata local gera e verifica capacitor.plugins.json no APK e AAB. Pacotes v3 bloqueados. Revisão, QA e validação em aparelho pendentes."
   }
  ]
 }

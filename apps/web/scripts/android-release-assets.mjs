@@ -4,6 +4,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import process from 'node:process';
+import { TextDecoder } from 'node:util';
 
 const web = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const manifestName = 'sun-release-assets.json';
@@ -21,6 +22,25 @@ function files(root, dir = '') {
   return result;
 }
 
+function pluginHash(copied) {
+  const data = readFileSync(join(copied, '..', 'capacitor.plugins.json'));
+  const plugins = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(data));
+  if (
+    !Array.isArray(plugins) ||
+    plugins.some(
+      (entry) =>
+        typeof entry?.pkg !== 'string' ||
+        !entry.pkg.trim() ||
+        typeof entry.classpath !== 'string' ||
+        !/^[\w$]+(?:\.[\w$]+)+$/.test(entry.classpath),
+    ) ||
+    new Set(plugins.map((entry) => entry.classpath)).size !== plugins.length
+  ) {
+    throw new Error('capacitor.plugins.json inválido.');
+  }
+  return hash(data);
+}
+
 export function verifyAssets(dist, copied, commit) {
   const source = files(dist);
   const actual = files(copied);
@@ -28,7 +48,8 @@ export function verifyAssets(dist, copied, commit) {
   const proof = JSON.parse(readFileSync(join(copied, 'sun-sentry-build.json'), 'utf8'));
   if (
     !/^[0-9a-f]{40,64}$/.test(commit) ||
-    manifest.version !== 1 ||
+    manifest.version !== 2 ||
+    manifest.pluginsSha256 !== pluginHash(copied) ||
     manifest.commit !== commit ||
     proof.version !== 1 ||
     proof.commit !== commit ||
@@ -47,7 +68,7 @@ export function sealAssets(dist, copied, commit) {
   if (proof.commit !== commit) throw new Error('O build web não corresponde ao commit.');
   writeFileSync(
     join(copied, manifestName),
-    JSON.stringify({ version: 1, commit, files: files(copied) }),
+    JSON.stringify({ version: 2, commit, pluginsSha256: pluginHash(copied), files: files(copied) }),
   );
   verifyAssets(dist, copied, commit);
 }

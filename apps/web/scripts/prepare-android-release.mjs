@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,7 +24,12 @@ try {
     SUN_ANDROID_RELEASE: '1',
   });
   run(join(web, 'scripts/emit-plan.mjs'));
-  run(join(web, 'node_modules/@capacitor/cli/bin/capacitor'), ['copy', 'android']);
+  const cap = join(web, 'node_modules/@capacitor/cli/bin/capacitor');
+  run(cap, ['copy', 'android']);
+  // Never inherit a manifest from a previous preparation.
+  rmSync(join(web, 'android/app/src/main/assets/capacitor.plugins.json'), { force: true });
+  run(cap, ['update', 'android']);
+  if (cleanCommit() !== commit) throw new Error('Configuração nativa mudou durante a preparação.');
   sealAssets(join(web, 'dist'), join(web, 'android/app/src/main/assets/public'), commit);
   process.stdout.write('Assets Android preparados e verificados.\n');
 } catch {
