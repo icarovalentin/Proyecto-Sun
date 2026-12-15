@@ -1,1213 +1,1217 @@
 {
- "project": "Sun Shift",
- "updated": "2026-12-06",
- "statuses": [
-  {
-   "id": "backlog",
-   "label": "Backlog"
-  },
-  {
-   "id": "preparacao",
-   "label": "Em preparação"
-  },
-  {
-   "id": "andamento",
-   "label": "Em andamento"
-  },
-  {
-   "id": "concluido",
-   "label": "Concluído"
-  }
- ],
- "phases": [
-  {
-   "id": "P",
-   "name": "Planejamento",
-   "goal": "Decidir o que construir e como",
-   "inMvp": false
-  },
-  {
-   "id": "F0",
-   "name": "Fundações",
-   "goal": "As regras viram código testado",
-   "inMvp": true
-  },
-  {
-   "id": "F1",
-   "name": "Front-end completo",
-   "goal": "Todas as telas idênticas à referência Solsticio, com dados no aparelho, sem login nem sync. Vem antes do back.",
-   "inMvp": true
-  },
-  {
-   "id": "F2",
-   "name": "Android",
-   "goal": "O mesmo app no celular e o teste fechado correndo",
-   "inMvp": true
-  },
-  {
-   "id": "F3",
-   "name": "Back-end: conta, sync e lógica",
-   "goal": "Login, sincronização, backup na nuvem e funções no servidor. Começa quando o front estiver 100%.",
-   "inMvp": true
-  },
-  {
-   "id": "F4",
-   "name": "Lançamento v1.0",
-   "goal": "Teste fechado concluído e Play Store",
-   "inMvp": true
-  },
-  {
-   "id": "V11",
-   "name": "v1.1",
-   "goal": "Lembretes, modo escuro, metas, estatísticas, widget",
-   "inMvp": false
-  },
-  {
-   "id": "V12",
-   "name": "v1.2",
-   "goal": "Comprovante, recorrências, descanso, CSV/Excel",
-   "inMvp": false
-  },
-  {
-   "id": "V2",
-   "name": "v2 · Equipos",
-   "goal": "A função paga para instituições",
-   "inMvp": false
-  }
- ],
- "tasks": [
-  {
-   "id": "P-0",
-   "phase": "P",
-   "title": "Planejamento de referência",
-   "what": "Planejamento de um app anterior, guardado em docs/referencia-spec-anterior.md. O detalhe de produto foi trazido para este plano; o visual não.",
-   "doneWhen": "referência salva e comparada.",
-   "status": "concluido"
-  },
-  {
-   "id": "P-1",
-   "phase": "P",
-   "title": "Avaliar o protótipo do Qwen",
-   "what": "Ler e testar o HTML do app e decidir se continua ou recomeça.",
-   "doneWhen": "veredito entregue com pontos fortes e fracos.",
-   "status": "concluido"
-  },
-  {
-   "id": "P-2",
-   "phase": "P",
-   "title": "Analisar o painel de planejamento do Qwen",
-   "what": "Ler as rotas A–D, plano, arquitetura, custos e lançamento propostos.",
-   "doneWhen": "recomendação para cada decisão entregue.",
-   "status": "concluido"
-  },
-  {
-   "id": "P-3",
-   "phase": "P",
-   "title": "Publicar o plano e o painel de progresso",
-   "what": "Plano completo em português com painel alimentado por docs/plan.json.",
-   "doneWhen": "painel publicado e salvo no repositório.",
-   "status": "concluido"
-  },
-  {
-   "id": "P-4",
-   "phase": "P",
-   "title": "Confirmar a stack do app",
-   "what": "React + TypeScript + Vite com Capacitor.",
-   "doneWhen": "você confirma a rota escolhida.",
-   "status": "concluido"
-  },
-  {
-   "id": "P-5",
-   "phase": "P",
-   "title": "Fechar as decisões do MVP",
-   "what": "Todas as decisões do MVP fechadas, incluindo a direção visual (D2).",
-   "doneWhen": "D2 e D16 decididas.",
-   "status": "concluido"
-  },
-  {
-   "id": "P-6",
-   "phase": "P",
-   "title": "Conta do Play Console",
-   "what": "A conta de desenvolvedor existe e a identidade foi verificada em 05/11/2026. É a mesma conta que será usada para outros apps, como o Kodiak.",
-   "doneWhen": "conta ativa e verificada.",
-   "status": "concluido"
-  },
-  {
-   "id": "P-7",
-   "phase": "P",
-   "title": "Confirmar o tipo da conta",
-   "what": "Conta pessoal, criada em 2026: vale a regra de 12 testadores inscritos por 14 dias seguidos antes da produção.",
-   "doneWhen": "tipo da conta confirmado.",
-   "status": "concluido"
-  },
-  {
-   "id": "P-8",
-   "phase": "P",
-   "title": "Recrutar 12 ou mais testadores",
-   "what": "Colegas que topem instalar o alfa e ficar inscritos por 14 dias. Juntar os e-mails Gmail (ou da conta Google do celular) de cada um. Bom ter 14 ou 15 de folga, caso alguém saia.",
-   "doneWhen": "lista com pelo menos 12 e-mails confirmados antes do alfa subir (tarefa F2-1b).",
-   "status": "preparacao"
-  },
-  {
-   "id": "F0-1",
-   "phase": "F0",
-   "title": "Criar o projeto",
-   "what": "Monorepo com pnpm: apps/web (Vite + React + TypeScript estrito), packages/core, packages/i18n e packages/data. ESLint, Prettier, Vitest. `pnpm check` roda tudo.",
-   "doneWhen": "o projeto instala e compila do zero com um comando.",
-   "status": "concluido"
-  },
-  {
-   "id": "F0-2",
-   "phase": "F0",
-   "title": "Portar as regras para packages/core",
-   "what": "packages/core com types, time, money, holidays, rates (jornadaOf, rateFor, preview, split24), guardias (foto do valor, valor manual, mover), conflicts, batches (buildBatches, isLocked, dueDate, totalDebt) e schema (UUID, soft delete, última escrita ganha, validação).",
-   "doneWhen": "todas as regras R1–R14 existem como funções puras.",
-   "status": "concluido"
-  },
-  {
-   "id": "F0-3",
-   "phase": "F0",
-   "title": "Testes das regras",
-   "what": "72 testes no núcleo: os 4 exemplos do IPS Ingavi (₲ 600.000, 960.000, 1.080.000 e 24 h = 2.040.000), sexta noturna que entra no sábado, sábado feriado, Semana Santa 2026, herança da tarifa vazia, lote bloqueado, vencimento, valor manual.",
-   "doneWhen": "um erro em qualquer regra faz um teste falhar.",
-   "status": "concluido"
-  },
-  {
-   "id": "F0-4",
-   "phase": "F0",
-   "title": "Modelo de dados",
-   "what": "Perfil (Usuario), Institución, Guardia, Cobro e Feriado, no núcleo e no Supabase (supabase/migrations). UUID no dispositivo, createdAt, updatedAt, deletedAt. País fica na tabela de configuração do código.",
-   "doneWhen": "todo registro tem id, createdAt, updatedAt e deletedAt.",
-   "status": "concluido"
-  },
-  {
-   "id": "F0-5",
-   "phase": "F0",
-   "title": "i18n por país",
-   "what": "Tabela de países no núcleo (PY ativo; BR e AR \"próximamente\") e packages/i18n com catálogos es-PY (voseo), pt-BR e en. ₲ sem decimais e ponto de milhar, fuso America/Asuncion. Um teste garante que os três catálogos têm as mesmas chaves.",
-   "doneWhen": "nenhum texto ou símbolo escrito direto nas telas.",
-   "status": "concluido"
-  },
-  {
-   "id": "F0-7",
-   "phase": "F0",
-   "title": "Nome do app por idioma",
-   "what": "Marca \"Sun\" (do urso-malaio, sun bear). Título por idioma: \"Sun - Gestor de guardias\" (es), \"Sun - Gestão de Plantões\" (pt), \"Sun - Shift Manager\" (en), configurados no catálogo i18n, manifesto PWA e Android (values, values-es, values-pt, values-pt-rBR e values-en). Pacote único: com.kodaapps.sun.",
-   "doneWhen": "trocar o idioma do celular muda o título do app.",
-   "status": "concluido"
-  },
-  {
-   "id": "F0-6",
-   "phase": "F0",
-   "title": "Integração contínua",
-   "what": "GitHub Actions em cada push e PR: lint, formatação, tipos, testes, build e, num Postgres de verdade, a migração com os testes de RLS. Bloquear o merge com o CI vermelho exige regra de branch, que em repositório privado precisa do GitHub Pro.",
-   "doneWhen": "um teste quebrado impede o merge.",
-   "status": "concluido"
-  },
-  {
-   "id": "F0-8",
-   "phase": "F0",
-   "title": "Publicar a web na Vercel",
-   "what": "Projeto \"proyecto-sun\" na Vercel (plano grátis), no ar em sunguardias.vercel.app. O vercel.json da raiz instala com pnpm e publica apps/web; cada push na main publica sozinho e cada PR ganha uma prévia.",
-   "doneWhen": "o app abre em sunguardias.vercel.app.",
-   "status": "concluido"
-  },
-  {
-   "id": "F0-9",
-   "phase": "F0",
-   "title": "Incluir segurança nas verificações de release",
-   "what": "Auditar dependências no CI, revisar permissões de dados e validar proteções web e Android antes do release.",
-   "doneWhen": "a auditoria e os testes de acesso passam no CI; os fluxos de conta, sincronização e backup passam em homologação com dados de teste.",
-   "status": "andamento"
-  },
-  {
-   "id": "F1-0",
-   "phase": "F1",
-   "title": "Direção visual",
-   "what": "Direção escolhida: \"Solsticio\" (telas HTML salvas em docs/visual-reference/). Inclui guia de estilo (AEstilo), calendário claro e escuro (Main/AOscuro), registro de guardia (ARegistro), guardias e finanças (AGuardias/AFinanzas), detalhe do lote (ALote), resumo (AResumen), perfil/instituição/ajustes (APerfil/AInstitucion/AAjustes), Equipos bloqueado (AEquipos), onboarding em 3 passos (AOnb1-3) e desktop (AEscritorio).",
-   "doneWhen": "uma direção visual aprovada por você.",
-   "status": "concluido"
-  },
-  {
-   "id": "F1-1",
-   "phase": "F1",
-   "title": "Navegação e componentes",
-   "what": "Barra inferior de 5 posições (Resumen, Guardias & Finanzas, Calendario central, Equipos 🔒, Perfil); menu lateral no desktop; \"+\" só no Calendario. Componentes sobre a direção visual aprovada na F1-0.",
-   "doneWhen": "a navegação segue a especificação §8.",
-   "status": "concluido"
-  },
-  {
-   "id": "F1-2",
-   "phase": "F1",
-   "title": "Calendário",
-   "what": "Tela inicial. Cores por instituição, filtro, chips com ☀/☾, valor e cadeado, feriados, \"+1 dia\" na noturna, arrastar com desfazer.",
-   "doneWhen": "mover uma guardia recalcula tipo de dia e valor, e dá para desfazer.",
-   "status": "concluido"
-  },
-  {
-   "id": "F1-3",
-   "phase": "F1",
-   "title": "Registrar guardia (tela completa)",
-   "what": "Instituição → data → bloco de 12 h → horários e valor automáticos → revisão. Preview grande, badges, conflitos (vermelho com \"Guardar igual\", âmbar, positivo), nota, reset do valor.",
-   "doneWhen": "os valores batem com os exemplos da especificação.",
-   "status": "concluido"
-  },
-  {
-   "id": "F1-4",
-   "phase": "F1",
-   "title": "Guardias & Finanzas",
-   "what": "Telas Solsticio AFinanzas, AGuardias e ALote: seletor de período, rosca Generado/Cobrado/Pendiente, alerta de lote vencido ('Reclamar'), lotes por instituição com Marcar cobrado/Desmarcar cobro (bloqueio R12), lente Guardias por semana com filtro e Detalle del lote.",
-   "doneWhen": "cobrar e desmarcar um lote funciona e bloqueia a edição.",
-   "status": "concluido"
-  },
-  {
-   "id": "F1-5",
-   "phase": "F1",
-   "title": "Resumen",
-   "what": "Tela Solsticio AResumen: seletor Año/Mês/Todo, totais gerado/cobrado/por cobrar, figura radial 'Sol del año' com 12 meses (cobrado, por cobrar e previsto), 3 KPIs (guardias, horas, % diurna/noturna) e repartição por instituição reconciliada com guardias.",
-   "doneWhen": "os totais conferem com a lista de guardias.",
-   "status": "concluido"
-  },
-  {
-   "id": "F1-6",
-   "phase": "F1",
-   "title": "Perfil e instituições",
-   "what": "Cartão do usuário, instituições com as 6 tarifas (só a base obrigatória), horários, diaPago 1–28, cor. Backup e importação.",
-   "doneWhen": "criar uma instituição só com a base funciona.",
-   "status": "concluido"
-  },
-  {
-   "id": "F1-7",
-   "phase": "F1",
-   "title": "Onboarding",
-   "what": "Telas Solsticio de onboarding (refs 12–14): boas-vindas com país, conta (Google e e-mail ficam para o back; por ora \"Seguir sin cuenta\"), primeira instituição com tarifa base e dia de pagamento, e ida ao calendário.",
-   "doneWhen": "um usuário novo chega à primeira guardia sem ajuda.",
-   "status": "concluido"
-  },
-  {
-   "id": "F1-8",
-   "phase": "F1",
-   "title": "Funções da v1.0",
-   "what": "Notas por guardia, duplicar guardia, vista de lista, antigüidade de cobranças.",
-   "doneWhen": "as quatro funções existem.",
-   "status": "concluido"
-  },
-  {
-   "id": "F1-9",
-   "phase": "F1",
-   "title": "PDF por instituição",
-   "what": "PDF mensal por instituição, A4 em 2 páginas (referência 44): dados da pessoa e da instituição, KPIs, gráficos (por semana, diurnas x noturnas, calendário do mês, últimos 6 meses), detalhe, total por tarifa, resumo financeiro e assinaturas. Gerado no app com @react-pdf/renderer (botão PDF do Lote).",
-   "doneWhen": "o PDF sai pronto para entregar.",
-   "status": "concluido"
-  },
-  {
-   "id": "F1-10",
-   "phase": "F1",
-   "title": "Aba Equipos (paga, em breve)",
-   "what": "Tela Solsticio AEquipos com anel de equipe, badge 'Próximamente · plan pago', lista de recursos e botão 'Avisame cuando esté' persistindo interesse offline no aparelho.",
-   "doneWhen": "a aba aparece no menu e registra o interesse do usuário.",
-   "status": "concluido"
-  },
-  {
-   "id": "F1-11",
-   "phase": "F1",
-   "title": "Dados no aparelho",
-   "what": "packages/data: IndexedDB (Dexie) atrás de um repositório único (SunStore + SunProvider), com fila de mudanças gravada junto com cada alteração e bloqueio do lote cobrado ligado ao app web.",
-   "doneWhen": "recarregar ou abrir sem internet mantém tudo.",
-   "status": "concluido"
-  },
-  {
-   "id": "F1-12",
-   "phase": "F1",
-   "title": "PWA e iPhone",
-   "what": "Manifesto, service worker, instalação pelo Safari no iPhone com dica \"Adicionar à Tela de Início\".",
-   "doneWhen": "o site instala no Android e no iPhone e abre sem conexão.",
-   "status": "andamento"
-  },
-  {
-   "id": "F1-13",
-   "phase": "F1",
-   "title": "Telas extra 16–51 no app",
-   "what": "Desenhadas em docs/visual-reference (16–51). Implementadas no app: 16–18 (conta), 19–20 (onboarding passos 4 e 5), 21–23 (detalhe de guardia e bloqueio), 24–24b (folha do dia), 25 (aviso âmbar), 26 (toast desfazer), 27 (marcar cobrado), 28 (desmarcar), 29 (excluir guardia + desfazer), 30 (excluir instituição), 31 (diálogo sair), 32–35 (estados vazios), 36–39 (offline, erro sync, carregando, papelera), 40–43 (editar perfil, dados informe, cópia de segurança, apagar conta), 45 (dica instalar no iPhone) e 47–51 (layouts desktop de Finanzas, Resumen, Perfil, Registro modal e Lote). As refs 46/46b (ícone e splash Android) ficam para a F2.",
-   "doneWhen": "cada tela do app idêntica à sua referência 16–51.",
-   "status": "concluido"
-  },
-  {
-   "id": "F2-1",
-   "phase": "F2",
-   "title": "Projeto Capacitor",
-   "what": "Projeto Android Capacitor gerado em apps/web/android (com.kodaapps.sun) a partir do build web, com páginas /privacidad e /borrar na Vercel. Falta gerar e testar AAB no computador com Android SDK.",
-   "doneWhen": "o app abre no emulador e num celular real.",
-   "status": "andamento"
-  },
-  {
-   "id": "F2-1b",
-   "phase": "F2",
-   "title": "Alfa no teste fechado (começa os 14 dias)",
-   "what": "Assim que o projeto Android abrir: AAB mínimo assinado no teste fechado e 12+ testadores inscritos.",
-   "doneWhen": "12 testadores inscritos e o prazo de 14 dias correndo.",
-   "status": "backlog"
-  },
-  {
-   "id": "F2-2",
-   "phase": "F2",
-   "title": "SQLite nativo",
-   "what": "O espelho SQLite de Android usa a conta ou o espaço local sem conta. Cópias anteriores do IndexedDB e do SQLite são apresentadas separadamente para recuperação escolhida pelo usuário, com testes locais e dados originais preservados. Falta validar no Android.",
-   "doneWhen": "os dados sobrevivem a fechar o app e limpar o cache.",
-   "status": "concluido"
-  },
-  {
-   "id": "F2-4",
-   "phase": "F2",
-   "title": "Ícone, splash e permissões",
-   "what": "Ícone adaptativo vetorial Solsticio (#1D1B2C + medialuna #FF7A1A + camada monocromo Android 13+, ref 46b) e splash escuro (#1D1B2C, ref 46) configurados em apps/web/android. Falta validar visualmente em aparelho Android 13+.",
-   "doneWhen": "ícone correto no Android 13 ou superior.",
-   "status": "andamento"
-  },
-  {
-   "id": "F2-5",
-   "phase": "F2",
-   "title": "Build assinado",
-   "what": "Chave de assinatura com backup, AAB, teste em 3 celulares.",
-   "doneWhen": "AAB pronto para o Play Console.",
-   "status": "backlog"
-  },
-  {
-   "id": "F3-1",
-   "phase": "F3",
-   "title": "Supabase: banco, RLS e Auth",
-   "what": "Banco do Sun em produção com migrações de perfil e sincronização aplicadas. A suíte de regras de acesso (RLS) passou com dados sintéticos em transação revertida. URL e chave pública conferidas na Vercel; falta validar autenticação real.",
-   "doneWhen": "um usuário nunca lê dados de outro.",
-   "status": "andamento"
-  },
-  {
-   "id": "F3-2",
-   "phase": "F3",
-   "title": "Criar conta e entrar",
-   "what": "Cadastro no app, entrada e recuperação por e-mail e senha. Após confirmar o cadastro, editar perfil e registrar a primeira guardia. O modo sem conta continua disponível. Confirmação, recuperação e sincronização validadas no Supabase local. Icaro confirmou receber o e-mail de produção. Falta validar entrega para endereços fora da equipe (SMTP próprio). Login com Google adiado.",
-   "doneWhen": "cadastro, confirmação, entrada por e-mail e recuperação funcionam na web, no Android e no iPhone pelo Safari.",
-   "status": "andamento"
-  },
-  {
-   "id": "F3-3",
-   "phase": "F3",
-   "title": "Sincronização automática com o Supabase",
-   "what": "Cache, perfil e fila separados por conta. A releitura paginada recupera transações confirmadas fora de ordem. A função de conciliação de cobranças passou no banco de produção com dados sintéticos revertidos. Falta validar offline e online entre dois clientes autenticados no ambiente publicado.",
-   "doneWhen": "registrar sem sinal e sincronizar depois não perde nada; mesma conta vê os mesmos dados em todo lugar.",
-   "status": "andamento"
-  },
-  {
-   "id": "F3-4",
-   "phase": "F3",
-   "title": "Conflitos e lixeira",
-   "what": "Empate mantém a versão do servidor. Somente uma edição local divergente confirmada como perdida entra na lixeira. As cobranças offline do mesmo lote convergem para um único pagamento ativo.",
-   "doneWhen": "editar em dois aparelhos avisa o que mudou.",
-   "status": "andamento"
-  },
-  {
-   "id": "F3-5",
-   "phase": "F3",
-   "title": "Backup e exportação",
-   "what": "Importação local atômica preserva versões anteriores e sincroniza exclusões dos registros conhecidos no modo substituir. A recuperação apresenta dados sem conta para adoção explícita; backup JSON preserva a origem. Faltam provas com serviços e aparelho reais.",
-   "doneWhen": "restaurar um backup deixa o app idêntico.",
-   "status": "andamento"
-  },
-  {
-   "id": "F3-6",
-   "phase": "F3",
-   "title": "Feriados remotos e revisão anual",
-   "what": "Os 24 feriados do Paraguai (2026 e 2027) estão presentes em produção. A leitura anônima foi confirmada na suíte de acesso. Falta estabelecer a revisão anual.",
-   "doneWhen": "feriados do próximo ano revisados antes de janeiro.",
-   "status": "andamento"
-  },
-  {
-   "id": "F3-7",
-   "phase": "F3",
-   "title": "Apagar conta e dados",
-   "what": "A função de exclusão está ativa em produção. A suíte SQL verificou isolamento e exclusão em cascata com contas sintéticas revertidas. Falta validar a exclusão pelo app com uma sessão real e a limpeza no Android.",
-   "doneWhen": "a exclusão remove os dados.",
-   "status": "andamento"
-  },
-  {
-   "id": "F3-8",
-   "phase": "F3",
-   "title": "Importar o protótipo",
-   "what": "Ler o backup JSON do app do Qwen.",
-   "doneWhen": "um backup do protótipo entra sem perdas.",
-   "status": "backlog"
-  },
-  {
-   "id": "F3-9",
-   "phase": "F3",
-   "title": "Monitoramento de erros",
-   "what": "O código do Sentry está na versão publicada. A Vercel ainda não tem VITE_SENTRY_DSN. A configuração e o teste de recebimento de erros aguardam acesso à conta Sentry.",
-   "doneWhen": "um erro em produção aparece no Sentry.",
-   "status": "andamento"
-  },
-  {
-   "id": "F4-1",
-   "phase": "F4",
-   "title": "QA dos fluxos principais",
-   "what": "Registrar, mover, cobrar, desmarcar, editar bloqueado, exportar, sincronizar.",
-   "doneWhen": "os fluxos passam na web e no Android.",
-   "status": "backlog"
-  },
-  {
-   "id": "F4-2",
-   "phase": "F4",
-   "title": "Concluir o teste fechado",
-   "what": "Correções a partir do teste que roda desde a F2.",
-   "doneWhen": "14 dias com 12+ testadores cumpridos e questionário enviado.",
-   "status": "backlog"
-  },
-  {
-   "id": "F4-3",
-   "phase": "F4",
-   "title": "Textos finais",
-   "what": "Espanhol paraguaio com voseo, onboarding, estados vazios.",
-   "doneWhen": "nenhum texto estranho.",
-   "status": "backlog"
-  },
-  {
-   "id": "F4-4",
-   "phase": "F4",
-   "title": "Publicar web e Play Store",
-   "what": "Web na Vercel (plano grátis, endereço *.vercel.app) com HTTPS. Ficha da Play Store com título por idioma: \"Sun - Gestor de guardias\" (es), \"Sun - Gestão de Plantões\" (pt), \"Sun - Shift Manager\" (en).",
-   "doneWhen": "app aprovado e site no ar.",
-   "status": "backlog"
-  },
-  {
-   "id": "V11-1",
-   "phase": "V11",
-   "title": "Lembretes push 2 h antes",
-   "what": "Notificação antes de cada guardia, reprogramada ao editar ou mover.",
-   "doneWhen": "mover uma guardia muda o aviso.",
-   "status": "backlog"
-  },
-  {
-   "id": "V11-2",
-   "phase": "V11",
-   "title": "Modo escuro",
-   "what": "Tema noturno completo.",
-   "doneWhen": "todas as telas legíveis no escuro.",
-   "status": "backlog"
-  },
-  {
-   "id": "V11-3",
-   "phase": "V11",
-   "title": "Metas de receita",
-   "what": "Meta mensal editável com barra de progresso no Resumen.",
-   "doneWhen": "a barra acompanha o gerado no mês.",
-   "status": "backlog"
-  },
-  {
-   "id": "V11-4",
-   "phase": "V11",
-   "title": "Estatísticas",
-   "what": "% noturnas, instituição top, guardias em feriado.",
-   "doneWhen": "os números conferem com as guardias.",
-   "status": "backlog"
-  },
-  {
-   "id": "V11-5",
-   "phase": "V11",
-   "title": "Widget Android",
-   "what": "Módulo nativo Kotlin dentro do app Capacitor: próxima guardia, pendente do mês, atalho.",
-   "doneWhen": "o widget atualiza com o app fechado.",
-   "status": "backlog"
-  },
-  {
-   "id": "V11-6",
-   "phase": "V11",
-   "title": "Notificações de cobrança",
-   "what": "Aviso de lote vencendo ou atrasado.",
-   "doneWhen": "um lote atrasado gera aviso.",
-   "status": "backlog"
-  },
-  {
-   "id": "V12-1",
-   "phase": "V12",
-   "title": "Foto do comprovante",
-   "what": "Anexar foto do comprovante ao cobro.",
-   "doneWhen": "a foto fica no cobro e no backup.",
-   "status": "backlog"
-  },
-  {
-   "id": "V12-2",
-   "phase": "V12",
-   "title": "Recorrências complexas",
-   "what": "Guardias que se repetem (ex.: toda terça noturna).",
-   "doneWhen": "criar uma série gera as guardias certas.",
-   "status": "backlog"
-  },
-  {
-   "id": "V12-3",
-   "phase": "V12",
-   "title": "Alertas de descanso",
-   "what": "Avisar jornadas seguidas sem descanso.",
-   "doneWhen": "três guardias seguidas geram alerta.",
-   "status": "backlog"
-  },
-  {
-   "id": "V12-4",
-   "phase": "V12",
-   "title": "Export CSV/Excel",
-   "what": "Exportar guardias e cobros.",
-   "doneWhen": "o arquivo abre no Excel com acentos corretos.",
-   "status": "backlog"
-  },
-  {
-   "id": "V2-1",
-   "phase": "V2",
-   "title": "Equipos para instituições",
-   "what": "Função paga desde o início: admin cria e convida por link, calendário institucional, troca de guardias, fechamento do mês. Construída junto com outras funções que possam ser cobradas.",
-   "doneWhen": "Validar integração autenticada, acesso comercial e migrações em ambiente isolado antes da liberação.",
-   "status": "andamento"
-  },
-  {
-   "id": "V2-2",
-   "phase": "V2",
-   "title": "Sincronização opcional no Google Drive",
-   "what": "Extra para quem quiser uma cópia dos dados no próprio Drive (pasta do app).",
-   "doneWhen": "ligar a opção no Perfil grava e restaura do Drive.",
-   "status": "backlog"
-  },
-  {
-   "id": "V2-3",
-   "phase": "V2",
-   "title": "Pagamentos parciais",
-   "what": "Registrar parciais de um lote de verdade (no MVP, só nota).",
-   "doneWhen": "um lote aceita mais de um pagamento.",
-   "status": "backlog"
-  }
- ],
- "rules": [
-  {
-   "id": "R1",
-   "title": "Jornada",
-   "desc": "Começa entre 07:00 e 18:59: diurna. Qualquer outro horário: noturna.",
-   "example": "Início 19:00 → noturna",
-   "ask": null,
-   "status": "testada"
-  },
-  {
-   "id": "R2",
-   "title": "Horas",
-   "desc": "Fim menos início. Se o fim for igual ou anterior ao início, vira a meia-noite e soma 24 h.",
-   "example": "19:00 → 07:00 = 12 h",
-   "ask": null,
-   "status": "testada"
-  },
-  {
-   "id": "R3",
-   "title": "Plantão de 24 h",
-   "desc": "Registrado como duas guardias de 12 h consecutivas (diurna + noturna), cada uma com sua tarifa. Não é categoria nem tarifa própria.",
-   "example": "24 h em Caacupé no IPS: 960.000 + 1.080.000 = ₲ 2.040.000",
-   "ask": null,
-   "status": "testada"
-  },
-  {
-   "id": "R4",
-   "title": "Tipo de dia",
-   "desc": "Pela data de início: feriado > fim de semana > dia de semana. Sábado feriado paga feriado. Sexta 19:00 → sábado 07:00 paga dia de semana.",
-   "example": null,
-   "ask": null,
-   "status": "testada"
-  },
-  {
-   "id": "R5",
-   "title": "Tarifa",
-   "desc": "Cada instituição tem até 6 tarifas por hora; só a diurna de dia de semana (base) é obrigatória. Campo vazio: usa a tarifa de dia de semana da mesma jornada; se também estiver vazia, usa a base. (Regra do protótipo.)",
-   "example": "IPS Ingavi: diurna 50/58/80 mil, noturna 60/68/90 mil",
-   "ask": null,
-   "status": "testada"
-  },
-  {
-   "id": "R6",
-   "title": "Valor",
-   "desc": "Sugerido = tarifa/h × horas, em guarani inteiro. Não existe valor por plantão. O usuário ajusta o valor final quando a instituição paga redondo; esse número é o que conta e alimenta todos os totais.",
-   "example": "50.000 × 12 = ₲ 600.000",
-   "ask": null,
-   "status": "testada"
-  },
-  {
-   "id": "R7",
-   "title": "Conflitos",
-   "desc": "Horários sobrepostos geram alerta. Outra guardia no mesmo dia sem sobrepor gera só aviso. Nada é bloqueado.",
-   "example": null,
-   "ask": null,
-   "status": "testada"
-  },
-  {
-   "id": "R8",
-   "title": "Lote",
-   "desc": "Instituição + mês (YYYY-MM). O lote pendente não é guardado, é calculado das guardias; uma guardia esquecida entra sozinha no lote certo. O Cobro só é criado ao marcar recebido.",
-   "example": null,
-   "ask": null,
-   "status": "testada"
-  },
-  {
-   "id": "R9",
-   "title": "Vencimento",
-   "desc": "No diaPago da instituição (1 a 28) do mês seguinte ao trabalhado.",
-   "example": "Novembro + dia 5 → vence 5/dez",
-   "ask": null,
-   "status": "testada"
-  },
-  {
-   "id": "R10",
-   "title": "Status do lote",
-   "desc": "Cobrado se há cobro registrado. Atrasado se passou do vencimento. Pendente nos outros casos.",
-   "example": null,
-   "ask": null,
-   "status": "testada"
-  },
-  {
-   "id": "R11",
-   "title": "Cobro",
-   "desc": "Registra data, valor recebido (se diferente do total) e nota. Pagamento parcial fica fora do MVP: registra-se na nota.",
-   "example": null,
-   "ask": null,
-   "status": "testada"
-  },
-  {
-   "id": "R12",
-   "title": "Bloqueio",
-   "desc": "Guardias de lote cobrado não podem ser editadas nem apagadas. Para mudar, desmarca o cobro.",
-   "example": null,
-   "ask": null,
-   "status": "testada"
-  },
-  {
-   "id": "R13",
-   "title": "Feriados do Paraguai",
-   "desc": "Fixos: 1/1, 1/3, 1/5, 14 e 15/5, 12/6, 15/8, 29/9, 8/12, 25/12. Móveis: Quinta e Sexta-feira Santa (Meeus/Jones/Butcher). Tabela remota editável e revisão todo ano.",
-   "example": "2026: Páscoa 5/4, Quinta 2/4, Sexta 3/4",
-   "ask": null,
-   "status": "testada"
-  },
-  {
-   "id": "R14",
-   "title": "Meta e relatórios",
-   "desc": "v1.0: PDF por instituição. v1.1: meta mensal e estatísticas. v1.2: CSV/Excel.",
-   "example": null,
-   "ask": null,
-   "status": "especificada"
-  }
- ],
- "decisions": [
-  {
-   "id": "D1",
-   "title": "Stack do app",
-   "suggestion": "React + TypeScript + Vite com Capacitor. Kotlin nativo só para o widget.",
-   "status": "decidida",
-   "answer": "PWA + Capacitor com React + TypeScript + Vite (especificação §10.3)."
-  },
-  {
-   "id": "D10",
-   "title": "Backend, login e sincronização",
-   "suggestion": "Divergência. Combinado hoje: sincronização grátis pelo Drive do usuário, Supabase só para login. Especificação §10.3: Supabase como banco com sync por usuário e Drive só como backup.",
-   "status": "decidida",
-   "answer": "Supabase como banco principal, sincronização e backup (Postgres + RLS por usuário), com o app offline primeiro. Google Drive como extra opcional, mais à frente."
-  },
-  {
-   "id": "D14",
-   "title": "Como criar conta",
-   "suggestion": "Divergência. Combinado hoje e onboarding §8.3: Google ou e-mail. Especificação §10: só login Google.",
-   "status": "decidida",
-   "answer": "Cadastro no app e entrada por e-mail e senha, pelo Supabase Auth. Login com Google adiado em 03/12/2026."
-  },
-  {
-   "id": "D15",
-   "title": "iPhone",
-   "suggestion": "Web instalada pelo Safari.",
-   "status": "decidida",
-   "answer": "Sem app nativo para iOS; no iPhone, a web instalada pelo Safari, com os mesmos dados via Supabase."
-  },
-  {
-   "id": "D11",
-   "title": "Objetivo do MVP",
-   "suggestion": "App individual gratuito para profissionais de saúde no Paraguai: registrar guardias, calcular honorários e controlar cobros.",
-   "status": "decidida",
-   "answer": "Primeiro um protótipo para testar com você e colegas, já publicado no teste fechado da Play Store para o prazo de 14 dias correr durante o desenvolvimento."
-  },
-  {
-   "id": "D12",
-   "title": "Fora do MVP",
-   "suggestion": "iOS nativo já está fora: no iPhone, o app é usado pelo navegador (PWA via Safari). Falta confirmar que Equipes e outros países ficam para depois.",
-   "status": "decidida",
-   "answer": "Fora: Equipos (v2 paga), iOS nativo, outros países ativos, parciais reais, tabela de tarifas compartilhada."
-  },
-  {
-   "id": "D2",
-   "title": "Direção visual",
-   "suggestion": "Três opções para comparar: a do protótipo, A \"Solsticio\" (claro e quente, o dia como um relógio de 24 h) e B \"Pulso\" (escuro, inspirado no monitor de sinais vitais). Quadro: https://claude.ai/artifact/XFHM8Rs1msKK1YvtrraPJB. Dá para escolher uma ou misturar elementos.",
-   "status": "decidida",
-   "answer": "Proposta A \"Solsticio\" é o padrão (cores, tipografia e telas), com o calendário mensal em quadros divididos dia/noite, ideia que veio da proposta B. Demais ajustes vêm tela por tela."
-  },
-  {
-   "id": "D3",
-   "title": "Tarifas reais",
-   "suggestion": "Exemplos de 2 ou 3 instituições para usar nos testes da F0.",
-   "status": "decidida",
-   "answer": "Regras da especificação §4–6 (as mesmas do primeiro HTML), com os exemplos do IPS Ingavi."
-  },
-  {
-   "id": "D4",
-   "title": "Regras a confirmar",
-   "suggestion": "Os 5 pontos marcados nas regras R3, R4, R6, R9 e R11.",
-   "status": "decidida",
-   "answer": "Respondidas pelo planejamento de referência: 24 h = duas de 12 h; tipo de dia pelo dia de início; só tarifa por hora com ajuste manual; diaPago 1–28; parcial fora do MVP."
-  },
-  {
-   "id": "D5",
-   "title": "Login obrigatório?",
-   "suggestion": "Divergência leve. O onboarding da especificação tem o passo \"conta\". Combinado hoje: dá para usar sem conta, a conta serve para sincronizar. O passo pode ter \"pular\"?",
-   "status": "decidida",
-   "answer": "O onboarding oferece criar conta por e-mail e senha, entrar ou seguir sem conta. O app funciona offline com ou sem conta."
-  },
-  {
-   "id": "D6",
-   "title": "Lembrete de guardia",
-   "suggestion": "2 horas antes por padrão, ajustável no Perfil.",
-   "status": "decidida",
-   "answer": "Lembrete push 2 h antes, na v1.1."
-  },
-  {
-   "id": "D7",
-   "title": "Moeda na tela",
-   "suggestion": "₲ 450.000 (como no protótipo) ou Gs. 450.000.",
-   "status": "decidida",
-   "answer": "₲ 1.200.000, sem decimais, ponto de milhar."
-  },
-  {
-   "id": "D8",
-   "title": "Nome e endereço",
-   "suggestion": "Falta decidir o domínio (ou começar sem domínio próprio) e o identificador do pacote (ex.: py.sunshift.app ou com.sunshift.app, um só para todos os idiomas).",
-   "status": "decidida",
-   "answer": "Títulos: Sun - Gestor de guardias (es), Sun - Gestão de Plantões (pt), Sun - Shift Manager (en); \"Sun\" embaixo do ícone. Pacote com.kodaapps.sun. Web grátis na Vercel, em sunguardias.vercel.app; domínio próprio depois, com um site de todos os projetos."
-  },
-  {
-   "id": "D9",
-   "title": "Widget e notificações",
-   "suggestion": "Entram depois do MVP (fase F5) ou durante o desenvolvimento, se sobrar tempo. Os lembretes simples de guardia continuam na F2.",
-   "status": "decidida",
-   "answer": "Widget e notificações na v1.1, como na especificação."
-  },
-  {
-   "id": "D13",
-   "title": "Monetização",
-   "suggestion": "Divergência. Especificação: MVP 100% grátis e só Equipos é pago (v2). Ideia de hoje: sincronização automática ou Nuvem paga.",
-   "status": "decidida",
-   "answer": "Tudo grátis. Equipos é pago desde o princípio: a aba existe no menu desde a v1.0, e a função é construída depois, talvez junto com outras funções cobradas."
-  },
-  {
-   "id": "D16",
-   "title": "Herança da tarifa vazia",
-   "suggestion": "Seguir a especificação: campo vazio herda direto a base (diurna de semana). O protótipo herdava antes a mesma jornada de semana.",
-   "status": "decidida",
-   "answer": "Regra do protótipo: primeiro a mesma jornada no dia de semana, depois a base."
-  },
-  {
-   "id": "D-front-first",
-   "title": "Ordem: front primeiro, back depois",
-   "status": "decidida",
-   "answer": "Icaro, 02/12/2026: terminar todo o front (todas as telas idênticas à referência, com dados locais) antes do back (Supabase, login, sync, funções). Assim, se a cota acabar, a próxima IA cuida só do back.",
-   "suggestion": ""
-  }
- ],
- "log": [
-  {
-   "date": "2026-12-06",
-   "text": "Onboarding de demonstração isolado em 6 etapas (com replay no Perfil e dados fictícios em memória) e gestos reais confirmados (duplo toque para pré-preencher registro sem auto-salvar, pintura de seleção múltipla e mover plantão com confirmação e desfazer). Toque físico, hápticos e TalkBack seguem pendentes de aparelho."
-  },
-  {
-   "date": "2026-12-04",
-   "text": "Revisão inicial de segurança: auditoria de dependências no CI, testes de permissões no Postgres, cabeçalhos web e correções do lint Android preparados localmente. Homologação pendente."
-  },
-  {
-   "date": "2026-12-04",
-   "text": "Calendário: tons de instituição ajustados para turnos diurnos mais claros e noturnos mais escuros, incluindo alternativa para navegadores antigos; teste em aparelho pendente."
-  },
-  {
-   "date": "2026-12-04",
-   "text": "Navegação entre telas por gesto em área livre, preservando o gesto mensal e o estado de desfazer local; validação em aparelho e concorrência entre dispositivos ainda pendentes."
-  },
-  {
-   "date": "2026-12-03",
-   "text": "Calendário: cabeçalho mantém mês e ano em linhas separadas; turnos noturnos usam tom da instituição mais suave e cadeado com suporte contrastante. Teste em aparelho ainda pendente."
-  },
-  {
-   "date": "2026-12-03",
-   "text": "Calendário: distinção de turnos e navegação por deslize com testes automatizados; validação em aparelho permanece pendente. Assinatura Android: validação de certificado configurada, pendente conferência da referência para release."
-  },
-  {
-   "date": "2026-12-03",
-   "text": "Registro em revisão local: após limpar datas ou restaurar o valor sugerido, o foco volta ao controle que permite continuar a edição."
-  },
-  {
-   "date": "2026-12-03",
-   "text": "Equipos v2 em revisão local: foco entra nas confirmações em Cancelar, permanece no diálogo e volta ao acionador ao fechar."
-  },
-  {
-   "date": "2026-12-03",
-   "text": "Registro em revisão local: aviso de feriado some ao limpar as datas, e valor manual inválido mantém o bônus apenas na sugestão."
-  },
-  {
-   "date": "2026-12-03",
-   "text": "Equipos v2 em revisão local: prazo de convite em edição preservado ao trocar de aba e restrito à equipe selecionada."
-  },
-  {
-   "date": "2026-12-03",
-   "text": "Equipos v2 em revisão local: convite expira também quando a aba fica aberta, com rechecagem ao voltar à aba."
-  },
-  {
-   "date": "2026-12-03",
-   "text": "Registro em revisão local: aviso ao limpar feriado manual na seleção múltipla e indicação de que o bônus entra apenas no valor sugerido quando há valor manual."
-  },
-  {
-   "date": "2026-12-03",
-   "text": "Equipos v2 em revisão local: atalhos modificados preservados e foco direto para os controles de calendário e fechamento."
-  },
-  {
-   "date": "2026-12-03",
-   "text": "Equipos v2 em revisão local: convite pendente vinculado à conta e revelação manual do link sob ação explícita."
-  },
-  {
-   "date": "2026-12-03",
-   "text": "Equipos v2 em revisão local: navegação pelas abas com setas, Home e End e rótulos completos em telas estreitas."
-  },
-  {
-   "date": "2026-12-03",
-   "text": "Equipos v2 em revisão local: convite recuperável por cópia explícita entre abas e retido ao recarregar com a flag desligada."
-  },
-  {
-   "date": "2026-12-03",
-   "text": "Revisão local de Equipos v2: retomada de convite na mesma aba, limites de montos, privacidade de totais, teclado e proteção de rascunhos. Mantida a avaliação sem liberação."
-  },
-  {
-   "date": "2026-12-03",
-   "text": "Equipos v2 em avaliação local com navegação e convite autenticado por contrato simulado. Migração, acesso comercial e liberação permanecem pendentes."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "Protótipo do Qwen avaliado: recomeçar numa stack nova, reaproveitando regras e telas."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "Painel de planejamento do Qwen analisado; rota A+ (React + Capacitor + Supabase) recomendada."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "Plano e painel de progresso publicados."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "Widget Android e notificações de cobrança adicionados na fase F5 (pós-lançamento). Capacitor mantido; Kotlin só para o widget."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "Stack do app confirmada: React + TypeScript + Vite com Capacitor. Backend/login, objetivo do MVP, o que fica fora, visual e tarifas ainda em aberto."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "Decidido: sem servidor próprio, sincronização no Google Drive de cada usuário. Objetivo do MVP: protótipo para testes, com alfa no teste fechado da Play Store logo cedo para os 14 dias correrem."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "Sincronização automática ao abrir o app entrou no MVP. Ideia de monetização (sincronização automática paga) registrada para decidir depois."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "Modelo híbrido: Drive grátis no MVP, Nuvem Sun Shift (Supabase) paga depois. Tarefa para verificar o tipo da conta do Play Console."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "Conta do Play Console confirmada (identidade verificada em 05/11/2026). Falta confirmar se é pessoal ou de organização."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "Conta do Play Console é pessoal: o teste fechado com 12 testadores por 14 dias é obrigatório. Recrutamento de testadores adicionado."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "Decidido: conta com e-mail e senha ou Google (Supabase Auth, só login); iPhone pela web instalada no Safari; regras do primeiro HTML são a referência das tarifas."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "Decidido: tudo grátis e só Equipos (v2) pago; Supabase como banco, sincronização e backup; login com Google e e-mail; iPhone pela web. Detalhe de produto do planejamento de referência trazido para o plano (v1.0, v1.1, v1.2, v2). Visual segue em aberto."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "Equipos: pago desde o princípio, com a aba no menu desde a v1.0; a função vem depois."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "Tarifa vazia segue a regra do protótipo. Nome do app por idioma: Sun Shift, Sun Guardias, Sun Plantões."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "Nome, pacote (com.kodaapps.sun) e hospedagem (Vercel grátis, sem domínio por enquanto) decididos."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "Direção visual: duas propostas novas entregues (A Solsticio e B Pulso), com calendário, registro, finanças, resumo e guia de estilo. Aguardando sua escolha."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "Direção visual escolhida: Solsticio (A). Calendário refeito com o dia em quadro dividido ao meio (dia em cima, noite embaixo) e ocupando a largura toda."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "Solsticio: 10 telas novas desenhadas (perfil, instituição, ajustes, Equipos, lista de guardias, lote, boas-vindas em 3 passos e desktop com menu lateral). A Pulso ficou numa página de referência."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "F0 começou: monorepo, núcleo de regras com 72 testes (inclui os exemplos do IPS Ingavi), i18n por país, banco Supabase com RLS testado e camada offline com sincronização. Falta criar os projetos na Vercel e no Supabase."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "Vercel: primeiro build falhou porque a main ainda está vazia. Configuração movida para a raiz do repositório; a prévia da F0 já publica."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "Endereço da web definido: sunguardias.vercel.app."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "Supabase no ar (projeto sun, São Paulo): banco aplicado, permissões conferidas e chaves configuradas na Vercel."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "PRs #1, #2 e #3 mescladas na main. O app está no ar em sunguardias.vercel.app, mostrando o motor de cálculo da F0."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "Painel de andamento configurado para publicar automaticamente em sunguardias.vercel.app/plano.html lendo plan.json."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "F1-0 concluída: referência visual completa do Solsticio salva em docs/visual-reference/."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "F1-1 concluída: navegação Solsticio (barra inferior de 5 posições, menu lateral desktop, '+' exclusivo no Calendario) e componentes base testados."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "F1-11 concluída: SunStore e SunProvider conectados ao @sun/data (IndexedDB/Dexie + outbox + bloqueio R12), com testes de persistência offline."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "F1-2 concluída: Calendário Solsticio (quadros divididos dia/noite em largura total, filtro, card próxima guardia 24h, feriados, '+1 día', cadeado e mover/arrastar com desfazer)."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "F1-3 concluída: tela completa de Registro de guardia (ARegistro Solsticio) com mostrador 24h, blocos 12h/24h, conflitos R7 ('Guardar igual'), ajuste/reset de valor e nota."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "F1-6 concluída: Perfil, Editar institución (6 tarifas com herança R5/D16, 8 cores, horários, diaPago 1–28) e Ajustes (tema claro/oscuro/auto, países, backup/importação JSON)."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "Ajuste visual Solsticio em F1-2/F1-1: ordem exata do Calendario + card Próxima Guardia (Main.dc.html e AEscritorio.dc.html), resumo com valor em negrito, gaveta do dia sob demanda, cadeado em Equipos e transições suaves."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "Referência visual completada com capturas PNG e HTML estático de cada tela Solsticio, mais README com cores, fontes, medidas e regras do calendário."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "F1-4 concluída: Guardias & Finanzas (AFinanzas/AGuardias) e Detalle del lote (ALote) sobre o visual Solsticio, com seletor de período, rosca Generado/Cobrado/Pendiente, alerta vencido, Marcar cobrado/Desmarcar cobro e bloqueio R12 testados."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "F1-5 concluída: tela Resumen (AResumen) com totais anuais/mensais, figura radial 'Sol del año' de 12 meses, KPIs (guardias, horas, % de día) e repartição por instituição reconciliada com os totais."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "F1-10 concluída: aba Equipos (AEquipos) bloqueada com anel de equipe, benefícios da v2 e botão 'Avisame cuando esté' persistido offline."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "Auditoria: F1-4, F1-5 e F1-10 conferidas no app real (lotes, Marcar cobrado/Desmarcar com bloqueio R12, Resumen anual, aviso de Equipos persistido). Checks verdes, core intacto. Pendente: plural de 'guardias' e AGENTS.md desatualizado."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "Auditoria das telas da F1: Calendário (celular, escuro, desktop), Registro, Guardias & Finanzas, Lote, Resumen, Perfil, Institución, Ajustes e Equipos refeitos como cópia 1:1 das referências Solsticio e conferidos por screenshot. Plurais corrigidos no i18n (1 guardia, 1 diurna, 1 cambio)."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "Nova ordem (Icaro): front 100% antes do back. F1-7 concluída: onboarding em 3 passos idêntico às referências 12–14, cria a primeira instituição e leva ao calendário."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "F1-12 em andamento: ícones PNG (192, 512, maskable, apple-touch), metas de iPhone no index.html e service worker que guarda o app; conferido que abre sem conexão depois da primeira visita. Falta a dica 'Adicionar à Tela de Início' no iPhone (tela nova) e testar a instalação em aparelhos reais."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "Telas extra 16–51 desenhadas (PR #13) e F1-9 concluída: PDF mensal por instituição gerado no app e conferido no build de produção (2 páginas, menos de 1 s). F1-13 criada para implementar as telas 16–51 no app; handoff e docs/prompt-continuacao.md atualizados para a próxima IA."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "F1-13 iniciada: confirmações no app (27 marcar cobrado com data e valor recebido, 28 desmarcar, 29 excluir guardia com desfazer, 30 excluir instituição com contagem) e aviso âmbar do mesmo dia (25). Peças de sol.py portadas em components/Overlays.tsx."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "STOP do Icaro: F1-13 parcial. No app: 25, 27, 28, 29 e 30 (PR desta etapa). Faltam as demais telas 16–51; docs e prompt de continuação atualizados."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "F1-13: telas de conta 16–18 (entrar, recuperar senha e confirmar e-mail) implementadas 1:1 com a referência, ligadas a Ajustes e Onboarding (visuais até F3)."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "F1-13: passos 4 e 5 do onboarding (19 primeira guardia com preview do core e 20 tela de conclusão com mini semana) implementados 1:1 com a referência."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "F1-13: rota guardia (21 detalhe da guardia e 23 estado bloqueado por lote cobrado) implementada com Editar, Duplicar, Excluir + desfazer e Ver lote."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "F1-13: folha inferior do dia no Calendário (24 dia com guardias e 24b dia livre abrindo Registro já pré-selecionado) e toast de desfazer alinhado à ref 26."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "F1-13: estados vazios 32–35 (Calendário, Finanzas, Resumen e Perfil) com componente SolEmptyState e componente LogoutSheet (ref 31) adicionados."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "F1-13: estados de conexão 36 (offline), 37 (SyncErrorCard), 38 (skeleton carregando) e tela 39 (Papelera com restauração de guardias excluídas) implementados."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "F1-13: telas 40–43 (Editar perfil completo, Dados do informe da instituição, Cópia de seguridad com importar/substituir e Borrar cuenta com wipeLocalData) implementadas."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "F1-8 e F1-12 concluídas: conferidas as 4 funções da v1.0 (notas, duplicar, vista de lista e antigüidade de cobranças) e implementada a dica de instalação no iPhone (ref 45, InstalarIphoneSheet)."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "F1-13 concluída (front 100% web): implementados os layouts desktop 47–51 (FinanzasDesktop, ResumenDesktop, PerfilDesktop, RegistroScreen modal e LoteDesktop), com AppShell sidebar em lote/registro e testes em desktop-screens.test.tsx."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "F3 iniciado: criada migração SQL aditiva (20261203000000_profile_report_fields.sql) com colunas de perfil/PDF e função RPC delete_my_account(), testada no RLS suite."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "F3 Auth: integrado Supabase Auth condicional (Google, e-mail/senha, recuperação, confirmação, LogoutSheet e delete_my_account na tela 43) em CuentaScreens, Onboarding, Ajustes, PerfilDesktop e BorrarCuentaScreen."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "F3 Sync e Lixeira (F3-3 / F3-4): conectado syncOnce + SupabaseRemote ao SunStore/SunContext (abertura, evento online e debounce após mutações), SyncErrorCard (37) e resolução de conflitos em PapeleraScreen (39)."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "F3 Sentry (F3-9): instalado @sentry/react em apps/web com inicialização condicional por VITE_SENTRY_DSN em main.tsx."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "F2 Android & Google Play (F0-7 / F2-1 / F2-4): projeto Capacitor com.kodaapps.sun criado em apps/web/android, nomes localizados (es/pt/en), ícone adaptativo + monocromo + splash Solsticio (refs 46/46b) e páginas públicas /privacidad e /borrar."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "F3 Sync campos extras: conectado sync bidirecional (push via outbox e hidratação no pull) de profession, city, regProf, ci, phone, email em profiles e reportInfo em institutions no SunStore, com testes em sync-wiring.test.ts."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "F2-2 SQLite nativo: criado SunSqlitePlugin.java (SQLiteOpenHelper sun_native.db) + bridge nativeSqlite.ts no SunStore/SunContext para restaurar e espelhar todas as tabelas offline no Android, com testes em native-sqlite.test.ts."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "Etapa 1 validada localmente: callbacks de conta, isolamento IndexedDB/SQLite, confirmação e paginação de sync, precedência das cobranças do mesmo lote e exclusão com cascata e limpeza por conta. Validação com Supabase Auth e Android reais pendente."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "Recuperação de atualização local: cópias legadas do navegador e Android podem ser revisadas, baixadas e importadas com escolha explícita do titular; o espelho Android sem conta tem escopo próprio. Validação em aparelho pendente."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "Revisão de dados: reproduzidas falhas na substituição, em transação confirmada tardiamente e na adoção guest. Importação atômica, exclusões dos registros conhecidos, releitura completa e escolha explícita adicionadas e testadas localmente."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "F1-12: cache do PWA versionado pelos arquivos do build e pelo manifesto e ícones. Navegação sem servidor comprovada na mesma sessão Chromium. Reabrir offline após fechar o navegador e instalar em aparelhos ainda precisa de validação."
-  },
-  {
-   "date": "2026-12-02",
-   "text": "Etapa 1: gravação de cobranças compatível com o esquema publicado enquanto a função sync_cobro estiver ausente. A Etapa 2 inclui as migrações de perfis e confirmação de sync, Google OAuth e homologação dos fluxos no ambiente publicado. Empacotamento Android aguarda validação funcional."
-  },
-  {
-   "date": "2026-12-03",
-   "text": "Etapa 2: migrações de perfil e sincronização aplicadas no Supabase de produção. Regras de acesso, cobranças e exclusão validadas em transação revertida. Retornos de autenticação e domínio público configurados."
-  },
-  {
-   "date": "2026-12-03",
-   "text": "Por decisão de Icaro, o calendário do Sun começa no domingo no web e no Android. A ordem também se aplica ao seletor semanal, aos agrupamentos de guardias e ao calendário e semanas do PDF."
-  },
-  {
-   "date": "2026-12-03",
-   "text": "Icaro definiu cadastro e entrada por e-mail e senha, com Google adiado. O novo cadastro leva à edição do perfil e à primeira guardia após confirmar o e-mail. Recuperação e uso sem conta permanecem."
-  },
-  {
-   "date": "2026-12-03",
-   "text": "A tela inicial passou a organizar o símbolo e os textos em fluxo responsivo, evitando sobreposição em telas pequenas e ampliações; validação em dispositivo físico permanece pendente."
-  },
-  {
-   "date": "2026-12-03",
-   "text": "Candidata isolada de Registro preserva o envio de múltiplas datas e a chave de retomada no banco local; revisão independente pendente."
-  },
-  {
-   "date": "2026-12-03",
-   "text": "Revisão isolada de Registro validou retomada de envio, preservação do rascunho e conferência de tarifa antes de gravar."
-  },
-  {
-   "date": "2026-12-03",
-   "text": "Candidata isolada de Registro recupera o lote original quando um recibo foi alterado, preservando rascunho e fila sem comprovação do commit."
-  },
-  {
-   "date": "2026-12-03",
-   "text": "Candidata isolada de feriado manual validou seleção por teclado e atualização da prévia."
-  },
-  {
-   "date": "2026-12-03",
-   "text": "Candidata isolada de Registro restaura o valor manual no formulário ao voltar de 24 h para 12 h."
-  },
-  {
-   "date": "2026-12-03",
-   "text": "Candidata isolada de Registro indica quando o valor manual ficará reservado para 12 h."
-  },
-  {
-   "date": "2026-12-03",
-   "text": "Candidata isolada mantém o aviso de valor de 24 h junto ao seletor e visível na ativação por teclado."
-  },
-  {
-   "date": "2026-12-03",
-   "text": "O calendário retém mês e ano enquanto a pessoa registra ou edita guardias na mesma visita. Ao entrar em outra seção ou recarregar a página, volta ao mês atual. O botão geral de nova guardia sugere uma data do mês visível."
-  },
-  {
-   "date": "2026-12-03",
-   "text": "Candidata isolada da atualização PWA cobre reconexão após troca de worker e módulos da versão anterior."
-  },
-  {
-   "date": "2026-12-03",
-   "text": "Candidata isolada da PWA mantém módulos das duas gerações anteriores sem recarregar abas com rascunho."
-  },
-  {
-   "date": "2026-12-03",
-   "text": "A candidata isolada reúne Registro, feriado manual, acesso por conta, calendário e atualização PWA. Teclado percorre a grade e retorna ao controle após fechar a recuperação. Revisão da integração pendente."
-  },
-  {
-   "date": "2026-12-04",
-   "text": "Candidata isolada ajusta Empezar para abrir login e destaca acesso ao cadastro; aguardando revisão antes da integração."
-  },
-  {
-   "date": "2026-12-04",
-   "text": "Gesto de troca de tela restrito à barra inferior integrado localmente; troca de mês preservada. Revisão independente concluída; validação integrada e em aparelho pendentes."
-  }
- ]
+  "project": "Sun Shift",
+  "updated": "2026-12-15",
+  "statuses": [
+    {
+      "id": "backlog",
+      "label": "Backlog"
+    },
+    {
+      "id": "preparacao",
+      "label": "Em preparação"
+    },
+    {
+      "id": "andamento",
+      "label": "Em andamento"
+    },
+    {
+      "id": "concluido",
+      "label": "Concluído"
+    }
+  ],
+  "phases": [
+    {
+      "id": "P",
+      "name": "Planejamento",
+      "goal": "Decidir o que construir e como",
+      "inMvp": false
+    },
+    {
+      "id": "F0",
+      "name": "Fundações",
+      "goal": "As regras viram código testado",
+      "inMvp": true
+    },
+    {
+      "id": "F1",
+      "name": "Front-end completo",
+      "goal": "Todas as telas idênticas à referência Solsticio, com dados no aparelho, sem login nem sync. Vem antes do back.",
+      "inMvp": true
+    },
+    {
+      "id": "F2",
+      "name": "Android",
+      "goal": "O mesmo app no celular e o teste fechado correndo",
+      "inMvp": true
+    },
+    {
+      "id": "F3",
+      "name": "Back-end: conta, sync e lógica",
+      "goal": "Login, sincronização, backup na nuvem e funções no servidor. Começa quando o front estiver 100%.",
+      "inMvp": true
+    },
+    {
+      "id": "F4",
+      "name": "Lançamento v1.0",
+      "goal": "Teste fechado concluído e Play Store",
+      "inMvp": true
+    },
+    {
+      "id": "V11",
+      "name": "v1.1",
+      "goal": "Lembretes, modo escuro, metas, estatísticas, widget",
+      "inMvp": false
+    },
+    {
+      "id": "V12",
+      "name": "v1.2",
+      "goal": "Comprovante, recorrências, descanso, CSV/Excel",
+      "inMvp": false
+    },
+    {
+      "id": "V2",
+      "name": "v2 · Equipos",
+      "goal": "A função paga para instituições",
+      "inMvp": false
+    }
+  ],
+  "tasks": [
+    {
+      "id": "P-0",
+      "phase": "P",
+      "title": "Planejamento de referência",
+      "what": "Planejamento de um app anterior, guardado em docs/referencia-spec-anterior.md. O detalhe de produto foi trazido para este plano; o visual não.",
+      "doneWhen": "referência salva e comparada.",
+      "status": "concluido"
+    },
+    {
+      "id": "P-1",
+      "phase": "P",
+      "title": "Avaliar o protótipo do Qwen",
+      "what": "Ler e testar o HTML do app e decidir se continua ou recomeça.",
+      "doneWhen": "veredito entregue com pontos fortes e fracos.",
+      "status": "concluido"
+    },
+    {
+      "id": "P-2",
+      "phase": "P",
+      "title": "Analisar o painel de planejamento do Qwen",
+      "what": "Ler as rotas A–D, plano, arquitetura, custos e lançamento propostos.",
+      "doneWhen": "recomendação para cada decisão entregue.",
+      "status": "concluido"
+    },
+    {
+      "id": "P-3",
+      "phase": "P",
+      "title": "Publicar o plano e o painel de progresso",
+      "what": "Plano completo em português com painel alimentado por docs/plan.json.",
+      "doneWhen": "painel publicado e salvo no repositório.",
+      "status": "concluido"
+    },
+    {
+      "id": "P-4",
+      "phase": "P",
+      "title": "Confirmar a stack do app",
+      "what": "React + TypeScript + Vite com Capacitor.",
+      "doneWhen": "você confirma a rota escolhida.",
+      "status": "concluido"
+    },
+    {
+      "id": "P-5",
+      "phase": "P",
+      "title": "Fechar as decisões do MVP",
+      "what": "Todas as decisões do MVP fechadas, incluindo a direção visual (D2).",
+      "doneWhen": "D2 e D16 decididas.",
+      "status": "concluido"
+    },
+    {
+      "id": "P-6",
+      "phase": "P",
+      "title": "Conta do Play Console",
+      "what": "A conta de desenvolvedor existe e a identidade foi verificada em 05/11/2026. É a mesma conta que será usada para outros apps, como o Kodiak.",
+      "doneWhen": "conta ativa e verificada.",
+      "status": "concluido"
+    },
+    {
+      "id": "P-7",
+      "phase": "P",
+      "title": "Confirmar o tipo da conta",
+      "what": "Conta pessoal, criada em 2026: vale a regra de 12 testadores inscritos por 14 dias seguidos antes da produção.",
+      "doneWhen": "tipo da conta confirmado.",
+      "status": "concluido"
+    },
+    {
+      "id": "P-8",
+      "phase": "P",
+      "title": "Recrutar 12 ou mais testadores",
+      "what": "Colegas que topem instalar o alfa e ficar inscritos por 14 dias. Juntar os e-mails Gmail (ou da conta Google do celular) de cada um. Bom ter 14 ou 15 de folga, caso alguém saia.",
+      "doneWhen": "lista com pelo menos 12 e-mails confirmados antes do alfa subir (tarefa F2-1b).",
+      "status": "preparacao"
+    },
+    {
+      "id": "F0-1",
+      "phase": "F0",
+      "title": "Criar o projeto",
+      "what": "Monorepo com pnpm: apps/web (Vite + React + TypeScript estrito), packages/core, packages/i18n e packages/data. ESLint, Prettier, Vitest. `pnpm check` roda tudo.",
+      "doneWhen": "o projeto instala e compila do zero com um comando.",
+      "status": "concluido"
+    },
+    {
+      "id": "F0-2",
+      "phase": "F0",
+      "title": "Portar as regras para packages/core",
+      "what": "packages/core com types, time, money, holidays, rates (jornadaOf, rateFor, preview, split24), guardias (foto do valor, valor manual, mover), conflicts, batches (buildBatches, isLocked, dueDate, totalDebt) e schema (UUID, soft delete, última escrita ganha, validação).",
+      "doneWhen": "todas as regras R1–R14 existem como funções puras.",
+      "status": "concluido"
+    },
+    {
+      "id": "F0-3",
+      "phase": "F0",
+      "title": "Testes das regras",
+      "what": "72 testes no núcleo: os 4 exemplos do IPS Ingavi (₲ 600.000, 960.000, 1.080.000 e 24 h = 2.040.000), sexta noturna que entra no sábado, sábado feriado, Semana Santa 2026, herança da tarifa vazia, lote bloqueado, vencimento, valor manual.",
+      "doneWhen": "um erro em qualquer regra faz um teste falhar.",
+      "status": "concluido"
+    },
+    {
+      "id": "F0-4",
+      "phase": "F0",
+      "title": "Modelo de dados",
+      "what": "Perfil (Usuario), Institución, Guardia, Cobro e Feriado, no núcleo e no Supabase (supabase/migrations). UUID no dispositivo, createdAt, updatedAt, deletedAt. País fica na tabela de configuração do código.",
+      "doneWhen": "todo registro tem id, createdAt, updatedAt e deletedAt.",
+      "status": "concluido"
+    },
+    {
+      "id": "F0-5",
+      "phase": "F0",
+      "title": "i18n por país",
+      "what": "Tabela de países no núcleo (PY ativo; BR e AR \"próximamente\") e packages/i18n com catálogos es-PY (voseo), pt-BR e en. ₲ sem decimais e ponto de milhar, fuso America/Asuncion. Um teste garante que os três catálogos têm as mesmas chaves.",
+      "doneWhen": "nenhum texto ou símbolo escrito direto nas telas.",
+      "status": "concluido"
+    },
+    {
+      "id": "F0-7",
+      "phase": "F0",
+      "title": "Nome do app por idioma",
+      "what": "Marca \"Sun\" (do urso-malaio, sun bear). Título por idioma: \"Sun - Gestor de guardias\" (es), \"Sun - Gestão de Plantões\" (pt), \"Sun - Shift Manager\" (en), configurados no catálogo i18n, manifesto PWA e Android (values, values-es, values-pt, values-pt-rBR e values-en). Pacote único: com.kodaapps.sun.",
+      "doneWhen": "trocar o idioma do celular muda o título do app.",
+      "status": "concluido"
+    },
+    {
+      "id": "F0-6",
+      "phase": "F0",
+      "title": "Integração contínua",
+      "what": "GitHub Actions em cada push e PR: lint, formatação, tipos, testes, build e, num Postgres de verdade, a migração com os testes de RLS. Bloquear o merge com o CI vermelho exige regra de branch, que em repositório privado precisa do GitHub Pro.",
+      "doneWhen": "um teste quebrado impede o merge.",
+      "status": "concluido"
+    },
+    {
+      "id": "F0-8",
+      "phase": "F0",
+      "title": "Publicar a web na Vercel",
+      "what": "Projeto \"proyecto-sun\" na Vercel (plano grátis), no ar em sunguardias.vercel.app. O vercel.json da raiz instala com pnpm e publica apps/web; cada push na main publica sozinho e cada PR ganha uma prévia.",
+      "doneWhen": "o app abre em sunguardias.vercel.app.",
+      "status": "concluido"
+    },
+    {
+      "id": "F0-9",
+      "phase": "F0",
+      "title": "Incluir segurança nas verificações de release",
+      "what": "Auditar dependências no CI, revisar permissões de dados e validar proteções web e Android antes do release.",
+      "doneWhen": "a auditoria e os testes de acesso passam no CI; os fluxos de conta, sincronização e backup passam em homologação com dados de teste.",
+      "status": "andamento"
+    },
+    {
+      "id": "F1-0",
+      "phase": "F1",
+      "title": "Direção visual",
+      "what": "Direção escolhida: \"Solsticio\" (telas HTML salvas em docs/visual-reference/). Inclui guia de estilo (AEstilo), calendário claro e escuro (Main/AOscuro), registro de guardia (ARegistro), guardias e finanças (AGuardias/AFinanzas), detalhe do lote (ALote), resumo (AResumen), perfil/instituição/ajustes (APerfil/AInstitucion/AAjustes), Equipos bloqueado (AEquipos), onboarding em 3 passos (AOnb1-3) e desktop (AEscritorio).",
+      "doneWhen": "uma direção visual aprovada por você.",
+      "status": "concluido"
+    },
+    {
+      "id": "F1-1",
+      "phase": "F1",
+      "title": "Navegação e componentes",
+      "what": "Barra inferior de 5 posições (Resumen, Guardias & Finanzas, Calendario central, Equipos 🔒, Perfil); menu lateral no desktop; \"+\" só no Calendario. Componentes sobre a direção visual aprovada na F1-0.",
+      "doneWhen": "a navegação segue a especificação §8.",
+      "status": "concluido"
+    },
+    {
+      "id": "F1-2",
+      "phase": "F1",
+      "title": "Calendário",
+      "what": "Tela inicial. Cores por instituição, filtro, chips com ☀/☾, valor e cadeado, feriados, \"+1 dia\" na noturna, arrastar com desfazer.",
+      "doneWhen": "mover uma guardia recalcula tipo de dia e valor, e dá para desfazer.",
+      "status": "concluido"
+    },
+    {
+      "id": "F1-3",
+      "phase": "F1",
+      "title": "Registrar guardia (tela completa)",
+      "what": "Instituição → data → bloco de 12 h → horários e valor automáticos → revisão. Preview grande, badges, conflitos (vermelho com \"Guardar igual\", âmbar, positivo), nota, reset do valor.",
+      "doneWhen": "os valores batem com os exemplos da especificação.",
+      "status": "concluido"
+    },
+    {
+      "id": "F1-4",
+      "phase": "F1",
+      "title": "Guardias & Finanzas",
+      "what": "Telas Solsticio AFinanzas, AGuardias e ALote: seletor de período, rosca Generado/Cobrado/Pendiente, alerta de lote vencido ('Reclamar'), lotes por instituição com Marcar cobrado/Desmarcar cobro (bloqueio R12), lente Guardias por semana com filtro e Detalle del lote.",
+      "doneWhen": "cobrar e desmarcar um lote funciona e bloqueia a edição.",
+      "status": "concluido"
+    },
+    {
+      "id": "F1-5",
+      "phase": "F1",
+      "title": "Resumen",
+      "what": "Tela Solsticio AResumen: seletor Año/Mês/Todo, totais gerado/cobrado/por cobrar, figura radial 'Sol del año' com 12 meses (cobrado, por cobrar e previsto), 3 KPIs (guardias, horas, % diurna/noturna) e repartição por instituição reconciliada com guardias.",
+      "doneWhen": "os totais conferem com a lista de guardias.",
+      "status": "concluido"
+    },
+    {
+      "id": "F1-6",
+      "phase": "F1",
+      "title": "Perfil e instituições",
+      "what": "Cartão do usuário, instituições com as 6 tarifas (só a base obrigatória), horários, diaPago 1–28, cor. Backup e importação.",
+      "doneWhen": "criar uma instituição só com a base funciona.",
+      "status": "concluido"
+    },
+    {
+      "id": "F1-7",
+      "phase": "F1",
+      "title": "Onboarding",
+      "what": "Telas Solsticio de onboarding (refs 12–14): boas-vindas com país, conta (Google e e-mail ficam para o back; por ora \"Seguir sin cuenta\"), primeira instituição com tarifa base e dia de pagamento, e ida ao calendário.",
+      "doneWhen": "um usuário novo chega à primeira guardia sem ajuda.",
+      "status": "concluido"
+    },
+    {
+      "id": "F1-8",
+      "phase": "F1",
+      "title": "Funções da v1.0",
+      "what": "Notas por guardia, duplicar guardia, vista de lista, antigüidade de cobranças.",
+      "doneWhen": "as quatro funções existem.",
+      "status": "concluido"
+    },
+    {
+      "id": "F1-9",
+      "phase": "F1",
+      "title": "PDF por instituição",
+      "what": "PDF mensal por instituição, A4 em 2 páginas (referência 44): dados da pessoa e da instituição, KPIs, gráficos (por semana, diurnas x noturnas, calendário do mês, últimos 6 meses), detalhe, total por tarifa, resumo financeiro e assinaturas. Gerado no app com @react-pdf/renderer (botão PDF do Lote).",
+      "doneWhen": "o PDF sai pronto para entregar.",
+      "status": "concluido"
+    },
+    {
+      "id": "F1-10",
+      "phase": "F1",
+      "title": "Aba Equipos (paga, em breve)",
+      "what": "Tela Solsticio AEquipos com anel de equipe, badge 'Próximamente · plan pago', lista de recursos e botão 'Avisame cuando esté' persistindo interesse offline no aparelho.",
+      "doneWhen": "a aba aparece no menu e registra o interesse do usuário.",
+      "status": "concluido"
+    },
+    {
+      "id": "F1-11",
+      "phase": "F1",
+      "title": "Dados no aparelho",
+      "what": "packages/data: IndexedDB (Dexie) atrás de um repositório único (SunStore + SunProvider), com fila de mudanças gravada junto com cada alteração e bloqueio do lote cobrado ligado ao app web.",
+      "doneWhen": "recarregar ou abrir sem internet mantém tudo.",
+      "status": "concluido"
+    },
+    {
+      "id": "F1-12",
+      "phase": "F1",
+      "title": "PWA e iPhone",
+      "what": "Manifesto, service worker, instalação pelo Safari no iPhone com dica \"Adicionar à Tela de Início\".",
+      "doneWhen": "o site instala no Android e no iPhone e abre sem conexão.",
+      "status": "andamento"
+    },
+    {
+      "id": "F1-13",
+      "phase": "F1",
+      "title": "Telas extra 16–51 no app",
+      "what": "Desenhadas em docs/visual-reference (16–51). Implementadas no app: 16–18 (conta), 19–20 (onboarding passos 4 e 5), 21–23 (detalhe de guardia e bloqueio), 24–24b (folha do dia), 25 (aviso âmbar), 26 (toast desfazer), 27 (marcar cobrado), 28 (desmarcar), 29 (excluir guardia + desfazer), 30 (excluir instituição), 31 (diálogo sair), 32–35 (estados vazios), 36–39 (offline, erro sync, carregando, papelera), 40–43 (editar perfil, dados informe, cópia de segurança, apagar conta), 45 (dica instalar no iPhone) e 47–51 (layouts desktop de Finanzas, Resumen, Perfil, Registro modal e Lote). As refs 46/46b (ícone e splash Android) ficam para a F2.",
+      "doneWhen": "cada tela do app idêntica à sua referência 16–51.",
+      "status": "concluido"
+    },
+    {
+      "id": "F2-1",
+      "phase": "F2",
+      "title": "Projeto Capacitor",
+      "what": "Projeto Android Capacitor gerado em apps/web/android (com.kodaapps.sun) a partir do build web, com páginas /privacidad e /borrar na Vercel. Falta gerar e testar AAB no computador com Android SDK.",
+      "doneWhen": "o app abre no emulador e num celular real.",
+      "status": "andamento"
+    },
+    {
+      "id": "F2-1b",
+      "phase": "F2",
+      "title": "Alfa no teste fechado (começa os 14 dias)",
+      "what": "Assim que o projeto Android abrir: AAB mínimo assinado no teste fechado e 12+ testadores inscritos.",
+      "doneWhen": "12 testadores inscritos e o prazo de 14 dias correndo.",
+      "status": "backlog"
+    },
+    {
+      "id": "F2-2",
+      "phase": "F2",
+      "title": "SQLite nativo",
+      "what": "O espelho SQLite de Android usa a conta ou o espaço local sem conta. Cópias anteriores do IndexedDB e do SQLite são apresentadas separadamente para recuperação escolhida pelo usuário, com testes locais e dados originais preservados. Falta validar no Android.",
+      "doneWhen": "os dados sobrevivem a fechar o app e limpar o cache.",
+      "status": "concluido"
+    },
+    {
+      "id": "F2-4",
+      "phase": "F2",
+      "title": "Ícone, splash e permissões",
+      "what": "Ícone adaptativo vetorial Solsticio (#1D1B2C + medialuna #FF7A1A + camada monocromo Android 13+, ref 46b) e splash escuro (#1D1B2C, ref 46) configurados em apps/web/android. Falta validar visualmente em aparelho Android 13+.",
+      "doneWhen": "ícone correto no Android 13 ou superior.",
+      "status": "andamento"
+    },
+    {
+      "id": "F2-5",
+      "phase": "F2",
+      "title": "Build assinado",
+      "what": "Chave de assinatura com backup, AAB, teste em 3 celulares.",
+      "doneWhen": "AAB pronto para o Play Console.",
+      "status": "backlog"
+    },
+    {
+      "id": "F3-1",
+      "phase": "F3",
+      "title": "Supabase: banco, RLS e Auth",
+      "what": "Banco do Sun em produção com migrações de perfil e sincronização aplicadas. A suíte de regras de acesso (RLS) passou com dados sintéticos em transação revertida. URL e chave pública conferidas na Vercel; falta validar autenticação real.",
+      "doneWhen": "um usuário nunca lê dados de outro.",
+      "status": "andamento"
+    },
+    {
+      "id": "F3-2",
+      "phase": "F3",
+      "title": "Criar conta e entrar",
+      "what": "Cadastro no app, entrada e recuperação por e-mail e senha. Após confirmar o cadastro, editar perfil e registrar a primeira guardia. O modo sem conta continua disponível. Confirmação, recuperação e sincronização validadas no Supabase local. Icaro confirmou receber o e-mail de produção. Falta validar entrega para endereços fora da equipe (SMTP próprio). Login com Google adiado.",
+      "doneWhen": "cadastro, confirmação, entrada por e-mail e recuperação funcionam na web, no Android e no iPhone pelo Safari.",
+      "status": "andamento"
+    },
+    {
+      "id": "F3-3",
+      "phase": "F3",
+      "title": "Sincronização automática com o Supabase",
+      "what": "Cache, perfil e fila separados por conta. A releitura paginada recupera transações confirmadas fora de ordem. A função de conciliação de cobranças passou no banco de produção com dados sintéticos revertidos. Falta validar offline e online entre dois clientes autenticados no ambiente publicado.",
+      "doneWhen": "registrar sem sinal e sincronizar depois não perde nada; mesma conta vê os mesmos dados em todo lugar.",
+      "status": "andamento"
+    },
+    {
+      "id": "F3-4",
+      "phase": "F3",
+      "title": "Conflitos e lixeira",
+      "what": "Empate mantém a versão do servidor. Somente uma edição local divergente confirmada como perdida entra na lixeira. As cobranças offline do mesmo lote convergem para um único pagamento ativo.",
+      "doneWhen": "editar em dois aparelhos avisa o que mudou.",
+      "status": "andamento"
+    },
+    {
+      "id": "F3-5",
+      "phase": "F3",
+      "title": "Backup e exportação",
+      "what": "Importação local atômica preserva versões anteriores e sincroniza exclusões dos registros conhecidos no modo substituir. A recuperação apresenta dados sem conta para adoção explícita; backup JSON preserva a origem. Faltam provas com serviços e aparelho reais.",
+      "doneWhen": "restaurar um backup deixa o app idêntico.",
+      "status": "andamento"
+    },
+    {
+      "id": "F3-6",
+      "phase": "F3",
+      "title": "Feriados remotos e revisão anual",
+      "what": "Os 24 feriados do Paraguai (2026 e 2027) estão presentes em produção. A leitura anônima foi confirmada na suíte de acesso. Falta estabelecer a revisão anual.",
+      "doneWhen": "feriados do próximo ano revisados antes de janeiro.",
+      "status": "andamento"
+    },
+    {
+      "id": "F3-7",
+      "phase": "F3",
+      "title": "Apagar conta e dados",
+      "what": "A função de exclusão está ativa em produção. A suíte SQL verificou isolamento e exclusão em cascata com contas sintéticas revertidas. Falta validar a exclusão pelo app com uma sessão real e a limpeza no Android.",
+      "doneWhen": "a exclusão remove os dados.",
+      "status": "andamento"
+    },
+    {
+      "id": "F3-8",
+      "phase": "F3",
+      "title": "Importar o protótipo",
+      "what": "Ler o backup JSON do app do Qwen.",
+      "doneWhen": "um backup do protótipo entra sem perdas.",
+      "status": "backlog"
+    },
+    {
+      "id": "F3-9",
+      "phase": "F3",
+      "title": "Monitoramento de erros",
+      "what": "O código do Sentry está na versão publicada. A Vercel ainda não tem VITE_SENTRY_DSN. A configuração e o teste de recebimento de erros aguardam acesso à conta Sentry.",
+      "doneWhen": "um erro em produção aparece no Sentry.",
+      "status": "andamento"
+    },
+    {
+      "id": "F4-1",
+      "phase": "F4",
+      "title": "QA dos fluxos principais",
+      "what": "Registrar, mover, cobrar, desmarcar, editar bloqueado, exportar, sincronizar.",
+      "doneWhen": "os fluxos passam na web e no Android.",
+      "status": "backlog"
+    },
+    {
+      "id": "F4-2",
+      "phase": "F4",
+      "title": "Concluir o teste fechado",
+      "what": "Correções a partir do teste que roda desde a F2.",
+      "doneWhen": "14 dias com 12+ testadores cumpridos e questionário enviado.",
+      "status": "backlog"
+    },
+    {
+      "id": "F4-3",
+      "phase": "F4",
+      "title": "Textos finais",
+      "what": "Espanhol paraguaio com voseo, onboarding, estados vazios.",
+      "doneWhen": "nenhum texto estranho.",
+      "status": "backlog"
+    },
+    {
+      "id": "F4-4",
+      "phase": "F4",
+      "title": "Publicar web e Play Store",
+      "what": "Web na Vercel (plano grátis, endereço *.vercel.app) com HTTPS. Ficha da Play Store com título por idioma: \"Sun - Gestor de guardias\" (es), \"Sun - Gestão de Plantões\" (pt), \"Sun - Shift Manager\" (en).",
+      "doneWhen": "app aprovado e site no ar.",
+      "status": "backlog"
+    },
+    {
+      "id": "V11-1",
+      "phase": "V11",
+      "title": "Lembretes push 2 h antes",
+      "what": "Notificação antes de cada guardia, reprogramada ao editar ou mover.",
+      "doneWhen": "mover uma guardia muda o aviso.",
+      "status": "backlog"
+    },
+    {
+      "id": "V11-2",
+      "phase": "V11",
+      "title": "Modo escuro",
+      "what": "Tema noturno completo.",
+      "doneWhen": "todas as telas legíveis no escuro.",
+      "status": "backlog"
+    },
+    {
+      "id": "V11-3",
+      "phase": "V11",
+      "title": "Metas de receita",
+      "what": "Meta mensal editável com barra de progresso no Resumen.",
+      "doneWhen": "a barra acompanha o gerado no mês.",
+      "status": "backlog"
+    },
+    {
+      "id": "V11-4",
+      "phase": "V11",
+      "title": "Estatísticas",
+      "what": "% noturnas, instituição top, guardias em feriado.",
+      "doneWhen": "os números conferem com as guardias.",
+      "status": "backlog"
+    },
+    {
+      "id": "V11-5",
+      "phase": "V11",
+      "title": "Widget Android",
+      "what": "Módulo nativo Kotlin dentro do app Capacitor: próxima guardia, pendente do mês, atalho.",
+      "doneWhen": "o widget atualiza com o app fechado.",
+      "status": "backlog"
+    },
+    {
+      "id": "V11-6",
+      "phase": "V11",
+      "title": "Notificações de cobrança",
+      "what": "Aviso de lote vencendo ou atrasado.",
+      "doneWhen": "um lote atrasado gera aviso.",
+      "status": "backlog"
+    },
+    {
+      "id": "V12-1",
+      "phase": "V12",
+      "title": "Foto do comprovante",
+      "what": "Anexar foto do comprovante ao cobro.",
+      "doneWhen": "a foto fica no cobro e no backup.",
+      "status": "backlog"
+    },
+    {
+      "id": "V12-2",
+      "phase": "V12",
+      "title": "Recorrências complexas",
+      "what": "Guardias que se repetem (ex.: toda terça noturna).",
+      "doneWhen": "criar uma série gera as guardias certas.",
+      "status": "backlog"
+    },
+    {
+      "id": "V12-3",
+      "phase": "V12",
+      "title": "Alertas de descanso",
+      "what": "Avisar jornadas seguidas sem descanso.",
+      "doneWhen": "três guardias seguidas geram alerta.",
+      "status": "backlog"
+    },
+    {
+      "id": "V12-4",
+      "phase": "V12",
+      "title": "Export CSV/Excel",
+      "what": "Exportar guardias e cobros.",
+      "doneWhen": "o arquivo abre no Excel com acentos corretos.",
+      "status": "backlog"
+    },
+    {
+      "id": "V2-1",
+      "phase": "V2",
+      "title": "Equipos para instituições",
+      "what": "Função paga desde o início: admin cria e convida por link, calendário institucional, troca de guardias, fechamento do mês. Construída junto com outras funções que possam ser cobradas.",
+      "doneWhen": "Validar integração autenticada, acesso comercial e migrações em ambiente isolado antes da liberação.",
+      "status": "andamento"
+    },
+    {
+      "id": "V2-2",
+      "phase": "V2",
+      "title": "Sincronização opcional no Google Drive",
+      "what": "Extra para quem quiser uma cópia dos dados no próprio Drive (pasta do app).",
+      "doneWhen": "ligar a opção no Perfil grava e restaura do Drive.",
+      "status": "backlog"
+    },
+    {
+      "id": "V2-3",
+      "phase": "V2",
+      "title": "Pagamentos parciais",
+      "what": "Registrar parciais de um lote de verdade (no MVP, só nota).",
+      "doneWhen": "um lote aceita mais de um pagamento.",
+      "status": "backlog"
+    }
+  ],
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Jornada",
+      "desc": "Começa entre 07:00 e 18:59: diurna. Qualquer outro horário: noturna.",
+      "example": "Início 19:00 → noturna",
+      "ask": null,
+      "status": "testada"
+    },
+    {
+      "id": "R2",
+      "title": "Horas",
+      "desc": "Fim menos início. Se o fim for igual ou anterior ao início, vira a meia-noite e soma 24 h.",
+      "example": "19:00 → 07:00 = 12 h",
+      "ask": null,
+      "status": "testada"
+    },
+    {
+      "id": "R3",
+      "title": "Plantão de 24 h",
+      "desc": "Registrado como duas guardias de 12 h consecutivas (diurna + noturna), cada uma com sua tarifa. Não é categoria nem tarifa própria.",
+      "example": "24 h em Caacupé no IPS: 960.000 + 1.080.000 = ₲ 2.040.000",
+      "ask": null,
+      "status": "testada"
+    },
+    {
+      "id": "R4",
+      "title": "Tipo de dia",
+      "desc": "Pela data de início: feriado > fim de semana > dia de semana. Sábado feriado paga feriado. Sexta 19:00 → sábado 07:00 paga dia de semana.",
+      "example": null,
+      "ask": null,
+      "status": "testada"
+    },
+    {
+      "id": "R5",
+      "title": "Tarifa",
+      "desc": "Cada instituição tem até 6 tarifas por hora; só a diurna de dia de semana (base) é obrigatória. Campo vazio: usa a tarifa de dia de semana da mesma jornada; se também estiver vazia, usa a base. (Regra do protótipo.)",
+      "example": "IPS Ingavi: diurna 50/58/80 mil, noturna 60/68/90 mil",
+      "ask": null,
+      "status": "testada"
+    },
+    {
+      "id": "R6",
+      "title": "Valor",
+      "desc": "Sugerido = tarifa/h × horas, em guarani inteiro. Não existe valor por plantão. O usuário ajusta o valor final quando a instituição paga redondo; esse número é o que conta e alimenta todos os totais.",
+      "example": "50.000 × 12 = ₲ 600.000",
+      "ask": null,
+      "status": "testada"
+    },
+    {
+      "id": "R7",
+      "title": "Conflitos",
+      "desc": "Horários sobrepostos geram alerta. Outra guardia no mesmo dia sem sobrepor gera só aviso. Nada é bloqueado.",
+      "example": null,
+      "ask": null,
+      "status": "testada"
+    },
+    {
+      "id": "R8",
+      "title": "Lote",
+      "desc": "Instituição + mês (YYYY-MM). O lote pendente não é guardado, é calculado das guardias; uma guardia esquecida entra sozinha no lote certo. O Cobro só é criado ao marcar recebido.",
+      "example": null,
+      "ask": null,
+      "status": "testada"
+    },
+    {
+      "id": "R9",
+      "title": "Vencimento",
+      "desc": "No diaPago da instituição (1 a 28) do mês seguinte ao trabalhado.",
+      "example": "Novembro + dia 5 → vence 5/dez",
+      "ask": null,
+      "status": "testada"
+    },
+    {
+      "id": "R10",
+      "title": "Status do lote",
+      "desc": "Cobrado se há cobro registrado. Atrasado se passou do vencimento. Pendente nos outros casos.",
+      "example": null,
+      "ask": null,
+      "status": "testada"
+    },
+    {
+      "id": "R11",
+      "title": "Cobro",
+      "desc": "Registra data, valor recebido (se diferente do total) e nota. Pagamento parcial fica fora do MVP: registra-se na nota.",
+      "example": null,
+      "ask": null,
+      "status": "testada"
+    },
+    {
+      "id": "R12",
+      "title": "Bloqueio",
+      "desc": "Guardias de lote cobrado não podem ser editadas nem apagadas. Para mudar, desmarca o cobro.",
+      "example": null,
+      "ask": null,
+      "status": "testada"
+    },
+    {
+      "id": "R13",
+      "title": "Feriados do Paraguai",
+      "desc": "Fixos: 1/1, 1/3, 1/5, 14 e 15/5, 12/6, 15/8, 29/9, 8/12, 25/12. Móveis: Quinta e Sexta-feira Santa (Meeus/Jones/Butcher). Tabela remota editável e revisão todo ano.",
+      "example": "2026: Páscoa 5/4, Quinta 2/4, Sexta 3/4",
+      "ask": null,
+      "status": "testada"
+    },
+    {
+      "id": "R14",
+      "title": "Meta e relatórios",
+      "desc": "v1.0: PDF por instituição. v1.1: meta mensal e estatísticas. v1.2: CSV/Excel.",
+      "example": null,
+      "ask": null,
+      "status": "especificada"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "D1",
+      "title": "Stack do app",
+      "suggestion": "React + TypeScript + Vite com Capacitor. Kotlin nativo só para o widget.",
+      "status": "decidida",
+      "answer": "PWA + Capacitor com React + TypeScript + Vite (especificação §10.3)."
+    },
+    {
+      "id": "D10",
+      "title": "Backend, login e sincronização",
+      "suggestion": "Divergência. Combinado hoje: sincronização grátis pelo Drive do usuário, Supabase só para login. Especificação §10.3: Supabase como banco com sync por usuário e Drive só como backup.",
+      "status": "decidida",
+      "answer": "Supabase como banco principal, sincronização e backup (Postgres + RLS por usuário), com o app offline primeiro. Google Drive como extra opcional, mais à frente."
+    },
+    {
+      "id": "D14",
+      "title": "Como criar conta",
+      "suggestion": "Divergência. Combinado hoje e onboarding §8.3: Google ou e-mail. Especificação §10: só login Google.",
+      "status": "decidida",
+      "answer": "Cadastro no app e entrada por e-mail e senha, pelo Supabase Auth. Login com Google adiado em 03/12/2026."
+    },
+    {
+      "id": "D15",
+      "title": "iPhone",
+      "suggestion": "Web instalada pelo Safari.",
+      "status": "decidida",
+      "answer": "Sem app nativo para iOS; no iPhone, a web instalada pelo Safari, com os mesmos dados via Supabase."
+    },
+    {
+      "id": "D11",
+      "title": "Objetivo do MVP",
+      "suggestion": "App individual gratuito para profissionais de saúde no Paraguai: registrar guardias, calcular honorários e controlar cobros.",
+      "status": "decidida",
+      "answer": "Primeiro um protótipo para testar com você e colegas, já publicado no teste fechado da Play Store para o prazo de 14 dias correr durante o desenvolvimento."
+    },
+    {
+      "id": "D12",
+      "title": "Fora do MVP",
+      "suggestion": "iOS nativo já está fora: no iPhone, o app é usado pelo navegador (PWA via Safari). Falta confirmar que Equipes e outros países ficam para depois.",
+      "status": "decidida",
+      "answer": "Fora: Equipos (v2 paga), iOS nativo, outros países ativos, parciais reais, tabela de tarifas compartilhada."
+    },
+    {
+      "id": "D2",
+      "title": "Direção visual",
+      "suggestion": "Três opções para comparar: a do protótipo, A \"Solsticio\" (claro e quente, o dia como um relógio de 24 h) e B \"Pulso\" (escuro, inspirado no monitor de sinais vitais). Quadro: https://claude.ai/artifact/XFHM8Rs1msKK1YvtrraPJB. Dá para escolher uma ou misturar elementos.",
+      "status": "decidida",
+      "answer": "Proposta A \"Solsticio\" é o padrão (cores, tipografia e telas), com o calendário mensal em quadros divididos dia/noite, ideia que veio da proposta B. Demais ajustes vêm tela por tela."
+    },
+    {
+      "id": "D3",
+      "title": "Tarifas reais",
+      "suggestion": "Exemplos de 2 ou 3 instituições para usar nos testes da F0.",
+      "status": "decidida",
+      "answer": "Regras da especificação §4–6 (as mesmas do primeiro HTML), com os exemplos do IPS Ingavi."
+    },
+    {
+      "id": "D4",
+      "title": "Regras a confirmar",
+      "suggestion": "Os 5 pontos marcados nas regras R3, R4, R6, R9 e R11.",
+      "status": "decidida",
+      "answer": "Respondidas pelo planejamento de referência: 24 h = duas de 12 h; tipo de dia pelo dia de início; só tarifa por hora com ajuste manual; diaPago 1–28; parcial fora do MVP."
+    },
+    {
+      "id": "D5",
+      "title": "Login obrigatório?",
+      "suggestion": "Divergência leve. O onboarding da especificação tem o passo \"conta\". Combinado hoje: dá para usar sem conta, a conta serve para sincronizar. O passo pode ter \"pular\"?",
+      "status": "decidida",
+      "answer": "O onboarding oferece criar conta por e-mail e senha, entrar ou seguir sem conta. O app funciona offline com ou sem conta."
+    },
+    {
+      "id": "D6",
+      "title": "Lembrete de guardia",
+      "suggestion": "2 horas antes por padrão, ajustável no Perfil.",
+      "status": "decidida",
+      "answer": "Lembrete push 2 h antes, na v1.1."
+    },
+    {
+      "id": "D7",
+      "title": "Moeda na tela",
+      "suggestion": "₲ 450.000 (como no protótipo) ou Gs. 450.000.",
+      "status": "decidida",
+      "answer": "₲ 1.200.000, sem decimais, ponto de milhar."
+    },
+    {
+      "id": "D8",
+      "title": "Nome e endereço",
+      "suggestion": "Falta decidir o domínio (ou começar sem domínio próprio) e o identificador do pacote (ex.: py.sunshift.app ou com.sunshift.app, um só para todos os idiomas).",
+      "status": "decidida",
+      "answer": "Títulos: Sun - Gestor de guardias (es), Sun - Gestão de Plantões (pt), Sun - Shift Manager (en); \"Sun\" embaixo do ícone. Pacote com.kodaapps.sun. Web grátis na Vercel, em sunguardias.vercel.app; domínio próprio depois, com um site de todos os projetos."
+    },
+    {
+      "id": "D9",
+      "title": "Widget e notificações",
+      "suggestion": "Entram depois do MVP (fase F5) ou durante o desenvolvimento, se sobrar tempo. Os lembretes simples de guardia continuam na F2.",
+      "status": "decidida",
+      "answer": "Widget e notificações na v1.1, como na especificação."
+    },
+    {
+      "id": "D13",
+      "title": "Monetização",
+      "suggestion": "Divergência. Especificação: MVP 100% grátis e só Equipos é pago (v2). Ideia de hoje: sincronização automática ou Nuvem paga.",
+      "status": "decidida",
+      "answer": "Tudo grátis. Equipos é pago desde o princípio: a aba existe no menu desde a v1.0, e a função é construída depois, talvez junto com outras funções cobradas."
+    },
+    {
+      "id": "D16",
+      "title": "Herança da tarifa vazia",
+      "suggestion": "Seguir a especificação: campo vazio herda direto a base (diurna de semana). O protótipo herdava antes a mesma jornada de semana.",
+      "status": "decidida",
+      "answer": "Regra do protótipo: primeiro a mesma jornada no dia de semana, depois a base."
+    },
+    {
+      "id": "D-front-first",
+      "title": "Ordem: front primeiro, back depois",
+      "status": "decidida",
+      "answer": "Icaro, 02/12/2026: terminar todo o front (todas as telas idênticas à referência, com dados locais) antes do back (Supabase, login, sync, funções). Assim, se a cota acabar, a próxima IA cuida só do back.",
+      "suggestion": ""
+    }
+  ],
+  "log": [
+    {
+      "date": "2026-12-06",
+      "text": "Onboarding de demonstração isolado em 6 etapas (com replay no Perfil e dados fictícios em memória) e gestos reais confirmados (duplo toque para pré-preencher registro sem auto-salvar, pintura de seleção múltipla e mover plantão com confirmação e desfazer). Toque físico, hápticos e TalkBack seguem pendentes de aparelho."
+    },
+    {
+      "date": "2026-12-04",
+      "text": "Revisão inicial de segurança: auditoria de dependências no CI, testes de permissões no Postgres, cabeçalhos web e correções do lint Android preparados localmente. Homologação pendente."
+    },
+    {
+      "date": "2026-12-04",
+      "text": "Calendário: tons de instituição ajustados para turnos diurnos mais claros e noturnos mais escuros, incluindo alternativa para navegadores antigos; teste em aparelho pendente."
+    },
+    {
+      "date": "2026-12-04",
+      "text": "Navegação entre telas por gesto em área livre, preservando o gesto mensal e o estado de desfazer local; validação em aparelho e concorrência entre dispositivos ainda pendentes."
+    },
+    {
+      "date": "2026-12-03",
+      "text": "Calendário: cabeçalho mantém mês e ano em linhas separadas; turnos noturnos usam tom da instituição mais suave e cadeado com suporte contrastante. Teste em aparelho ainda pendente."
+    },
+    {
+      "date": "2026-12-03",
+      "text": "Calendário: distinção de turnos e navegação por deslize com testes automatizados; validação em aparelho permanece pendente. Assinatura Android: validação de certificado configurada, pendente conferência da referência para release."
+    },
+    {
+      "date": "2026-12-03",
+      "text": "Registro em revisão local: após limpar datas ou restaurar o valor sugerido, o foco volta ao controle que permite continuar a edição."
+    },
+    {
+      "date": "2026-12-03",
+      "text": "Equipos v2 em revisão local: foco entra nas confirmações em Cancelar, permanece no diálogo e volta ao acionador ao fechar."
+    },
+    {
+      "date": "2026-12-03",
+      "text": "Registro em revisão local: aviso de feriado some ao limpar as datas, e valor manual inválido mantém o bônus apenas na sugestão."
+    },
+    {
+      "date": "2026-12-03",
+      "text": "Equipos v2 em revisão local: prazo de convite em edição preservado ao trocar de aba e restrito à equipe selecionada."
+    },
+    {
+      "date": "2026-12-03",
+      "text": "Equipos v2 em revisão local: convite expira também quando a aba fica aberta, com rechecagem ao voltar à aba."
+    },
+    {
+      "date": "2026-12-03",
+      "text": "Registro em revisão local: aviso ao limpar feriado manual na seleção múltipla e indicação de que o bônus entra apenas no valor sugerido quando há valor manual."
+    },
+    {
+      "date": "2026-12-03",
+      "text": "Equipos v2 em revisão local: atalhos modificados preservados e foco direto para os controles de calendário e fechamento."
+    },
+    {
+      "date": "2026-12-03",
+      "text": "Equipos v2 em revisão local: convite pendente vinculado à conta e revelação manual do link sob ação explícita."
+    },
+    {
+      "date": "2026-12-03",
+      "text": "Equipos v2 em revisão local: navegação pelas abas com setas, Home e End e rótulos completos em telas estreitas."
+    },
+    {
+      "date": "2026-12-03",
+      "text": "Equipos v2 em revisão local: convite recuperável por cópia explícita entre abas e retido ao recarregar com a flag desligada."
+    },
+    {
+      "date": "2026-12-03",
+      "text": "Revisão local de Equipos v2: retomada de convite na mesma aba, limites de montos, privacidade de totais, teclado e proteção de rascunhos. Mantida a avaliação sem liberação."
+    },
+    {
+      "date": "2026-12-03",
+      "text": "Equipos v2 em avaliação local com navegação e convite autenticado por contrato simulado. Migração, acesso comercial e liberação permanecem pendentes."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "Protótipo do Qwen avaliado: recomeçar numa stack nova, reaproveitando regras e telas."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "Painel de planejamento do Qwen analisado; rota A+ (React + Capacitor + Supabase) recomendada."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "Plano e painel de progresso publicados."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "Widget Android e notificações de cobrança adicionados na fase F5 (pós-lançamento). Capacitor mantido; Kotlin só para o widget."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "Stack do app confirmada: React + TypeScript + Vite com Capacitor. Backend/login, objetivo do MVP, o que fica fora, visual e tarifas ainda em aberto."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "Decidido: sem servidor próprio, sincronização no Google Drive de cada usuário. Objetivo do MVP: protótipo para testes, com alfa no teste fechado da Play Store logo cedo para os 14 dias correrem."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "Sincronização automática ao abrir o app entrou no MVP. Ideia de monetização (sincronização automática paga) registrada para decidir depois."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "Modelo híbrido: Drive grátis no MVP, Nuvem Sun Shift (Supabase) paga depois. Tarefa para verificar o tipo da conta do Play Console."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "Conta do Play Console confirmada (identidade verificada em 05/11/2026). Falta confirmar se é pessoal ou de organização."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "Conta do Play Console é pessoal: o teste fechado com 12 testadores por 14 dias é obrigatório. Recrutamento de testadores adicionado."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "Decidido: conta com e-mail e senha ou Google (Supabase Auth, só login); iPhone pela web instalada no Safari; regras do primeiro HTML são a referência das tarifas."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "Decidido: tudo grátis e só Equipos (v2) pago; Supabase como banco, sincronização e backup; login com Google e e-mail; iPhone pela web. Detalhe de produto do planejamento de referência trazido para o plano (v1.0, v1.1, v1.2, v2). Visual segue em aberto."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "Equipos: pago desde o princípio, com a aba no menu desde a v1.0; a função vem depois."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "Tarifa vazia segue a regra do protótipo. Nome do app por idioma: Sun Shift, Sun Guardias, Sun Plantões."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "Nome, pacote (com.kodaapps.sun) e hospedagem (Vercel grátis, sem domínio por enquanto) decididos."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "Direção visual: duas propostas novas entregues (A Solsticio e B Pulso), com calendário, registro, finanças, resumo e guia de estilo. Aguardando sua escolha."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "Direção visual escolhida: Solsticio (A). Calendário refeito com o dia em quadro dividido ao meio (dia em cima, noite embaixo) e ocupando a largura toda."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "Solsticio: 10 telas novas desenhadas (perfil, instituição, ajustes, Equipos, lista de guardias, lote, boas-vindas em 3 passos e desktop com menu lateral). A Pulso ficou numa página de referência."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "F0 começou: monorepo, núcleo de regras com 72 testes (inclui os exemplos do IPS Ingavi), i18n por país, banco Supabase com RLS testado e camada offline com sincronização. Falta criar os projetos na Vercel e no Supabase."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "Vercel: primeiro build falhou porque a main ainda está vazia. Configuração movida para a raiz do repositório; a prévia da F0 já publica."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "Endereço da web definido: sunguardias.vercel.app."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "Supabase no ar (projeto sun, São Paulo): banco aplicado, permissões conferidas e chaves configuradas na Vercel."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "PRs #1, #2 e #3 mescladas na main. O app está no ar em sunguardias.vercel.app, mostrando o motor de cálculo da F0."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "Painel de andamento configurado para publicar automaticamente em sunguardias.vercel.app/plano.html lendo plan.json."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "F1-0 concluída: referência visual completa do Solsticio salva em docs/visual-reference/."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "F1-1 concluída: navegação Solsticio (barra inferior de 5 posições, menu lateral desktop, '+' exclusivo no Calendario) e componentes base testados."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "F1-11 concluída: SunStore e SunProvider conectados ao @sun/data (IndexedDB/Dexie + outbox + bloqueio R12), com testes de persistência offline."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "F1-2 concluída: Calendário Solsticio (quadros divididos dia/noite em largura total, filtro, card próxima guardia 24h, feriados, '+1 día', cadeado e mover/arrastar com desfazer)."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "F1-3 concluída: tela completa de Registro de guardia (ARegistro Solsticio) com mostrador 24h, blocos 12h/24h, conflitos R7 ('Guardar igual'), ajuste/reset de valor e nota."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "F1-6 concluída: Perfil, Editar institución (6 tarifas com herança R5/D16, 8 cores, horários, diaPago 1–28) e Ajustes (tema claro/oscuro/auto, países, backup/importação JSON)."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "Ajuste visual Solsticio em F1-2/F1-1: ordem exata do Calendario + card Próxima Guardia (Main.dc.html e AEscritorio.dc.html), resumo com valor em negrito, gaveta do dia sob demanda, cadeado em Equipos e transições suaves."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "Referência visual completada com capturas PNG e HTML estático de cada tela Solsticio, mais README com cores, fontes, medidas e regras do calendário."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "F1-4 concluída: Guardias & Finanzas (AFinanzas/AGuardias) e Detalle del lote (ALote) sobre o visual Solsticio, com seletor de período, rosca Generado/Cobrado/Pendiente, alerta vencido, Marcar cobrado/Desmarcar cobro e bloqueio R12 testados."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "F1-5 concluída: tela Resumen (AResumen) com totais anuais/mensais, figura radial 'Sol del año' de 12 meses, KPIs (guardias, horas, % de día) e repartição por instituição reconciliada com os totais."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "F1-10 concluída: aba Equipos (AEquipos) bloqueada com anel de equipe, benefícios da v2 e botão 'Avisame cuando esté' persistido offline."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "Auditoria: F1-4, F1-5 e F1-10 conferidas no app real (lotes, Marcar cobrado/Desmarcar com bloqueio R12, Resumen anual, aviso de Equipos persistido). Checks verdes, core intacto. Pendente: plural de 'guardias' e AGENTS.md desatualizado."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "Auditoria das telas da F1: Calendário (celular, escuro, desktop), Registro, Guardias & Finanzas, Lote, Resumen, Perfil, Institución, Ajustes e Equipos refeitos como cópia 1:1 das referências Solsticio e conferidos por screenshot. Plurais corrigidos no i18n (1 guardia, 1 diurna, 1 cambio)."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "Nova ordem (Icaro): front 100% antes do back. F1-7 concluída: onboarding em 3 passos idêntico às referências 12–14, cria a primeira instituição e leva ao calendário."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "F1-12 em andamento: ícones PNG (192, 512, maskable, apple-touch), metas de iPhone no index.html e service worker que guarda o app; conferido que abre sem conexão depois da primeira visita. Falta a dica 'Adicionar à Tela de Início' no iPhone (tela nova) e testar a instalação em aparelhos reais."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "Telas extra 16–51 desenhadas (PR #13) e F1-9 concluída: PDF mensal por instituição gerado no app e conferido no build de produção (2 páginas, menos de 1 s). F1-13 criada para implementar as telas 16–51 no app; handoff e docs/prompt-continuacao.md atualizados para a próxima IA."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "F1-13 iniciada: confirmações no app (27 marcar cobrado com data e valor recebido, 28 desmarcar, 29 excluir guardia com desfazer, 30 excluir instituição com contagem) e aviso âmbar do mesmo dia (25). Peças de sol.py portadas em components/Overlays.tsx."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "STOP do Icaro: F1-13 parcial. No app: 25, 27, 28, 29 e 30 (PR desta etapa). Faltam as demais telas 16–51; docs e prompt de continuação atualizados."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "F1-13: telas de conta 16–18 (entrar, recuperar senha e confirmar e-mail) implementadas 1:1 com a referência, ligadas a Ajustes e Onboarding (visuais até F3)."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "F1-13: passos 4 e 5 do onboarding (19 primeira guardia com preview do core e 20 tela de conclusão com mini semana) implementados 1:1 com a referência."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "F1-13: rota guardia (21 detalhe da guardia e 23 estado bloqueado por lote cobrado) implementada com Editar, Duplicar, Excluir + desfazer e Ver lote."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "F1-13: folha inferior do dia no Calendário (24 dia com guardias e 24b dia livre abrindo Registro já pré-selecionado) e toast de desfazer alinhado à ref 26."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "F1-13: estados vazios 32–35 (Calendário, Finanzas, Resumen e Perfil) com componente SolEmptyState e componente LogoutSheet (ref 31) adicionados."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "F1-13: estados de conexão 36 (offline), 37 (SyncErrorCard), 38 (skeleton carregando) e tela 39 (Papelera com restauração de guardias excluídas) implementados."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "F1-13: telas 40–43 (Editar perfil completo, Dados do informe da instituição, Cópia de seguridad com importar/substituir e Borrar cuenta com wipeLocalData) implementadas."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "F1-8 e F1-12 concluídas: conferidas as 4 funções da v1.0 (notas, duplicar, vista de lista e antigüidade de cobranças) e implementada a dica de instalação no iPhone (ref 45, InstalarIphoneSheet)."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "F1-13 concluída (front 100% web): implementados os layouts desktop 47–51 (FinanzasDesktop, ResumenDesktop, PerfilDesktop, RegistroScreen modal e LoteDesktop), com AppShell sidebar em lote/registro e testes em desktop-screens.test.tsx."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "F3 iniciado: criada migração SQL aditiva (20261203000000_profile_report_fields.sql) com colunas de perfil/PDF e função RPC delete_my_account(), testada no RLS suite."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "F3 Auth: integrado Supabase Auth condicional (Google, e-mail/senha, recuperação, confirmação, LogoutSheet e delete_my_account na tela 43) em CuentaScreens, Onboarding, Ajustes, PerfilDesktop e BorrarCuentaScreen."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "F3 Sync e Lixeira (F3-3 / F3-4): conectado syncOnce + SupabaseRemote ao SunStore/SunContext (abertura, evento online e debounce após mutações), SyncErrorCard (37) e resolução de conflitos em PapeleraScreen (39)."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "F3 Sentry (F3-9): instalado @sentry/react em apps/web com inicialização condicional por VITE_SENTRY_DSN em main.tsx."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "F2 Android & Google Play (F0-7 / F2-1 / F2-4): projeto Capacitor com.kodaapps.sun criado em apps/web/android, nomes localizados (es/pt/en), ícone adaptativo + monocromo + splash Solsticio (refs 46/46b) e páginas públicas /privacidad e /borrar."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "F3 Sync campos extras: conectado sync bidirecional (push via outbox e hidratação no pull) de profession, city, regProf, ci, phone, email em profiles e reportInfo em institutions no SunStore, com testes em sync-wiring.test.ts."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "F2-2 SQLite nativo: criado SunSqlitePlugin.java (SQLiteOpenHelper sun_native.db) + bridge nativeSqlite.ts no SunStore/SunContext para restaurar e espelhar todas as tabelas offline no Android, com testes em native-sqlite.test.ts."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "Etapa 1 validada localmente: callbacks de conta, isolamento IndexedDB/SQLite, confirmação e paginação de sync, precedência das cobranças do mesmo lote e exclusão com cascata e limpeza por conta. Validação com Supabase Auth e Android reais pendente."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "Recuperação de atualização local: cópias legadas do navegador e Android podem ser revisadas, baixadas e importadas com escolha explícita do titular; o espelho Android sem conta tem escopo próprio. Validação em aparelho pendente."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "Revisão de dados: reproduzidas falhas na substituição, em transação confirmada tardiamente e na adoção guest. Importação atômica, exclusões dos registros conhecidos, releitura completa e escolha explícita adicionadas e testadas localmente."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "F1-12: cache do PWA versionado pelos arquivos do build e pelo manifesto e ícones. Navegação sem servidor comprovada na mesma sessão Chromium. Reabrir offline após fechar o navegador e instalar em aparelhos ainda precisa de validação."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "Etapa 1: gravação de cobranças compatível com o esquema publicado enquanto a função sync_cobro estiver ausente. A Etapa 2 inclui as migrações de perfis e confirmação de sync, Google OAuth e homologação dos fluxos no ambiente publicado. Empacotamento Android aguarda validação funcional."
+    },
+    {
+      "date": "2026-12-03",
+      "text": "Etapa 2: migrações de perfil e sincronização aplicadas no Supabase de produção. Regras de acesso, cobranças e exclusão validadas em transação revertida. Retornos de autenticação e domínio público configurados."
+    },
+    {
+      "date": "2026-12-03",
+      "text": "Por decisão de Icaro, o calendário do Sun começa no domingo no web e no Android. A ordem também se aplica ao seletor semanal, aos agrupamentos de guardias e ao calendário e semanas do PDF."
+    },
+    {
+      "date": "2026-12-03",
+      "text": "Icaro definiu cadastro e entrada por e-mail e senha, com Google adiado. O novo cadastro leva à edição do perfil e à primeira guardia após confirmar o e-mail. Recuperação e uso sem conta permanecem."
+    },
+    {
+      "date": "2026-12-03",
+      "text": "A tela inicial passou a organizar o símbolo e os textos em fluxo responsivo, evitando sobreposição em telas pequenas e ampliações; validação em dispositivo físico permanece pendente."
+    },
+    {
+      "date": "2026-12-03",
+      "text": "Candidata isolada de Registro preserva o envio de múltiplas datas e a chave de retomada no banco local; revisão independente pendente."
+    },
+    {
+      "date": "2026-12-03",
+      "text": "Revisão isolada de Registro validou retomada de envio, preservação do rascunho e conferência de tarifa antes de gravar."
+    },
+    {
+      "date": "2026-12-03",
+      "text": "Candidata isolada de Registro recupera o lote original quando um recibo foi alterado, preservando rascunho e fila sem comprovação do commit."
+    },
+    {
+      "date": "2026-12-03",
+      "text": "Candidata isolada de feriado manual validou seleção por teclado e atualização da prévia."
+    },
+    {
+      "date": "2026-12-03",
+      "text": "Candidata isolada de Registro restaura o valor manual no formulário ao voltar de 24 h para 12 h."
+    },
+    {
+      "date": "2026-12-03",
+      "text": "Candidata isolada de Registro indica quando o valor manual ficará reservado para 12 h."
+    },
+    {
+      "date": "2026-12-03",
+      "text": "Candidata isolada mantém o aviso de valor de 24 h junto ao seletor e visível na ativação por teclado."
+    },
+    {
+      "date": "2026-12-03",
+      "text": "O calendário retém mês e ano enquanto a pessoa registra ou edita guardias na mesma visita. Ao entrar em outra seção ou recarregar a página, volta ao mês atual. O botão geral de nova guardia sugere uma data do mês visível."
+    },
+    {
+      "date": "2026-12-03",
+      "text": "Candidata isolada da atualização PWA cobre reconexão após troca de worker e módulos da versão anterior."
+    },
+    {
+      "date": "2026-12-03",
+      "text": "Candidata isolada da PWA mantém módulos das duas gerações anteriores sem recarregar abas com rascunho."
+    },
+    {
+      "date": "2026-12-03",
+      "text": "A candidata isolada reúne Registro, feriado manual, acesso por conta, calendário e atualização PWA. Teclado percorre a grade e retorna ao controle após fechar a recuperação. Revisão da integração pendente."
+    },
+    {
+      "date": "2026-12-04",
+      "text": "Candidata isolada ajusta Empezar para abrir login e destaca acesso ao cadastro; aguardando revisão antes da integração."
+    },
+    {
+      "date": "2026-12-04",
+      "text": "Gesto de troca de tela restrito à barra inferior integrado localmente; troca de mês preservada. Revisão independente concluída; validação integrada e em aparelho pendentes."
+    },
+    {
+      "date": "2026-12-15",
+      "text": "Auditoria de contexto (Claude): main em f5e7dc6 (PR #76), CI verde; PRs #47–#76 mesclados desde 07/12 (coberturas e guardias esporádicas, Feriados V5, gate de migrations, convidado exige conta, compat. WebView antiga, versão em Sobre). Supabase live com migrations até 20261208153103. PRs #77 e #78 abertos (Sentry Android + feriados). Estimativa MVP ~65%. Tarefas ainda não reclassificadas."
+    }
+  ]
 }
