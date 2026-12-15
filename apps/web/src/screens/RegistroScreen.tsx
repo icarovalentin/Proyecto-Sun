@@ -243,9 +243,9 @@ function RegistroForm({
   const [focusDatePending, setFocusDatePending] = useState<IsoDate | null>(null);
   const savingRef = useRef(false);
   // Each visible interval owns its validations, even if the same entry is reopened.
-  const formStatus = useRef<{ active: boolean } | null>(null);
+  const formStatus = useRef<{ active: boolean; validating: boolean } | null>(null);
   useLayoutEffect(() => {
-    formStatus.current = { active };
+    formStatus.current = { active, validating: false };
     return () => {
       formStatus.current = null;
     };
@@ -740,28 +740,33 @@ function RegistroForm({
     // Pre-confirmation for batch saves (not pending, not editing single guardia)
     if (!pendingSubmission && !editingGuardia && institution && evaluation) {
       const origin = formStatus.current;
-      if (!origin?.active) return;
-      const validation = await store.validateGuardiasBatch({
-        institutionId: institution.id,
-        dates: selectedDates,
-        blockMode,
-        start,
-        end,
-        startWith24,
-        bonificacion: effectiveBonificacion,
-        holidayOverride,
-        amount: parsedManualAmount ?? undefined,
-        note: note.trim(),
-        tipo: tipo ?? (institucionOriginalId ? 'esporadica' : 'regular'),
-        coberturaDe: tipo === 'cobertura' ? coberturaDe.trim() : null,
-        institucionOriginalId:
-          tipo === 'cobertura' || tipo === undefined ? institucionOriginalId || null : null,
-      });
-      if (origin !== formStatus.current || (isSessionCurrent && !isSessionCurrent())) return;
-      if (validation && validation.batchRateWarnings.length > 0) {
-        setBatchRateWarnings(validation.batchRateWarnings);
-        setShowBatchRateConfirm(true);
-        return;
+      if (!origin?.active || origin.validating || showBatchRateConfirm) return;
+      origin.validating = true;
+      try {
+        const validation = await store.validateGuardiasBatch({
+          institutionId: institution.id,
+          dates: selectedDates,
+          blockMode,
+          start,
+          end,
+          startWith24,
+          bonificacion: effectiveBonificacion,
+          holidayOverride,
+          amount: parsedManualAmount ?? undefined,
+          note: note.trim(),
+          tipo: tipo ?? (institucionOriginalId ? 'esporadica' : 'regular'),
+          coberturaDe: tipo === 'cobertura' ? coberturaDe.trim() : null,
+          institucionOriginalId:
+            tipo === 'cobertura' || tipo === undefined ? institucionOriginalId || null : null,
+        });
+        if (origin !== formStatus.current || (isSessionCurrent && !isSessionCurrent())) return;
+        if (validation && validation.batchRateWarnings.length > 0) {
+          setBatchRateWarnings(validation.batchRateWarnings);
+          setShowBatchRateConfirm(true);
+          return;
+        }
+      } finally {
+        origin.validating = false;
       }
     }
 

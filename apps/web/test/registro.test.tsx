@@ -89,6 +89,61 @@ describe('registro: retorno assíncrono', () => {
     return { gate, release };
   }
 
+  it.each(['SunApp', 'montado', 'confirmação'])(
+    'evita validações paralelas com clique duplo (%s)',
+    async (mode) => {
+      const { store } = await makeCoverageStore();
+      const { gate, release } = pause();
+      const validate = vi.spyOn(store, 'validateGuardiasBatch').mockImplementation(async () => {
+        if (validate.mock.calls.length === 1) await gate;
+        return {
+          batchRateWarnings:
+            mode !== 'confirmação'
+              ? []
+              : [{ tipoDia: 'semana', count: 2, rate: 150000, baseRate: 50000, ratio: 3 }],
+        };
+      });
+      const save = vi.spyOn(store, 'saveGuardiasBatch');
+      if (mode === 'SunApp') {
+        render(
+          <SunApp
+            initialRoute="registro"
+            store={store}
+            remote={null}
+            auth={createFakeAuthController({ ...authUser, signupOnboarding: false })}
+          />,
+        );
+      } else {
+        render(
+          <SunProvider store={store} remote={null}>
+            <RegistroScreen initialDates={['2027-06-11', '2027-06-12']} onNavigate={() => {}} />
+          </SunProvider>,
+        );
+      }
+      const button = await screen.findByRole('button', { name: /^Guardar/ });
+      fireEvent.click(button);
+      fireEvent.click(button);
+      const calls = validate.mock.calls.length;
+      expect(save).not.toHaveBeenCalled();
+      await act(async () => {
+        release();
+        await validate.mock.results[0]!.value;
+      });
+      if (mode === 'confirmação') {
+        fireEvent.click(await screen.findByRole('button', { name: 'Cancelar' }));
+        expect(save).not.toHaveBeenCalled();
+        fireEvent.click(button);
+        fireEvent.click(await screen.findByRole('button', { name: /^Guardar lote/ }));
+      }
+      await waitFor(async () =>
+        expect(await store.db.guardias.count()).toBe(mode === 'SunApp' ? 1 : 2),
+      );
+      expect(save).toHaveBeenCalledOnce();
+      expect(calls).toBe(1);
+      expect(validate).toHaveBeenCalledTimes(mode === 'confirmação' ? 2 : 1);
+    },
+  );
+
   it.each(['ativo', 'oculto', 'desmontado', 'sessão'])(
     'conclui exclusão confirmada (%s)',
     async (scenario) => {
