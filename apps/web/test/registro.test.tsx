@@ -23,6 +23,8 @@ import {
   weekStripFor,
 } from '../src/guardias/registroModel';
 import { RegistroScreen } from '../src/screens/RegistroScreen';
+import { takeUndoDelete } from '../src/ui/undo';
+import * as recovery from '../src/guardias/registroRecovery';
 import {
   markRegistroForReview,
   registroSubmissionClaim,
@@ -72,6 +74,134 @@ async function makeCoverageStore() {
 afterEach(async () => {
   cleanup();
   for (const db of dbs.splice(0)) await db.delete();
+});
+
+describe('registro: retorno assíncrono', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+  const shift = { date: '2027-06-13', start: '07:00', end: '19:00', note: 'B' };
+  function pause() {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    return { gate, release };
+  }
+
+  it.each(['ativo', 'oculto', 'desmontado', 'sessão'])(
+    'conclui exclusão confirmada (%s)',
+    async (scenario) => {
+      const { store, institution } = await makeCoverageStore();
+      const target = await store.saveGuardia(institution.id, shift);
+      const { gate, release } = pause();
+      const remove = store.removeGuardiaForUndo.bind(store);
+      const delayed = vi
+        .spyOn(store, 'removeGuardiaForUndo')
+        .mockImplementationOnce(async (expected) => {
+          await gate;
+          return remove(expected);
+        });
+      const navigate = vi.fn(),
+        complete = vi.fn();
+      let current = true;
+      const view = (active: boolean) => (
+        <SunProvider store={store}>
+          <RegistroScreen
+            editGuardiaId={target.id}
+            active={active}
+            isSessionCurrent={() => current}
+            onNavigate={navigate}
+            onComplete={complete}
+          />
+        </SunProvider>
+      );
+      const { rerender, unmount } = render(view(true));
+      fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Eliminar guardia' }));
+      expect(delayed).toHaveBeenCalledOnce();
+      if (scenario === 'oculto') rerender(view(false));
+      if (scenario === 'desmontado') unmount();
+      if (scenario === 'sessão') current = false;
+      await act(async () => {
+        release();
+        await delayed.mock.results[0]!.value;
+      });
+      const deleted = await store.db.guardias.get(target.id);
+      const offer = takeUndoDelete(`${store.db.name}:guest`);
+      expect(deleted?.deletedAt).toBeTruthy();
+      if (current) expect(offer).toMatchObject({ before: target, deleted });
+      else expect(offer).toBeNull();
+      expect(navigate).toHaveBeenCalledTimes(scenario === 'ativo' ? 1 : 0);
+      expect(complete).toHaveBeenCalledTimes(current && scenario !== 'desmontado' ? 1 : 0);
+    },
+  );
+
+  it.each(['troca', 'oculto', 'retorno', 'sessão', 'alerta'])(
+    'descarta validação de lote antiga (%s)',
+    async (scenario) => {
+      const { store, institution } = await makeCoverageStore();
+      const b = await store.saveGuardia(institution.id, shift);
+      const { gate, release } = pause();
+      const delayed = vi.spyOn(store, 'validateGuardiasBatch').mockImplementationOnce(async () => {
+        await gate;
+        return {
+          batchRateWarnings:
+            scenario === 'alerta'
+              ? [{ tipoDia: 'semana', count: 2, rate: 150000, baseRate: 50000, ratio: 3 }]
+              : [],
+        };
+      });
+      const stage = vi.spyOn(recovery, 'stageRegistroSubmission');
+      const save = vi.spyOn(store, 'saveGuardiasBatch');
+      const navigate = vi.fn(),
+        complete = vi.fn();
+      let current = true;
+      const view = (active: boolean, id?: string) => (
+        <SunProvider store={store}>
+          <RegistroScreen
+            active={active}
+            initialDates={['2027-06-11', '2027-06-12']}
+            editGuardiaId={id}
+            isSessionCurrent={() => current}
+            onNavigate={navigate}
+            onComplete={complete}
+          />
+        </SunProvider>
+      );
+      const { rerender } = render(view(true));
+      fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
+      expect(delayed).toHaveBeenCalledOnce();
+      if (scenario === 'troca') {
+        rerender(view(true, b.id));
+        fireEvent.change(screen.getByDisplayValue('B'), { target: { value: 'rascunho B' } });
+      } else if (scenario === 'sessão') current = false;
+      else {
+        rerender(view(false));
+        if (scenario !== 'oculto') rerender(view(true));
+      }
+      await act(async () => {
+        release();
+        await delayed.mock.results[0]!.value;
+      });
+      expect(stage).not.toHaveBeenCalled();
+      expect(save).not.toHaveBeenCalled();
+      expect(await store.db.guardias.toArray()).toEqual([b]);
+      expect(await recovery.loadRegistroSubmission(store.db)).toBeUndefined();
+      expect(screen.queryByText(/tarifas altas en el lote/i)).not.toBeInTheDocument();
+      if (scenario === 'troca') expect(screen.getByDisplayValue('rascunho B')).toBeInTheDocument();
+      expect(navigate).not.toHaveBeenCalled();
+      expect(complete).not.toHaveBeenCalled();
+      if (scenario === 'retorno') {
+        fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
+        await waitFor(() => expect(complete).toHaveBeenCalledOnce());
+        expect(delayed).toHaveBeenCalledTimes(2);
+        expect(save).toHaveBeenCalledOnce();
+        expect(await store.db.guardias.count()).toBe(3);
+        expect(navigate).toHaveBeenCalledWith('calendario');
+      }
+    },
+  );
 });
 
 // Authenticated user for mandatory account mode

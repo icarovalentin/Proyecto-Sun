@@ -242,14 +242,20 @@ function RegistroForm({
   const [stripAnnouncement, setStripAnnouncement] = useState('');
   const [focusDatePending, setFocusDatePending] = useState<IsoDate | null>(null);
   const savingRef = useRef(false);
-  // A hidden history entry can finish its own save, but must not redirect another screen.
-  const formStatus = useRef<'active' | 'hidden' | 'unmounted'>('unmounted');
+  // Each visible interval owns its validations, even if the same entry is reopened.
+  const formStatus = useRef<{ active: boolean } | null>(null);
   useLayoutEffect(() => {
-    formStatus.current = active ? 'active' : 'hidden';
+    formStatus.current = { active };
     return () => {
-      formStatus.current = 'unmounted';
+      formStatus.current = null;
     };
   }, [active]);
+
+  const finishCommittedAction = () => {
+    if (!formStatus.current) return;
+    onComplete?.();
+    if (formStatus.current?.active) onNavigate('calendario');
+  };
   const dayRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const lastFocusedDate = useRef<IsoDate | null>(null);
   const dragStateRef = useRef<{
@@ -674,9 +680,8 @@ function RegistroForm({
         if (submission.idempotencyKey !== idempotencyKey) return;
         await finishSubmission(submission);
       }
-      if (formStatus.current === 'unmounted' || (isSessionCurrent && !isSessionCurrent())) return;
-      onComplete?.();
-      if (formStatus.current === 'active') onNavigate('calendario');
+      if (isSessionCurrent && !isSessionCurrent()) return;
+      finishCommittedAction();
     } catch (err) {
       if (err instanceof LockedError) {
         setErrorMsg(t.t('cal.lockedHint'));
@@ -734,6 +739,8 @@ function RegistroForm({
 
     // Pre-confirmation for batch saves (not pending, not editing single guardia)
     if (!pendingSubmission && !editingGuardia && institution && evaluation) {
+      const origin = formStatus.current;
+      if (!origin?.active) return;
       const validation = await store.validateGuardiasBatch({
         institutionId: institution.id,
         dates: selectedDates,
@@ -750,6 +757,7 @@ function RegistroForm({
         institucionOriginalId:
           tipo === 'cobertura' || tipo === undefined ? institucionOriginalId || null : null,
       });
+      if (origin !== formStatus.current || (isSessionCurrent && !isSessionCurrent())) return;
       if (validation && validation.batchRateWarnings.length > 0) {
         setBatchRateWarnings(validation.batchRateWarnings);
         setShowBatchRateConfirm(true);
@@ -767,8 +775,7 @@ function RegistroForm({
       const offer = await store.removeGuardiaForUndo(editingGuardia);
       if (isSessionCurrent && !isSessionCurrent()) return;
       offerUndoDelete(offer, `${store.db.name}:${auth.user?.id ?? 'guest'}`);
-      onComplete?.();
-      onNavigate('calendario');
+      finishCommittedAction();
     } catch (err) {
       if (err instanceof LockedError) {
         setErrorMsg(t.t('cal.lockedHint'));
