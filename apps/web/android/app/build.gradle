@@ -228,6 +228,8 @@ android {
     }
 }
 
+apply from: 'plugin-archives.gradle'
+
 androidComponents {
     onVariants(selector().all()) { variant ->
         def buildTypeObj = android.buildTypes.findByName(variant.buildType)
@@ -237,6 +239,7 @@ androidComponents {
                 android.productFlavors.findByName(pair.second)?.signingConfig?.name == 'release'
             }
         if (usesReleaseSigning) {
+            gatePluginPackages(variant.name.capitalize())
             def variantGatedNames = releaseTaskNamesForSuffix(variant.name.capitalize()) as Set
             releaseGatedTasks.addAll(variantGatedNames)
             tasks.matching { it.name in variantGatedNames }.configureEach {
@@ -268,3 +271,5 @@ try {
 } catch(Exception e) {
     logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
 }
+
+apply from: 'test-plugin-archives.gradle'

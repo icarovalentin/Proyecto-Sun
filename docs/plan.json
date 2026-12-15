@@ -370,7 +370,7 @@
    "title": "Build assinado",
    "what": "Chave de assinatura com backup, AAB, teste em 3 celulares.",
    "doneWhen": "AAB pronto para o Play Console.",
-   "status": "backlog"
+   "status": "andamento"
   },
   {
    "id": "F3-1",
@@ -1260,6 +1260,18 @@
   {
    "date": "2026-12-15",
    "text": "Registro: corrigido na candidata local o contraste do aviso de transferência de feriado sem confirmação no tema escuro."
+  },
+  {
+   "date": "2026-12-15",
+   "text": "F2-5: candidata local gera e verifica capacitor.plugins.json no APK e AAB. Pacotes v3 bloqueados. Revisão, QA e validação em aparelho pendentes."
+  },
+  {
+   "date": "2026-12-15",
+   "text": "Proposta isolada para limitar a concorrência dos testes web após reproduzir timeouts de PDF sob contenção de CPU. Sem alteração nos limites de tempo ou no aplicativo."
+  },
+  {
+   "date": "2026-12-15",
+   "text": "A candidata do PR #82 inclui testes de manifesto Android para entradas ZIP duplicadas, diretório e arquivo vazio em APK e AAB."
   }
  ]
 }

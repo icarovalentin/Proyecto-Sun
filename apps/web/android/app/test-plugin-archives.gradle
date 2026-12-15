@@ -1,0 +1,81 @@
+import java.nio.charset.StandardCharsets
+import java.security.MessageDigest
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
+
+def checkArchive = project.ext.verifyPluginArchive
+
+tasks.register('testPluginArchives') {
+    doLast {
+        def valid = '[{"pkg":"test","classpath":"com.example.Plugin"}]'
+        def hash = MessageDigest.getInstance('SHA-256').digest(valid.getBytes('UTF-8')).encodeHex().toString()
+        ['apk', 'aab'].each { type ->
+            def path = (type == 'aab' ? 'base/' : '') + 'assets/capacitor.plugins.json'
+            def fixture = new File(temporaryDir, "fixture-${type}.zip")
+            def writeZip = { Map<String, String> entries ->
+                new ZipOutputStream(fixture.newOutputStream()).withCloseable { zip ->
+                    entries.each { name, data ->
+                        zip.putNextEntry(new ZipEntry(name))
+                        zip.write(data.getBytes('UTF-8'))
+                        zip.closeEntry()
+                    }
+                }
+            }
+            def expectRejected = { String scenario, String reason ->
+                try {
+                    checkArchive(fixture, type, hash)
+                    throw new AssertionError("Aceitou ${type} inválido (${scenario}).")
+                } catch (GradleException expected) {
+                    assert expected.message.contains(path)
+                    assert expected.message.contains(reason)
+                }
+            }
+
+            writeZip([(path): valid])
+            checkArchive(fixture, type, hash)
+
+            def wrongPath = type == 'apk' ? 'base/' + path : path.substring(5)
+            writeZip(['assets/public/index.html': 'html'])
+            expectRejected('arquivo ausente', 'esperado um único')
+            writeZip([(wrongPath): valid])
+            expectRejected('caminho incorreto', 'esperado um único')
+
+            ['{', '{}', '[]'].each { data ->
+                writeZip([(path): data])
+                expectRejected("manifesto divergente: ${data}", 'diverge do JSON validado')
+            }
+
+            def directory = path + '/'
+            writeZip([(directory): ''])
+            new ZipFile(fixture).withCloseable { zip ->
+                assert zip.getEntry(directory).isDirectory()
+            }
+            expectRejected('diretório no lugar do manifesto', 'esperado um único')
+
+            writeZip([(path): ''])
+            new ZipFile(fixture).withCloseable { zip ->
+                def entry = zip.getEntry(path)
+                assert !entry.isDirectory() && entry.size == 0
+            }
+            expectRejected('arquivo com zero bytes', 'diverge do JSON validado')
+
+            // ZipOutputStream refuses duplicate names. Use equal-length names so we can
+            // rename the second entry in the local and central headers without shifting offsets.
+            def alias = path.replace('capacitor', 'duplicate')
+            assert alias.length() == path.length()
+            writeZip([(path): valid, (alias): valid])
+            def charset = StandardCharsets.ISO_8859_1
+            def bytes = new String(fixture.bytes, charset)
+            assert bytes.count(alias) == 2
+            fixture.bytes = bytes.replace(alias, path).getBytes(charset)
+            new ZipFile(fixture).withCloseable { zip ->
+                def entries = zip.entries().toList()
+                assert entries*.name == [path, path]
+                assert entries.every { !it.directory && it.size == valid.getBytes('UTF-8').length }
+            }
+            expectRejected('duas entradas com o mesmo caminho', 'esperado um único')
+        }
+        logger.lifecycle('Manifestos APK e AAB: 2 positivos e 16 negativos passaram.')
+    }
+}

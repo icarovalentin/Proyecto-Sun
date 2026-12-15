@@ -1,0 +1,59 @@
+import groovy.json.JsonSlurper
+import java.security.MessageDigest
+import java.util.zip.ZipFile
+
+// Compare the actual ZIP entry with the exact JSON validated by the Node gate.
+ext.verifyPluginArchive = { File archive, String type, String expected ->
+    def path = (type == 'aab' ? 'base/' : '') + 'assets/capacitor.plugins.json'
+    new ZipFile(archive).withCloseable { zip ->
+        def entries = zip.entries().findAll { it.name == path }
+        if (entries.size() != 1 || entries.first().directory) {
+            throw new GradleException("${archive.name}: esperado um único ${path}.")
+        }
+        def digest = MessageDigest.getInstance('SHA-256')
+        zip.getInputStream(entries.first()).withCloseable { input ->
+            input.eachByte(8192) { buffer, count -> digest.update(buffer, 0, count) }
+        }
+        if (digest.digest().encodeHex().toString() != expected) {
+            throw new GradleException("${archive.name}: ${path} diverge do JSON validado.")
+        }
+    }
+}
+
+ext.gatePluginPackages = { String suffix ->
+    gradle.taskGraph.whenReady { graph ->
+        ['assemble': 'package' + suffix, 'bundle': 'sign' + suffix + 'Bundle'].each { action, name ->
+            if (graph.hasTask("${project.path}:${action}${suffix}") &&
+                !graph.hasTask("${project.path}:${name}")) {
+                throw new GradleException("Tarefa obrigatória ausente: ${name}.")
+            }
+        }
+    }
+    def checkArchive = project.ext.verifyPluginArchive
+    def proof = file('src/main/assets/public/sun-release-assets.json')
+    ["package${suffix}": 'apk', "package${suffix}UniversalApk": 'apk',
+     "package${suffix}Bundle": 'aab', "sign${suffix}Bundle": 'aab'].each { name, type ->
+        String producerName = name.toString()
+        // Separate finalizers also run when AGP reuses cached or up-to-date outputs.
+        def check = tasks.register("verifyPluginsFor${producerName.capitalize()}") {
+            outputs.upToDateWhen { false }
+            doLast {
+                def producer = tasks.named(producerName).get()
+                if (producer.state.failure != null) return
+                def archives = producer.outputs.files.asFileTree.matching {
+                    include "**/*.${type}"
+                }.files
+                if (archives.empty) throw new GradleException("Nenhum ${type} em ${producerName}.")
+                def expected = new JsonSlurper().parse(proof).pluginsSha256
+                archives.each { checkArchive(it, type, expected) }
+            }
+        }
+        tasks.matching { it.name == producerName }.configureEach { finalizedBy check }
+        gradle.taskGraph.whenReady { graph ->
+            if (graph.hasTask("${project.path}:${producerName}") &&
+                (!tasks.named(producerName).get().enabled || !graph.hasTask(check.get()) || !check.get().enabled)) {
+                throw new GradleException("Verificação de plugins obrigatória para ${producerName}.")
+            }
+        }
+    }
+}

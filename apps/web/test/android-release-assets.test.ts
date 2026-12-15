@@ -26,13 +26,40 @@ function fixture() {
     }),
   );
   cpSync(dist, copied, { recursive: true });
-  return { dist, copied };
+  const plugins = join(root, 'capacitor.plugins.json');
+  writeFileSync(plugins, '[]');
+  return { dist, copied, plugins };
 }
 afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
 
 describe('assets Android de release', () => {
+  const plugin = { pkg: 'test', classpath: 'com.example.TestPlugin' };
+  it.each(['{', '{}', '[null]', '[{}]', JSON.stringify([plugin, plugin])])(
+    'rejeita manifesto inválido %s',
+    (value) => {
+      const { dist, copied, plugins } = fixture();
+      writeFileSync(plugins, value);
+      expect(() => sealAssets(dist, copied, commit)).toThrow();
+    },
+  );
+  it('exige o manifesto antes e depois de selar', () => {
+    const { dist, copied, plugins } = fixture();
+    sealAssets(dist, copied, commit);
+    rmSync(plugins);
+    expect(() => verifyAssets(dist, copied, commit)).toThrow();
+    expect(() => sealAssets(dist, copied, commit)).toThrow();
+  });
+  it('detecta inclusão e remoção após preparação e aceita nova lista selada', () => {
+    const { dist, copied, plugins } = fixture();
+    sealAssets(dist, copied, commit);
+    writeFileSync(plugins, JSON.stringify([plugin]));
+    expect(() => verifyAssets(dist, copied, commit)).toThrow();
+    sealAssets(dist, copied, commit);
+    writeFileSync(plugins, '[]');
+    expect(() => verifyAssets(dist, copied, commit)).toThrow();
+  });
   it('aceita cópia íntegra do build e commit correspondentes', () => {
     const { dist, copied } = fixture();
     sealAssets(dist, copied, commit);
