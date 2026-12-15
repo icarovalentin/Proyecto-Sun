@@ -119,6 +119,13 @@ export const esPY = {
   'reg.pendingBody': 'Reintentá para confirmar el guardado de estas guardias sin duplicarlas.',
   'reg.pendingRetry': 'Confirmar guardado',
   'reg.pendingError': 'No se pudo confirmar el guardado. Volvé a intentar.',
+  'reg.tariffChecking': 'Verificando las fechas para calcular la tarifa…',
+  'reg.editDataChanged':
+    'La guardia o su institución cambió. Cerrá y volvé a abrir el registro para revisarlo.',
+  'reg.pendingTariffBlocked':
+    'Un traslado de feriado no está confirmado. Revisá el borrador y quitá o elegí otra fecha.',
+  'reg.tariffBlocked':
+    'El traslado del feriado no está confirmado en {dates}. El cálculo y el guardado están bloqueados. Quitá o elegí otra fecha.',
   'reg.pendingReceiptInvalid':
     'No se puede verificar que el guardado esté completo. El borrador sigue guardado.',
   'reg.pendingReviewBody': 'Revisá tu borrador antes de volver a guardar.',

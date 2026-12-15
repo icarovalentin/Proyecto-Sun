@@ -127,6 +127,12 @@ def verifyReleaseSigning = tasks.register('verifyReleaseSigning') {
     }
 }
 
+def verifyReleaseSentryAssets = tasks.register('verifyReleaseSentryAssets', Exec) {
+    workingDir rootProject.projectDir.parentFile
+    commandLine 'node', 'scripts/android-release-assets.mjs', 'verify'
+    outputs.upToDateWhen { false }
+}
+
 def releaseTaskNamesForSuffix = { String suffix ->
     [
         "assemble${suffix}",
@@ -159,6 +165,7 @@ def isReleaseGatedTask = { String taskName ->
 
 tasks.matching { isReleaseGatedTask(it.name) }.configureEach {
     dependsOn verifyReleaseSigning
+    dependsOn verifyReleaseSentryAssets
 }
 
 gradle.taskGraph.whenReady { graph ->
@@ -178,6 +185,12 @@ gradle.taskGraph.whenReady { graph ->
             )
         }
     }
+    if (!gatedInGraph.isEmpty()) {
+        def sentryTask = graph.allTasks.find { task -> task.project == project && task.name == 'verifyReleaseSentryAssets' }
+        if (sentryTask == null || !sentryTask.enabled || !gradle.startParameter.excludedTaskNames.isEmpty()) {
+            throw new GradleException('A verificação dos assets Sentry é obrigatória para release; tarefas não podem ser excluídas.')
+        }
+    }
 }
 
 android {
@@ -187,7 +200,7 @@ android {
         applicationId "com.kodaapps.sun"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdk = rootProject.ext.targetSdkVersion
-        versionCode 2
+        versionCode 3
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -228,6 +241,7 @@ androidComponents {
             releaseGatedTasks.addAll(variantGatedNames)
             tasks.matching { it.name in variantGatedNames }.configureEach {
                 dependsOn verifyReleaseSigning
+                dependsOn verifyReleaseSentryAssets
             }
         }
     }

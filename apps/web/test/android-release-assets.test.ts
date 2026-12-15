@@ -1,0 +1,70 @@
+import { createHash } from 'node:crypto';
+import { cpSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { sealAssets, verifyAssets } from '../scripts/android-release-assets.mjs';
+
+const roots: string[] = [];
+const commit = 'a'.repeat(40);
+function fixture() {
+  const root = mkdtempSync(join(tmpdir(), 'sun-release-'));
+  roots.push(root);
+  const dist = join(root, 'dist');
+  const copied = join(root, 'public');
+  mkdirSync(join(dist, 'assets'), { recursive: true });
+  const js = 'synthetic compiled code';
+  writeFileSync(join(dist, 'assets', 'app.js'), js);
+  writeFileSync(join(dist, 'index.html'), '<html></html>');
+  writeFileSync(
+    join(dist, 'sun-sentry-build.json'),
+    JSON.stringify({
+      version: 1,
+      commit,
+      chunk: 'assets/app.js',
+      sha256: createHash('sha256').update(js).digest('hex'),
+    }),
+  );
+  cpSync(dist, copied, { recursive: true });
+  return { dist, copied };
+}
+afterEach(() => {
+  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+});
+
+describe('assets Android de release', () => {
+  it('aceita cópia íntegra do build e commit correspondentes', () => {
+    const { dist, copied } = fixture();
+    sealAssets(dist, copied, commit);
+    expect(() => verifyAssets(dist, copied, commit)).not.toThrow();
+  });
+  it('rejeita ausência de evidência e commit diferente', () => {
+    const { dist, copied } = fixture();
+    expect(() => verifyAssets(dist, copied, commit)).toThrow();
+    sealAssets(dist, copied, commit);
+    expect(() => verifyAssets(dist, copied, 'b'.repeat(40))).toThrow();
+  });
+  it('rejeita bundle alterado após a cópia', () => {
+    const { dist, copied } = fixture();
+    sealAssets(dist, copied, commit);
+    writeFileSync(join(copied, 'assets/app.js'), 'stale');
+    expect(() => verifyAssets(dist, copied, commit)).toThrow();
+  });
+  it('rejeita build web novo com cópia antiga e evidência falsificada', () => {
+    const { dist, copied } = fixture();
+    sealAssets(dist, copied, commit);
+    writeFileSync(join(dist, 'index.html'), 'novo');
+    expect(() => verifyAssets(dist, copied, commit)).toThrow();
+    writeFileSync(join(copied, 'sun-sentry-build.json'), '{}');
+    expect(() => verifyAssets(dist, copied, commit)).toThrow();
+  });
+  it('rejeita remoção ou inclusão de arquivos após selar', () => {
+    const { dist, copied } = fixture();
+    sealAssets(dist, copied, commit);
+    rmSync(join(copied, 'index.html'));
+    expect(() => verifyAssets(dist, copied, commit)).toThrow();
+    cpSync(join(dist, 'index.html'), join(copied, 'index.html'));
+    writeFileSync(join(copied, 'unexpected.js'), 'novo');
+    expect(() => verifyAssets(dist, copied, commit)).toThrow();
+  });
+});
