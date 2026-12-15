@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { COUNTRIES, DEFAULT_TIMES, createRecord, holidayLookup, type Clock } from '@sun/core';
 import { SunDatabase } from '@sun/data';
@@ -765,6 +765,61 @@ describe('datas de transferência incompleta', () => {
     expect(await screen.findByText(/traslado del feriado no está confirmado/i)).toBeInTheDocument();
     expect(await store.db.guardias.get(original.id)).toEqual(original);
   });
+
+  it.each(['troca', 'oculto', 'sessão'] as const)(
+    'não muda a tela ao concluir gravação anterior (%s)',
+    async (scenario) => {
+      const { store, institution } = await makeCoverageStore();
+      const shift = { date: '2027-06-11', start: '07:00', end: '19:00', note: 'A' };
+      const a = await store.saveGuardia(institution.id, shift);
+      const b = await store.saveGuardia(institution.id, {
+        ...shift,
+        date: '2027-06-12',
+        note: 'B',
+      });
+      const save = store.saveGuardia.bind(store);
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const delayed = vi.spyOn(store, 'saveGuardia').mockImplementationOnce(async (...args) => {
+        await gate;
+        return save(...args);
+      });
+      const complete = vi.fn();
+      const navigate = vi.fn();
+      let current = true;
+      const view = (id: string, active = true) => (
+        <SunProvider store={store}>
+          <RegistroScreen
+            editGuardiaId={id}
+            active={active}
+            isSessionCurrent={() => current}
+            onNavigate={navigate}
+            onComplete={complete}
+          />
+        </SunProvider>
+      );
+      const { rerender } = render(view(a.id));
+      fireEvent.change(screen.getByDisplayValue('A'), { target: { value: 'A salvo' } });
+      fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
+      expect(delayed).toHaveBeenCalledOnce();
+      if (scenario === 'troca') {
+        rerender(view(b.id));
+        fireEvent.change(screen.getByDisplayValue('B'), { target: { value: 'B rascunho' } });
+      } else if (scenario === 'oculto') rerender(view(a.id, false));
+      else current = false;
+      await act(async () => {
+        release();
+        await delayed.mock.results[0]!.value;
+      });
+      expect(navigate).not.toHaveBeenCalled();
+      expect(complete).toHaveBeenCalledTimes(scenario === 'oculto' ? 1 : 0);
+      expect((await store.db.guardias.get(a.id))?.note).toBe('A salvo');
+      expect(await store.db.guardias.get(b.id)).toEqual(b);
+      if (scenario === 'troca') expect(screen.getByDisplayValue('B rascunho')).toBeInTheDocument();
+    },
+  );
 
   it('carrega os campos corretos ao trocar o plantão em edição', async () => {
     const { store, institution } = await makeCoverageStore();
