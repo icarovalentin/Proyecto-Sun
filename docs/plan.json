@@ -1,6 +1,6 @@
 {
  "project": "Sun Shift",
- "updated": "2026-12-13",
+ "updated": "2026-12-15",
  "statuses": [
   {
    "id": "backlog",
@@ -1216,6 +1216,10 @@
   {
    "date": "2026-12-13",
    "text": "Candidata isolada oculta tarifas incertas, cobre anos e recibos e detecta alterações concorrentes na edição; nova revisão independente pendente."
+  },
+  {
+   "date": "2026-12-15",
+   "text": "Auditoria de contexto (Claude): main após PR #78 (Sentry Android + integração Registro), CI verde; PRs #47–#78 mesclados desde 07/12 (coberturas e guardias esporádicas, Feriados V5, gate de migrations, convidado exige conta, compat. WebView antiga, versão em Sobre). Supabase live com migrations até 20261208153103. PR #77 aberto. Estimativa MVP ~65%. Tarefas ainda não reclassificadas."
   }
  ]
 }
