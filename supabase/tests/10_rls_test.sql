@@ -8,7 +8,7 @@ insert into auth.users (id, raw_user_meta_data) values
 
 do $$ begin
   assert (select count(*) from public.profiles) = 2, 'a profile is created for each new user';
-  assert (select count(*) from public.holidays where country_code = 'PY') = 24, 'PY holidays seeded';
+  assert (select count(*) from public.holidays where country_code = 'PY') = 26, 'PY holidays seeded';
   assert (select 'search_path=pg_catalog' = any(proconfig)
     from pg_proc where oid = 'sun_private.touch_server_updated_at()'::regprocedure),
     'sync trigger uses a fixed search path';
