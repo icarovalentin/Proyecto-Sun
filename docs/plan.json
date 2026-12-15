@@ -336,7 +336,7 @@
    "id": "F2-1",
    "phase": "F2",
    "title": "Projeto Capacitor",
-   "what": "Projeto Android Capacitor gerado em apps/web/android (com.kodaapps.sun) a partir do build web, com páginas /privacidad e /borrar na Vercel. AAB assinado gerado localmente para o commit 3bdf71d; faltam validação em aparelho e confirmação do código de versão no Play.",
+   "what": "Projeto Android Capacitor gerado em apps/web/android (com.kodaapps.sun) a partir do build web, com páginas /privacidad e /borrar na Vercel. APK e AAB assinados do commit 655185d passaram nos gates de pacote e no boot offline do emulador API 37; faltam validação em aparelho físico e confirmação do código de versão no Play.",
    "doneWhen": "o app abre no emulador e num celular real.",
    "status": "andamento"
   },
@@ -360,7 +360,7 @@
    "id": "F2-4",
    "phase": "F2",
    "title": "Ícone, splash e permissões",
-   "what": "Ícone adaptativo vetorial Solsticio (#1D1B2C + medialuna #FF7A1A + camada monocromo Android 13+, ref 46b) e splash escuro (#1D1B2C, ref 46) configurados em apps/web/android. Falta validar visualmente em aparelho Android 13+.",
+   "what": "Ícone adaptativo vetorial Solsticio (#1D1B2C + medialuna #FF7A1A + camada monocromo Android 13+, ref 46b) e splash escuro (#1D1B2C, ref 46) configurados em apps/web/android. O emulador API 37 expôs ajustes pendentes de safe-area inferior e contraste da barra de status; falta validar em aparelho Android 13+.",
    "doneWhen": "ícone correto no Android 13 ou superior.",
    "status": "andamento"
   },
@@ -368,7 +368,7 @@
    "id": "F2-5",
    "phase": "F2",
    "title": "Build assinado",
-   "what": "Chave de assinatura com backup, AAB, teste em 3 celulares.",
+   "what": "Chave de assinatura com backup. APK e AAB assinados do commit 655185d passaram em assinatura, alinhamento, manifesto de plugins e boot offline no emulador. Faltam teste em 3 celulares e disponibilidade do código 3 no Play.",
    "doneWhen": "AAB pronto para o Play Console.",
    "status": "andamento"
   },
@@ -440,9 +440,9 @@
    "id": "F3-9",
    "phase": "F3",
    "title": "Monitoramento de erros",
-   "what": "O código do Sentry está na versão publicada. A Vercel ainda não tem VITE_SENTRY_DSN. A configuração e o teste de recebimento de erros aguardam acesso à conta Sentry.",
+   "what": "VITE_SENTRY_DSN está configurado na Vercel para Production, Preview e Development e corresponde à chave Default do projeto kodiac-inc/sun. Três eventos reais de produção recebidos em 08/12 comprovam a entrega; o erro antigo de WebView SUN-1 foi corrigido no código posterior.",
    "doneWhen": "um erro em produção aparece no Sentry.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "F4-1",
@@ -1276,6 +1276,18 @@
   {
    "date": "2026-12-15",
    "text": "F3-6: candidata local corrige a omissão de 20 de junho na base e no seed 2026–2027, com teste de regressão e rotina de revisão anual. Supabase não alterado; decretos especiais seguem em revisão."
+   },
+   {
+    "date": "2026-12-15",
+   "text": "PRs #82 e #83 mesclados; main 655185d com CI verde. Gate local limpo: lint, formatação, tipos, 713 testes e build aprovados."
+  },
+  {
+   "date": "2026-12-15",
+   "text": "F3-9 concluída: DSN da Vercel confere com kodiac-inc/sun e três eventos reais de produção foram recebidos em 08/12. SUN-1 é o erro antigo de Array.at em WebView, já corrigido; nenhum erro artificial foi gerado."
+  },
+  {
+   "date": "2026-12-15",
+   "text": "F2: APK e AAB assinados de 655185d passaram em hashes, assinatura, manifesto Capacitor e boot offline no emulador API 37. Fluxos pós-login, aparelho físico, ajustes de safe-area/barra de status e Play Console seguem pendentes."
   }
  ]
 }

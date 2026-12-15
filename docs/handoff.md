@@ -12,9 +12,9 @@ Decisões do Icaro nesta data, que valem sobre qualquer texto antigo abaixo:
 4. **Revisão.** O Icaro revisa e mescla os PRs. Não há commit direto na `main`.
 5. **Teste fechado da Play.** Precisa começar já: veja `docs/prompt-continuacao.md`.
 
-Entregue desde 07/12: coberturas e guardias esporádicas (migration `20261208000000_guardia_cobertura`), Feriados V5 (`20261204020000`, `20261204020001`), gate de migrations (`docs/migrations-gate.md`), compatibilidade com WebView antigo (evitar `Array.prototype.at` e afins), versão e commit em Sobre, `versionCode` 3 e gate de release Android com Sentry (PR #78). O conteúdo do PR #77 foi incorporado pelo #78; o #77 foi fechado sem merge próprio.
+Entregue desde 07/12: coberturas e guardias esporádicas (migration `20261208000000_guardia_cobertura`), Feriados V5 (`20261204020000`, `20261204020001`), gate de migrations (`docs/migrations-gate.md`), compatibilidade com WebView antigo (evitar `Array.prototype.at` e afins), versão e commit em Sobre, `versionCode` 3, gate de release Android com Sentry (PR #78) e geração/validação do manifesto Capacitor (PR #82). O conteúdo do PR #77 foi incorporado pelo #78; o #77 foi fechado sem merge próprio.
 
-APK e AAB assinados foram gerados localmente para `3bdf71d`. Ainda faltam validação em aparelho e confirmação da disponibilidade global do código 3 no Play antes de considerar upload.
+APK e AAB assinados de `655185d` passaram em hashes, assinatura, alinhamento, manifesto Capacitor, instalação limpa e dois cold starts offline no emulador API 37. O AAB tem SHA-256 `40EF7F4A8A6078B0790F53F3B0A3CCA6F03E7C3272DC0C349B01BD434F5847B4`. Fluxos pós-login não foram testados; safe-area inferior e contraste da barra de status precisam de ajuste. Ainda faltam aparelho físico e confirmação da disponibilidade global do código 3 no Play antes de considerar upload.
 
 Na revisão anual de feriados, a Lei 7544/2025 confirmou a omissão de 20 de junho na base local. A candidata em revisão corrige 2026–2027 no núcleo e no seed e documenta a rotina em `docs/feriados-revisao-anual.md`. O Supabase não foi alterado; decretos especiais de 2026 e uma nova consulta aos decretos de 2027 continuam pendentes.
 
@@ -104,7 +104,7 @@ address, ruc }`, `installTipDismissed`. Quando ligar o Supabase, crie colunas/ta
 - `SyncEngine` + `SupabaseRemote` (`packages/data`) conectados ao `SunStore`/`SunContext` (ao abrir autenticado, voltar sinal `online` e após mutações), alimentando `SyncErrorCard` (`37`) e resolução de conflitos em `PapeleraScreen` (`39`).
 - Migração SQL `supabase/migrations/20261203000000_profile_report_fields.sql` adicionando `profession`, `city`, `reg_prof`, `ci`, `phone`, `email`, `report_info` e `public.delete_my_account()` (testada no RLS).
 - Migração SQL `supabase/migrations/20261203010000_sync_confirmation.sql` adicionando confirmação de cobranças e desempate para marcações concorrentes. Enquanto a função estiver ausente do PostgREST, a gravação de cobranças usa a tabela com confirmação da versão salva. A reconciliação concorrente depende da migração.
-- SDK `@sentry/react` ligado via `VITE_SENTRY_DSN` em `apps/web/src/main.tsx`.
+- SDK `@sentry/react` ligado via `VITE_SENTRY_DSN` em `apps/web/src/main.tsx`. A variável está configurada na Vercel para Production, Preview e Development e corresponde à chave Default de `kodiac-inc/sun`; três eventos reais de produção recebidos em 08/12 comprovam a entrega.
 
 **F2 Android & Google Play (estrutura pronta em `apps/web/android`):**
 
@@ -114,8 +114,8 @@ address, ruc }`, `installTipDismissed`. Quando ligar o Supabase, crie colunas/ta
 ## Próximos passos (ações manuais que exigem conta / SDK local)
 
 1. **Etapa 1 concluída:** PR #32 integrado e publicação web confirmada na Vercel.
-2. **Etapa 2 em andamento:** migrações `20261203000000` e `20261203010000` aplicadas no Supabase `jmwykvyumdgeebaefmkx`. As regras de acesso, a conciliação de cobranças e a exclusão em cascata passaram no banco publicado com dados sintéticos em transação revertida. O domínio público e os retornos do app estão configurados. Icaro relatou receber a confirmação. O SMTP próprio está desativado e o serviço padrão do Supabase restringe destinatários a endereços da equipe. O cadastro, confirmação, recuperação e a sincronização passaram no navegador contra Supabase e Mailpit locais. Faltam homologar a entrega pública de e-mail e configurar `VITE_SENTRY_DSN`. Preview e Development compartilham o banco de produção. Ensaios de desenvolvimento com dados persistentes usam base local isolada.
+2. **Etapa 2 em andamento:** migrações `20261203000000` e `20261203010000` aplicadas no Supabase `jmwykvyumdgeebaefmkx`. As regras de acesso, a conciliação de cobranças e a exclusão em cascata passaram no banco publicado com dados sintéticos em transação revertida. O domínio público e os retornos do app estão configurados. Icaro relatou receber a confirmação. O SMTP próprio está desativado e o serviço padrão do Supabase restringe destinatários a endereços da equipe. O cadastro, confirmação, recuperação e a sincronização passaram no navegador contra Supabase e Mailpit locais. Falta homologar a entrega pública de e-mail. O Sentry já está configurado e teve entrega real confirmada. Preview e Development compartilham o banco de produção. Ensaios de desenvolvimento com dados persistentes usam base local isolada.
 3. **Instalação real:** validar PWA em Android e iPhone reais, incluindo reabrir offline e atualizar sem perder dados.
-4. **Android e Google Play:** após a validação funcional do app, instalar SDK, preparar a assinatura e gerar os pacotes Android. O teste fechado da Play exige 12+ testadores por 14 dias seguidos.
+4. **Android e Google Play:** validar os fluxos pós-login e os ajustes visuais em aparelho físico, confirmar o código 3 e subir o AAB `655185d` ou um sucessor revisado. O teste fechado da Play exige 12+ testadores por 14 dias seguidos.
 
 Sempre: atualize `docs/plan.json` e o painel "Plano Sun Shift" (tema claro) só com fatos comprovados, a cada PR.
