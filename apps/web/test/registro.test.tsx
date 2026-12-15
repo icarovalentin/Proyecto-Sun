@@ -766,6 +766,39 @@ describe('datas de transferência incompleta', () => {
     expect(await store.db.guardias.get(original.id)).toEqual(original);
   });
 
+  it('carrega os campos corretos ao trocar o plantão em edição', async () => {
+    const { store, institution } = await makeCoverageStore();
+    const first = await store.saveGuardia(institution.id, {
+      date: '2027-06-11',
+      start: '07:00',
+      end: '19:00',
+      note: 'primeiro',
+    });
+    const second = await store.saveGuardia(institution.id, {
+      date: '2027-06-12',
+      start: '07:00',
+      end: '19:00',
+      note: 'segundo',
+    });
+    const onComplete = vi.fn();
+    const view = (id: string) => (
+      <SunProvider store={store}>
+        <RegistroScreen editGuardiaId={id} onNavigate={() => {}} onComplete={onComplete} />
+      </SunProvider>
+    );
+    const { rerender } = render(view(first.id));
+    expect(screen.getByDisplayValue('primeiro')).toBeInTheDocument();
+    rerender(view(second.id));
+    expect(screen.getByDisplayValue('segundo')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
+    await waitFor(() => expect(onComplete).toHaveBeenCalled());
+    expect(await store.db.guardias.get(second.id)).toMatchObject({
+      date: second.date,
+      note: 'segundo',
+    });
+    expect(await store.db.guardias.get(first.id)).toEqual(first);
+  });
+
   it.each([
     'guardia-alterada',
     'guardia-excluida',

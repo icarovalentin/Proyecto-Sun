@@ -88,7 +88,16 @@ export interface RegistroScreenProps {
  * Full-screen Solsticio shift registration & editing (ARegistro.dc.html).
  * Institution -> Dates & week swipe -> 12h/24h block -> Auto times & preview -> Conflicts (informs, never blocks) -> Save.
  */
-export function RegistroScreen({
+export function RegistroScreen(props: RegistroScreenProps) {
+  return (
+    <RegistroForm
+      key={JSON.stringify([props.editGuardiaId ?? null, props.duplicateFromId ?? null])}
+      {...props}
+    />
+  );
+}
+
+function RegistroForm({
   initialDate,
   initialDates,
   editGuardiaId,
