@@ -1259,6 +1259,10 @@
   },
   {
    "date": "2026-12-15",
+   "text": "Registro: corrigido na candidata local o contraste do aviso de transferência de feriado sem confirmação no tema escuro."
+  },
+  {
+   "date": "2026-12-15",
    "text": "F2-5: candidata local gera e verifica capacitor.plugins.json no APK e AAB. Pacotes v3 bloqueados. Revisão, QA e validação em aparelho pendentes."
   },
   {
