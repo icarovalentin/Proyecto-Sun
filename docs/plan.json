@@ -1264,6 +1264,10 @@
   {
    "date": "2026-12-15",
    "text": "Proposta isolada para limitar a concorrência dos testes web após reproduzir timeouts de PDF sob contenção de CPU. Sem alteração nos limites de tempo ou no aplicativo."
+  },
+  {
+   "date": "2026-12-15",
+   "text": "A candidata do PR #82 inclui testes de manifesto Android para entradas ZIP duplicadas, diretório e arquivo vazio em APK e AAB."
   }
  ]
 }
