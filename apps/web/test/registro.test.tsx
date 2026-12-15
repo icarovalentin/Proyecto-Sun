@@ -110,7 +110,7 @@ describe('registro: retorno assíncrono', () => {
             initialRoute="registro"
             store={store}
             remote={null}
-            auth={createFakeAuthController({ ...authUser, signupOnboarding: false })}
+            auth={createFakeAuthController({ id: authUser.id, email: authUser.email, name: null })}
           />,
         );
       } else {
