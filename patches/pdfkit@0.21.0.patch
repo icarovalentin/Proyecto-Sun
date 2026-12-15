@@ -1,0 +1,93 @@
+diff --git a/js/pdfkit.browser.mjs b/js/pdfkit.browser.mjs
+index 8322c56d03093c5848c5958625bc9e4c529a18e7..2bb3366431e0f591a5d0493ce5b794d30380db2b 100644
+--- a/js/pdfkit.browser.mjs
++++ b/js/pdfkit.browser.mjs
+@@ -140,7 +140,7 @@ const aopts = (value, label) => {
+   aobject(value, label);
+   const proto = Object.getPrototypeOf(value);
+   if (proto !== Object.prototype && proto !== null) throw new TypeError(`"${label}" expected plain object`);
+-  if (Object.hasOwn(value, '__proto__')) throw new TypeError(`"${label}.__proto__" is not allowed`);
++  if (Object.prototype.hasOwnProperty.call(value, '__proto__')) throw new TypeError(`"${label}.__proto__" is not allowed`);
+ };
+ function aexists$1(instance, checkFinished = true) {
+   if (instance.destroyed) throw new Error('hash was destroyed');
+@@ -5329,7 +5329,7 @@ class EmbeddedFont extends PDFFont {
+     if (this.font.head.macStyle.italic) {
+       flags |= 1 << 6;
+     }
+-    const postscriptName = this.font.postscriptName?.replaceAll(' ', '_');
++    const postscriptName = this.font.postscriptName?.split(' ').join('_');
+     const tag = [1, 2, 3, 4, 5, 6].map(i => String.fromCharCode((this.id.charCodeAt(i) || 73) + 17)).join('');
+     const name = complete ? postscriptName : `${tag}+${postscriptName}`;
+     const {
+@@ -8113,7 +8113,7 @@ var PageLabelsMixin = {
+     } = options;
+     const label = {};
+     if (style != null) {
+-      if (!Object.hasOwn(STYLES, style)) {
++      if (!Object.prototype.hasOwnProperty.call(STYLES, style)) {
+         throw new Error(`addPageLabel style ${style} invalid, must be one of ${Object.keys(STYLES).join(', ')}`);
+       }
+       label.S = STYLES[style];
+diff --git a/js/pdfkit.js b/js/pdfkit.js
+index fd258b81e88ab1ea222e20849fa7872d404a4689..459c5864a5e9a82d47a8481a95b18da0917e04bb 100644
+--- a/js/pdfkit.js
++++ b/js/pdfkit.js
+@@ -33,7 +33,7 @@ const aopts = (value, label) => {
+   aobject(value, label);
+   const proto = Object.getPrototypeOf(value);
+   if (proto !== Object.prototype && proto !== null) throw new TypeError(`"${label}" expected plain object`);
+-  if (Object.hasOwn(value, '__proto__')) throw new TypeError(`"${label}.__proto__" is not allowed`);
++  if (Object.prototype.hasOwnProperty.call(value, '__proto__')) throw new TypeError(`"${label}.__proto__" is not allowed`);
+ };
+ function aexists$1(instance, checkFinished = true) {
+   if (instance.destroyed) throw new Error('hash was destroyed');
+@@ -5220,7 +5220,7 @@ class EmbeddedFont extends PDFFont {
+     if (this.font.head.macStyle.italic) {
+       flags |= 1 << 6;
+     }
+-    const postscriptName = this.font.postscriptName?.replaceAll(' ', '_');
++    const postscriptName = this.font.postscriptName?.split(' ').join('_');
+     const tag = [1, 2, 3, 4, 5, 6].map(i => String.fromCharCode((this.id.charCodeAt(i) || 73) + 17)).join('');
+     const name = complete ? postscriptName : `${tag}+${postscriptName}`;
+     const {
+@@ -8043,7 +8043,7 @@ var PageLabelsMixin = {
+     } = options;
+     const label = {};
+     if (style != null) {
+-      if (!Object.hasOwn(STYLES, style)) {
++      if (!Object.prototype.hasOwnProperty.call(STYLES, style)) {
+         throw new Error(`addPageLabel style ${style} invalid, must be one of ${Object.keys(STYLES).join(', ')}`);
+       }
+       label.S = STYLES[style];
+diff --git a/js/pdfkit.node.mjs b/js/pdfkit.node.mjs
+index d8fea541041e5cd3a58b586219f8e636ef77ffcb..e3b900d1978700679e71296affe8ed86d59a5adf 100644
+--- a/js/pdfkit.node.mjs
++++ b/js/pdfkit.node.mjs
+@@ -28,7 +28,7 @@ const aopts = (value, label) => {
+   aobject(value, label);
+   const proto = Object.getPrototypeOf(value);
+   if (proto !== Object.prototype && proto !== null) throw new TypeError(`"${label}" expected plain object`);
+-  if (Object.hasOwn(value, '__proto__')) throw new TypeError(`"${label}.__proto__" is not allowed`);
++  if (Object.prototype.hasOwnProperty.call(value, '__proto__')) throw new TypeError(`"${label}.__proto__" is not allowed`);
+ };
+ function aexists$1(instance, checkFinished = true) {
+   if (instance.destroyed) throw new Error('hash was destroyed');
+@@ -5215,7 +5215,7 @@ class EmbeddedFont extends PDFFont {
+     if (this.font.head.macStyle.italic) {
+       flags |= 1 << 6;
+     }
+-    const postscriptName = this.font.postscriptName?.replaceAll(' ', '_');
++    const postscriptName = this.font.postscriptName?.split(' ').join('_');
+     const tag = [1, 2, 3, 4, 5, 6].map(i => String.fromCharCode((this.id.charCodeAt(i) || 73) + 17)).join('');
+     const name = complete ? postscriptName : `${tag}+${postscriptName}`;
+     const {
+@@ -8038,7 +8038,7 @@ var PageLabelsMixin = {
+     } = options;
+     const label = {};
+     if (style != null) {
+-      if (!Object.hasOwn(STYLES, style)) {
++      if (!Object.prototype.hasOwnProperty.call(STYLES, style)) {
+         throw new Error(`addPageLabel style ${style} invalid, must be one of ${Object.keys(STYLES).join(', ')}`);
+       }
+       label.S = STYLES[style];

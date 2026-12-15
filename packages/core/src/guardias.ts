@@ -21,6 +21,7 @@ import type {
   Jornada,
   ValidatedCalendar,
   HolidayRow,
+  IsoDate,
   ShiftTimes,
 } from './types';
 import { GUARDIA_TIPOS } from './types';
@@ -277,13 +278,16 @@ export function resetGuardiaAmount(guardia: Guardia, clock: Clock = systemClock)
 
 /**
  * V5: Snapshot using calculateTipoDia with full holiday table and validated calendar.
- * Throws if tipoDia is 'bloqueado' and no manual amount is provided, since a guardia
- * cannot be saved with an indeterminate tariff. The UI should prompt the user to
- * confirm the tipoDia manually before calling this function with a manual amount.
- *
- * If holidayOverride is provided, it takes precedence over calculateTipoDia for
- * rate calculation and display purposes (user manual confirmation).
+ * An uncertain transfer blocks saving even when a manual amount or override is supplied.
+ * A holiday override only applies after the transfer has been resolved.
  */
+export class TariffBlockedError extends Error {
+  constructor(readonly date: IsoDate) {
+    super('Tarifa bloqueada: data incerta sem calendário validado.');
+    this.name = 'TariffBlockedError';
+  }
+}
+
 export function snapshotV5({
   institution,
   shift,
@@ -329,7 +333,7 @@ export function snapshotV5({
   );
 
   if (tipoDiaCalc === 'bloqueado') {
-    throw new Error('Tarifa bloqueada: data incerta sem calendário validado.');
+    throw new TariffBlockedError(shift.date);
   }
 
   const tipoDiaForStorage = tipoDiaCalc;

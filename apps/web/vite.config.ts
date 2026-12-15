@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { isDeepStrictEqual } from 'node:util';
 import { defineConfig, type Plugin } from 'vite';
@@ -69,8 +70,59 @@ function offlineShell(): Plugin {
   };
 }
 
+function androidSentryRelease(): Plugin {
+  let dsn = '';
+  return {
+    name: 'sun-android-sentry-release',
+    apply: 'build',
+    configResolved(config) {
+      if (process.env.SUN_ANDROID_RELEASE !== '1') return;
+      dsn = (config.env.VITE_SENTRY_DSN ?? '').trim();
+      try {
+        const parsed = new URL(dsn);
+        if (
+          !['http:', 'https:'].includes(parsed.protocol) ||
+          !parsed.username ||
+          parsed.password ||
+          !parsed.hostname ||
+          !/^\/\d+\/?$/.test(parsed.pathname) ||
+          parsed.search ||
+          parsed.hash
+        ) {
+          throw new Error();
+        }
+      } catch {
+        throw new Error('Android release exige DSN Sentry válido e não vazio.');
+      }
+      if (!commit) throw new Error('Android release exige commit Git limpo e verificável.');
+    },
+    writeBundle(options, bundle) {
+      if (process.env.SUN_ANDROID_RELEASE !== '1') return;
+      const matches = Object.values(bundle).filter(
+        (file) => file.type === 'chunk' && file.code.includes(dsn),
+      );
+      const match = matches[0];
+      if (matches.length !== 1 || !match || match.type !== 'chunk') {
+        throw new Error('Não foi possível confirmar Sentry no bundle Android.');
+      }
+      if (!options.dir) throw new Error('Diretório dos assets Android indisponível.');
+      writeFileSync(
+        join(options.dir, 'sun-sentry-build.json'),
+        JSON.stringify({
+          version: 1,
+          commit,
+          chunk: match.fileName,
+          sha256: createHash('sha256')
+            .update(readFileSync(join(options.dir, match.fileName)))
+            .digest('hex'),
+        }),
+      );
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), offlineShell()],
+  plugins: [react(), offlineShell(), androidSentryRelease()],
   define: {
     __SUN_VERSION__: JSON.stringify(packageInfo.version),
     __SUN_COMMIT__: JSON.stringify(commit),

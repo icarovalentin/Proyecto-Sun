@@ -117,6 +117,13 @@ export const ptBR: Catalog = {
   'reg.pendingBody': 'Tente novamente para confirmar a gravação destes plantões sem duplicá-los.',
   'reg.pendingRetry': 'Confirmar gravação',
   'reg.pendingError': 'Não foi possível confirmar a gravação. Tente novamente.',
+  'reg.tariffChecking': 'Verificando as datas para calcular a tarifa…',
+  'reg.editDataChanged':
+    'O plantão ou sua instituição mudou. Feche e reabra o registro para revisá-lo.',
+  'reg.pendingTariffBlocked':
+    'Uma transferência de feriado não está confirmada. Revise o rascunho e remova ou escolha outra data.',
+  'reg.tariffBlocked':
+    'A transferência de feriado não está confirmada em {dates}. O cálculo e o salvamento estão bloqueados. Remova ou escolha outra data.',
   'reg.pendingReceiptInvalid':
     'Não foi possível verificar se a gravação está completa. O rascunho continua guardado.',
   'reg.pendingReviewBody': 'Revise seu rascunho antes de salvar novamente.',

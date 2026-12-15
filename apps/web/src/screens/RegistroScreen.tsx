@@ -17,9 +17,11 @@ import {
   formatNumber,
   guardiaTipo,
   isGuardiaLocked,
+  isTariffBlocked,
   jornadaOf,
   randomIds,
   shiftPricingKey,
+  TariffBlockedError,
   type Guardia,
   type GuardiaTipo,
   type HHMM,
@@ -86,7 +88,16 @@ export interface RegistroScreenProps {
  * Full-screen Solsticio shift registration & editing (ARegistro.dc.html).
  * Institution -> Dates & week swipe -> 12h/24h block -> Auto times & preview -> Conflicts (informs, never blocks) -> Save.
  */
-export function RegistroScreen({
+export function RegistroScreen(props: RegistroScreenProps) {
+  return (
+    <RegistroForm
+      key={JSON.stringify([props.editGuardiaId ?? null, props.duplicateFromId ?? null])}
+      {...props}
+    />
+  );
+}
+
+function RegistroForm({
   initialDate,
   initialDates,
   editGuardiaId,
@@ -147,6 +158,10 @@ export function RegistroScreen({
     () => (editGuardiaId ? guardias.find((g) => g.id === editGuardiaId) : undefined),
     [editGuardiaId, guardias],
   );
+  const editingOriginal = useRef<Guardia | undefined>(editingGuardia);
+  if (editingOriginal.current && editingOriginal.current.id !== editGuardiaId)
+    editingOriginal.current = editingGuardia;
+  if (!editingOriginal.current && editingGuardia) editingOriginal.current = editingGuardia;
   const templateGuardia = useMemo(() => {
     if (editingGuardia) return editingGuardia;
     if (duplicateFromId) return guardias.find((g) => g.id === duplicateFromId);
@@ -227,6 +242,20 @@ export function RegistroScreen({
   const [stripAnnouncement, setStripAnnouncement] = useState('');
   const [focusDatePending, setFocusDatePending] = useState<IsoDate | null>(null);
   const savingRef = useRef(false);
+  // Each visible interval owns its validations, even if the same entry is reopened.
+  const formStatus = useRef<{ active: boolean; validating: boolean } | null>(null);
+  useLayoutEffect(() => {
+    formStatus.current = { active, validating: false };
+    return () => {
+      formStatus.current = null;
+    };
+  }, [active]);
+
+  const finishCommittedAction = () => {
+    if (!formStatus.current) return;
+    onComplete?.();
+    if (formStatus.current?.active) onNavigate('calendario');
+  };
   const dayRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const lastFocusedDate = useRef<IsoDate | null>(null);
   const dragStateRef = useRef<{
@@ -371,6 +400,15 @@ export function RegistroScreen({
     guardias,
     editingGuardia?.id,
   ]);
+
+  // Check every actual shift date, including the second half of a 24-hour shift.
+  const tariffDates = [...new Set(evaluation?.shifts.map((shift) => shift.date) ?? [])].sort();
+  const blockedTariffDates = tariffDates.filter((date) => {
+    const year = Number(date.slice(0, 4));
+    const calendar = state.validatedCalendars.find((item) => item.year === year);
+    return isTariffBlocked(country, year, state.holidays, date, calendar);
+  });
+  const tariffReady = state.ready && blockedTariffDates.length === 0;
 
   const manualAmountNoticeId = useId();
   const showManualAmountNotice = blockMode === '24h' && Boolean(manualAmountText?.trim());
@@ -555,9 +593,20 @@ export function RegistroScreen({
         registroSubmissionClaim(submission),
       );
     } catch (err) {
-      if (!(err instanceof LockedError || err instanceof ValidationException)) throw err;
-      const reasons = err instanceof LockedError ? ['cal.lockedHint'] : err.errors;
+      if (!(
+        err instanceof LockedError ||
+        err instanceof ValidationException ||
+        err instanceof TariffBlockedError
+      ))
+        throw err;
+      const reasons =
+        err instanceof LockedError
+          ? ['cal.lockedHint']
+          : err instanceof TariffBlockedError
+            ? ['reg.pendingTariffBlocked']
+            : err.errors;
       setPendingSubmission(await markRegistroForReview(store.db, submission, reasons));
+      if (err instanceof TariffBlockedError) await store.refresh();
       throw err;
     }
     await clearRegistroSubmission(store.db, submission.idempotencyKey);
@@ -565,6 +614,11 @@ export function RegistroScreen({
 
   const doSaveBatch = async () => {
     if (savingRef.current || (!pendingSubmission && !institution)) return;
+    if (!pendingSubmission && !tariffReady) return;
+    if (!pendingSubmission && editGuardiaId && !editingGuardia) {
+      setErrorMsg(t.t('reg.editDataChanged'));
+      return;
+    }
     savingRef.current = true;
     setIsSaving(true);
     try {
@@ -592,6 +646,7 @@ export function RegistroScreen({
                 }),
           },
           editingGuardia.id,
+          editingOriginal.current,
         );
       } else if (institution && evaluation) {
         const idempotencyKey = randomIds.newId();
@@ -625,11 +680,14 @@ export function RegistroScreen({
         if (submission.idempotencyKey !== idempotencyKey) return;
         await finishSubmission(submission);
       }
-      onComplete?.();
-      onNavigate('calendario');
+      if (isSessionCurrent && !isSessionCurrent()) return;
+      finishCommittedAction();
     } catch (err) {
       if (err instanceof LockedError) {
         setErrorMsg(t.t('cal.lockedHint'));
+      } else if (err instanceof TariffBlockedError) {
+        await store.refresh();
+        setErrorMsg(t.t('reg.tariffBlocked', { dates: err.date }));
       } else if (err instanceof ValidationException) {
         setErrorMsg(err.errors.map((k) => t.t(k)).join(' '));
       } else if (editingGuardia) {
@@ -647,6 +705,11 @@ export function RegistroScreen({
 
   const handleSave = async () => {
     if (savingRef.current || (!pendingSubmission && !institution)) return;
+    if (!pendingSubmission && !tariffReady) return;
+    if (!pendingSubmission && editGuardiaId && !editingGuardia) {
+      setErrorMsg(t.t('reg.editDataChanged'));
+      return;
+    }
     setErrorMsg(null);
 
     if (!pendingSubmission && selectedDates.length === 0) {
@@ -676,26 +739,34 @@ export function RegistroScreen({
 
     // Pre-confirmation for batch saves (not pending, not editing single guardia)
     if (!pendingSubmission && !editingGuardia && institution && evaluation) {
-      const validation = await store.validateGuardiasBatch({
-        institutionId: institution.id,
-        dates: selectedDates,
-        blockMode,
-        start,
-        end,
-        startWith24,
-        bonificacion: effectiveBonificacion,
-        holidayOverride,
-        amount: parsedManualAmount ?? undefined,
-        note: note.trim(),
-        tipo: tipo ?? (institucionOriginalId ? 'esporadica' : 'regular'),
-        coberturaDe: tipo === 'cobertura' ? coberturaDe.trim() : null,
-        institucionOriginalId:
-          tipo === 'cobertura' || tipo === undefined ? institucionOriginalId || null : null,
-      });
-      if (validation && validation.batchRateWarnings.length > 0) {
-        setBatchRateWarnings(validation.batchRateWarnings);
-        setShowBatchRateConfirm(true);
-        return;
+      const origin = formStatus.current;
+      if (!origin?.active || origin.validating || showBatchRateConfirm) return;
+      origin.validating = true;
+      try {
+        const validation = await store.validateGuardiasBatch({
+          institutionId: institution.id,
+          dates: selectedDates,
+          blockMode,
+          start,
+          end,
+          startWith24,
+          bonificacion: effectiveBonificacion,
+          holidayOverride,
+          amount: parsedManualAmount ?? undefined,
+          note: note.trim(),
+          tipo: tipo ?? (institucionOriginalId ? 'esporadica' : 'regular'),
+          coberturaDe: tipo === 'cobertura' ? coberturaDe.trim() : null,
+          institucionOriginalId:
+            tipo === 'cobertura' || tipo === undefined ? institucionOriginalId || null : null,
+        });
+        if (origin !== formStatus.current || (isSessionCurrent && !isSessionCurrent())) return;
+        if (validation && validation.batchRateWarnings.length > 0) {
+          setBatchRateWarnings(validation.batchRateWarnings);
+          setShowBatchRateConfirm(true);
+          return;
+        }
+      } finally {
+        origin.validating = false;
       }
     }
 
@@ -709,8 +780,7 @@ export function RegistroScreen({
       const offer = await store.removeGuardiaForUndo(editingGuardia);
       if (isSessionCurrent && !isSessionCurrent()) return;
       offerUndoDelete(offer, `${store.db.name}:${auth.user?.id ?? 'guest'}`);
-      onComplete?.();
-      onNavigate('calendario');
+      finishCommittedAction();
     } catch (err) {
       if (err instanceof LockedError) {
         setErrorMsg(t.t('cal.lockedHint'));
@@ -946,7 +1016,7 @@ export function RegistroScreen({
   );
   const firstPreview = evaluation.previews[0];
   const secondPreview = evaluation.previews[1];
-  const formattedAmount = t.money(effectiveAmount);
+  const formattedAmount = tariffReady ? t.money(effectiveAmount) : '—';
   const isOverlap = evaluation.conflicts.level === 'overlap';
   const isSameDay = evaluation.conflicts.level === 'sameDay';
   const overlapFirst: Guardia | undefined = evaluation.conflicts.overlaps[0];
@@ -1069,31 +1139,34 @@ export function RegistroScreen({
                 overflowWrap: 'anywhere',
               }}
             >
-              {selectedDates.length === 0
-                ? t.t('reg.pickDateHint')
-                : selectedDates.length > 1
-                  ? isManualOverride && parsedManualAmount !== null
-                    ? t.t('reg.calcManualMulti', {
-                        count: shiftCount,
-                        perShift: t.money(parsedManualAmount),
-                      })
-                    : t.t('reg.calcMulti', {
-                        count: shiftCount,
-                        hours: evaluation.previews.reduce((s, p) => s + p.hours, 0),
-                      })
-                  : blockMode === '24h' && firstPreview && secondPreview
-                    ? t.t('reg.calc24h', {
-                        first: t.money(firstPreview.suggestedAmount),
-                        second: t.money(secondPreview.suggestedAmount),
-                      })
-                    : firstPreview
-                      ? t.t('reg.calcLine', {
-                          hours: firstPreview.hours,
-                          rate: t.money(firstPreview.rate),
+              {!tariffReady
+                ? '—'
+                : selectedDates.length === 0
+                  ? t.t('reg.pickDateHint')
+                  : selectedDates.length > 1
+                    ? isManualOverride && parsedManualAmount !== null
+                      ? t.t('reg.calcManualMulti', {
+                          count: shiftCount,
+                          perShift: t.money(parsedManualAmount),
                         })
-                      : '—'}
+                      : t.t('reg.calcMulti', {
+                          count: shiftCount,
+                          hours: evaluation.previews.reduce((s, p) => s + p.hours, 0),
+                        })
+                    : blockMode === '24h' && firstPreview && secondPreview
+                      ? t.t('reg.calc24h', {
+                          first: t.money(firstPreview.suggestedAmount),
+                          second: t.money(secondPreview.suggestedAmount),
+                        })
+                      : firstPreview
+                        ? t.t('reg.calcLine', {
+                            hours: firstPreview.hours,
+                            rate: t.money(firstPreview.rate),
+                          })
+                        : '—'}
             </span>
-            {effectiveBonificacion > 0 &&
+            {tariffReady &&
+              effectiveBonificacion > 0 &&
               selectedDates.length > 0 &&
               manualAmountStatus === 'automatic' && (
                 <span
@@ -1586,10 +1659,11 @@ export function RegistroScreen({
                 }
           }
         >
-          {t.t('reg.selectionAnnouncement', {
-            count: selectedDates.length,
-            total: t.money(effectiveAmount),
-          })}
+          {tariffReady &&
+            t.t('reg.selectionAnnouncement', {
+              count: selectedDates.length,
+              total: t.money(effectiveAmount),
+            })}
         </span>
         <span
           role="status"
@@ -1612,6 +1686,13 @@ export function RegistroScreen({
       <section
         style={{ padding: '14px 16px 0px', display: 'flex', flexDirection: 'column', gap: 8 }}
       >
+        {!tariffReady && (
+          <div role="status" style={{ color: 'var(--bad-ink)', fontSize: 13, lineHeight: 1.4 }}>
+            {!state.ready
+              ? t.t('reg.tariffChecking')
+              : t.t('reg.tariffBlocked', { dates: blockedTariffDates.join(', ') })}
+          </div>
+        )}
         <span style={eyebrow}>{t.t('reg.jornada')}</span>
         <div
           style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0px, 1fr))', gap: 10 }}
@@ -1662,7 +1743,7 @@ export function RegistroScreen({
             );
           })}
         </div>
-        {selectedDates.length > 1 && evaluation.previews.length > 0 && (
+        {tariffReady && selectedDates.length > 1 && evaluation.previews.length > 0 && (
           <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)' }}>
             {t.t('reg.autoRateMulti', {
               types: [
@@ -1677,7 +1758,7 @@ export function RegistroScreen({
             {bonusRateLabel && ` · ${bonusRateLabel}`}
           </span>
         )}
-        {selectedDates.length === 1 && firstPreview && (
+        {tariffReady && selectedDates.length === 1 && firstPreview && (
           <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)' }}>
             {t.t(
               holidayOverride === 'feriado'
@@ -1703,7 +1784,7 @@ export function RegistroScreen({
         )}
       </section>
 
-      {selectedDates.length === 1 && (
+      {tariffReady && selectedDates.length === 1 && (
         <section
           style={{ padding: '14px 16px 0px', display: 'flex', flexDirection: 'column', gap: 8 }}
         >
@@ -1785,13 +1866,23 @@ export function RegistroScreen({
         <div style={formFooter}>
           <button
             type="button"
-            disabled={isLocked || isSaving || !evaluation.validTimes || selectedDates.length === 0}
+            disabled={
+              !tariffReady ||
+              isLocked ||
+              isSaving ||
+              !evaluation.validTimes ||
+              selectedDates.length === 0
+            }
             aria-describedby={showManualAmountNotice ? manualAmountNoticeId : undefined}
             onClick={() => void handleSave()}
             style={{
               ...saveBtn,
               opacity:
-                isLocked || isSaving || !evaluation.validTimes || selectedDates.length === 0
+                !tariffReady ||
+                isLocked ||
+                isSaving ||
+                !evaluation.validTimes ||
+                selectedDates.length === 0
                   ? 0.5
                   : 1,
             }}
@@ -1805,9 +1896,7 @@ export function RegistroScreen({
                   ? t.t('conflict.overlap.action')
                   : t.t('reg.save')}
             </span>
-            <span style={{ fontFamily: DISPLAY, color: '#FFB27A' }}>
-              {t.money(effectiveAmount)}
-            </span>
+            <span style={{ fontFamily: DISPLAY, color: '#FFB27A' }}>{formattedAmount}</span>
           </button>
         </div>
       )}
@@ -2069,6 +2158,7 @@ export function RegistroScreen({
                       <span style={{ color: 'var(--muted)' }}>{currency.symbol}</span>
                       <input
                         ref={manualAmountInput}
+                        disabled={!tariffReady}
                         type="text"
                         inputMode="numeric"
                         aria-label={t.t('reg.amountLabel')}
@@ -2078,12 +2168,14 @@ export function RegistroScreen({
                         }
                         value={
                           manualAmountText ??
-                          formatNumber(
-                            selectedDates.length > 1 && evaluation.previews[0]
-                              ? evaluation.previews[0].suggestedAmount
-                              : evaluation.totalSuggested,
-                            currency,
-                          )
+                          (tariffReady
+                            ? formatNumber(
+                                selectedDates.length > 1 && evaluation.previews[0]
+                                  ? evaluation.previews[0].suggestedAmount
+                                  : evaluation.totalSuggested,
+                                currency,
+                              )
+                            : '')
                         }
                         onChange={(e) => setManualAmountText(e.target.value)}
                         style={{
@@ -2106,7 +2198,7 @@ export function RegistroScreen({
                         {t.t('error.guardia.amountInvalid')}
                       </span>
                     )}
-                    {isManualOverride && (
+                    {tariffReady && isManualOverride && (
                       <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)' }}>
                         {selectedDates.length > 1
                           ? t.t('reg.manualPerGuardia', { count: selectedDates.length })
@@ -2149,13 +2241,23 @@ export function RegistroScreen({
         <div style={formFooter}>
           <button
             type="button"
-            disabled={isLocked || isSaving || !evaluation.validTimes || selectedDates.length === 0}
+            disabled={
+              !tariffReady ||
+              isLocked ||
+              isSaving ||
+              !evaluation.validTimes ||
+              selectedDates.length === 0
+            }
             aria-describedby={showManualAmountNotice ? manualAmountNoticeId : undefined}
             onClick={() => void handleSave()}
             style={{
               ...saveBtn,
               opacity:
-                isLocked || isSaving || !evaluation.validTimes || selectedDates.length === 0
+                !tariffReady ||
+                isLocked ||
+                isSaving ||
+                !evaluation.validTimes ||
+                selectedDates.length === 0
                   ? 0.5
                   : 1,
             }}
@@ -2169,9 +2271,7 @@ export function RegistroScreen({
                   ? t.t('conflict.overlap.action')
                   : t.t('reg.save')}
             </span>
-            <span style={{ fontFamily: DISPLAY, color: '#FFB27A' }}>
-              {t.money(effectiveAmount)}
-            </span>
+            <span style={{ fontFamily: DISPLAY, color: '#FFB27A' }}>{formattedAmount}</span>
           </button>
         </div>
       )}

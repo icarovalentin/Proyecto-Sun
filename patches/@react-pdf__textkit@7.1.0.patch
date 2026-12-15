@@ -1,0 +1,22 @@
+diff --git a/lib/textkit.js b/lib/textkit.js
+index ff7c1e2416cfa6c47ce8c1b63872114bbfd1bf07..7490d15763a234a4ab674ef8612f9d1aec8e26dc 100644
+--- a/lib/textkit.js
++++ b/lib/textkit.js
+@@ -139,7 +139,7 @@ const splitIdeographs = (word) => word.match(IDEOGRAPH_SEGMENT) || [];
+  * @param part
+  */
+ const removeSoftHyphens = (part) => {
+-    part.string = part.string.replaceAll(SOFT_HYPHEN$1, '');
++    part.string = part.string.split(SOFT_HYPHEN$1).join('');
+     return part;
+ };
+ /**
+@@ -3192,7 +3192,7 @@ const pickFontFromFontStack = (codePoint, fontStack, lastFont) => {
+             return font;
+         }
+     }
+-    return fontStack.at(-1);
++    return fontStack[fontStack.length - 1];
+ };
+ const fontSubstitution = () => ({ string, runs }) => {
+     let lastFont = null;
