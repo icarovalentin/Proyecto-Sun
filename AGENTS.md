@@ -97,8 +97,8 @@ PGHOST=... PGUSER=postgres supabase/tests/run.sh   # testes do banco
 ## Situação em 15/12/2026
 
 - **Código:** `main` com CI verde (cerca de 674 testes). Front (telas 00–51, PDF, gestos) praticamente completo. Back com login, sync, lixeira, apagar conta e feriados remotos feitos. O Supabase `jmwykvyumdgeebaefmkx` tem as migrations até `20261208153103`. `supabase/migrations/state.json` registra o que já foi aplicado, e o CI (`pnpm db:check-migrations`) falha se o código usar uma migration não aplicada.
-- **Entregue desde 07/12:** guardias esporádicas e coberturas (tarifa da instituição original), Feriados V5, gate de migrations, conta obrigatória com "última chamada" para visitantes, compatibilidade com WebView Android antigo, versão e commit em Sobre, `versionCode` 2 e gate de release com Sentry (`apps/web/scripts/README-android-release.md`).
-- **Falta (veja `docs/plan.json`):** F1-12 (PWA/iPhone em aparelho real), e-mail público (SMTP próprio) e Sentry DSN, QA dos fluxos reais, **AAB assinado e teste fechado na Play (12 testadores × 14 dias)**, e a F4 (lançamento).
+- **Entregue desde 07/12:** guardias esporádicas e coberturas (tarifa da instituição original), Feriados V5, gate de migrations, conta obrigatória com "última chamada" para visitantes, compatibilidade com WebView Android antigo, versão e commit em Sobre, `versionCode` 3 no código e gate de release com Sentry (`apps/web/scripts/README-android-release.md`).
+- **Falta (veja `docs/plan.json`):** F1-12 (PWA/iPhone em aparelho real), e-mail público (SMTP próprio) e validação do Sentry em uso, QA dos fluxos reais e **teste fechado na Play (12 testadores × 14 dias)**. AAB assinado foi gerado localmente para o commit `3bdf71d`; disponibilidade global do código 3 e adequação para upload ainda não foram comprovadas. Falta também a F4 (lançamento).
 - **Prioridade nº 1:** colocar o teste fechado para correr (contagem de 14 dias). Veja `docs/prompt-continuacao.md`.
 - **Equipos:** continua bloqueado no app, com aviso. O código existente está congelado.
 - **Design:** padrão Solsticio, sem mudanças. Veja a regra das telas abaixo.

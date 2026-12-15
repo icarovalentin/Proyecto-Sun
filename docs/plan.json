@@ -336,7 +336,7 @@
    "id": "F2-1",
    "phase": "F2",
    "title": "Projeto Capacitor",
-   "what": "Projeto Android Capacitor gerado em apps/web/android (com.kodaapps.sun) a partir do build web, com páginas /privacidad e /borrar na Vercel. Falta gerar e testar AAB no computador com Android SDK.",
+   "what": "Projeto Android Capacitor gerado em apps/web/android (com.kodaapps.sun) a partir do build web, com páginas /privacidad e /borrar na Vercel. AAB assinado gerado localmente para o commit 3bdf71d; faltam validação em aparelho e confirmação do código de versão no Play.",
    "doneWhen": "o app abre no emulador e num celular real.",
    "status": "andamento"
   },
@@ -344,7 +344,7 @@
    "id": "F2-1b",
    "phase": "F2",
    "title": "Alfa no teste fechado (começa os 14 dias)",
-   "what": "Prioridade nº 1 (Icaro, 15/12/2026): colocar o teste fechado para correr já, porque os 14 dias não passam antes. Gerar o AAB assinado (android:release:prepare), subir no teste fechado do Play Console, juntar 12+ testadores e confirmar no painel que a contagem começou.",
+   "what": "Prioridade nº 1 (Icaro, 15/12/2026): colocar o teste fechado para correr já, porque os 14 dias não passam antes. Validar o AAB assinado local e a disponibilidade do código 3, subir no teste fechado do Play Console, juntar 12+ testadores e confirmar no painel que a contagem começou.",
    "doneWhen": "12 testadores inscritos e o prazo de 14 dias correndo.",
    "status": "preparacao"
   },
@@ -1252,6 +1252,10 @@
   {
    "date": "2026-12-15",
    "text": "Icaro decide: conta obrigatória, Equipos bloqueado e congelado, design imutável, revisão e merge por ele. AGENTS.md, handoff.md e prompt-continuacao.md reescritos; F2-1b (teste fechado) vira prioridade nº 1."
+  },
+  {
+   "date": "2026-12-15",
+   "text": "PR #77 fechado após incorporação pelo #78; APK e AAB assinados do commit 3bdf71d gerados localmente. Disponibilidade global do versionCode 3 e validação em aparelho ainda pendentes."
   }
  ]
 }

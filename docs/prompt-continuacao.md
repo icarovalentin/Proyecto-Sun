@@ -19,23 +19,24 @@ voseo** ("registrá", "tenés").
 
 - **Pronto na `main`:** front praticamente completo (telas 00–51, PDF, gestos), regras em `packages/core`, sync offline-first,
   login por e-mail e senha no Supabase, lixeira de conflitos, apagar conta, feriados remotos, coberturas e guardias
-  esporádicas, gate de migrations, projeto Capacitor `com.kodaapps.sun`, `versionCode` 2 e gate de release com Sentry.
+  esporádicas, gate de migrations, projeto Capacitor `com.kodaapps.sun`, `versionCode` 3 e gate de release com Sentry.
   CI verde (cerca de 674 testes). O Supabase tem as migrations até `20261208153103`.
 - **Decisões novas do Icaro (15/12):** (1) **conta obrigatória**, sem uso como visitante; (2) **Equipos fica bloqueado
   com aviso** e o código existente está **congelado**; (3) **o design Solsticio não muda**; (4) o Icaro revisa e mescla
   os PRs.
-- **Falta:** F1-12 (PWA e iPhone em aparelho real), SMTP próprio para e-mails, Sentry DSN, QA dos fluxos reais, **AAB
-  assinado e teste fechado na Play** e a F4. Veja o estado exato em `docs/plan.json`.
+- **Falta:** F1-12 (PWA e iPhone em aparelho real), SMTP próprio para e-mails, validação do Sentry em uso, QA dos fluxos reais,
+  **teste fechado na Play** e a F4. Um AAB assinado foi gerado localmente para `3bdf71d`; a disponibilidade global do código 3
+  e a adequação para upload ainda não foram comprovadas. Veja `docs/plan.json`.
 
 ## 3. O que fazer, nesta ordem
 
-1. **Teste fechado da Play primeiro (prazo de 14 dias).** Prepare o AAB assinado (`pnpm --filter @sun/web android:release:prepare`,
+1. **Teste fechado da Play primeiro (prazo de 14 dias).** Valide o AAB assinado local e a disponibilidade do código 3; se for necessário gerar outro, prepare-o (`pnpm --filter @sun/web android:release:prepare`,
    veja `apps/web/scripts/README-android-release.md`; a chave de assinatura fica fora do repositório, com backup). Explique
    ao Icaro, passo a passo, o que ele faz no Play Console: criar o teste fechado, subir o AAB, montar a lista de
    testadores (12+ e-mails Gmail, ideal 14–15) e enviar para revisão. A contagem dos 14 dias só corre com a versão
    publicada no teste fechado e 12 ou mais testadores inscritos de forma contínua: confirme no painel "Teste fechado" do
    Play Console, e se o contador não aparecer, diga ao Icaro.
-2. **Fechar o que o alfa precisa:** PR #77 (confirmação da tarifa de feriado) se ainda estiver aberto, SMTP próprio e
+2. **Fechar o que o alfa precisa:** SMTP próprio e
    Sentry DSN, e uma rodada de QA dos fluxos principais (registrar, mover, cobrar, desmarcar, editar bloqueado,
    exportar, sincronizar) na web e num celular Android.
 3. **F1-12:** validar o PWA em Android e iPhone reais (instalar, abrir offline, atualizar sem perder dados).
