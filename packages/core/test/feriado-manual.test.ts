@@ -3,6 +3,7 @@ import {
   MANUAL_HOLIDAY_CUTOFF,
   TariffBlockedError,
   calculateTipoDia,
+  create24h,
   createGuardia,
   dayTypeOf,
   isDateUncertain,
@@ -177,5 +178,27 @@ describe('Proteção de valores já salvos (snapshot congelado)', () => {
       amount: 960_000,
     });
     expect(g.amount).toBe(960_000);
+  });
+});
+
+describe('24h atravessando o corte (31/12/2026 19h → 01/01/2027)', () => {
+  it('cada bloco de 12h usa a regra da sua própria data de início', () => {
+    const [n, d] = create24h(IPS, '2026-12-31', PY, 'nocturna', fixedClock(), seqIds());
+    expect(n.date).toBe('2026-12-31'); // noturno: regra anterior (2026)
+    expect(d.date).toBe('2027-01-01'); // diurno: manual (2027)
+    expect(n.tipoDia).toBe('semana'); // 31/12 quinta, sem feriado oficial
+    expect(d.tipoDia).toBe('semana'); // 01/01 sexta, manual sem marcação
+    expect(n.amount).toBe(720_000); // nocturna semana 60k × 12
+    expect(d.amount).toBe(600_000); // diurna semana 50k × 12
+  });
+
+  it('marcação vale só para o bloco de 31/12; o bloco de 01/01 fica comum (registro separado p/ marcar)', () => {
+    const [n, d] = create24h(IPS, '2026-12-31', PY, 'nocturna', fixedClock(), seqIds(), {
+      holidayOverride: 'feriado',
+    });
+    expect(n.tipoDia).toBe('feriado');
+    expect(n.amount).toBe(1_080_000); // nocturna feriado 90k × 12
+    expect(d.tipoDia).toBe('semana'); // 01/01 manual, sem marcação própria
+    expect(d.amount).toBe(600_000);
   });
 });
