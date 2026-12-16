@@ -147,9 +147,10 @@ export function SunProvider({
     mounted.current = true;
     void (async () => {
       const ready = await initializeAccountStore(store);
+      if (!active || typeof window === 'undefined') return;
       if (!ready && store.db.accountId) hideDeletedAccount(store.db.accountId);
     })().catch((error: unknown) => {
-      if (active) {
+      if (active && typeof window !== 'undefined') {
         setSyncState({
           store,
           status: 'error',
@@ -173,7 +174,7 @@ export function SunProvider({
     let active = true;
     let sessionChanged = false;
     const applySession = (u: AuthUser | null) => {
-      if (!active) return;
+      if (!active || typeof window === 'undefined') return;
       applyUser(u);
       setAuthLoading(false);
     };

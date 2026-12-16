@@ -1455,68 +1455,82 @@ it('offers keyboard selection for manual holiday choices on the first day of 202
   expect(holiday).toHaveFocus();
   expect(holiday).toBeChecked();
   expect(holiday).toHaveStyle({ minHeight: '48px' });
-  expect(screen.getByText(/Nuevo importe:/)).toHaveTextContent('960.000');
+  const announcement = screen.getByText(/Nuevo importe:/);
+  expect(announcement).toHaveTextContent('960.000');
+  const status = announcement.closest('[role=status]');
+  expect(status).toHaveAttribute('aria-atomic', 'true');
+  expect(status).toHaveAttribute('aria-live', 'assertive');
+  expect(screen.getByTestId('selection-announcement')).toHaveAttribute('aria-live', 'off');
 });
 describe('região de status persistente do aviso de feriado', () => {
   const holiday = () =>
     createRecord({
       countryCode: 'PY' as const,
-      date: '2021-06-14',
+      date: '2026-12-09',
       name: 'Traslado',
       kind: 'decree' as const,
-      previousDate: '2021-06-12',
+      previousDate: '2026-12-08',
     });
 
   it('mantém a região montada, vazia e oculta quando a tarifa está liberada', async () => {
     const { store } = await makeCoverageStore();
     render(
       <SunProvider store={store}>
-        <RegistroScreen initialDate="2021-06-11" onNavigate={() => {}} />
+        <RegistroScreen initialDate="2026-12-07" onNavigate={() => {}} />
       </SunProvider>,
     );
-    await waitFor(() =>
-      expect(document.querySelector('div[role="status"].sol-visually-hidden')).not.toBeNull(),
-    );
-    const region = document.querySelector('div[role="status"].sol-visually-hidden');
-    expect(region!.textContent).toBe('');
+    const status = await screen.findByTestId('tariff-announcement');
+    expect(status).toHaveClass('sol-visually-hidden');
+    expect(status).toHaveTextContent(/^$/);
   });
 
-  it('anuncia no mesmo elemento ao bloquear e libera sem desmontar a região', async () => {
+  it('adianta o aviso visual e cancela a fala se a data for desmarcada', async () => {
     const { store } = await makeCoverageStore();
     await store.db.holidays.put(holiday());
     await store.refresh();
-    const { rerender } = render(
+    render(
       <SunProvider store={store}>
-        <RegistroScreen initialDate="2021-06-12" onNavigate={() => {}} />
+        <RegistroScreen initialDate="2026-12-07" onNavigate={() => {}} />
       </SunProvider>,
     );
-    const blocked = await screen.findByText(
-      /traslado del feriado no está confirmado en 2021-06-12/i,
-    );
-    const region = blocked.closest('div[role="status"]');
-    expect(region).not.toBeNull();
-    expect(region!.className).not.toContain('sol-visually-hidden');
-    expect(screen.getByRole('button', { name: /^Guardar/ })).toBeDisabled();
-    await store.db.validatedCalendars.put({
-      id: 'calendar-2021',
-      userId: 'local',
-      version: '1',
-      year: 2021,
-      country: 'PY',
-      entries: [],
-      isComplete: true,
-      createdAt: '2026-12-06',
-      updatedAt: '2026-12-06',
-      deletedAt: null,
-    });
-    await store.refresh();
-    rerender(
-      <SunProvider store={store}>
-        <RegistroScreen initialDate="2021-06-12" onNavigate={() => {}} />
-      </SunProvider>,
-    );
-    await waitFor(() => expect(region!.textContent).toBe(''));
-    expect(region!.isConnected).toBe(true);
-    expect(region!.className).toContain('sol-visually-hidden');
+    const save = await screen.findByRole('button', { name: /^Guardar/ });
+    await waitFor(() => expect(save).toBeEnabled());
+    const date = screen.getByRole('button', { name: /8 de diciembre de 2026/i });
+    const status = screen.getByTestId('tariff-announcement');
+    const warning = /traslado del feriado no está confirmado en 2026-12-08/i;
+    expect(status).toHaveAttribute('role', 'status');
+    expect(status).toHaveAttribute('aria-live', 'assertive');
+    expect(status).toHaveAttribute('aria-atomic', 'true');
+
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(date);
+      const visualWarning = screen.getByText(warning);
+      expect(visualWarning.closest('[aria-live]')).toBeNull();
+      expect(save).toBeDisabled();
+      expect(screen.getByTestId('selection-announcement')).toHaveAttribute('aria-live', 'off');
+      expect(status).toHaveTextContent(/^$/);
+
+      act(() => vi.advanceTimersByTime(249));
+      expect(status).toHaveTextContent(/^$/);
+      fireEvent.click(date);
+      act(() => vi.advanceTimersByTime(250));
+      expect(save).toBeEnabled();
+      expect(status).toHaveTextContent(/^$/);
+
+      fireEvent.click(date);
+      act(() => vi.advanceTimersByTime(250));
+      expect(screen.getByTestId('tariff-announcement')).toBe(status);
+      expect(status).toHaveClass('sol-visually-hidden');
+      expect(status).toHaveTextContent(warning);
+
+      fireEvent.click(date);
+      expect(save).toBeEnabled();
+      expect(screen.getByTestId('tariff-announcement')).toBe(status);
+      expect(status).toHaveTextContent(/^$/);
+      expect(screen.queryByText(warning)).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

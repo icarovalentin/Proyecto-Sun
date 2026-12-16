@@ -36,5 +36,7 @@ describe('PDF em WebView antiga', () => {
       expect(result.ok).toBe(true);
       expect(result.pages).toBe(2);
     },
+    // Each scenario starts a fresh Node/Vite process and renders a two-page PDF.
+    15_000,
   );
 });
