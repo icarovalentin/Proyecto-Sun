@@ -94,14 +94,15 @@ PGHOST=... PGUSER=postgres supabase/tests/run.sh   # testes do banco
 - **Deploy:** cada push na `main` publica sozinho em sunguardias.vercel.app; cada PR ganha uma prévia. Variáveis na Vercel: `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`.
 - **Banco:** mudanças no esquema entram como um novo arquivo em `supabase/migrations` (nunca editar um já aplicado) e são aplicadas no SQL Editor do Supabase. Projetos novos do Supabase não dão permissão nas tabelas sozinhos, por isso as permissões ficam numa migração.
 
-## Situação em 15/12/2026
+## Situação em 16/12/2026
 
-- **Código:** `main` em `655185d` com CI verde e 713 testes no gate local. Front (telas 00–51, PDF, gestos) praticamente completo. Back com login, sync, lixeira, apagar conta e feriados remotos feitos. O Supabase `jmwykvyumdgeebaefmkx` tem as migrations até `20261208153103`. `supabase/migrations/state.json` registra o que já foi aplicado, e o CI (`pnpm db:check-migrations`) falha se o código usar uma migration não aplicada.
-- **Entregue desde 07/12:** guardias esporádicas e coberturas (tarifa da instituição original), Feriados V5, gate de migrations, conta obrigatória com "última chamada" para visitantes, compatibilidade com WebView Android antigo, versão e commit em Sobre, `versionCode` 3, gate de release com Sentry e manifesto Capacitor validado nos pacotes (`apps/web/scripts/README-android-release.md`). Sentry configurado na Vercel e entrega comprovada por eventos reais.
-- **Falta (veja `docs/plan.json`):** F1-12 (PWA/iPhone em aparelho real), e-mail público (SMTP próprio), QA dos fluxos reais e **teste fechado na Play (12 testadores × 14 dias)**. APK e AAB assinados de `655185d` passaram nos gates e no boot offline do emulador API 37; faltam aparelho físico, fluxos pós-login e disponibilidade global do código 3 no Play. Falta também a F4 (lançamento).
-- **Prioridade nº 1:** colocar o teste fechado para correr (contagem de 14 dias). Veja `docs/prompt-continuacao.md`.
+- **Código:** `main` em `605c1c6` com CI verde (Node `v24.22.3`, run `49848845237`) e 742 testes (83 arquivos). Produção na Vercel `READY` em `605c1c6` (`sunguardias.vercel.app`). O Supabase `jmwykvyumdgeebaefmkx` mantém as migrations até `20261208153103` (gate `pnpm db:check-migrations` verde, sem novas alterações remotas).
+- **Entregue em 15–16/12:** PRs #84–#91 integrados na `main` (calendário legal 2026–2027 com 20 de junho e rotina anual, safe-area e contraste das barras Android em temas claro e escuro, região de anúncio de feriado, conclusão da pendência do Registro antes do espelho SQLite e feriado manual para 2027+ com proteção de snapshots).
+- **Play Console (Teste fechado - Alpha):** ficha da loja `es-419`/es-PY concluída (setup 12/12 + declaração de ID de publicidade = Não) e AAB assinado v3 (`605c1c6`, `versionCode 3 / 1.0`, validado nos gates estáticos e smoke offline no emulador API 37 claro/escuro) enviado para revisão oficial do Google Play (15 alterações em análise), com 12 e-mails Gmail vinculados na lista `Testadores internos Sun`. Produção inativa e teste aberto bloqueado.
+- **Falta (veja `docs/plan.json`):** aprovação da revisão do Google e opt-in contínuo dos 12 testadores por 14 dias (`F2-1b`), F1-12 (PWA/iPhone em aparelho real), aparelho físico e fluxos pós-login (`F2-1`/`F4-1`), e-mail público (SMTP próprio), atualização remota de feriados no Supabase (`F3-6`) e a F4 (lançamento).
+- **Prioridade nº 1:** acompanhar a aprovação do teste fechado e iniciar a contagem contínua dos 14 dias. Veja `docs/prompt-continuacao.md`.
 - **Equipos:** continua bloqueado no app, com aviso. O código existente está congelado.
 - **Design:** padrão Solsticio, sem mudanças. Veja a regra das telas abaixo.
-- **Fluxo de trabalho:** PRs pequenos, com CI verde. O Icaro revisa e mescla na `main`. Nada de commit direto na `main`.
+- **Fluxo de trabalho:** PRs pequenos, com CI verde. O Icaro revisa e mescla todos os PRs na `main`. Nada de commit direto na `main`.
 - **Continuação:** o prompt para a próxima IA está em `docs/prompt-continuacao.md`. Detalhes em `docs/handoff.md`.
 - **Regra das telas:** cada tela é cópia 1:1 do HTML de referência (estilos inline com as variáveis de cor de `styles.css`). Não "inspire": porte o markup e compare por screenshot. Desvios aceitos e o motivo estão em `docs/handoff.md`.
