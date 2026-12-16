@@ -49,7 +49,6 @@ import {
 import { beginPaintStroke, extendPaintStroke } from '../guardias/datePaint';
 import { useDatePaintStroke } from '../guardias/useDatePaintStroke';
 import {
-  clearRegistroSubmission,
   loadRegistroSubmission,
   markRegistroForReview,
   registroSubmissionClaim,
@@ -609,7 +608,6 @@ function RegistroForm({
       if (err instanceof TariffBlockedError) await store.refresh();
       throw err;
     }
-    await clearRegistroSubmission(store.db, submission.idempotencyKey);
   };
 
   const doSaveBatch = async () => {

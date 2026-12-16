@@ -71,6 +71,7 @@ import {
   type SyncReport,
   type TrashItem,
 } from '@sun/data';
+import { clearRegistroSubmission } from '../guardias/registroRecovery';
 import type { ThemeMode } from '../theme';
 import {
   getNativeSqliteBridge,
@@ -1285,7 +1286,13 @@ export class SunStore {
             this.db.outbox,
             this.db.meta,
           ],
-          write,
+          async () => {
+            const saved = await write();
+            if (stagedDraft && idempotencyKey) {
+              await clearRegistroSubmission(this.db, idempotencyKey);
+            }
+            return saved;
+          },
         );
       } catch (err) {
         if (

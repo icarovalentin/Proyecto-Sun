@@ -4,6 +4,11 @@ import { DEFAULT_TIMES, type Clock } from '@sun/core';
 import { SunDatabase } from '@sun/data';
 import type { NativeKvRow, NativeSqliteBridge } from '../src/data/nativeSqlite';
 import { SunStore } from '../src/data/store';
+import {
+  loadRegistroSubmission,
+  registroSubmissionClaim,
+  stageRegistroSubmission,
+} from '../src/guardias/registroRecovery';
 
 let seq = 0;
 const dbs: SunDatabase[] = [];
@@ -58,7 +63,19 @@ describe('Native Android SQLite mirror (F2-2)', () => {
       times: DEFAULT_TIMES,
       diaPago: 10,
     });
-    await store1.saveGuardia(inst.id, { date: '2026-12-01', start: '07:00', end: '19:00' });
+    const draft = await stageRegistroSubmission(db1, {
+      idempotencyKey: 'sqlite-restored-batch',
+      institutionId: inst.id,
+      dates: ['2026-12-01'],
+      anchorDate: '2026-12-01',
+      blockMode: 'diurna',
+      start: '07:00',
+      end: '19:00',
+      startWith24: 'diurna',
+      bonificacion: 0,
+      note: '',
+    });
+    const [saved] = await store1.saveGuardiasBatch(draft, registroSubmissionClaim(draft));
 
     expect(bridge.rows.length).toBeGreaterThan(0);
 
@@ -78,7 +95,8 @@ describe('Native Android SQLite mirror (F2-2)', () => {
     expect(restored.prefs.ci).toBe('3.210.987');
     expect(restored.institutions).toHaveLength(1);
     expect(restored.institutions[0]?.name).toBe('IPS Ingavi');
-    expect(restored.guardias).toHaveLength(1);
+    expect(restored.guardias.map(({ id }) => id)).toEqual([saved?.id]);
+    expect(await loadRegistroSubmission(db2)).toBeUndefined();
     expect(restored.pendingChanges).toBeGreaterThan(0);
   });
 
