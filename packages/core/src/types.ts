@@ -19,9 +19,10 @@ export type Jornada = 'diurna' | 'nocturna';
 /** R4: precedence feriado > finde > semana, always by the start day. */
 export type TipoDia = 'semana' | 'finde' | 'feriado';
 /**
- * Explicit holiday mark per guardia (decisão do usuário 16/12/2026). 'feriado' applies holiday
- * pricing; 'no_feriado' or null/undefined means not marked → weekday (semana) or weekend (finde).
- * The official calendar is never auto-detected for pricing.
+ * Explicit holiday mark per guardia. 'feriado' applies holiday pricing; 'no_feriado' suppresses it.
+ * Corte 2027-01-01 (decisão do usuário 16/12/2026): em datas >= 2027-01-01 null/undefined means
+ * not marked → weekday (semana) or weekend (finde), with NO automatic calendar detection. Em datas
+ * <= 2026-12-31 a regra anterior vale: null/undefined usa o calendário oficial automaticamente.
  */
 export type HolidayOverride = 'feriado' | 'no_feriado';
 /**
@@ -78,9 +79,8 @@ export const DEFAULT_TIMES: InstitutionTimes = {
 export type HolidayLookup = (date: IsoDate) => string | null;
 
 /**
- * Day type for new guardia calculations. 'bloqueado' is a legacy value kept for backward
- * compatibility with existing types/snapshots; under feriado manual (16/12/2026) calculations
- * never return it.
+ * Day type for new guardia calculations. 'bloqueado' applies only to dates <= 2026-12-31 (regra
+ * anterior, incerteza de calendário). Em datas >= 2027-01-01 (feriado manual) nunca é produzido.
  */
 export type TipoDiaOuBloqueado = TipoDia | 'bloqueado';
 

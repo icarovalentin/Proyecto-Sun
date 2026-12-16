@@ -11,7 +11,12 @@ import {
 } from './schema';
 import { assertAmount, roundAmount } from './money';
 import { durationMinutes } from './time';
-import { calculateTipoDia, holidayLookupContract } from './holidays';
+import {
+  calculateTipoDia,
+  hasConfirmedHoliday,
+  holidayLookupContract,
+  isManualHolidayDate,
+} from './holidays';
 import type { CountryCode } from './countries';
 import type {
   Amount,
@@ -277,8 +282,8 @@ export function resetGuardiaAmount(guardia: Guardia, clock: Clock = systemClock)
 }
 
 /**
- * Legacy error kept for API/UI compatibility. Under feriado manual (decisão do usuário
- * 16/12/2026) tariff is never blocked by calendar uncertainty, so snapshotV5 no longer throws it.
+ * Bloqueio de tarifa por data incerta. Lançado apenas para datas <= 2026-12-31 (regra anterior).
+ * A partir de 2027-01-01 (feriado manual) snapshotV5 nunca o lança. Mantido exportado para a UI.
  */
 export class TariffBlockedError extends Error {
   constructor(readonly date: IsoDate) {
@@ -321,8 +326,8 @@ export function snapshotV5({
   const year = Number(shift.date.slice(0, 4));
   const rateSource = pricingInstitution ?? institution;
 
-  // Feriado manual (16/12/2026): tipoDia comes only from the explicit mark; never blocked.
-  const tipoDiaForStorage = calculateTipoDia(
+  // Corte 2027-01-01: <=2026 usa a regra anterior (pode bloquear); 2027+ é manual, nunca bloqueia.
+  const tipoDiaCalc = calculateTipoDia(
     country,
     year,
     holidayTable,
@@ -330,12 +335,23 @@ export function snapshotV5({
     validatedCalendar,
     holidayOverride,
   );
+  if (tipoDiaCalc === 'bloqueado') {
+    throw new TariffBlockedError(shift.date);
+  }
+  const tipoDiaForStorage = tipoDiaCalc;
 
-  // The holiday name is shown only when the user explicitly marked the day as a holiday.
-  const holidayName =
-    holidayOverride === 'feriado'
-      ? holidayLookupContract(country, holidayTable, validatedCalendar)(shift.date)
-      : null;
+  // Nome do feriado: com marcação explícita mostra o nome oficial. Sem marcação, só mostra o
+  // feriado confirmado em <=2026 (regra anterior); em 2027+ sem marcação não há nome.
+  let holidayName: string | null = null;
+  if (holidayOverride === 'feriado') {
+    holidayName = holidayLookupContract(country, holidayTable, validatedCalendar)(shift.date);
+  } else if (
+    !isManualHolidayDate(shift.date) &&
+    holidayOverride !== 'no_feriado' &&
+    hasConfirmedHoliday(country, year, holidayTable, shift.date, validatedCalendar)
+  ) {
+    holidayName = holidayLookupContract(country, holidayTable, validatedCalendar)(shift.date);
+  }
 
   // Calculate rate based on effective tipoDia
   const jornada = shift.start >= '07:00' && shift.start < '19:00' ? 'diurna' : 'nocturna';

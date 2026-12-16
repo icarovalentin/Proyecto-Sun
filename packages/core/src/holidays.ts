@@ -3,7 +3,7 @@ import { addDays, dayOfWeek, makeDate } from './time';
 import type {
   HolidayLookup,
   IsoDate,
-  TipoDia,
+  TipoDiaOuBloqueado,
   HolidayRow,
   HolidayEntry,
   ValidatedCalendar,
@@ -76,6 +76,18 @@ const RULES: Record<CountryCode, (year: number) => HolidayEntry[]> = {
   BR: () => [],
   AR: () => [],
 };
+
+/**
+ * Corte inclusivo (decisão do usuário 16/12/2026) pela data LOCAL do plantão.
+ * Até 2026-12-31 preserva a regra anterior (detecção automática pelo calendário + bloqueio por
+ * incerteza). A partir de 2027-01-01 o feriado é manual: só com marcação explícita, sem bloqueio.
+ */
+export const MANUAL_HOLIDAY_CUTOFF: IsoDate = '2027-01-01';
+
+/** True para datas locais >= 2027-01-01 (feriado manual); false preserva a regra automática anterior. */
+export function isManualHolidayDate(date: IsoDate): boolean {
+  return date >= MANUAL_HOLIDAY_CUTOFF;
+}
 
 /** Built-in holidays, used offline and before the remote table has rows for that year. */
 export function defaultHolidays(country: CountryCode, year: number): HolidayEntry[] {
@@ -326,44 +338,87 @@ export function holidayLookupContract(
 }
 
 /**
- * Feriado manual (decisão do usuário 16/12/2026): calendar uncertainty no longer exists for
- * pricing. Kept for API compatibility; always returns false. Inputs are intentionally ignored.
+ * Incerteza de calendário. Até 2026-12-31 preserva a regra anterior (sinal de transferência
+ * incompleta). A partir de 2027-01-01 (feriado manual) não há incerteza: sempre false.
  */
 export function isDateUncertain(
-  ..._args: [CountryCode, number, readonly HolidayRow[], IsoDate, (ValidatedCalendar | null)?]
+  country: CountryCode,
+  year: number,
+  table: readonly HolidayRow[],
+  date: IsoDate,
+  lastValidatedCalendar?: ValidatedCalendar | null,
 ): boolean {
-  void _args;
-  return false;
+  if (isManualHolidayDate(date)) return false;
+  const { uncertainDates } = resolveHolidaysWithTransferContract(
+    country,
+    year,
+    table,
+    lastValidatedCalendar,
+  );
+  return uncertainDates.has(date);
 }
 
 /**
- * Feriado manual (decisão do usuário 16/12/2026): tariff is never blocked by calendar
- * uncertainty. Kept for API compatibility; always returns false. Inputs are intentionally ignored.
+ * Bloqueio de tarifa por incerteza. Até 2026-12-31 preserva a regra anterior (bloqueia data
+ * incerta sem calendário validado). A partir de 2027-01-01 (feriado manual) nunca bloqueia.
  */
 export function isTariffBlocked(
-  ..._args: [CountryCode, number, readonly HolidayRow[], IsoDate, (ValidatedCalendar | null)?]
+  country: CountryCode,
+  year: number,
+  table: readonly HolidayRow[],
+  date: IsoDate,
+  lastValidatedCalendar?: ValidatedCalendar | null,
 ): boolean {
-  void _args;
-  return false;
+  if (isManualHolidayDate(date)) return false;
+  const validatedCalendar = completeValidatedCalendar(country, year, lastValidatedCalendar);
+  if (validatedCalendar) return false;
+  const { blockedDates } = resolveHolidaysWithTransferContract(
+    country,
+    year,
+    table,
+    validatedCalendar,
+  );
+  return blockedDates.has(date);
 }
 
 /**
- * R4 (feriado manual, decisão do usuário 16/12/2026): day type for NEW guardia calculations.
- * Holiday applies ONLY with an explicit `holidayOverride === 'feriado'`; otherwise the day is
- * `finde` (weekend) or `semana` (weekday). The calendar/table and uncertainty never drive
- * pricing and never block. Already-saved guardias keep their frozen snapshot (store.ts).
- * Returns 'feriado' | 'finde' | 'semana' — never 'bloqueado'.
+ * R4 — tipo de dia para NOVOS cálculos de guardia, com corte em 2027-01-01 (decisão 16/12/2026):
+ * - Até 2026-12-31: regra anterior (V5) — detecção automática pelo calendário, precedência
+ *   feriado > finde > semana, e 'bloqueado' para data incerta sem calendário validado.
+ * - A partir de 2027-01-01: manual — 'feriado' só com holidayOverride==='feriado'; caso contrário
+ *   finde/semana. Nunca 'bloqueado'.
+ * Guardias já salvas preservam o snapshot (store.ts), não usam este cálculo.
  */
 export function calculateTipoDia(
-  _country: CountryCode,
-  _year: number,
-  _table: readonly HolidayRow[],
+  country: CountryCode,
+  year: number,
+  table: readonly HolidayRow[],
   date: IsoDate,
-  _lastValidatedCalendar?: ValidatedCalendar | null,
+  lastValidatedCalendar?: ValidatedCalendar | null,
   holidayOverride?: HolidayOverride | null,
-): TipoDia {
+): TipoDiaOuBloqueado {
+  if (isManualHolidayDate(date)) {
+    if (holidayOverride === 'feriado') return 'feriado';
+    return isWeekend(date) ? 'finde' : 'semana';
+  }
+
+  // Regra anterior (<= 2026-12-31).
+  if (isTariffBlocked(country, year, table, date, lastValidatedCalendar)) {
+    return 'bloqueado';
+  }
   if (holidayOverride === 'feriado') return 'feriado';
-  return isWeekend(date) ? 'finde' : 'semana';
+  if (holidayOverride === 'no_feriado') {
+    return isWeekend(date) ? 'finde' : 'semana';
+  }
+  const { entries } = resolveHolidaysWithTransferContract(
+    country,
+    year,
+    table,
+    lastValidatedCalendar,
+  );
+  if (entries.some((e) => e.date === date)) return 'feriado';
+  if (isWeekend(date)) return 'finde';
+  return 'semana';
 }
 
 /**

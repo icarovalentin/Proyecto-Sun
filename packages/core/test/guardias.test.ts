@@ -61,28 +61,7 @@ describe('R6 editable amount (la foto)', () => {
 });
 
 describe('rescheduling (drag in calendar)', () => {
-  it('moving with an explicit feriado mark recomputes type and amount', () => {
-    const g = createGuardia(
-      IPS,
-      { date: '2026-12-01', start: '07:00', end: '19:00' },
-      PY,
-      fixedClock(),
-      seqIds(),
-    );
-    const moved = rescheduleGuardia(
-      g,
-      IPS,
-      { date: '2026-12-08', start: '07:00', end: '19:00', holidayOverride: 'feriado' },
-      PY,
-    );
-    expect(moved).toMatchObject({
-      id: g.id,
-      date: '2026-12-08',
-      tipoDia: 'feriado',
-      amount: 960_000,
-    });
-  });
-  it('moving to an official holiday without mark pays weekday', () => {
+  it('moving to a holiday recomputes type and amount', () => {
     const g = createGuardia(
       IPS,
       { date: '2026-12-01', start: '07:00', end: '19:00' },
@@ -96,7 +75,12 @@ describe('rescheduling (drag in calendar)', () => {
       { date: '2026-12-08', start: '07:00', end: '19:00' },
       PY,
     );
-    expect(moved).toMatchObject({ date: '2026-12-08', tipoDia: 'semana', amount: 600_000 });
+    expect(moved).toMatchObject({
+      id: g.id,
+      date: '2026-12-08',
+      tipoDia: 'feriado',
+      amount: 960_000,
+    });
   });
   it('a manual amount survives the move', () => {
     const g = createGuardia(
@@ -113,7 +97,7 @@ describe('rescheduling (drag in calendar)', () => {
       PY,
     );
     expect(moved).toMatchObject({
-      suggestedAmount: 600_000,
+      suggestedAmount: 960_000,
       amount: 700_000,
       amountIsManual: true,
     });
@@ -178,8 +162,8 @@ describe('optional bonificación per guardia', () => {
     );
     expect(moved).toMatchObject({
       bonificacion: 50_000,
-      suggestedAmount: 650_000,
-      amount: 650_000,
+      suggestedAmount: 1_010_000,
+      amount: 1_010_000,
       amountIsManual: false,
     });
 
@@ -187,7 +171,7 @@ describe('optional bonificación per guardia', () => {
     const clearedBonus = setGuardiaBonificacion(manual, null, clock);
     expect(clearedBonus).toMatchObject({
       bonificacion: 0,
-      suggestedAmount: 600_000,
+      suggestedAmount: 960_000,
       amount: 1_200_000,
       amountIsManual: true,
     });
@@ -243,7 +227,7 @@ describe('manual holiday override per guardia', () => {
     });
   });
 
-  it('resets override on date change; the new date is not auto-detected as holiday', () => {
+  it('unmarks an official holiday and resets override when moved to a new date', () => {
     const g = createGuardia(
       IPS,
       { date: '2026-12-08', start: '07:00', end: '19:00', holidayOverride: 'no_feriado' },
@@ -265,11 +249,11 @@ describe('manual holiday override per guardia', () => {
       PY,
     );
     expect(moved).toMatchObject({
-      tipoDia: 'semana',
-      holidayName: null,
+      tipoDia: 'feriado',
+      holidayName: 'Navidad',
       holidayOverride: null,
-      rate: 50_000,
-      amount: 600_000,
+      rate: 80_000,
+      amount: 960_000,
     });
   });
 });
