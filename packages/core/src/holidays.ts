@@ -3,7 +3,7 @@ import { addDays, dayOfWeek, makeDate } from './time';
 import type {
   HolidayLookup,
   IsoDate,
-  TipoDiaOuBloqueado,
+  TipoDia,
   HolidayRow,
   HolidayEntry,
   ValidatedCalendar,
@@ -326,94 +326,44 @@ export function holidayLookupContract(
 }
 
 /**
- * V5: Checks if a date has incomplete transfer signal (uncertain).
+ * Feriado manual (decisão do usuário 16/12/2026): calendar uncertainty no longer exists for
+ * pricing. Kept for API compatibility; always returns false. Inputs are intentionally ignored.
  */
 export function isDateUncertain(
-  country: CountryCode,
-  year: number,
-  table: readonly HolidayRow[],
-  date: IsoDate,
-  lastValidatedCalendar?: ValidatedCalendar | null,
+  ..._args: [CountryCode, number, readonly HolidayRow[], IsoDate, (ValidatedCalendar | null)?]
 ): boolean {
-  const { uncertainDates } = resolveHolidaysWithTransferContract(
-    country,
-    year,
-    table,
-    lastValidatedCalendar,
-  );
-  return uncertainDates.has(date);
+  void _args;
+  return false;
 }
 
 /**
- * V5: Checks if tariff calculation is BLOCKED for a date.
- * True = uncertain date (incomplete transfer) → DO NOT suggest automatic tariff
- * False = tariff can be calculated normally (feriado/finde/semana)
- * A validated calendar (complete) clears all blocks.
+ * Feriado manual (decisão do usuário 16/12/2026): tariff is never blocked by calendar
+ * uncertainty. Kept for API compatibility; always returns false. Inputs are intentionally ignored.
  */
 export function isTariffBlocked(
-  country: CountryCode,
-  year: number,
-  table: readonly HolidayRow[],
-  date: IsoDate,
-  lastValidatedCalendar?: ValidatedCalendar | null,
+  ..._args: [CountryCode, number, readonly HolidayRow[], IsoDate, (ValidatedCalendar | null)?]
 ): boolean {
-  // If a complete validated calendar exists for this country/year, no blocks apply
-  const validatedCalendar = completeValidatedCalendar(country, year, lastValidatedCalendar);
-  if (validatedCalendar) return false;
-
-  // Otherwise, check if this specific date is in the blocked set (incomplete transfer)
-  const { blockedDates } = resolveHolidaysWithTransferContract(
-    country,
-    year,
-    table,
-    validatedCalendar,
-  );
-  return blockedDates.has(date);
+  void _args;
+  return false;
 }
 
 /**
- * V5: Calculates day type for tariff (used in NEW guardia calculations) - RULE R4
- * Precedence: FERIADO > FINDE > SEMANA
- *
- * Returns: 'feriado' | 'finde' | 'semana' | 'bloqueado'
- * - 'bloqueado': explicit uncertainty — DO NOT suggest tariff, requires user confirmation or validated calendar
- * - Already-saved guardias do NOT use this — they preserve snapshot via store.ts.
- * - holidayOverride: 'feriado' forces tipoDia='feriado', 'no_feriado' forces non-holiday
+ * R4 (feriado manual, decisão do usuário 16/12/2026): day type for NEW guardia calculations.
+ * Holiday applies ONLY with an explicit `holidayOverride === 'feriado'`; otherwise the day is
+ * `finde` (weekend) or `semana` (weekday). The calendar/table and uncertainty never drive
+ * pricing and never block. Already-saved guardias keep their frozen snapshot (store.ts).
+ * Returns 'feriado' | 'finde' | 'semana' — never 'bloqueado'.
  */
 export function calculateTipoDia(
-  country: CountryCode,
-  year: number,
-  table: readonly HolidayRow[],
+  _country: CountryCode,
+  _year: number,
+  _table: readonly HolidayRow[],
   date: IsoDate,
-  lastValidatedCalendar?: ValidatedCalendar | null,
+  _lastValidatedCalendar?: ValidatedCalendar | null,
   holidayOverride?: HolidayOverride | null,
-): TipoDiaOuBloqueado {
-  // An override cannot establish that the calendar is complete.
-  if (isTariffBlocked(country, year, table, date, lastValidatedCalendar)) {
-    return 'bloqueado';
-  }
-
-  // Apply overrides only after the calendar has been validated.
+): TipoDia {
   if (holidayOverride === 'feriado') return 'feriado';
-  if (holidayOverride === 'no_feriado') {
-    return isWeekend(date) ? 'finde' : 'semana';
-  }
-
-  // 3. Resolve confirmed holidays
-  const { entries } = resolveHolidaysWithTransferContract(
-    country,
-    year,
-    table,
-    lastValidatedCalendar,
-  );
-  const holiday = entries.find((e) => e.date === date);
-  if (holiday) return 'feriado';
-
-  // 4. Weekend → FINDE
-  if (isWeekend(date)) return 'finde';
-
-  // 5. Default → SEMANA
-  return 'semana';
+  return isWeekend(date) ? 'finde' : 'semana';
 }
 
 /**

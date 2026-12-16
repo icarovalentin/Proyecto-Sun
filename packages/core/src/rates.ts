@@ -31,17 +31,21 @@ export interface DayClassification {
   holidayName: string | null;
 }
 
-/** R4: by the start date only, with precedence feriado > finde > semana (unless overridden). */
+/**
+ * R4 (feriado manual, decisão do usuário 16/12/2026): by the start date only.
+ * Holiday pricing applies ONLY when the user explicitly marks `holidayOverride === 'feriado'`.
+ * The official calendar is never auto-detected for pricing; without a mark the day is
+ * `finde` (weekend) or `semana` (weekday). `holidays` is kept solely to label an
+ * explicitly-marked holiday for display, never to decide the day type.
+ */
 export function dayTypeOf(
   date: IsoDate,
   holidays: HolidayLookup,
   weekendDays: readonly number[] = [0, 6],
   holidayOverride?: HolidayOverride | null,
 ): DayClassification {
-  const officialHoliday = holidays(date);
-  if (holidayOverride === 'feriado') return { tipoDia: 'feriado', holidayName: officialHoliday };
-  if (holidayOverride !== 'no_feriado' && officialHoliday) {
-    return { tipoDia: 'feriado', holidayName: officialHoliday };
+  if (holidayOverride === 'feriado') {
+    return { tipoDia: 'feriado', holidayName: holidays(date) };
   }
   return { tipoDia: weekendDays.includes(dayOfWeek(date)) ? 'finde' : 'semana', holidayName: null };
 }

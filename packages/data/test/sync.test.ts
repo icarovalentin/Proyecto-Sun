@@ -128,7 +128,12 @@ describe('sync with last write wins', () => {
     remote.online = false;
     const inst = await phone.repo.save('institutions', ips(c));
     await phone.repo.saveGuardia(
-      createGuardia(inst, { date: '2026-12-08', start: '07:00', end: '19:00' }, PY, c),
+      createGuardia(
+        inst,
+        { date: '2026-12-08', start: '07:00', end: '19:00', holidayOverride: 'feriado' },
+        PY,
+        c,
+      ),
     );
     await expect(syncOnce(phone.db, remote, c)).rejects.toThrow('offline');
     expect(await phone.repo.pendingChanges()).toBe(2);

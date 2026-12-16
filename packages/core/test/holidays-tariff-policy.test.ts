@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   calculateTipoDia,
-  resolveHolidaysWithTransferContract,
+  isTariffBlocked,
+  isWeekend,
   snapshotV5,
   type HolidayRow,
   type IsoDate,
@@ -16,6 +17,13 @@ const RATES: Rates = {
   diurna: { semana: 50_000, finde: 58_000, feriado: 80_000 },
   nocturna: { semana: 60_000, finde: 68_000, feriado: 90_000 },
 };
+
+/** Diurna 12 h suggestion for the manual day type (no automatic holiday detection). */
+function expectedFor(date: IsoDate, override: 'feriado' | 'no_feriado' | null) {
+  const tipoDia = override === 'feriado' ? 'feriado' : isWeekend(date) ? 'finde' : 'semana';
+  const rate = RATES.diurna[tipoDia]!;
+  return { tipoDia, rate, suggestedAmount: rate * 12 };
+}
 
 function activeRow(
   date: IsoDate,
@@ -83,47 +91,45 @@ function snap({
   });
 }
 
-describe('Política de tarifa sobre datas incertas (snapshotV5)', () => {
+describe('Feriado manual — snapshotV5 nunca bloqueia por incerteza', () => {
   const incompleteTransfer: HolidayRow[] = [
     activeRow('2027-06-14', 'Paz del Chaco (trasladado)', 'decree', '2027-06-12'),
   ];
 
-  it('lança em data incerta e não devolve tarifa alguma', () => {
-    expect(() => snap({ date: '2027-06-12', table: incompleteTransfer })).toThrow(
-      'Tarifa bloqueada',
-    );
+  it('data antes incerta lança normalmente, sem tarifa de feriado automática', () => {
+    const s = snap({ date: '2027-06-12', table: incompleteTransfer });
+    expect(s).toMatchObject({ ...expectedFor('2027-06-12', null), holidayName: null });
+    expect(s.amountIsManual).toBe(false);
   });
 
-  it('valor manual não destrava a data incerta', () => {
-    expect(() =>
-      snap({ date: '2027-06-12', table: incompleteTransfer, manualAmount: 700_000 }),
-    ).toThrow('Tarifa bloqueada');
+  it('valor manual é preservado sem bloqueio', () => {
+    const s = snap({ date: '2027-06-12', table: incompleteTransfer, manualAmount: 700_000 });
+    expect(s).toMatchObject({ amount: 700_000, amountIsManual: true });
   });
 
-  it('override manual não destrava a data incerta', () => {
-    expect(() =>
-      snap({ date: '2027-06-12', table: incompleteTransfer, holidayOverride: 'no_feriado' }),
-    ).toThrow('Tarifa bloqueada');
-  });
-
-  it('calendário validado completo resolve a incerteza e a tarifa volta normal', () => {
-    const validated = calendar([
-      { date: '2027-01-01', name: 'Año Nuevo', kind: 'fixed' },
-      { date: '2027-06-12', name: 'Paz del Chaco (original)', kind: 'fixed' },
-    ]);
-    const s = snap({ date: '2027-06-12', table: incompleteTransfer, validatedCalendar: validated });
-    expect(s).toMatchObject({
-      tipoDia: 'feriado',
-      holidayName: 'Paz del Chaco (original)',
-      rate: 80_000,
-      suggestedAmount: 960_000,
-      amount: 960_000,
-      amountIsManual: false,
+  it('no_feriado segue fim de semana/dia útil, sem bloqueio', () => {
+    const s = snap({
+      date: '2027-06-12',
+      table: incompleteTransfer,
+      holidayOverride: 'no_feriado',
     });
+    expect(s).toMatchObject({ ...expectedFor('2027-06-12', 'no_feriado'), holidayName: null });
+  });
+
+  it('marcação explícita feriado aplica tarifa de feriado', () => {
+    const s = snap({ date: '2027-06-12', table: incompleteTransfer, holidayOverride: 'feriado' });
+    expect(s).toMatchObject({ tipoDia: 'feriado', rate: 80_000, suggestedAmount: 960_000 });
+  });
+
+  it('isTariffBlocked é falso e calculateTipoDia nunca retorna bloqueado', () => {
+    expect(isTariffBlocked(PY, YEAR, incompleteTransfer, '2027-06-12')).toBe(false);
+    expect(calculateTipoDia(PY, YEAR, incompleteTransfer, '2027-06-12')).toBe(
+      expectedFor('2027-06-12', null).tipoDia,
+    );
   });
 });
 
-describe('Política de tarifa na carga parcial (sem a marca de exclusão ainda)', () => {
+describe('Feriado manual — carga parcial e calendário validado não mudam a tarifa', () => {
   const page1: HolidayRow[] = [
     activeRow('2027-06-14', 'Paz del Chaco (trasladado)', 'decree', '2027-06-12'),
   ];
@@ -132,83 +138,55 @@ describe('Política de tarifa na carga parcial (sem a marca de exclusão ainda)'
     deletedRow('2027-06-12', 'Paz del Chaco', 'fixed', '2027-06-14'),
   ];
 
-  it('página 1 não sugere finde automático nem feriado: bloqueia', () => {
-    expect(calculateTipoDia(PY, YEAR, page1, '2027-06-12')).toBe('bloqueado');
-    expect(() => snap({ date: '2027-06-12', table: page1 })).toThrow('Tarifa bloqueada');
+  it('página 1 e página 2 produzem a mesma tarifa sem marcação (sem bloqueio)', () => {
+    expect(snap({ date: '2027-06-12', table: page1 })).toMatchObject(
+      expectedFor('2027-06-12', null),
+    );
+    expect(snap({ date: '2027-06-12', table: page2 })).toMatchObject(
+      expectedFor('2027-06-12', null),
+    );
   });
 
-  it('página 2 (tombstone chega) resolve e a tarifa passa a finde', () => {
-    expect(calculateTipoDia(PY, YEAR, page2, '2027-06-12')).toBe('finde');
-    const s = snap({ date: '2027-06-12', table: page2 });
-    expect(s).toMatchObject({
-      tipoDia: 'finde',
-      holidayName: null,
-      rate: 58_000,
-      suggestedAmount: 696_000,
-    });
-  });
-
-  it('dados legados sem marca de transferência não inventam incerteza', () => {
-    const legacy: HolidayRow[] = [activeRow('2027-06-14', 'Paz del Chaco (trasladado)', 'decree')];
-    expect(calculateTipoDia(PY, YEAR, legacy, '2027-06-12')).toBe('feriado');
-    expect(snap({ date: '2027-06-12', table: legacy })).toMatchObject({
-      tipoDia: 'feriado',
-      holidayName: 'Paz del Chaco',
-    });
+  it('calendário validado completo não cria feriado automático sem marcação', () => {
+    const validated = calendar([
+      { date: '2027-01-01', name: 'Año Nuevo', kind: 'fixed' },
+      { date: '2027-06-12', name: 'Paz del Chaco (original)', kind: 'fixed' },
+    ]);
+    const s = snap({ date: '2027-06-12', table: page1, validatedCalendar: validated });
+    expect(s).toMatchObject({ ...expectedFor('2027-06-12', null), holidayName: null });
   });
 });
 
-describe('Exclusão e transferência: tarifa de uma data por vez', () => {
-  it('exclusão simples muda só a data excluída e preserva as demais', () => {
-    const table: HolidayRow[] = [deletedRow('2027-12-08', 'Virgen de Caacupé', 'fixed')];
+describe('Feriado manual — feriado oficial só com marcação explícita', () => {
+  it('25/12/2027 (Navidad) sem marcação paga fim de semana', () => {
+    const s = snap({ date: '2027-12-25', table: [] });
+    expect(s).toMatchObject({ ...expectedFor('2027-12-25', null), holidayName: null });
+  });
 
-    expect(snap({ date: '2027-12-08', table })).toMatchObject({
-      tipoDia: 'semana',
-      holidayName: null,
-      rate: 50_000,
-      suggestedAmount: 600_000,
-    });
-    expect(snap({ date: '2027-12-25', table })).toMatchObject({
+  it('25/12/2027 marcado como feriado paga feriado e mostra o nome oficial', () => {
+    const s = snap({ date: '2027-12-25', table: [], holidayOverride: 'feriado' });
+    expect(s).toMatchObject({
       tipoDia: 'feriado',
       holidayName: 'Navidad',
       rate: 80_000,
       suggestedAmount: 960_000,
     });
-    expect(calculateTipoDia(PY, YEAR, table, '2027-01-01')).toBe('feriado');
-    expect(calculateTipoDia(PY, 2028, table, '2028-12-08')).toBe('feriado');
   });
 
-  it('transferência confirmada deixa tarifa de feriado em uma única data', () => {
-    const table: HolidayRow[] = [
-      deletedRow('2027-06-12', 'Paz del Chaco', 'fixed', '2027-06-14'),
-      activeRow('2027-06-14', 'Paz del Chaco (trasladado)', 'decree', '2027-06-12'),
-    ];
-    const pair = resolveHolidaysWithTransferContract(PY, YEAR, table).entries.filter(
-      (entry) => entry.date === '2027-06-12' || entry.date === '2027-06-14',
+  it('exclusão/transferência na tabela não alteram a tarifa sem marcação', () => {
+    const table: HolidayRow[] = [deletedRow('2027-12-08', 'Virgen de Caacupé', 'fixed')];
+    expect(snap({ date: '2027-12-08', table })).toMatchObject(expectedFor('2027-12-08', null));
+    expect(calculateTipoDia(PY, YEAR, table, '2027-01-01')).toBe(
+      expectedFor('2027-01-01', null).tipoDia,
     );
-    expect(pair.map((entry) => entry.date)).toEqual(['2027-06-14']);
-
-    expect(snap({ date: '2027-06-12', table })).toMatchObject({
-      tipoDia: 'finde',
-      holidayName: null,
-      suggestedAmount: 696_000,
-    });
-    expect(snap({ date: '2027-06-14', table })).toMatchObject({
-      tipoDia: 'feriado',
-      holidayName: 'Paz del Chaco (trasladado)',
-      suggestedAmount: 960_000,
-    });
   });
 
-  it('duas entradas na mesma data pagam uma única tarifa de feriado', () => {
+  it('duas entradas na mesma data não criam feriado automático sem marcação', () => {
     const table: HolidayRow[] = [
       activeRow('2027-06-14', 'Trasladado', 'decree'),
       activeRow('2027-06-14', 'Otro', 'decree'),
     ];
     const s = snap({ date: '2027-06-14', table });
-    expect(s.tipoDia).toBe('feriado');
-    expect(s.rate).toBe(80_000);
-    expect(s.suggestedAmount).toBe(960_000);
-    expect(s.holidayName).toBe('Trasladado · Otro');
+    expect(s).toMatchObject({ ...expectedFor('2027-06-14', null), holidayName: null });
   });
 });

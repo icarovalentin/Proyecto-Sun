@@ -27,39 +27,42 @@ describe('R1 jornada by start time', () => {
   });
 });
 
-describe('R4 day type by start day', () => {
-  it('weekday, weekend and holiday', () => {
+describe('R4 day type by start day (feriado manual)', () => {
+  it('weekday and weekend without mark; official holiday is not auto-detected', () => {
     expect(dayTypeOf('2026-12-01', PY.holidays).tipoDia).toBe('semana'); // martes
     expect(dayTypeOf('2026-12-05', PY.holidays).tipoDia).toBe('finde'); // sábado
-    expect(dayTypeOf('2026-12-08', PY.holidays)).toEqual({
-      tipoDia: 'feriado',
-      holidayName: 'Virgen de Caacupé',
-    });
+    // 2026-12-08 is Caacupé, but without an explicit mark it pays weekday.
+    expect(dayTypeOf('2026-12-08', PY.holidays)).toEqual({ tipoDia: 'semana', holidayName: null });
   });
-  it('a Saturday that is a holiday pays holiday', () => {
-    // 15/08/2026 is a Saturday
-    expect(dayTypeOf('2026-08-15', PY.holidays).tipoDia).toBe('feriado');
+  it('a Saturday official holiday without mark pays weekend', () => {
+    // 15/08/2026 is a Saturday and an official holiday; no mark → finde.
+    expect(dayTypeOf('2026-08-15', PY.holidays).tipoDia).toBe('finde');
   });
-  it('manual holiday override works on weekdays, weekends, and official holidays', () => {
-    // Weekday marked manually as holiday
+  it('holiday pricing applies only with an explicit feriado mark', () => {
+    // Weekday marked manually as holiday (no official name on this date).
     expect(dayTypeOf('2026-12-01', PY.holidays, [0, 6], 'feriado')).toEqual({
       tipoDia: 'feriado',
       holidayName: null,
     });
-    // Official holiday on weekday unmarked manually -> semana
+    // Official holiday explicitly marked → feriado, with the official name for display.
+    expect(dayTypeOf('2026-12-08', PY.holidays, [0, 6], 'feriado')).toEqual({
+      tipoDia: 'feriado',
+      holidayName: 'Virgen de Caacupé',
+    });
+    // no_feriado on an official holiday → semana.
     expect(dayTypeOf('2026-12-08', PY.holidays, [0, 6], 'no_feriado')).toEqual({
       tipoDia: 'semana',
       holidayName: null,
     });
-    // Official holiday on Saturday unmarked manually -> finde
-    expect(dayTypeOf('2026-08-15', PY.holidays, [0, 6], 'no_feriado')).toEqual({
-      tipoDia: 'finde',
+    // null (not marked) on an official holiday → semana, never automatic feriado.
+    expect(dayTypeOf('2026-12-08', PY.holidays, [0, 6], null)).toEqual({
+      tipoDia: 'semana',
       holidayName: null,
     });
-    // Back to auto (null) -> official holiday returns
-    expect(dayTypeOf('2026-12-08', PY.holidays, [0, 6], null)).toEqual({
-      tipoDia: 'feriado',
-      holidayName: 'Virgen de Caacupé',
+    // null on an official holiday Saturday → finde.
+    expect(dayTypeOf('2026-08-15', PY.holidays, [0, 6], null)).toEqual({
+      tipoDia: 'finde',
+      holidayName: null,
     });
   });
 });
@@ -109,16 +112,28 @@ describe('R6 IPS Ingavi examples from the spec', () => {
       suggestedAmount: 600_000,
     });
   });
-  it('diurna, Caacupé, 12 h = ₲ 960.000', () => {
-    const p = preview(IPS.rates, { date: '2026-12-08', start: '07:00', end: '19:00' }, PY);
+  it('diurna, Caacupé marcado como feriado, 12 h = ₲ 960.000', () => {
+    const p = preview(
+      IPS.rates,
+      { date: '2026-12-08', start: '07:00', end: '19:00', holidayOverride: 'feriado' },
+      PY,
+    );
     expect(p).toMatchObject({
       tipoDia: 'feriado',
       holidayName: 'Virgen de Caacupé',
       suggestedAmount: 960_000,
     });
   });
-  it('nocturna, Caacupé, 12 h = ₲ 1.080.000', () => {
-    const p = preview(IPS.rates, { date: '2026-12-08', start: '19:00', end: '07:00' }, PY);
+  it('diurna, Caacupé SEM marcação, 12 h = ₲ 600.000 (dia útil)', () => {
+    const p = preview(IPS.rates, { date: '2026-12-08', start: '07:00', end: '19:00' }, PY);
+    expect(p).toMatchObject({ tipoDia: 'semana', holidayName: null, suggestedAmount: 600_000 });
+  });
+  it('nocturna, Caacupé marcado como feriado, 12 h = ₲ 1.080.000', () => {
+    const p = preview(
+      IPS.rates,
+      { date: '2026-12-08', start: '19:00', end: '07:00', holidayOverride: 'feriado' },
+      PY,
+    );
     expect(p).toMatchObject({
       jornada: 'nocturna',
       tipoDia: 'feriado',
@@ -127,8 +142,10 @@ describe('R6 IPS Ingavi examples from the spec', () => {
       suggestedAmount: 1_080_000,
     });
   });
-  it('24 h en Caacupé = two guardias = ₲ 2.040.000', () => {
-    const [d, n] = create24h(IPS, '2026-12-08', PY, 'diurna', fixedClock(), seqIds());
+  it('24 h en Caacupé marcado como feriado = two guardias = ₲ 2.040.000', () => {
+    const [d, n] = create24h(IPS, '2026-12-08', PY, 'diurna', fixedClock(), seqIds(), {
+      holidayOverride: 'feriado',
+    });
     expect([d.jornada, n.jornada]).toEqual(['diurna', 'nocturna']);
     expect([d.amount, n.amount]).toEqual([960_000, 1_080_000]);
     expect(d.amount + n.amount).toBe(2_040_000);
@@ -196,7 +213,13 @@ describe('bonificación preview and 24h calculation', () => {
 
     const withBonus = preview(
       IPS.rates,
-      { date: '2026-12-08', start: '07:00', end: '19:00', bonificacion: 75_000 },
+      {
+        date: '2026-12-08',
+        start: '07:00',
+        end: '19:00',
+        bonificacion: 75_000,
+        holidayOverride: 'feriado',
+      },
       PY,
     );
     expect(withBonus).toMatchObject({
@@ -207,7 +230,10 @@ describe('bonificación preview and 24h calculation', () => {
   });
 
   it('applies bonificación to each guardia of a 24h shift', () => {
-    const [d, n] = create24h(IPS, '2026-12-08', PY, 'diurna', fixedClock(), seqIds(), 50_000);
+    const [d, n] = create24h(IPS, '2026-12-08', PY, 'diurna', fixedClock(), seqIds(), {
+      bonificacion: 50_000,
+      holidayOverride: 'feriado',
+    });
     expect([d.bonificacion, n.bonificacion]).toEqual([50_000, 50_000]);
     expect([d.amount, n.amount]).toEqual([1_010_000, 1_130_000]);
   });

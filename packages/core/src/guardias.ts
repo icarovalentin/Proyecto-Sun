@@ -11,7 +11,7 @@ import {
 } from './schema';
 import { assertAmount, roundAmount } from './money';
 import { durationMinutes } from './time';
-import { calculateTipoDia, hasConfirmedHoliday, holidayLookupContract } from './holidays';
+import { calculateTipoDia, holidayLookupContract } from './holidays';
 import type { CountryCode } from './countries';
 import type {
   Amount,
@@ -277,9 +277,8 @@ export function resetGuardiaAmount(guardia: Guardia, clock: Clock = systemClock)
 }
 
 /**
- * V5: Snapshot using calculateTipoDia with full holiday table and validated calendar.
- * An uncertain transfer blocks saving even when a manual amount or override is supplied.
- * A holiday override only applies after the transfer has been resolved.
+ * Legacy error kept for API/UI compatibility. Under feriado manual (decisão do usuário
+ * 16/12/2026) tariff is never blocked by calendar uncertainty, so snapshotV5 no longer throws it.
  */
 export class TariffBlockedError extends Error {
   constructor(readonly date: IsoDate) {
@@ -322,8 +321,8 @@ export function snapshotV5({
   const year = Number(shift.date.slice(0, 4));
   const rateSource = pricingInstitution ?? institution;
 
-  // Calculate tipoDia using V5 contract (respects holidayOverride)
-  const tipoDiaCalc = calculateTipoDia(
+  // Feriado manual (16/12/2026): tipoDia comes only from the explicit mark; never blocked.
+  const tipoDiaForStorage = calculateTipoDia(
     country,
     year,
     holidayTable,
@@ -332,25 +331,11 @@ export function snapshotV5({
     holidayOverride,
   );
 
-  if (tipoDiaCalc === 'bloqueado') {
-    throw new TariffBlockedError(shift.date);
-  }
-
-  const tipoDiaForStorage = tipoDiaCalc;
-
-  // Get holiday name for display:
-  // - If user explicitly set holidayOverride to 'feriado', show the holiday name (user confirmed it's a holiday)
-  // - If user explicitly set holidayOverride to 'no_feriado', hide the holiday name (user confirmed it's NOT a holiday)
-  // - Otherwise, show confirmed holidays from the contract
-  let holidayName: string | null = null;
-  if (holidayOverride === 'feriado') {
-    holidayName = holidayLookupContract(country, holidayTable, validatedCalendar)(shift.date);
-  } else if (
-    holidayOverride !== 'no_feriado' &&
-    hasConfirmedHoliday(country, year, holidayTable, shift.date, validatedCalendar)
-  ) {
-    holidayName = holidayLookupContract(country, holidayTable, validatedCalendar)(shift.date);
-  }
+  // The holiday name is shown only when the user explicitly marked the day as a holiday.
+  const holidayName =
+    holidayOverride === 'feriado'
+      ? holidayLookupContract(country, holidayTable, validatedCalendar)(shift.date)
+      : null;
 
   // Calculate rate based on effective tipoDia
   const jornada = shift.start >= '07:00' && shift.start < '19:00' ? 'diurna' : 'nocturna';

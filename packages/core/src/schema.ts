@@ -55,7 +55,7 @@ export interface Guardia extends SyncMeta {
   jornada: Jornada;
   tipoDia: TipoDia;
   holidayName: string | null;
-  /** Manual holiday override; null/omitted means automatic by date & official calendar. */
+  /** Explicit holiday mark; 'feriado' applies holiday pricing, null/omitted means not marked (semana/finde). */
   holidayOverride?: HolidayOverride | null;
   hours: number;
   rate: Amount;
