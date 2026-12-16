@@ -16,6 +16,8 @@ Entregue desde 07/12: coberturas e guardias esporádicas (migration `20261208000
 
 APK e AAB assinados foram gerados localmente para `3bdf71d`. Ainda faltam validação em aparelho e confirmação da disponibilidade global do código 3 no Play antes de considerar upload.
 
+Na revisão anual de feriados, a Lei 7544/2025 confirmou a omissão de 20 de junho na base local. A candidata em revisão corrige 2026–2027 no núcleo e no seed e documenta a rotina em `docs/feriados-revisao-anual.md`. O Supabase não foi alterado; decretos especiais de 2026 e uma nova consulta aos decretos de 2027 continuam pendentes.
+
 ## Ordem do trabalho: front primeiro, back depois
 
 Decisão do Icaro (02/12/2026): o **front fica 100% pronto antes do back**. Todas as telas da referência, idênticas, funcionando com os dados no aparelho (IndexedDB), sem login, sem sync e sem servidor. Só depois vem o back: Supabase, login por e-mail e senha, sincronização, backup na nuvem, apagar conta e funções no servidor. Se você é a IA que assumiu depois de mim e o front já está pronto, **trabalhe só no back** e não mude o visual das telas: ligue as telas existentes à lógica nova (ex.: os botões de conta do onboarding e da seção CUENTA de Ajustes, e "Copia en la nube").

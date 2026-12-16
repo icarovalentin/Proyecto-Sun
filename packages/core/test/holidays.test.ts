@@ -19,9 +19,14 @@ describe('R13 Paraguay holidays', () => {
     expect(l('2026-04-03')).toBe('Viernes Santo');
     expect(l('2026-04-04')).toBeNull();
   });
-  it('has the 10 fixed dates + 2 movable', () => {
+  it('has the 11 fixed dates + 2 movable', () => {
     const list = paraguayHolidays(2027);
-    expect(list).toHaveLength(12);
+    expect(list).toHaveLength(13);
+    expect(list).toContainEqual({
+      date: '2027-06-20',
+      name: 'Día de la Jura de la Constitución Nacional',
+      kind: 'fixed',
+    });
     expect(list.map((h) => h.date)).toContain('2027-05-14');
     expect(list.map((h) => h.date)).toContain('2027-05-15');
     expect(list.filter((h) => h.kind === 'movable').map((h) => h.date)).toEqual([

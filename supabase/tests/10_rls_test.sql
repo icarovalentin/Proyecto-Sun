@@ -8,7 +8,7 @@ insert into auth.users (id, raw_user_meta_data) values
 
 do $$ begin
   assert (select count(*) from public.profiles) = 2, 'a profile is created for each new user';
-  assert (select count(*) from public.holidays where country_code = 'PY') = 24, 'PY holidays seeded';
+  assert (select count(*) from public.holidays where country_code = 'PY') = 26, 'PY holidays seeded';
   assert (select 'search_path=pg_catalog' = any(proconfig)
     from pg_proc where oid = 'sun_private.touch_server_updated_at()'::regprocedure),
     'sync trigger uses a fixed search path';
@@ -56,7 +56,7 @@ do $$ begin
   assert (select count(*) from public.guardias) = 1, 'Ana sees her guardia';
   assert (select user_id from public.guardias limit 1) = 'aaaaaaaa-0000-4000-8000-000000000001', 'user_id defaults to auth.uid()';
   assert (select count(*) from public.profiles) = 1, 'Ana sees only her profile';
-  assert (select count(*) from public.holidays) = 24, 'users read holidays';
+  assert (select count(*) from public.holidays) = 26, 'users read holidays';
   assert (select count(*) from public.validated_calendars) = 1, 'Ana sees her validated calendar';
   assert (select user_id from public.validated_calendars limit 1) =
     'aaaaaaaa-0000-4000-8000-000000000001', 'validated calendar user_id defaults to auth.uid()';
@@ -211,7 +211,7 @@ reset role;
 set role anon;
 do $$
 begin
-  assert (select count(*) from public.holidays) = 24, 'anon reads holidays';
+  assert (select count(*) from public.holidays) = 26, 'anon reads holidays';
   begin
     perform 1 from public.institutions;
     raise exception 'anon must not read institutions';

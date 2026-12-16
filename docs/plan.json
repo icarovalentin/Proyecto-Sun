@@ -416,7 +416,7 @@
    "id": "F3-6",
    "phase": "F3",
    "title": "Feriados remotos e revisão anual",
-   "what": "Os 24 feriados do Paraguai (2026 e 2027) estão presentes em produção. A leitura anônima foi confirmada na suíte de acesso. Falta estabelecer a revisão anual.",
+   "what": "A base legal de 2026 e 2027 tem 26 feriados no seed, incluindo 20 de junho. A produção tinha 24 linhas antes desta revisão e não foi alterada. A rotina anual está em docs/feriados-revisao-anual.md; decretos especiais e atualização remota seguem pendentes.",
    "doneWhen": "feriados do próximo ano revisados antes de janeiro.",
    "status": "andamento"
   },
@@ -1272,6 +1272,10 @@
   {
    "date": "2026-12-15",
    "text": "A candidata do PR #82 inclui testes de manifesto Android para entradas ZIP duplicadas, diretório e arquivo vazio em APK e AAB."
+  },
+  {
+   "date": "2026-12-15",
+   "text": "F3-6: candidata local corrige a omissão de 20 de junho na base e no seed 2026–2027, com teste de regressão e rotina de revisão anual. Supabase não alterado; decretos especiais seguem em revisão."
   }
  ]
 }

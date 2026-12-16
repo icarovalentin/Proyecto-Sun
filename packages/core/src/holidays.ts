@@ -41,6 +41,7 @@ export function easterSunday(year: number): IsoDate {
   return makeDate(year, month, day);
 }
 
+/** Ley 7544/2025, art. 1; official transfers are applied through holiday rows. */
 const PY_FIXED: ReadonlyArray<[month: number, day: number, name: string]> = [
   [1, 1, 'Año Nuevo'],
   [3, 1, 'Día de los Héroes'],
@@ -48,6 +49,7 @@ const PY_FIXED: ReadonlyArray<[month: number, day: number, name: string]> = [
   [5, 14, 'Independencia Nacional'],
   [5, 15, 'Independencia Nacional'],
   [6, 12, 'Paz del Chaco'],
+  [6, 20, 'Día de la Jura de la Constitución Nacional'],
   [8, 15, 'Fundación de Asunción'],
   [9, 29, 'Victoria de Boquerón'],
   [12, 8, 'Virgen de Caacupé'],
