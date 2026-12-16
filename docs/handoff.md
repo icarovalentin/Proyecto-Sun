@@ -1,8 +1,15 @@
 # Passagem de trabalho (F1, telas Solsticio)
 
-Atualizado em 15/12/2026. Leia junto com [AGENTS.md](../AGENTS.md).
+Atualizado em 16/12/2026. Leia junto com [AGENTS.md](../AGENTS.md).
 
-## Atualização 15/12/2026 (leia primeiro)
+## Atualização 16/12/2026 (leia primeiro)
+
+- **`main` em `605c1c6`:** PRs #84–#91 integrados (calendário legal 2026–2027 com 20 de junho e `docs/feriados-revisao-anual.md`, safe-area e contraste das barras Android claro/escuro, região de anúncio de feriado, conclusão de pendência do Registro antes do espelho SQLite e feriado manual para 2027+ com proteção de snapshots). CI verde em Node `v24.22.3` (run `49848845237`, 742 testes, `pnpm audit` sem vulnerabilidades, `db:check-migrations` e RLS Postgres 16 aprovados) e Vercel produção `READY` em `605c1c6`.
+- **Release Android v3 (`605c1c6`, `versionCode 3 / 1.0`):** APK e AAB assinados passaram nos gates estáticos (`apksigner`, `zipalign`, `jarsigner`, manifesto `capacitor.plugins.json`, selo de commit e Sentry) e no smoke offline do emulador API 37 (temas claro e escuro). SHA-256 do AAB: `07f6df4cb74f496fa377c025a76a3403bc97aa2fa958ac72a7b2db0dda27e3e5`.
+- **Play Console (`com.kodaapps.sun`, trilha `Teste fechado - Alpha`):** ficha da loja `es-419`/es-PY concluída (setup 12/12 + declaração de ID de publicidade = Não), AAB v3 submetido para revisão oficial do Google Play (15 alterações em análise) e 12 e-mails Gmail salvos na lista `Testadores internos Sun` vinculada à trilha. Produção inativa e teste aberto bloqueado. Pendente: aprovação do Google e opt-in contínuo dos 12 testadores por 14 dias.
+- **Feriados remotos (`F3-6`):** base local e feriado manual 2027+ integrados na `main`; Supabase remoto segue sem alteração (atualização remota e decretos especiais pendentes).
+
+## Atualização 15/12/2026
 
 Decisões do Icaro nesta data, que valem sobre qualquer texto antigo abaixo:
 
@@ -116,6 +123,6 @@ address, ruc }`, `installTipDismissed`. Quando ligar o Supabase, crie colunas/ta
 1. **Etapa 1 concluída:** PR #32 integrado e publicação web confirmada na Vercel.
 2. **Etapa 2 em andamento:** migrações `20261203000000` e `20261203010000` aplicadas no Supabase `jmwykvyumdgeebaefmkx`. As regras de acesso, a conciliação de cobranças e a exclusão em cascata passaram no banco publicado com dados sintéticos em transação revertida. O domínio público e os retornos do app estão configurados. Icaro relatou receber a confirmação. O SMTP próprio está desativado e o serviço padrão do Supabase restringe destinatários a endereços da equipe. O cadastro, confirmação, recuperação e a sincronização passaram no navegador contra Supabase e Mailpit locais. Falta homologar a entrega pública de e-mail. O Sentry já está configurado e teve entrega real confirmada. Preview e Development compartilham o banco de produção. Ensaios de desenvolvimento com dados persistentes usam base local isolada.
 3. **Instalação real:** validar PWA em Android e iPhone reais, incluindo reabrir offline e atualizar sem perder dados.
-4. **Android e Google Play:** validar os fluxos pós-login e os ajustes visuais em aparelho físico, confirmar o código 3 e subir o AAB `655185d` ou um sucessor revisado. O teste fechado da Play exige 12+ testadores por 14 dias seguidos.
+4. **Android e Google Play:** acompanhar a revisão das 15 alterações do `Teste fechado - Alpha` (AAB v3 `605c1c6`, `versionCode 3 / 1.0`), coletar o opt-in contínuo dos 12 testadores por 14 dias após a aprovação e validar fluxos pós-login e uso em aparelho físico.
 
 Sempre: atualize `docs/plan.json` e o painel "Plano Sun Shift" (tema claro) só com fatos comprovados, a cada PR.
