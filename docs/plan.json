@@ -1,6 +1,6 @@
 {
  "project": "Sun Shift",
- "updated": "2026-12-15",
+ "updated": "2026-12-16",
  "statuses": [
   {
    "id": "backlog",
@@ -1276,6 +1276,10 @@
   {
    "date": "2026-12-15",
    "text": "F3-6: candidata local corrige a omissão de 20 de junho na base e no seed 2026–2027, com teste de regressão e rotina de revisão anual. Supabase não alterado; decretos especiais seguem em revisão."
+  },
+  {
+   "date": "2026-12-16",
+   "text": "Registro: candidata local mantém a região de status montada para que o aviso de feriado possa ser anunciado quando o texto mudar. Reteste com leitor de tela pendente."
   }
  ]
 }
