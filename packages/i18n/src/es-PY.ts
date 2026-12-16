@@ -156,6 +156,11 @@ export const esPY = {
   'reg.startWith': 'Empieza',
   'reg.autoRate': 'Tarifa automática: {weekday}, {dayType} · {inst}',
   'reg.holidayLabel': 'FERIADO',
+  'reg.holidayExplicit': 'Feriado',
+  'reg.holidayExplicitNo': 'No es feriado',
+  'reg.holidaySeparate': 'Para marcar una fecha como feriado, registrá esa guardia por separado.',
+  'reg.holidaySavedRate': 'Guardado con tarifa de feriado.',
+  'reg.holidayNewAmount': 'Nuevo importe: {amount}.',
   'reg.holidayAuto': 'Automático',
   'reg.holidayManualClearedForMultipleDates':
     'Se quitó el feriado manual al seleccionar varias fechas. El lote usa el feriado automático de cada fecha. Podés volver a elegirlo al dejar una sola fecha.',

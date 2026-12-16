@@ -1441,6 +1441,23 @@ describe('RegistroScreen coberturas', () => {
   });
 });
 
+it('offers keyboard selection for manual holiday choices on the first day of 2027', async () => {
+  const { store } = await makeCoverageStore();
+  render(
+    <SunProvider store={store} remote={null}>
+      <RegistroScreen initialDate="2027-01-01" onNavigate={() => {}} />
+    </SunProvider>,
+  );
+  const ordinary = await screen.findByRole('radio', { name: 'No es feriado' });
+  const holiday = screen.getByRole('radio', { name: 'Feriado' });
+  expect(screen.queryByRole('radio', { name: 'Automático' })).toBeNull();
+  expect(ordinary).toBeChecked();
+  ordinary.focus();
+  fireEvent.keyDown(ordinary, { key: 'ArrowRight' });
+  expect(holiday).toHaveFocus();
+  expect(holiday).toBeChecked();
+  expect(holiday).toHaveStyle({ minHeight: '48px' });
+});
 describe('região de status persistente do aviso de feriado', () => {
   const holiday = () =>
     createRecord({
