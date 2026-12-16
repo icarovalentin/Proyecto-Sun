@@ -1,3 +1,4 @@
+import { Capacitor, SystemBars, SystemBarsStyle, SystemBarType } from '@capacitor/core';
 import {
   useEffect,
   useRef,
@@ -36,6 +37,24 @@ const footerStyle: CSSProperties = {
 };
 
 function CuentaHeader({ backLabel, onBack }: { backLabel: string; onBack: () => void }) {
+  useEffect(() => {
+    if (Capacitor.getPlatform() !== 'android') return;
+
+    const root = document.documentElement;
+    const bar = SystemBarType.StatusBar;
+    const updateStyle = () => {
+      const style = root.dataset.theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light;
+      void SystemBars.setStyle({ bar, style }).catch(() => {});
+    };
+    const themeObserver = new MutationObserver(updateStyle);
+    themeObserver.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+    updateStyle();
+    return () => {
+      themeObserver.disconnect();
+      void SystemBars.setStyle({ bar, style: SystemBarsStyle.Default }).catch(() => {});
+    };
+  }, []);
+
   return (
     <header
       style={{
