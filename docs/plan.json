@@ -1324,6 +1324,10 @@
   {
    "date": "2026-12-16",
    "text": "F4-1: QA independente no emulador Android API 37 offline com TalkBack 17 aprovou 2 de 2 cenários: anúncio completo do motivo do bloqueio de 2026 e do novo valor ao marcar feriado em 2027. A revisão técnica independente aprovou a correção."
+  },
+  {
+   "date": "2026-12-16",
+   "text": "CI/jsdom: corrigida corrida assíncrona de teardown em SunProvider (SunContext.tsx:153) com guarda de janela/montagem, cleanup automático no vitest.setup.ts e teste de regressão isolado."
   }
  ]
 }

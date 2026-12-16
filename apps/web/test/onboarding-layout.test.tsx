@@ -2,7 +2,7 @@
 
 import 'fake-indexeddb/auto';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Capacitor, SystemBars, SystemBarsStyle, SystemBarType } from '@capacitor/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTranslator } from '@sun/i18n';
@@ -14,7 +14,10 @@ vi.mock('@capacitor/core', async (importOriginal) => ({
   SystemBars: { setStyle: vi.fn(async () => {}) },
 }));
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 describe('Onboarding Step 1 responsive layout', () => {
   it('uses light Android status icons only while the dark welcome is visible', () => {
