@@ -144,9 +144,9 @@
    "id": "P-8",
    "phase": "P",
    "title": "Recrutar 12 ou mais testadores",
-   "what": "Colegas que topem instalar o alfa e ficar inscritos por 14 dias. Juntar os e-mails Gmail (ou da conta Google do celular) de cada um. Bom ter 14 ou 15 de folga, caso alguém saia.",
+   "what": "12 e-mails Gmail confirmados e salvos na lista \"Testadores internos Sun\" no Play Console, vinculada à trilha Teste fechado - Alpha (16/12/2026). Recomendável manter 2–3 de folga para os 14 dias.",
    "doneWhen": "lista com pelo menos 12 e-mails confirmados antes do alfa subir (tarefa F2-1b).",
-   "status": "preparacao"
+   "status": "concluido"
   },
   {
    "id": "F0-1",
@@ -344,9 +344,9 @@
    "id": "F2-1b",
    "phase": "F2",
    "title": "Alfa no teste fechado (começa os 14 dias)",
-   "what": "Prioridade nº 1 (Icaro, 15/12/2026): colocar o teste fechado para correr já, porque os 14 dias não passam antes. Validar o AAB assinado local e a disponibilidade do código 3, subir no teste fechado do Play Console, juntar 12+ testadores e confirmar no painel que a contagem começou.",
+   "what": "Prioridade nº 1 (Icaro, 15/12/2026): ficha es-PY concluída (setup 12/12 + ID de publicidade = Não) e AAB assinado v3 (605c1c6, versionCode 3 / 1.0) enviado para revisão na trilha Teste fechado - Alpha (15 alterações em análise) com lista \"Testadores internos Sun\" (12 e-mails) vinculada. Produção inativa e teste aberto bloqueado. Pendente: aprovação do Google e opt-in contínuo dos 12 testadores por 14 dias.",
    "doneWhen": "12 testadores inscritos e o prazo de 14 dias correndo.",
-   "status": "preparacao"
+   "status": "andamento"
   },
   {
    "id": "F2-2",
@@ -368,9 +368,9 @@
    "id": "F2-5",
    "phase": "F2",
    "title": "Build assinado",
-   "what": "Chave de assinatura com backup. APK e AAB assinados do commit 655185d passaram em assinatura, alinhamento, manifesto de plugins e boot offline no emulador. Faltam teste em 3 celulares e disponibilidade do código 3 no Play.",
+   "what": "APK e AAB assinados de 605c1c6 (versionCode 3 / 1.0) passaram nos gates estáticos (assinatura, alinhamento, manifesto Capacitor, selo de commit e Sentry) e no smoke offline no emulador API 37 (temas claro e escuro). AAB v3 aceito e submetido à trilha Teste fechado - Alpha no Play Console (código 3 confirmado). Validação em aparelho físico e fluxos pós-login seguem em F2-1 e F4-1.",
    "doneWhen": "AAB pronto para o Play Console.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "F3-1",
@@ -416,7 +416,7 @@
    "id": "F3-6",
    "phase": "F3",
    "title": "Feriados remotos e revisão anual",
-   "what": "A base legal de 2026 e 2027 tem 26 feriados no seed, incluindo 20 de junho. A produção tinha 24 linhas antes desta revisão e não foi alterada. A rotina anual está em docs/feriados-revisao-anual.md; decretos especiais e atualização remota seguem pendentes.",
+   "what": "Base legal de 2026 e 2027 corrigida na main (PR #84 com 20 de junho e rotina em docs/feriados-revisao-anual.md) e feriado manual para plantões a partir de 01/01/2027 integrado com proteção de snapshots (PR #91, 605c1c6). O Supabase remoto segue com as 24 linhas anteriores e não foi alterado; atualização remota e decretos especiais continuam pendentes.",
    "doneWhen": "feriados do próximo ano revisados antes de janeiro.",
    "status": "andamento"
   },
@@ -1304,6 +1304,10 @@
   {
    "date": "2026-12-16",
    "text": "Icaro aprovou o feriado manual para plantões com data a partir de 01/01/2027. A tarifa de feriado depende da escolha do usuário. Candidata local preserva os valores já salvos e passou no pnpm check. Revisão e QA pendentes."
+  },
+  {
+   "date": "2026-12-16",
+   "text": "P-8 concluída (12 e-mails Gmail salvos em Testadores internos Sun), F2-5 concluída (AAB v3 605c1c6 validado e aceito no Play Console como versionCode 3 / 1.0), F2-1b em andamento (ficha es-PY 12/12 e AAB v3 enviados para revisão em Teste fechado - Alpha; aguardando aprovação Google e opt-in de 14 dias) e F3-6 em andamento (PRs #84 e #91 integrados na main 605c1c6 com 742 testes; atualização remota no Supabase pendente)."
   },
   {
    "date": "2026-12-16",
