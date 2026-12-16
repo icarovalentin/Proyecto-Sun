@@ -1943,7 +1943,13 @@ function RegistroForm({
         </section>
       )}
 
-      <span ref={holidayAmountStatus} role="status" className="sol-visually-hidden" />
+      <span
+        ref={holidayAmountStatus}
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className="sol-visually-hidden"
+      />
 
       {!showMore && manualAmountNotice}
 
