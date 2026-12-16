@@ -450,7 +450,7 @@
    "title": "QA dos fluxos principais",
    "what": "Registrar, mover, cobrar, desmarcar, editar bloqueado, exportar, sincronizar.",
    "doneWhen": "os fluxos passam na web e no Android.",
-   "status": "backlog"
+   "status": "andamento"
   },
   {
    "id": "F4-2",
@@ -1316,6 +1316,10 @@
   {
    "date": "2026-12-16",
    "text": "F3-5 (fatia offline): auditoria e testes de round-trip de backup/importação JSON cobrindo feriado manual 2027+ (holidayOverride), snapshots protegidos, modos substituir/mesclar, normalização de perfil e rollback atômico; corrigida rejeição de itens malformados para lançar ValidationException. Revisão e QA pendentes."
+  },
+  {
+   "date": "2026-12-16",
+   "text": "Teste de PDF em WebView legada: desativa a porta WebSocket do Vite e ajusta o limite dos cenários de renderização completa após reproduzir timeout sob carga."
   }
  ]
 }
