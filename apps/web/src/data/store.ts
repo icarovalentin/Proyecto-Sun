@@ -1653,14 +1653,25 @@ export class SunStore {
       throw new ValidationException(['ajustes.importError']);
     }
     const backup = parsed as SunBackup;
-    for (const inst of backup.institutions) {
-      if (validateInstitution(inst).length) throw new ValidationException(['ajustes.importError']);
-    }
-    for (const g of backup.guardias) {
-      if (validateGuardia(g).length) throw new ValidationException(['ajustes.importError']);
-    }
-    for (const c of backup.cobros) {
-      if (validateCobro(c).length) throw new ValidationException(['ajustes.importError']);
+    try {
+      for (const inst of backup.institutions) {
+        if (!inst || typeof inst !== 'object' || validateInstitution(inst).length) {
+          throw new ValidationException(['ajustes.importError']);
+        }
+      }
+      for (const g of backup.guardias) {
+        if (!g || typeof g !== 'object' || validateGuardia(g).length) {
+          throw new ValidationException(['ajustes.importError']);
+        }
+      }
+      for (const c of backup.cobros) {
+        if (!c || typeof c !== 'object' || validateCobro(c).length) {
+          throw new ValidationException(['ajustes.importError']);
+        }
+      }
+    } catch (err) {
+      if (err instanceof ValidationException) throw err;
+      throw new ValidationException(['ajustes.importError']);
     }
 
     const validRecord = (record: { id: string; createdAt: string; updatedAt: string }) =>
