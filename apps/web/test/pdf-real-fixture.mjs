@@ -49,7 +49,7 @@ const server = await createServer({
     },
   },
   optimizeDeps: { noDiscovery: true, include: [] },
-  server: { middlewareMode: true, hmr: false, fs: { allow: [repo, own] } },
+  server: { middlewareMode: true, hmr: false, ws: false, fs: { allow: [repo, own] } },
   appType: 'custom',
   logLevel: 'error',
 });
