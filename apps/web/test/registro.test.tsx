@@ -1455,7 +1455,9 @@ it('offers keyboard selection for manual holiday choices on the first day of 202
   expect(holiday).toHaveFocus();
   expect(holiday).toBeChecked();
   expect(holiday).toHaveStyle({ minHeight: '48px' });
-  expect(screen.getByText(/Nuevo importe:/)).toHaveTextContent('960.000');
+  const announcement = screen.getByText(/Nuevo importe:/);
+  expect(announcement).toHaveTextContent('960.000');
+  expect(announcement.closest('[role=status]')).toHaveAttribute('aria-atomic', 'true');
 });
 describe('região de status persistente do aviso de feriado', () => {
   const holiday = () =>
@@ -1495,6 +1497,8 @@ describe('região de status persistente do aviso de feriado', () => {
     );
     const region = blocked.closest('div[role="status"]');
     expect(region).not.toBeNull();
+    expect(region).toHaveAttribute('aria-live', 'assertive');
+    expect(region).toHaveAttribute('aria-atomic', 'true');
     expect(region!.className).not.toContain('sol-visually-hidden');
     expect(screen.getByRole('button', { name: /^Guardar/ })).toBeDisabled();
     await store.db.validatedCalendars.put({

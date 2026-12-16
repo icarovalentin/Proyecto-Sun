@@ -573,6 +573,7 @@ function RegistroForm({
     if (dates.length !== 1 || selectedDates.length !== 1 || dates[0] !== selectedDates[0]) {
       setHolidayOverride(null);
     }
+    if (holidayAmountStatus.current) holidayAmountStatus.current.textContent = '';
     setSelectedDates(dates);
   };
 
@@ -1710,7 +1711,9 @@ function RegistroForm({
           {stripAnnouncement}
         </span>
         <span
-          aria-live="polite"
+          aria-live={
+            !tariffReady || (usesManualHoliday && selectedDates.length === 1) ? 'off' : 'polite'
+          }
           style={
             selectedDates.length > 1
               ? { fontSize: 12, fontWeight: 700, color: 'var(--muted)' }
@@ -1754,9 +1757,12 @@ function RegistroForm({
       >
         <div
           role="status"
+          aria-live="assertive"
+          aria-atomic="true"
           className={tariffReady ? 'sol-visually-hidden' : undefined}
           style={{ color: 'var(--bad-text-on-bg)', fontSize: 13, lineHeight: 1.4 }}
         >
+          <span ref={holidayAmountStatus} hidden={!tariffReady || !usesManualHoliday} />
           {!tariffReady &&
             (!state.ready
               ? t.t('reg.tariffChecking')
@@ -1942,14 +1948,6 @@ function RegistroForm({
           </div>
         </section>
       )}
-
-      <span
-        ref={holidayAmountStatus}
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-        className="sol-visually-hidden"
-      />
 
       {!showMore && manualAmountNotice}
 
