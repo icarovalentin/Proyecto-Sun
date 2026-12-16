@@ -1311,6 +1311,10 @@
   },
   {
    "date": "2026-12-16",
+   "text": "F0-9: CSP endurecida em vercel.json (com hash de plano.html e suporte a PWA, PDF WASM, Supabase e Sentry), workflow agendado de auditoria de dependências e script audit adicionados, com testes e pnpm run audit verdes; revisão técnica e revisão independente de segurança aprovadas, CI e Vercel verdes, merge na main (PR #93). Homologação de conta, sync e backup com dados de teste pendente."
+  },
+  {
+   "date": "2026-12-16",
    "text": "F3-5 (fatia offline): auditoria e testes de round-trip de backup/importação JSON cobrindo feriado manual 2027+ (holidayOverride), snapshots protegidos, modos substituir/mesclar, normalização de perfil e rollback atômico; corrigida rejeição de itens malformados para lançar ValidationException. Revisão e QA pendentes."
   }
  ]
