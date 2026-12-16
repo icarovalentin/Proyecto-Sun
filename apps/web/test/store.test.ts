@@ -686,7 +686,106 @@ describe('SunStore offline persistence (F1-11)', () => {
   });
 });
 
+it('uses the holiday rule for the start date of each block across the 2027 boundary', async () => {
+  const clock = fakeClock('2026-12-16T12:00:00Z');
+  const { db, store } = makeStore(clock);
+  const transfer = createRecord({
+    countryCode: 'PY' as const,
+    date: '2027-01-04',
+    name: 'Traslado',
+    kind: 'decree' as const,
+    previousDate: '2027-01-01',
+  });
+  await db.holidays.put(transfer);
+  await store.refresh();
+  const institution = await store.saveInstitution({
+    name: 'Test Inst',
+    color: '#0F9D8A',
+    rates: {
+      diurna: { semana: 50_000, finde: 58_000, feriado: 80_000 },
+      nocturna: { semana: 60_000, finde: 68_000, feriado: 90_000 },
+    },
+    times: DEFAULT_TIMES,
+    diaPago: 10,
+  });
+  const decemberHoliday = await store.saveGuardia(institution.id, {
+    date: '2026-12-25',
+    start: '07:00',
+    end: '19:00',
+  });
+  expect(decemberHoliday).toMatchObject({ tipoDia: 'feriado', amount: 960_000 });
+
+  const [before, after] = await store.save24hGuardia(institution.id, '2026-12-31', 'nocturna');
+  expect(before).toMatchObject({ date: '2026-12-31', tipoDia: 'semana', amount: 720_000 });
+  expect(after).toMatchObject({ date: '2027-01-01', tipoDia: 'semana', amount: 600_000 });
+});
+
 describe('V5 Historical Preservation — blocked dates do not affect saved guardias', () => {
+  it.each(['explicit', 'legacy'] as const)(
+    'keeps a saved 2027 holiday snapshot (%s) after editing only the note',
+    async (kind) => {
+      const clock = fakeClock('2026-12-16T12:00:00Z');
+      const { db, store } = makeStore(clock);
+      await store.refresh();
+      const rates = {
+        diurna: { semana: 50_000, finde: 58_000, feriado: 80_000 },
+        nocturna: { semana: 60_000, finde: 68_000, feriado: 90_000 },
+      };
+      const institution = await store.saveInstitution({
+        name: 'Test Inst',
+        color: '#0F9D8A',
+        rates,
+        times: DEFAULT_TIMES,
+        diaPago: 10,
+      });
+      const shift = { date: '2027-01-01', start: '07:00', end: '19:00' };
+      const created = await store.saveGuardia(institution.id, {
+        ...shift,
+        holidayOverride: 'feriado',
+      });
+      const original = kind === 'legacy' ? { ...created, holidayOverride: null } : created;
+      if (kind === 'legacy') {
+        await db.guardias.put(original);
+        await store.refresh();
+      }
+      expect(original.amount).toBe(960_000);
+
+      clock.advance(1000);
+      await store.saveInstitution(
+        { ...institution, rates: { ...rates, diurna: { ...rates.diurna, feriado: 100_000 } } },
+        institution.id,
+      );
+      clock.advance(1000);
+      const edited = await store.saveGuardia(
+        institution.id,
+        { ...shift, note: 'Nota' },
+        original.id,
+      );
+      expect(edited).toMatchObject({
+        note: 'Nota',
+        amount: original.amount,
+        rate: original.rate,
+        tipoDia: original.tipoDia,
+        holidayOverride: original.holidayOverride,
+      });
+      const refreshed = await store.refresh();
+      expect(refreshed.guardias.find((guardia) => guardia.id === original.id)).toEqual(edited);
+
+      clock.advance(1000);
+      const ordinary = await store.saveGuardia(
+        institution.id,
+        { ...shift, holidayOverride: 'no_feriado' },
+        original.id,
+      );
+      expect(ordinary).toMatchObject({
+        amount: 600_000,
+        rate: 50_000,
+        tipoDia: 'semana',
+        holidayOverride: 'no_feriado',
+      });
+    },
+  );
+
   it('guardia saved on date that later becomes blocked preserves its tipoDia and amount', async () => {
     const c = fakeClock('2026-12-02T12:00:00Z');
     const store = makeStore(c).store;
@@ -756,11 +855,11 @@ describe('V5 Historical Preservation — blocked dates do not affect saved guard
       id: 'vc-1',
       userId: 'local',
       version: 'v1',
-      year: 2027,
+      year: 2021,
       country: 'PY' as const,
       entries: [
-        { date: '2027-06-12', name: 'Paz del Chaco (original)', kind: 'fixed' as const },
-        { date: '2027-06-14', name: 'Paz del Chaco (trasladado)', kind: 'decree' as const },
+        { date: '2021-06-12', name: 'Paz del Chaco (original)', kind: 'fixed' as const },
+        { date: '2021-06-14', name: 'Paz del Chaco (trasladado)', kind: 'decree' as const },
       ],
       isComplete: true,
       createdAt: new Date().toISOString(),
@@ -770,9 +869,9 @@ describe('V5 Historical Preservation — blocked dates do not affect saved guard
 
     await store.setValidatedCalendar(validatedCal);
 
-    // Now 2027-06-12 is confirmed as a holiday (via validated calendar)
+    // Now 2021-06-12 is confirmed as a holiday (via validated calendar)
     const guardia = await store.saveGuardia(inst.id, {
-      date: '2027-06-12',
+      date: '2021-06-12',
       start: '07:00',
       end: '19:00',
     });

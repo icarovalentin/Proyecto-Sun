@@ -79,20 +79,20 @@ describe('24-hour shifts with incomplete holiday transfer (V5 contract)', () => 
         },
       });
       // Add an incomplete transfer: active row with previousDate but no matching tombstone
-      // This makes the old date (2027-06-12) uncertain and blocked
+      // This makes the old date (2021-06-12) uncertain and blocked
       await db.holidays.put(
         createHolidayRow({
-          date: '2027-06-14',
+          date: '2021-06-14',
           name: 'Paz del Chaco (trasladado)',
           kind: 'decree',
-          previousDate: '2027-06-12',
+          previousDate: '2021-06-12',
         }),
       );
       await store.refresh();
 
       const outbox = await db.outbox.count();
-      // 2027-06-12 is now blocked due to incomplete transfer
-      await expect(store.save24hGuardia(institution.id, '2027-06-12', 'nocturna')).rejects.toThrow(
+      // 2021-06-12 is now blocked due to incomplete transfer
+      await expect(store.save24hGuardia(institution.id, '2021-06-12', 'nocturna')).rejects.toThrow(
         'Tarifa bloqueada',
       );
       expect(await db.guardias.count()).toBe(0);
@@ -118,12 +118,12 @@ describe('24-hour shifts with incomplete holiday transfer (V5 contract)', () => 
         },
       });
       const outbox = await db.outbox.count();
-      // 2026-12-31 is a Thursday (weekday), 2027-01-01 is Año Nuevo (confirmed holiday)
+      // 2026-12-31 is a Thursday (weekday), 2027-01-01 is a Friday under the manual policy
       // Both should work without a validated calendar
       const pair = await store.save24hGuardia(institution.id, '2026-12-31', 'nocturna');
       expect(pair).toHaveLength(2);
       expect(pair[0].tipoDia).toBe('semana');
-      expect(pair[1].tipoDia).toBe('feriado');
+      expect(pair[1].tipoDia).toBe('semana');
       expect(await db.guardias.count()).toBe(2);
       expect(await db.outbox.count()).toBe(outbox + 2);
     } finally {
@@ -323,19 +323,19 @@ describe('user-edited annual holiday list', () => {
         },
       });
       await store.setValidatedCalendar({
-        id: 'cal-2027',
+        id: 'cal-2021',
         userId: 'local',
         version: '1',
-        year: 2027,
+        year: 2021,
         country: 'PY',
-        entries: [{ date: '2027-06-14', name: 'Puente', kind: 'decree' }],
+        entries: [{ date: '2021-06-14', name: 'Puente', kind: 'decree' }],
         isComplete: true,
         createdAt: '2026-01-01T00:00:00Z',
         updatedAt: '2026-01-01T00:00:00Z',
         deletedAt: null,
       });
       const guardia = await store.saveGuardia(institution.id, {
-        date: '2027-06-14',
+        date: '2021-06-14',
         start: '07:00',
         end: '19:00',
       });
@@ -352,7 +352,7 @@ describe('user-edited annual holiday list', () => {
       const institution = await createRatesInstitution(store);
       await db.validatedCalendars.bulkPut([
         makeValidatedCalendar(2026, []),
-        makeValidatedCalendar(2027, [{ date: '2027-06-14', name: 'Puente 2027', kind: 'decree' }]),
+        makeValidatedCalendar(2021, [{ date: '2021-06-14', name: 'Puente 2021', kind: 'decree' }]),
       ]);
       await store.refresh();
       const original = await store.saveGuardia(institution.id, {
@@ -361,10 +361,10 @@ describe('user-edited annual holiday list', () => {
         end: '19:00',
       });
 
-      const { after } = await store.moveGuardia(original.id, '2027-06-14');
+      const { after } = await store.moveGuardia(original.id, '2021-06-14');
 
       expect(after.tipoDia).toBe('feriado');
-      expect(after.holidayName).toBe('Puente 2027');
+      expect(after.holidayName).toBe('Puente 2021');
     } finally {
       await db.delete();
     }
@@ -378,20 +378,20 @@ describe('user-edited annual holiday list', () => {
       const institution = await createRatesInstitution(store);
       await db.validatedCalendars.bulkPut([
         makeValidatedCalendar(2026, []),
-        makeValidatedCalendar(2027, [{ date: '2027-06-14', name: 'Puente 2027', kind: 'decree' }]),
+        makeValidatedCalendar(2021, [{ date: '2021-06-14', name: 'Puente 2021', kind: 'decree' }]),
       ]);
       await store.refresh();
 
       const [guardia] = await store.saveGuardiasBatch({
         institutionId: institution.id,
-        dates: ['2027-06-14'],
+        dates: ['2021-06-14'],
         blockMode: 'diurna',
         start: '07:00',
         end: '19:00',
       });
 
       expect(guardia?.tipoDia).toBe('feriado');
-      expect(guardia?.holidayName).toBe('Puente 2027');
+      expect(guardia?.holidayName).toBe('Puente 2021');
     } finally {
       await db.delete();
     }

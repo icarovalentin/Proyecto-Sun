@@ -1,3 +1,4 @@
+import { matchesSavedGuardiaTariff } from '../guardias/registroModel';
 import {
   COUNTRIES,
   DEFAULT_COUNTRY,
@@ -751,25 +752,45 @@ export class SunStore {
             institucionOriginalId,
           });
           if (editErrors.length) throw new ValidationException(editErrors);
-          if (input.resetAmount) {
-            updated = resetGuardiaAmount(updated, this.clock);
-          }
-          updated = rescheduleGuardiaV5(
-            updated,
-            inst,
-            {
+          const bonificacion =
+            input.bonificacion === undefined
+              ? (existing.bonificacion ?? 0)
+              : (input.bonificacion ?? 0);
+          const holidayOverride =
+            input.holidayOverride === undefined && input.date === existing.date
+              ? (existing.holidayOverride ?? null)
+              : (input.holidayOverride ?? null);
+          const resetManualAmount = input.resetAmount && existing.amountIsManual;
+          const needsRepricing =
+            resetManualAmount ||
+            !matchesSavedGuardiaTariff(existing, {
+              institutionId,
+              institucionOriginalId,
               date: input.date,
               start: input.start,
               end: input.end,
-              bonificacion: input.bonificacion ?? 0,
-              holidayOverride: input.holidayOverride,
-            },
-            holidayTable,
-            validatedCalendar,
-            country,
-            this.clock,
-            { pricingInstitution: pricingInstitution ?? undefined },
-          );
+              bonificacion,
+              holidayOverride,
+            });
+          if (needsRepricing) {
+            if (resetManualAmount) updated = resetGuardiaAmount(updated, this.clock);
+            updated = rescheduleGuardiaV5(
+              updated,
+              inst,
+              {
+                date: input.date,
+                start: input.start,
+                end: input.end,
+                bonificacion,
+                holidayOverride,
+              },
+              holidayTable,
+              validatedCalendar,
+              country,
+              this.clock,
+              { pricingInstitution: pricingInstitution ?? undefined },
+            );
+          }
           if (input.amount !== undefined) {
             updated = setGuardiaAmount(updated, input.amount, this.clock);
           }

@@ -154,6 +154,11 @@ export const ptBR: Catalog = {
   'reg.startWith': 'Começa',
   'reg.autoRate': 'Tarifa automática: {weekday}, {dayType} · {inst}',
   'reg.holidayLabel': 'FERIADO',
+  'reg.holidayExplicit': 'Feriado',
+  'reg.holidayExplicitNo': 'Não é feriado',
+  'reg.holidaySeparate': 'Para marcar uma data como feriado, registre esse plantão separadamente.',
+  'reg.holidaySavedRate': 'Salvo com tarifa de feriado.',
+  'reg.holidayNewAmount': 'Novo valor: {amount}.',
   'reg.holidayAuto': 'Automático',
   'reg.holidayManualClearedForMultipleDates':
     'O feriado manual foi removido ao selecionar várias datas. O lote usa o feriado automático de cada data. Você pode escolhê-lo novamente ao deixar só uma data.',

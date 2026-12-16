@@ -17,10 +17,12 @@ import {
   formatNumber,
   guardiaTipo,
   isGuardiaLocked,
+  isManualHolidayDate,
   isTariffBlocked,
   jornadaOf,
   randomIds,
   shiftPricingKey,
+  split24,
   TariffBlockedError,
   type Guardia,
   type GuardiaTipo,
@@ -37,6 +39,7 @@ import {
   dialGradient,
   evaluateRegistro,
   holidayResetNoticeForSelection,
+  matchesSavedGuardiaTariff,
   parseWholeAmount,
   registroManualAmount,
   resolveWeekSwipe,
@@ -222,6 +225,8 @@ function RegistroForm({
   const [holidayOverride, setHolidayOverride] = useState<HolidayOverride | null>(
     () => editingGuardia?.holidayOverride ?? null,
   );
+  const holidayAmountBeforeChoice = useRef<number | null>(null);
+  const holidayAmountStatus = useRef<HTMLSpanElement>(null);
   const [holidayResetForMultipleDates, setHolidayResetForMultipleDates] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -363,6 +368,20 @@ function RegistroForm({
 
   const effectiveBonificacion = parsedBonificacion ?? 0;
 
+  const usesManualHoliday = isManualHolidayDate(primaryDate);
+  const manualHolidayNeedsSeparateEntry =
+    usesManualHoliday &&
+    blockMode === '24h' &&
+    institution !== undefined &&
+    split24(primaryDate, institution.times, startWith24).some(
+      (shift) => shift.date !== primaryDate,
+    );
+  const effectiveHolidayOverride =
+    !usesManualHoliday || editingGuardia
+      ? holidayOverride
+      : selectedDates.length !== 1 || manualHolidayNeedsSeparateEntry
+        ? null
+        : (holidayOverride ?? 'no_feriado');
   const evaluation = useMemo(() => {
     if (!institution) return null;
     return evaluateRegistro({
@@ -377,7 +396,7 @@ function RegistroForm({
       end,
       startWith24,
       bonificacion: effectiveBonificacion,
-      holidayOverride,
+      holidayOverride: effectiveHolidayOverride,
       ctx: ratingContext,
       existingGuardias: guardias,
       editingId: editingGuardia?.id,
@@ -394,7 +413,7 @@ function RegistroForm({
     end,
     startWith24,
     effectiveBonificacion,
-    holidayOverride,
+    effectiveHolidayOverride,
     ratingContext,
     guardias,
     editingGuardia?.id,
@@ -461,10 +480,41 @@ function RegistroForm({
         ? selectedDates.length * 2
         : selectedDates.length;
 
+  const usesSavedTariff = Boolean(
+    editingGuardia &&
+    blockMode !== '24h' &&
+    !(editingGuardia.amountIsManual && manualAmountText === null) &&
+    matchesSavedGuardiaTariff(editingGuardia, {
+      institutionId,
+      institucionOriginalId: tipo === 'regular' ? null : institucionOriginalId || null,
+      date: primaryDate,
+      start,
+      end,
+      bonificacion: effectiveBonificacion,
+      holidayOverride,
+    }),
+  );
+  const suggestedAmount =
+    usesSavedTariff && editingGuardia
+      ? editingGuardia.suggestedAmount
+      : (evaluation?.totalSuggested ?? 0);
   const effectiveAmount =
     blockMode !== '24h' && manualAmountText !== null && parsedManualAmount !== null
       ? parsedManualAmount * selectedDates.length
-      : (evaluation?.totalSuggested ?? 0);
+      : usesSavedTariff && editingGuardia
+        ? editingGuardia.amount
+        : suggestedAmount;
+
+  useEffect(() => {
+    const previousAmount = holidayAmountBeforeChoice.current;
+    const status = holidayAmountStatus.current;
+    if (previousAmount === null || !status) return;
+    holidayAmountBeforeChoice.current = null;
+    status.textContent =
+      previousAmount === effectiveAmount
+        ? ''
+        : t.t('reg.holidayNewAmount', { amount: t.money(effectiveAmount) });
+  }, [effectiveAmount, holidayOverride, t]);
 
   const isManualOverride =
     blockMode !== '24h' &&
@@ -472,7 +522,7 @@ function RegistroForm({
     parsedManualAmount !== null &&
     evaluation !== null &&
     selectedDates.length > 0 &&
-    parsedManualAmount * selectedDates.length !== evaluation.totalSuggested;
+    parsedManualAmount * selectedDates.length !== suggestedAmount;
 
   useEffect(() => {
     if (editGuardiaId || !state.ready) return;
@@ -545,7 +595,9 @@ function RegistroForm({
     },
   });
 
-  const selectHolidayOverride = (value: HolidayOverride | null) => {
+  const selectHolidayOverride = (value: HolidayOverride | null, announceAmount = false) => {
+    if (announceAmount && value !== holidayOverride)
+      holidayAmountBeforeChoice.current = effectiveAmount;
     setHolidayResetForMultipleDates(false);
     setHolidayOverride(value);
   };
@@ -660,7 +712,7 @@ function RegistroForm({
             end,
             startWith24,
             bonificacion: effectiveBonificacion,
-            holidayOverride,
+            holidayOverride: effectiveHolidayOverride,
             amount: parsedManualAmount ?? undefined,
             tipo: tipo ?? (institucionOriginalId ? 'esporadica' : 'regular'),
             coberturaDe: tipo === 'cobertura' ? coberturaDe.trim() : null,
@@ -749,7 +801,7 @@ function RegistroForm({
           end,
           startWith24,
           bonificacion: effectiveBonificacion,
-          holidayOverride,
+          holidayOverride: effectiveHolidayOverride,
           amount: parsedManualAmount ?? undefined,
           note: note.trim(),
           tipo: tipo ?? (institucionOriginalId ? 'esporadica' : 'regular'),
@@ -1012,7 +1064,21 @@ function RegistroForm({
     institution.color,
     'var(--track)',
   );
-  const firstPreview = evaluation.previews[0];
+  const firstPreview = usesSavedTariff && editingGuardia ? editingGuardia : evaluation.previews[0];
+  const hasManualHolidayDate = tariffDates.some(isManualHolidayDate);
+  const holidayNeedsSeparateEntry = hasManualHolidayDate && tariffDates.length > 1;
+  const selectedHolidayOption = effectiveHolidayOverride;
+  const holidayLabel = t.t(usesManualHoliday ? 'reg.holidayExplicit' : 'reg.holidayLabel');
+  const holidayOptions: { id: HolidayOverride | null; label: string }[] = usesManualHoliday
+    ? [
+        { id: 'feriado', label: holidayLabel },
+        { id: 'no_feriado', label: t.t('reg.holidayExplicitNo') },
+      ]
+    : [
+        { id: null, label: t.t('reg.holidayAuto') },
+        { id: 'feriado', label: t.t('reg.holidayMark') },
+        { id: 'no_feriado', label: t.t('reg.holidayUnmark') },
+      ];
   const secondPreview = evaluation.previews[1];
   const formattedAmount = tariffReady ? t.money(effectiveAmount) : '—';
   const isOverlap = evaluation.conflicts.level === 'overlap';
@@ -1677,7 +1743,9 @@ function RegistroForm({
                 }
           }
         >
-          {holidayResetForMultipleDates && t.t('reg.holidayManualClearedForMultipleDates')}
+          {holidayResetForMultipleDates &&
+            !hasManualHolidayDate &&
+            t.t('reg.holidayManualClearedForMultipleDates')}
         </span>
       </section>
 
@@ -1761,20 +1829,24 @@ function RegistroForm({
         )}
         {tariffReady && selectedDates.length === 1 && firstPreview && (
           <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)' }}>
-            {t.t(
-              holidayOverride === 'feriado'
-                ? 'reg.manualHolidayRate'
-                : holidayOverride === 'no_feriado'
-                  ? 'reg.manualNoHolidayRate'
-                  : 'reg.autoRate',
-              {
-                weekday: t.date(primaryDate, { weekday: 'long' }),
-                dayType:
-                  firstPreview.holidayName ?? t.t(`tipoDia.${firstPreview.tipoDia}`).toLowerCase(),
-                inst: pricingInstitution?.name ?? institution.name,
-              },
-            )}
-            {evaluation.inheritsFrom &&
+            {usesManualHoliday
+              ? `${t.t(`tipoDia.${firstPreview.tipoDia}`)} · ${pricingInstitution?.name ?? institution.name}`
+              : t.t(
+                  holidayOverride === 'feriado'
+                    ? 'reg.manualHolidayRate'
+                    : holidayOverride === 'no_feriado'
+                      ? 'reg.manualNoHolidayRate'
+                      : 'reg.autoRate',
+                  {
+                    weekday: t.date(primaryDate, { weekday: 'long' }),
+                    dayType:
+                      firstPreview.holidayName ??
+                      t.t(`tipoDia.${firstPreview.tipoDia}`).toLowerCase(),
+                    inst: pricingInstitution?.name ?? institution.name,
+                  },
+                )}
+            {!usesSavedTariff &&
+              evaluation.inheritsFrom &&
               ` · ${t.t('rate.inherits', {
                 source: `${t.t(`jornada.${evaluation.inheritsFrom.jornada}`).toLowerCase()} ${t
                   .t(`tipoDia.${evaluation.inheritsFrom.tipoDia}`)
@@ -1785,40 +1857,50 @@ function RegistroForm({
         )}
       </section>
 
-      {tariffReady && selectedDates.length === 1 && (
+      {tariffReady && holidayNeedsSeparateEntry && (
+        <p style={{ margin: '8px 16px 0', fontSize: 13, color: 'var(--muted)' }}>
+          {t.t('reg.holidaySeparate')}
+        </p>
+      )}
+      {tariffReady && selectedDates.length === 1 && !manualHolidayNeedsSeparateEntry && (
         <section
           style={{ padding: '14px 16px 0px', display: 'flex', flexDirection: 'column', gap: 8 }}
         >
-          <span style={eyebrow}>{t.t('reg.holidayLabel')}</span>
+          <span style={eyebrow}>{holidayLabel}</span>
+          {usesManualHoliday && editingGuardia && holidayOverride === null && (
+            <span style={{ fontSize: 13, color: 'var(--muted)' }}>
+              {editingGuardia.tipoDia === 'feriado'
+                ? t.t('reg.holidaySavedRate')
+                : t.t(`tipoDia.${editingGuardia.tipoDia}`)}
+            </span>
+          )}
           <div
             role="radiogroup"
-            aria-label={t.t('reg.holidayLabel')}
+            aria-label={holidayLabel}
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(3, minmax(0px, 1fr))',
+              gridTemplateColumns: `repeat(${holidayOptions.length}, minmax(0px, 1fr))`,
               padding: 4,
               gap: 4,
               borderRadius: 18,
               background: 'var(--soft)',
             }}
           >
-            {(
-              [
-                { id: null, label: t.t('reg.holidayAuto') },
-                { id: 'feriado', label: t.t('reg.holidayMark') },
-                { id: 'no_feriado', label: t.t('reg.holidayUnmark') },
-              ] as const
-            ).map((opt, index, options) => {
-              const on = holidayOverride === opt.id;
+            {holidayOptions.map((opt, index, options) => {
+              const on = selectedHolidayOption === opt.id;
               return (
                 <button
                   key={opt.id ?? 'auto'}
                   type="button"
                   role="radio"
                   aria-checked={on}
-                  tabIndex={on ? 0 : -1}
+                  tabIndex={
+                    on || (usesManualHoliday && selectedHolidayOption === null && index === 0)
+                      ? 0
+                      : -1
+                  }
                   disabled={isLocked}
-                  onClick={() => selectHolidayOverride(opt.id)}
+                  onClick={() => selectHolidayOverride(opt.id, usesManualHoliday)}
                   onKeyDown={(event) => {
                     const direction = ['ArrowRight', 'ArrowDown'].includes(event.key)
                       ? 1
@@ -1828,12 +1910,12 @@ function RegistroForm({
                     if (!direction) return;
                     event.preventDefault();
                     const next = (index + direction + options.length) % options.length;
-                    selectHolidayOverride(options[next]!.id);
+                    selectHolidayOverride(options[next]!.id, usesManualHoliday);
                     event.currentTarget.parentElement?.querySelectorAll('button')[next]?.focus();
                   }}
                   style={{
-                    height: 38,
-                    padding: '0px 8px',
+                    minHeight: usesManualHoliday ? 48 : 38,
+                    padding: usesManualHoliday ? '4px 8px' : '0px 8px',
                     borderRadius: 14,
                     border: 'none',
                     background: on
@@ -1843,9 +1925,9 @@ function RegistroForm({
                       : 'transparent',
                     color: on ? (opt.id === 'feriado' ? '#1D1B2C' : 'var(--bg)') : 'var(--ink)',
                     font: `${on ? 800 : 700} 12.5px Manrope, sans-serif`,
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
+                    ...(usesManualHoliday
+                      ? { whiteSpace: 'normal', overflowWrap: 'anywhere' }
+                      : { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }),
                     touchAction: 'manipulation',
                     userSelect: 'none',
                     WebkitUserSelect: 'none',
@@ -1860,6 +1942,8 @@ function RegistroForm({
           </div>
         </section>
       )}
+
+      <span ref={holidayAmountStatus} role="status" className="sol-visually-hidden" />
 
       {!showMore && manualAmountNotice}
 
@@ -2204,12 +2288,12 @@ function RegistroForm({
                         {selectedDates.length > 1
                           ? t.t('reg.manualPerGuardia', { count: selectedDates.length })
                           : t.t('reg.amountManual', {
-                              suggested: t.money(evaluation.totalSuggested),
+                              suggested: t.money(suggestedAmount),
                             })}
                         {effectiveBonificacion > 0 &&
                           ` · ${t.t('reg.bonificacionManualNote', {
                             manual: t.money(effectiveAmount),
-                            suggested: t.money(evaluation.totalSuggested),
+                            suggested: t.money(suggestedAmount),
                           })}`}
                       </span>
                     )}

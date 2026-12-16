@@ -1300,6 +1300,10 @@
   {
    "date": "2026-12-16",
    "text": "Candidata local conclui a pendência do Registro junto com o salvamento do plantão, antes de espelhar os dados no SQLite Android."
+  },
+  {
+   "date": "2026-12-16",
+   "text": "Icaro aprovou o feriado manual para plantões com data a partir de 01/01/2027. A tarifa de feriado depende da escolha do usuário. Candidata local preserva os valores já salvos e passou no pnpm check. Revisão e QA pendentes."
   }
  ]
 }

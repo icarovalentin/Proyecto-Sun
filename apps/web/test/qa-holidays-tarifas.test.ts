@@ -24,7 +24,7 @@ function putHoliday(
   const row = createRecord(
     {
       countryCode: overrides.countryCode ?? ('PY' as CountryCode),
-      date: overrides.date ?? '2027-01-01',
+      date: overrides.date ?? '2021-01-01',
       name: overrides.name ?? 'Feriado de teste',
       kind: overrides.kind ?? 'fixed',
       previousDate: overrides.previousDate ?? null,
@@ -99,19 +99,19 @@ describe('Exclusão de feriado pelo calendário do dispositivo', () => {
     const { db, store, institution } = await createStore('qa-hol-del');
     try {
       await store.setValidatedCalendar(
-        makeCalendar(2027, [
-          { date: '2027-01-01', name: 'Año Nuevo', kind: 'fixed' },
-          { date: '2027-12-25', name: 'Navidad', kind: 'fixed' },
+        makeCalendar(2021, [
+          { date: '2021-01-01', name: 'Año Nuevo', kind: 'fixed' },
+          { date: '2021-12-25', name: 'Navidad', kind: 'fixed' },
         ]),
       );
 
       const removed = await store.saveGuardia(institution.id, {
-        date: '2027-12-08',
+        date: '2021-12-08',
         start: '07:00',
         end: '19:00',
       });
       const kept = await store.saveGuardia(institution.id, {
-        date: '2027-12-25',
+        date: '2021-12-25',
         start: '07:00',
         end: '19:00',
       });
@@ -137,7 +137,7 @@ describe('Exclusão de feriado pelo calendário do dispositivo', () => {
     const { db, store, institution } = await createStore('qa-hol-del-history');
     try {
       const before = await store.saveGuardia(institution.id, {
-        date: '2027-12-08',
+        date: '2021-12-08',
         start: '07:00',
         end: '19:00',
       });
@@ -148,7 +148,7 @@ describe('Exclusão de feriado pelo calendário do dispositivo', () => {
       });
 
       await store.setValidatedCalendar(
-        makeCalendar(2027, [{ date: '2027-12-25', name: 'Navidad', kind: 'fixed' }]),
+        makeCalendar(2021, [{ date: '2021-12-25', name: 'Navidad', kind: 'fixed' }]),
       );
       await store.refresh();
 
@@ -161,7 +161,7 @@ describe('Exclusão de feriado pelo calendário do dispositivo', () => {
         amount: 960_000,
       });
 
-      const batch = store.getSnapshot().batches.find((b) => b.key === `${institution.id}|2027-12`);
+      const batch = store.getSnapshot().batches.find((b) => b.key === `${institution.id}|2021-12`);
       expect(batch?.total).toBe(960_000);
     } finally {
       await db.delete();
@@ -171,21 +171,21 @@ describe('Exclusão de feriado pelo calendário do dispositivo', () => {
   it('cobrança de lote com data cujo feriado foi excluído depois segue o valor gravado', async () => {
     const { db, store, institution } = await createStore('qa-hol-del-pay');
     try {
-      const historical = await putHistorical(db, institution.id, '2027-12-08', {
+      const historical = await putHistorical(db, institution.id, '2021-12-08', {
         tipoDia: 'feriado',
         rate: 80_000,
         holidayName: 'Virgen de Caacupé',
       });
       await store.setValidatedCalendar(
-        makeCalendar(2027, [{ date: '2027-12-25', name: 'Navidad', kind: 'fixed' }]),
+        makeCalendar(2021, [{ date: '2021-12-25', name: 'Navidad', kind: 'fixed' }]),
       );
       await store.refresh();
 
-      const payment = await store.markBatchPaid(institution.id, '2027-12', {
-        paidOn: '2028-01-05',
+      const payment = await store.markBatchPaid(institution.id, '2021-12', {
+        paidOn: '2022-01-05',
       });
       expect(await db.cobros.count()).toBe(1);
-      expect(payment.period).toBe('2027-12');
+      expect(payment.period).toBe('2021-12');
       expect(await db.guardias.get(historical.id)).toEqual(historical);
     } finally {
       await db.delete();
@@ -198,24 +198,24 @@ describe('Transferência de feriado pela tabela sincronizada', () => {
     const { db, store, institution } = await createStore('qa-hol-move-incomplete');
     try {
       await putHoliday(db, {
-        date: '2027-06-14',
+        date: '2021-06-14',
         name: 'Paz del Chaco (trasladado)',
         kind: 'decree',
-        previousDate: '2027-06-12',
+        previousDate: '2021-06-12',
       });
       await store.refresh();
 
-      expect(await store.checkTariffBlocked('2027-06-12', institution.id)).toMatchObject({
+      expect(await store.checkTariffBlocked('2021-06-12', institution.id)).toMatchObject({
         isBlocked: true,
         suggestedTipoDia: 'bloqueado',
         fallbackTipoDia: 'finde',
       });
       await expect(
-        store.saveGuardia(institution.id, { date: '2027-06-12', start: '07:00', end: '19:00' }),
+        store.saveGuardia(institution.id, { date: '2021-06-12', start: '07:00', end: '19:00' }),
       ).rejects.toThrow('Tarifa bloqueada');
 
       const moved = await store.saveGuardia(institution.id, {
-        date: '2027-06-14',
+        date: '2021-06-14',
         start: '07:00',
         end: '19:00',
       });
@@ -233,19 +233,19 @@ describe('Transferência de feriado pela tabela sincronizada', () => {
     const { db, store, institution } = await createStore('qa-hol-move-guardia');
     try {
       await putHoliday(db, {
-        date: '2027-06-14',
+        date: '2021-06-14',
         name: 'Paz del Chaco (trasladado)',
         kind: 'decree',
-        previousDate: '2027-06-12',
+        previousDate: '2021-06-12',
       });
       await store.refresh();
       const guardia = await store.saveGuardia(institution.id, {
-        date: '2027-01-05',
+        date: '2021-01-05',
         start: '07:00',
         end: '19:00',
       });
 
-      await expect(store.moveGuardia(guardia.id, '2027-06-12')).rejects.toThrow('Tarifa bloqueada');
+      await expect(store.moveGuardia(guardia.id, '2021-06-12')).rejects.toThrow('Tarifa bloqueada');
       expect(await db.guardias.get(guardia.id)).toEqual(guardia);
     } finally {
       await db.delete();
@@ -256,34 +256,34 @@ describe('Transferência de feriado pela tabela sincronizada', () => {
     const { db, store, institution } = await createStore('qa-hol-move-calendar');
     try {
       await putHoliday(db, {
-        date: '2027-06-14',
+        date: '2021-06-14',
         name: 'Paz del Chaco (trasladado)',
         kind: 'decree',
-        previousDate: '2027-06-12',
+        previousDate: '2021-06-12',
       });
       await store.refresh();
       await store.setValidatedCalendar(
-        makeCalendar(2027, [
-          { date: '2027-06-14', name: 'Paz del Chaco (trasladado)', kind: 'decree' },
+        makeCalendar(2021, [
+          { date: '2021-06-14', name: 'Paz del Chaco (trasladado)', kind: 'decree' },
         ]),
       );
 
-      expect(await store.checkTariffBlocked('2027-06-12', institution.id)).toBeNull();
+      expect(await store.checkTariffBlocked('2021-06-12', institution.id)).toBeNull();
       const created = await store.saveGuardia(institution.id, {
-        date: '2027-06-12',
+        date: '2021-06-12',
         start: '07:00',
         end: '19:00',
       });
       expect(created).toMatchObject({ tipoDia: 'finde', holidayName: null, amount: 696_000 });
 
       const guardia = await store.saveGuardia(institution.id, {
-        date: '2027-01-05',
+        date: '2021-01-05',
         start: '07:00',
         end: '19:00',
       });
-      const { after } = await store.moveGuardia(guardia.id, '2027-06-14');
+      const { after } = await store.moveGuardia(guardia.id, '2021-06-14');
       expect(after).toMatchObject({
-        date: '2027-06-14',
+        date: '2021-06-14',
         tipoDia: 'feriado',
         holidayName: 'Paz del Chaco (trasladado)',
       });
@@ -299,15 +299,15 @@ describe('Criação avulsa e em lote de feriados', () => {
     try {
       const saved = await store.saveGuardiasBatch({
         institutionId: institution.id,
-        dates: ['2027-12-08', '2027-12-25'],
+        dates: ['2021-12-08', '2021-12-25'],
         blockMode: 'diurna',
         start: '07:00',
         end: '19:00',
       });
 
       expect(saved.map((g) => [g.date, g.tipoDia, g.holidayName, g.amount])).toEqual([
-        ['2027-12-08', 'feriado', 'Virgen de Caacupé', 960_000],
-        ['2027-12-25', 'feriado', 'Navidad', 960_000],
+        ['2021-12-08', 'feriado', 'Virgen de Caacupé', 960_000],
+        ['2021-12-25', 'feriado', 'Navidad', 960_000],
       ]);
       expect(await db.guardias.count()).toBe(2);
     } finally {
@@ -319,10 +319,10 @@ describe('Criação avulsa e em lote de feriados', () => {
     const { db, store, institution } = await createStore('qa-hol-batch-blocked');
     try {
       await putHoliday(db, {
-        date: '2027-06-14',
+        date: '2021-06-14',
         name: 'Paz del Chaco (trasladado)',
         kind: 'decree',
-        previousDate: '2027-06-12',
+        previousDate: '2021-06-12',
       });
       await store.refresh();
       const outbox = await db.outbox.count();
@@ -330,7 +330,7 @@ describe('Criação avulsa e em lote de feriados', () => {
       await expect(
         store.saveGuardiasBatch({
           institutionId: institution.id,
-          dates: ['2027-01-05', '2027-06-12'],
+          dates: ['2021-01-05', '2021-06-12'],
           blockMode: 'diurna',
           start: '07:00',
           end: '19:00',
@@ -347,13 +347,13 @@ describe('Criação avulsa e em lote de feriados', () => {
     const { db, store, institution } = await createStore('qa-hol-batch-vs-single');
     try {
       const single = await store.saveGuardia(institution.id, {
-        date: '2027-05-14',
+        date: '2021-05-14',
         start: '07:00',
         end: '19:00',
       });
       const [batched] = await store.saveGuardiasBatch({
         institutionId: institution.id,
-        dates: ['2027-05-14'],
+        dates: ['2021-05-14'],
         blockMode: 'diurna',
         start: '07:00',
         end: '19:00',
@@ -376,7 +376,7 @@ describe('Criação avulsa e em lote de feriados', () => {
     try {
       const saved = await store.saveGuardiasBatch({
         institutionId: institution.id,
-        dates: ['2027-12-08'],
+        dates: ['2021-12-08'],
         blockMode: '24h',
         start: '07:00',
         end: '19:00',
@@ -397,23 +397,23 @@ describe('Linha do estoque com exclusão lógica (contrato V5 — tombstones)', 
     const { db, store, institution } = await createStore('qa-hol-tombstone-keeps-defaults');
     try {
       await putHoliday(db, {
-        date: '2027-12-08',
+        date: '2021-12-08',
         name: 'Virgen de Caacupé',
         deletedAt: '2026-12-01T00:00:00.000Z',
       });
       await store.refresh();
 
       // UI/display: o ano continua mostrando os demais feriados oficiais.
-      expect(store.getSnapshot().ratingContext.holidays('2027-12-25')).toBe('Navidad');
-      expect(store.getSnapshot().ratingContext.holidays('2027-05-14')).toBe(
+      expect(store.getSnapshot().ratingContext.holidays('2021-12-25')).toBe('Navidad');
+      expect(store.getSnapshot().ratingContext.holidays('2021-05-14')).toBe(
         'Independencia Nacional',
       );
       // A data excluída some do ano, mas não apaga o resto.
-      expect(store.getSnapshot().ratingContext.holidays('2027-12-08')).toBeNull();
+      expect(store.getSnapshot().ratingContext.holidays('2021-12-08')).toBeNull();
 
       // Criação/preview: data intacta mantém tarifa de feriado.
       const kept = await store.saveGuardia(institution.id, {
-        date: '2027-12-25',
+        date: '2021-12-25',
         start: '07:00',
         end: '19:00',
       });
@@ -422,7 +422,7 @@ describe('Linha do estoque com exclusão lógica (contrato V5 — tombstones)', 
       // Batch warnings: preview de lote ainda reconhece o feriado built-in preservado.
       const warnings = await store.validateGuardiasBatch({
         institutionId: institution.id,
-        dates: ['2027-12-25'],
+        dates: ['2021-12-25'],
         blockMode: 'diurna',
         start: '07:00',
         end: '19:00',
@@ -430,17 +430,17 @@ describe('Linha do estoque com exclusão lógica (contrato V5 — tombstones)', 
       expect(warnings.batchRateWarnings).toEqual([]);
 
       // A data excluída não bloqueia o restante do ano.
-      expect(await store.checkTariffBlocked('2027-12-08', institution.id)).toBeNull();
+      expect(await store.checkTariffBlocked('2021-12-08', institution.id)).toBeNull();
 
       // Recalc: recálculo com tarifas atuais mantém a data como feriado (não rebaixa para semana).
       const recalc = await store.recalculateGuardiasWithCurrentRates({
         institutionId: institution.id,
-        period: '2027-12',
+        period: '2021-12',
       });
       expect(recalc.preview).toEqual([]);
       const applied = await store.recalculateGuardiasWithCurrentRates({
         institutionId: institution.id,
-        period: '2027-12',
+        period: '2021-12',
         previewOnly: false,
       });
       expect(applied.applied).toBe(0);
@@ -455,39 +455,39 @@ describe('Linha do estoque com exclusão lógica (contrato V5 — tombstones)', 
     const { db, store, institution } = await createStore('qa-hol-tombstone-gap');
     try {
       await putHoliday(db, {
-        date: '2027-06-12',
+        date: '2021-06-12',
         name: 'Paz del Chaco',
         deletedAt: '2026-12-01T00:00:00.000Z',
-        previousDate: '2027-06-14',
+        previousDate: '2021-06-14',
       });
       await putHoliday(db, {
-        date: '2027-06-14',
+        date: '2021-06-14',
         name: 'Paz del Chaco (trasladado)',
         kind: 'decree',
-        previousDate: '2027-06-12',
+        previousDate: '2021-06-12',
       });
       await store.refresh();
 
-      expect(await store.checkTariffBlocked('2027-06-12', institution.id)).toBeNull();
+      expect(await store.checkTariffBlocked('2021-06-12', institution.id)).toBeNull();
       const origin = await store.saveGuardia(institution.id, {
-        date: '2027-06-12',
+        date: '2021-06-12',
         start: '07:00',
         end: '19:00',
       });
       const target = await store.saveGuardia(institution.id, {
-        date: '2027-06-14',
+        date: '2021-06-14',
         start: '07:00',
         end: '19:00',
       });
 
       expect(origin).toMatchObject({
-        date: '2027-06-12',
+        date: '2021-06-12',
         tipoDia: 'finde',
         holidayName: null,
         amount: 696_000,
       });
       expect(target).toMatchObject({
-        date: '2027-06-14',
+        date: '2021-06-14',
         tipoDia: 'feriado',
         holidayName: 'Paz del Chaco (trasladado)',
         amount: 960_000,
@@ -501,38 +501,38 @@ describe('Linha do estoque com exclusão lógica (contrato V5 — tombstones)', 
   it('criação e cobrança concordam; guardia histórica é preservada na cobrança', async () => {
     const { db, store, institution } = await createStore('qa-hol-tombstone-pay');
     try {
-      const historical = await putHistorical(db, institution.id, '2027-06-12', {
+      const historical = await putHistorical(db, institution.id, '2021-06-12', {
         tipoDia: 'feriado',
         rate: 80_000,
         holidayName: 'Paz del Chaco',
       });
       await putHoliday(db, {
-        date: '2027-06-12',
+        date: '2021-06-12',
         name: 'Paz del Chaco',
         deletedAt: '2026-12-01T00:00:00.000Z',
-        previousDate: '2027-06-14',
+        previousDate: '2021-06-14',
       });
       await putHoliday(db, {
-        date: '2027-06-14',
+        date: '2021-06-14',
         name: 'Paz del Chaco (trasladado)',
         kind: 'decree',
-        previousDate: '2027-06-12',
+        previousDate: '2021-06-12',
       });
       await store.refresh();
 
-      // Criação nova em 2027-06-12 não é mais bloqueada (transferência confirmada)
+      // Criação nova em 2021-06-12 não é mais bloqueada (transferência confirmada)
       const created = await store.saveGuardia(institution.id, {
-        date: '2027-06-12',
+        date: '2021-06-12',
         start: '07:00',
         end: '19:00',
       });
       expect(created).toMatchObject({ tipoDia: 'finde', holidayName: null });
 
       // Cobrança do lote aceita e preserva a guardia histórica gravada
-      const payment = await store.markBatchPaid(institution.id, '2027-06', {
-        paidOn: '2027-07-05',
+      const payment = await store.markBatchPaid(institution.id, '2021-06', {
+        paidOn: '2021-07-05',
       });
-      expect(payment.period).toBe('2027-06');
+      expect(payment.period).toBe('2021-06');
       expect(await db.cobros.count()).toBe(1);
       expect(await db.guardias.get(historical.id)).toEqual(historical);
     } finally {

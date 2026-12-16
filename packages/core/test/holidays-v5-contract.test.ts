@@ -120,9 +120,11 @@ describe('V5 Holiday Contract — Incerteza Explícita + Bloqueio Tarifa', () =>
       expect(result.hasIncompleteTransferSignal).toBe(true);
       expect(result.uncertainDates.has('2027-06-12')).toBe(true);
       expect(result.blockedDates.has('2027-06-12')).toBe(true); // ← BLOQUEADA
-      expect(isDateUncertain(PY, YEAR, table, '2027-06-12')).toBe(true);
+      // Feriado manual (16/12/2026): o resolver ainda sinaliza incerteza para exibição,
+      // mas a API de tarifa nunca bloqueia nem marca incerteza.
+      expect(isDateUncertain(PY, YEAR, table, '2027-06-12')).toBe(false);
       expect(isDateUncertain(PY, YEAR, table, '2027-06-14')).toBe(false);
-      expect(isTariffBlocked(PY, YEAR, table, '2027-06-12')).toBe(true); // ← BLOQUEADA
+      expect(isTariffBlocked(PY, YEAR, table, '2027-06-12')).toBe(false);
       expect(isTariffBlocked(PY, YEAR, table, '2027-06-14')).toBe(false);
     });
 
@@ -139,8 +141,8 @@ describe('V5 Holiday Contract — Incerteza Explícita + Bloqueio Tarifa', () =>
       expect(result.hasIncompleteTransferSignal).toBe(true);
       expect(result.uncertainDates.has('2027-06-14')).toBe(true);
       expect(result.blockedDates.has('2027-06-14')).toBe(true); // ← BLOQUEADA
-      expect(isDateUncertain(PY, YEAR, table, '2027-06-14')).toBe(true);
-      expect(isTariffBlocked(PY, YEAR, table, '2027-06-14')).toBe(true); // ← BLOQUEADA
+      expect(isDateUncertain(PY, YEAR, table, '2027-06-14')).toBe(false);
+      expect(isTariffBlocked(PY, YEAR, table, '2027-06-14')).toBe(false);
     });
 
     it('Exclusão simples (sem previousDate): merge V3 aplica, sem incerteza, sem bloqueio', () => {
@@ -275,59 +277,58 @@ describe('V5 Holiday Contract — Incerteza Explícita + Bloqueio Tarifa', () =>
     });
   });
 
-  describe('Validação de Tarifa — calculateTipoDia retorna BLOQUEADO para datas incertas', () => {
-    it('Transferência completa: 12/06 (sábado) feriado REMOVIDO → finde; 14/06 (segunda) feriado CONFIRMADO → feriado', () => {
+  describe('Validação de Tarifa — calculateTipoDia manual (nunca bloqueia)', () => {
+    it('Transferência completa: sem marcação 12/06 (sábado) → finde; 14/06 (segunda) → semana', () => {
       const table: HolidayRow[] = [
         deletedRow('2027-06-12', 'Paz del Chaco', 'fixed', '2027-06-14'),
         activeRow('2027-06-14', 'Paz del Chaco (trasladado)', 'decree', '2027-06-12'),
       ];
 
       expect(calculateTipoDia(PY, YEAR, table, '2027-06-12')).toBe('finde');
-      expect(calculateTipoDia(PY, YEAR, table, '2027-06-14')).toBe('feriado');
+      expect(calculateTipoDia(PY, YEAR, table, '2027-06-14')).toBe('semana');
       expect(isTariffBlocked(PY, YEAR, table, '2027-06-12')).toBe(false);
       expect(isTariffBlocked(PY, YEAR, table, '2027-06-14')).toBe(false);
     });
 
-    it('Transferência INCOMPLETA (só nova): 12/06 (sábado) INCERTA → BLOQUEADO (não finde automático)', () => {
+    it('Transferência INCOMPLETA (só nova): 12/06 → finde (não bloqueado); 14/06 → semana', () => {
       const table: HolidayRow[] = [
         activeRow('2027-06-14', 'Paz del Chaco (trasladado)', 'decree', '2027-06-12'),
       ];
 
-      // 12/06: incerta → BLOQUEADO (não sugere finde automático)
-      expect(calculateTipoDia(PY, YEAR, table, '2027-06-12')).toBe('bloqueado');
-      expect(isTariffBlocked(PY, YEAR, table, '2027-06-12')).toBe(true);
-      // 14/06: feriado confirmado → feriado
-      expect(calculateTipoDia(PY, YEAR, table, '2027-06-14')).toBe('feriado');
+      expect(calculateTipoDia(PY, YEAR, table, '2027-06-12')).toBe('finde');
+      expect(isTariffBlocked(PY, YEAR, table, '2027-06-12')).toBe(false);
+      expect(calculateTipoDia(PY, YEAR, table, '2027-06-14')).toBe('semana');
       expect(isTariffBlocked(PY, YEAR, table, '2027-06-14')).toBe(false);
     });
 
-    it('Transferência INCOMPLETA (só tombstone): 14/06 (segunda) incerta → BLOQUEADO (não semana automático)', () => {
+    it('Transferência INCOMPLETA (só tombstone): 14/06 → semana (não bloqueado); 12/06 → finde', () => {
       const table: HolidayRow[] = [
         deletedRow('2027-06-12', 'Paz del Chaco', 'fixed', '2027-06-14'),
       ];
 
-      expect(calculateTipoDia(PY, YEAR, table, '2027-06-14')).toBe('bloqueado');
-      expect(isTariffBlocked(PY, YEAR, table, '2027-06-14')).toBe(true);
-      // 12/06: suprimida + sábado → finde (não incerta)
+      expect(calculateTipoDia(PY, YEAR, table, '2027-06-14')).toBe('semana');
+      expect(isTariffBlocked(PY, YEAR, table, '2027-06-14')).toBe(false);
       expect(calculateTipoDia(PY, YEAR, table, '2027-06-12')).toBe('finde');
       expect(isTariffBlocked(PY, YEAR, table, '2027-06-12')).toBe(false);
     });
 
-    it('Exclusão simples 08/12 (quarta): 08/12 → semana (feriado removido, sem bloqueio)', () => {
+    it('Exclusão simples 08/12 (quarta): sem marcação → semana, sem bloqueio', () => {
       const table: HolidayRow[] = [deletedRow('2027-12-08', 'Virgen de Caacupé', 'fixed')];
 
       expect(calculateTipoDia(PY, YEAR, table, '2027-12-08')).toBe('semana');
       expect(isTariffBlocked(PY, YEAR, table, '2027-12-08')).toBe(false);
     });
 
-    it('Feriado CONFIRMADO em fim de semana (25/12/2027 = sábado): FERIADO (feriado > finde)', () => {
+    it('Feriado oficial em fim de semana (25/12/2027 = sábado): sem marcação → finde; com marcação → feriado', () => {
       const table: HolidayRow[] = [];
-      expect(calculateTipoDia(PY, YEAR, table, '2027-12-25')).toBe('feriado');
+      expect(calculateTipoDia(PY, YEAR, table, '2027-12-25')).toBe('finde');
+      expect(calculateTipoDia(PY, YEAR, table, '2027-12-25', null, 'feriado')).toBe('feriado');
     });
 
-    it('Feriado default em dia útil (01/01/2027 = sexta): FERIADO', () => {
+    it('Feriado oficial em dia útil (01/01/2027 = sexta): sem marcação → semana; com marcação → feriado', () => {
       const table: HolidayRow[] = [];
-      expect(calculateTipoDia(PY, YEAR, table, '2027-01-01')).toBe('feriado');
+      expect(calculateTipoDia(PY, YEAR, table, '2027-01-01')).toBe('semana');
+      expect(calculateTipoDia(PY, YEAR, table, '2027-01-01', null, 'feriado')).toBe('feriado');
     });
 
     it('Fim de semana sem feriado (05/06/2027 = sábado): FINDE', () => {
@@ -342,7 +343,7 @@ describe('V5 Holiday Contract — Incerteza Explícita + Bloqueio Tarifa', () =>
       expect(calculateTipoDia(PY, YEAR, table, '2027-06-07')).toBe('semana');
     });
 
-    it('Com calendário validado: resolve incerteza, tarifa normal (feriado > finde)', () => {
+    it('Calendário validado não cria feriado automático: sem marcação segue finde/semana', () => {
       const validatedCal = makeValidatedCalendar('v2027-complete', YEAR, [
         { date: '2027-06-14', name: 'Paz del Chaco (trasladado)', kind: 'decree' },
         { date: '2027-12-08', name: 'Virgen de Caacupé', kind: 'fixed' },
@@ -353,13 +354,14 @@ describe('V5 Holiday Contract — Incerteza Explícita + Bloqueio Tarifa', () =>
         activeRow('2027-06-14', 'Paz del Chaco (trasladado)', 'decree', '2027-06-12'),
       ];
 
-      // 12/06: não está no calendário validado + sábado → finde (NÃO bloqueado)
       expect(calculateTipoDia(PY, YEAR, table, '2027-06-12', validatedCal)).toBe('finde');
       expect(isTariffBlocked(PY, YEAR, table, '2027-06-12', validatedCal)).toBe(false);
-      // 14/06: está no calendário validado + segunda → feriado
-      expect(calculateTipoDia(PY, YEAR, table, '2027-06-14', validatedCal)).toBe('feriado');
-      // 25/12: está no calendário validado + sábado → FERIADO (feriado > finde)
-      expect(calculateTipoDia(PY, YEAR, table, '2027-12-25', validatedCal)).toBe('feriado');
+      expect(calculateTipoDia(PY, YEAR, table, '2027-06-14', validatedCal)).toBe('semana');
+      expect(calculateTipoDia(PY, YEAR, table, '2027-12-25', validatedCal)).toBe('finde');
+      // Com marcação explícita, qualquer data vira feriado.
+      expect(calculateTipoDia(PY, YEAR, table, '2027-06-14', validatedCal, 'feriado')).toBe(
+        'feriado',
+      );
     });
   });
 
@@ -440,7 +442,7 @@ describe('V5 Holiday Contract — Incerteza Explícita + Bloqueio Tarifa', () =>
       expect(result1.hasIncompleteTransferSignal).toBe(true);
       expect(result1.uncertainDates.has('2027-06-12')).toBe(true);
       expect(result1.blockedDates.has('2027-06-12')).toBe(true);
-      expect(calculateTipoDia(PY, YEAR, page1, '2027-06-12')).toBe('bloqueado');
+      expect(calculateTipoDia(PY, YEAR, page1, '2027-06-12')).toBe('finde');
 
       const page2: HolidayRow[] = [
         ...page1,
@@ -461,7 +463,7 @@ describe('V5 Holiday Contract — Incerteza Explícita + Bloqueio Tarifa', () =>
       expect(result1.hasIncompleteTransferSignal).toBe(true);
       expect(result1.uncertainDates.has('2027-06-14')).toBe(true);
       expect(result1.blockedDates.has('2027-06-14')).toBe(true);
-      expect(calculateTipoDia(PY, YEAR, page1, '2027-06-14')).toBe('bloqueado');
+      expect(calculateTipoDia(PY, YEAR, page1, '2027-06-14')).toBe('semana');
 
       const page2: HolidayRow[] = [
         ...page1,
@@ -503,7 +505,7 @@ describe('V5 Holiday Contract — Incerteza Explícita + Bloqueio Tarifa', () =>
       expect(lookup('2027-06-12')).toBe('Paz del Chaco');
       expect(lookup('2027-06-14')).toBe('Paz del Chaco (trasladado)');
       expect(isTariffBlocked(PY, YEAR, table, '2027-06-12')).toBe(false);
-      expect(calculateTipoDia(PY, YEAR, table, '2027-06-12')).toBe('feriado'); // default confirmado
+      expect(calculateTipoDia(PY, YEAR, table, '2027-06-12')).toBe('finde'); // manual: sábado sem marcação
     });
   });
 
@@ -530,8 +532,8 @@ describe('V5 Holiday Contract — Incerteza Explícita + Bloqueio Tarifa', () =>
         activeRow('2027-06-14', 'Paz del Chaco (trasladado)', 'decree', '2027-06-12'),
       ];
 
-      // Nova guardia em 12/06 (incerta) → BLOQUEADO
-      expect(calculateTipoDia(PY, YEAR, table, '2027-06-12')).toBe('bloqueado');
+      // Nova guardia em 12/06 (sábado) sem marcação → finde (nunca bloqueado)
+      expect(calculateTipoDia(PY, YEAR, table, '2027-06-12')).toBe('finde');
 
       // Mas guarda JÁ GRAVADA em 12/06 (quando era feriado) mantém tipoDia='feriado'
       // Isso é responsabilidade do store.ts (snapshot), não deste contrato

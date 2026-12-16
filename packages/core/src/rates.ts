@@ -1,4 +1,5 @@
 import { addDays, crossesMidnight, dayOfWeek, durationMinutes, toMinutes, periodOf } from './time';
+import { isManualHolidayDate } from './holidays';
 import type {
   Amount,
   BlockTimes,
@@ -31,13 +32,30 @@ export interface DayClassification {
   holidayName: string | null;
 }
 
-/** R4: by the start date only, with precedence feriado > finde > semana (unless overridden). */
+/**
+ * R4 — tipo de dia pela data de início, com corte em 2027-01-01 (decisão do usuário 16/12/2026):
+ * - Até 2026-12-31: regra anterior — detecção automática pelo calendário (feriado > finde > semana),
+ *   respeitando holidayOverride ('feriado' força feriado; 'no_feriado' suprime o feriado oficial).
+ * - A partir de 2027-01-01: manual — feriado só com holidayOverride==='feriado'; sem marcação usa
+ *   finde/semana. O calendário não decide o tipo; `holidays` só rotula o nome quando marcado.
+ */
 export function dayTypeOf(
   date: IsoDate,
   holidays: HolidayLookup,
   weekendDays: readonly number[] = [0, 6],
   holidayOverride?: HolidayOverride | null,
 ): DayClassification {
+  if (isManualHolidayDate(date)) {
+    if (holidayOverride === 'feriado') {
+      return { tipoDia: 'feriado', holidayName: holidays(date) };
+    }
+    return {
+      tipoDia: weekendDays.includes(dayOfWeek(date)) ? 'finde' : 'semana',
+      holidayName: null,
+    };
+  }
+
+  // Regra anterior (<= 2026-12-31): detecção automática pelo calendário oficial.
   const officialHoliday = holidays(date);
   if (holidayOverride === 'feriado') return { tipoDia: 'feriado', holidayName: officialHoliday };
   if (holidayOverride !== 'no_feriado' && officialHoliday) {

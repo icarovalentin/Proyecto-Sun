@@ -11,7 +11,12 @@ import {
 } from './schema';
 import { assertAmount, roundAmount } from './money';
 import { durationMinutes } from './time';
-import { calculateTipoDia, hasConfirmedHoliday, holidayLookupContract } from './holidays';
+import {
+  calculateTipoDia,
+  hasConfirmedHoliday,
+  holidayLookupContract,
+  isManualHolidayDate,
+} from './holidays';
 import type { CountryCode } from './countries';
 import type {
   Amount,
@@ -277,9 +282,8 @@ export function resetGuardiaAmount(guardia: Guardia, clock: Clock = systemClock)
 }
 
 /**
- * V5: Snapshot using calculateTipoDia with full holiday table and validated calendar.
- * An uncertain transfer blocks saving even when a manual amount or override is supplied.
- * A holiday override only applies after the transfer has been resolved.
+ * Bloqueio de tarifa por data incerta. Lançado apenas para datas <= 2026-12-31 (regra anterior).
+ * A partir de 2027-01-01 (feriado manual) snapshotV5 nunca o lança. Mantido exportado para a UI.
  */
 export class TariffBlockedError extends Error {
   constructor(readonly date: IsoDate) {
@@ -322,7 +326,7 @@ export function snapshotV5({
   const year = Number(shift.date.slice(0, 4));
   const rateSource = pricingInstitution ?? institution;
 
-  // Calculate tipoDia using V5 contract (respects holidayOverride)
+  // Corte 2027-01-01: <=2026 usa a regra anterior (pode bloquear); 2027+ é manual, nunca bloqueia.
   const tipoDiaCalc = calculateTipoDia(
     country,
     year,
@@ -331,21 +335,18 @@ export function snapshotV5({
     validatedCalendar,
     holidayOverride,
   );
-
   if (tipoDiaCalc === 'bloqueado') {
     throw new TariffBlockedError(shift.date);
   }
-
   const tipoDiaForStorage = tipoDiaCalc;
 
-  // Get holiday name for display:
-  // - If user explicitly set holidayOverride to 'feriado', show the holiday name (user confirmed it's a holiday)
-  // - If user explicitly set holidayOverride to 'no_feriado', hide the holiday name (user confirmed it's NOT a holiday)
-  // - Otherwise, show confirmed holidays from the contract
+  // Nome do feriado: com marcação explícita mostra o nome oficial. Sem marcação, só mostra o
+  // feriado confirmado em <=2026 (regra anterior); em 2027+ sem marcação não há nome.
   let holidayName: string | null = null;
   if (holidayOverride === 'feriado') {
     holidayName = holidayLookupContract(country, holidayTable, validatedCalendar)(shift.date);
   } else if (
+    !isManualHolidayDate(shift.date) &&
     holidayOverride !== 'no_feriado' &&
     hasConfirmedHoliday(country, year, holidayTable, shift.date, validatedCalendar)
   ) {

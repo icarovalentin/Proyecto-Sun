@@ -760,16 +760,16 @@ describe('datas de transferência incompleta', () => {
   const holiday = () =>
     createRecord({
       countryCode: 'PY' as const,
-      date: '2027-06-14',
+      date: '2021-06-14',
       name: 'Traslado',
       kind: 'decree' as const,
-      previousDate: '2027-06-12',
+      previousDate: '2021-06-12',
     });
   const draftFor = (institutionId: string, idempotencyKey: string) => ({
     idempotencyKey,
     institutionId,
-    dates: ['2027-06-12'],
-    anchorDate: '2027-06-12',
+    dates: ['2021-06-12'],
+    anchorDate: '2021-06-12',
     blockMode: 'diurna' as const,
     start: '07:00',
     end: '19:00',
@@ -801,31 +801,31 @@ describe('datas de transferência incompleta', () => {
     });
     await store.db.validatedCalendars.bulkPut([
       cal('wrong-year', 2026, 'PY', '2026-12-01'),
-      cal('wrong-country', 2027, 'BR', '2026-12-02'),
-      cal('deleted', 2027, 'PY', '2026-12-03', '2026-12-04'),
+      cal('wrong-country', 2021, 'BR', '2026-12-02'),
+      cal('deleted', 2021, 'PY', '2026-12-03', '2026-12-04'),
     ]);
     await store.refresh();
     const { rerender } = render(
       <SunProvider store={store}>
-        <RegistroScreen initialDate="2027-06-12" onNavigate={() => {}} />
+        <RegistroScreen initialDate="2021-06-12" onNavigate={() => {}} />
       </SunProvider>,
     );
     expect(screen.getByText(/traslado del feriado no está confirmado/i)).toBeInTheDocument();
     await store.db.validatedCalendars.bulkPut([
-      cal('older', 2027, 'PY', '2026-12-05'),
-      cal('newer', 2027, 'PY', '2026-12-06'),
+      cal('older', 2021, 'PY', '2026-12-05'),
+      cal('newer', 2021, 'PY', '2026-12-06'),
     ]);
     await store.refresh();
     rerender(
       <SunProvider store={store}>
-        <RegistroScreen initialDate="2027-06-12" onNavigate={() => {}} />
+        <RegistroScreen initialDate="2021-06-12" onNavigate={() => {}} />
       </SunProvider>,
     );
     expect(screen.queryByText(/traslado del feriado no está confirmado/i)).toBeNull();
-    expect(store.getSnapshot().validatedCalendars.find((c) => c.year === 2027)?.id).toBe('newer');
+    expect(store.getSnapshot().validatedCalendars.find((c) => c.year === 2021)?.id).toBe('newer');
   });
 
-  it('verifica o calendário de cada ano na virada de um turno de 24 horas', async () => {
+  it('não bloqueia o segundo bloco de 24 horas que começa em 2027', async () => {
     const { store } = await makeCoverageStore();
     await store.db.holidays.put(
       createRecord({
@@ -856,10 +856,8 @@ describe('datas de transferência incompleta', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: /más opciones/i }));
     fireEvent.click(screen.getByRole('button', { name: /empieza/i }));
-    expect(screen.getByText(/traslado del feriado no está confirmado/i)).toHaveTextContent(
-      '2027-01-01',
-    );
-    expect(screen.getByRole('button', { name: /^Guardar/ })).toBeDisabled();
+    expect(screen.queryByText(/traslado del feriado no está confirmado/i)).toBeNull();
+    expect(screen.getByRole('button', { name: /^Guardar/ })).toBeEnabled();
   });
 
   it('encaminha pendência ainda não gravada para revisão com mensagem específica', async () => {
@@ -923,7 +921,7 @@ describe('datas de transferência incompleta', () => {
     const { store } = await makeCoverageStore();
     render(
       <SunProvider store={store}>
-        <RegistroScreen initialDates={['2027-06-11', '2027-06-12']} onNavigate={() => {}} />
+        <RegistroScreen initialDates={['2021-06-11', '2021-06-12']} onNavigate={() => {}} />
       </SunProvider>,
     );
     await store.db.holidays.put(holiday());
@@ -938,7 +936,7 @@ describe('datas de transferência incompleta', () => {
   it('editação com calendário alterado após abertura mantém registro original', async () => {
     const { store, institution } = await makeCoverageStore();
     const original = await store.saveGuardia(institution.id, {
-      date: '2027-06-12',
+      date: '2021-06-12',
       start: '07:00',
       end: '19:00',
     });
@@ -957,11 +955,11 @@ describe('datas de transferência incompleta', () => {
     'não muda a tela ao concluir gravação anterior (%s)',
     async (scenario) => {
       const { store, institution } = await makeCoverageStore();
-      const shift = { date: '2027-06-11', start: '07:00', end: '19:00', note: 'A' };
+      const shift = { date: '2021-06-11', start: '07:00', end: '19:00', note: 'A' };
       const a = await store.saveGuardia(institution.id, shift);
       const b = await store.saveGuardia(institution.id, {
         ...shift,
-        date: '2027-06-12',
+        date: '2021-06-12',
         note: 'B',
       });
       const save = store.saveGuardia.bind(store);
@@ -1011,13 +1009,13 @@ describe('datas de transferência incompleta', () => {
   it('carrega os campos corretos ao trocar o plantão em edição', async () => {
     const { store, institution } = await makeCoverageStore();
     const first = await store.saveGuardia(institution.id, {
-      date: '2027-06-11',
+      date: '2021-06-11',
       start: '07:00',
       end: '19:00',
       note: 'primeiro',
     });
     const second = await store.saveGuardia(institution.id, {
-      date: '2027-06-12',
+      date: '2021-06-12',
       start: '07:00',
       end: '19:00',
       note: 'segundo',
@@ -1049,7 +1047,7 @@ describe('datas de transferência incompleta', () => {
   ] as const)('recusa edição quando %s muda após abrir a tela', async (cenario) => {
     const { store, institution } = await makeCoverageStore();
     const original = await store.saveGuardia(institution.id, {
-      date: '2027-06-11',
+      date: '2021-06-11',
       start: '07:00',
       end: '19:00',
       note: 'inicial',
@@ -1077,9 +1075,9 @@ describe('datas de transferência incompleta', () => {
     expect(await store.db.guardias.count()).toBe(1);
   });
   it.each([
-    { dates: ['2027-06-12'], mode: 'diurna' as const, nextDay: false },
-    { dates: ['2027-06-11', '2027-06-12'], mode: 'diurna' as const, nextDay: false },
-    { dates: ['2027-06-11'], mode: '24h' as const, nextDay: true },
+    { dates: ['2021-06-12'], mode: 'diurna' as const, nextDay: false },
+    { dates: ['2021-06-11', '2021-06-12'], mode: 'diurna' as const, nextDay: false },
+    { dates: ['2021-06-11'], mode: '24h' as const, nextDay: true },
   ])(
     'oculta valores e bloqueia gravação para $dates, turno $mode',
     async ({ dates, mode, nextDay }) => {
@@ -1087,10 +1085,10 @@ describe('datas de transferência incompleta', () => {
       await store.db.holidays.put(
         createRecord({
           countryCode: 'PY' as const,
-          date: '2027-06-14',
+          date: '2021-06-14',
           name: 'Traslado',
           kind: 'decree' as const,
-          previousDate: '2027-06-12',
+          previousDate: '2021-06-12',
         }),
       );
       await store.refresh();
@@ -1105,7 +1103,7 @@ describe('datas de transferência incompleta', () => {
         fireEvent.click(screen.getByRole('button', { name: /empieza/i }));
       }
       expect(await screen.findByText(/traslado del feriado no está confirmado/i)).toHaveTextContent(
-        '2027-06-12',
+        '2021-06-12',
       );
       expect(screen.getByRole('button', { name: /^Guardar/ })).toBeDisabled();
       expect(screen.queryByText(/Tarifa automática:/)).toBeNull();
@@ -1117,7 +1115,7 @@ describe('datas de transferência incompleta', () => {
   it('recusa edição quando a tarifa da instituição original muda após abrir', async () => {
     const { store, institution, original } = await makeCoverageStore();
     const saved = await store.saveGuardia(institution.id, {
-      date: '2027-06-11',
+      date: '2021-06-11',
       start: '07:00',
       end: '19:00',
       tipo: 'cobertura',
@@ -1441,21 +1439,39 @@ describe('RegistroScreen coberturas', () => {
   });
 });
 
+it('offers keyboard selection for manual holiday choices on the first day of 2027', async () => {
+  const { store } = await makeCoverageStore();
+  render(
+    <SunProvider store={store} remote={null}>
+      <RegistroScreen initialDate="2027-01-01" onNavigate={() => {}} />
+    </SunProvider>,
+  );
+  const ordinary = await screen.findByRole('radio', { name: 'No es feriado' });
+  const holiday = screen.getByRole('radio', { name: 'Feriado' });
+  expect(screen.queryByRole('radio', { name: 'Automático' })).toBeNull();
+  expect(ordinary).toBeChecked();
+  ordinary.focus();
+  fireEvent.keyDown(ordinary, { key: 'ArrowRight' });
+  expect(holiday).toHaveFocus();
+  expect(holiday).toBeChecked();
+  expect(holiday).toHaveStyle({ minHeight: '48px' });
+  expect(screen.getByText(/Nuevo importe:/)).toHaveTextContent('960.000');
+});
 describe('região de status persistente do aviso de feriado', () => {
   const holiday = () =>
     createRecord({
       countryCode: 'PY' as const,
-      date: '2027-06-14',
+      date: '2021-06-14',
       name: 'Traslado',
       kind: 'decree' as const,
-      previousDate: '2027-06-12',
+      previousDate: '2021-06-12',
     });
 
   it('mantém a região montada, vazia e oculta quando a tarifa está liberada', async () => {
     const { store } = await makeCoverageStore();
     render(
       <SunProvider store={store}>
-        <RegistroScreen initialDate="2027-06-11" onNavigate={() => {}} />
+        <RegistroScreen initialDate="2021-06-11" onNavigate={() => {}} />
       </SunProvider>,
     );
     await waitFor(() =>
@@ -1471,21 +1487,21 @@ describe('região de status persistente do aviso de feriado', () => {
     await store.refresh();
     const { rerender } = render(
       <SunProvider store={store}>
-        <RegistroScreen initialDate="2027-06-12" onNavigate={() => {}} />
+        <RegistroScreen initialDate="2021-06-12" onNavigate={() => {}} />
       </SunProvider>,
     );
     const blocked = await screen.findByText(
-      /traslado del feriado no está confirmado en 2027-06-12/i,
+      /traslado del feriado no está confirmado en 2021-06-12/i,
     );
     const region = blocked.closest('div[role="status"]');
     expect(region).not.toBeNull();
     expect(region!.className).not.toContain('sol-visually-hidden');
     expect(screen.getByRole('button', { name: /^Guardar/ })).toBeDisabled();
     await store.db.validatedCalendars.put({
-      id: 'calendar-2027',
+      id: 'calendar-2021',
       userId: 'local',
       version: '1',
-      year: 2027,
+      year: 2021,
       country: 'PY',
       entries: [],
       isComplete: true,
@@ -1496,7 +1512,7 @@ describe('região de status persistente do aviso de feriado', () => {
     await store.refresh();
     rerender(
       <SunProvider store={store}>
-        <RegistroScreen initialDate="2027-06-12" onNavigate={() => {}} />
+        <RegistroScreen initialDate="2021-06-12" onNavigate={() => {}} />
       </SunProvider>,
     );
     await waitFor(() => expect(region!.textContent).toBe(''));

@@ -36,6 +36,21 @@ export interface RegistroEvaluation {
   inheritsFrom: { jornada: Jornada; tipoDia: TipoDia } | null;
 }
 
+export function matchesSavedGuardiaTariff(
+  guardia: Guardia,
+  shift: ShiftTimes & { institutionId: string; institucionOriginalId: string | null },
+): boolean {
+  return (
+    shift.institutionId === guardia.institutionId &&
+    shift.institucionOriginalId === (guardia.institucionOriginalId ?? null) &&
+    shift.date === guardia.date &&
+    shift.start === guardia.start &&
+    shift.end === guardia.end &&
+    (shift.bonificacion ?? 0) === (guardia.bonificacion ?? 0) &&
+    (shift.holidayOverride ?? null) === (guardia.holidayOverride ?? null)
+  );
+}
+
 export function weekStripFor(date: IsoDate): IsoDate[] {
   const sunday = addDays(date, -dayOfWeek(date));
   return Array.from({ length: 7 }, (_, i) => addDays(sunday, i));

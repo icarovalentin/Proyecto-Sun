@@ -153,6 +153,11 @@ export const en: Catalog = {
   'reg.startWith': 'Starts with',
   'reg.autoRate': 'Auto rate: {weekday}, {dayType} · {inst}',
   'reg.holidayLabel': 'HOLIDAY',
+  'reg.holidayExplicit': 'Public holiday',
+  'reg.holidayExplicitNo': 'Not a public holiday',
+  'reg.holidaySeparate': 'To mark a date as a public holiday, log that shift separately.',
+  'reg.holidaySavedRate': 'Saved at the public holiday rate.',
+  'reg.holidayNewAmount': 'New amount: {amount}.',
   'reg.holidayAuto': 'Automatic',
   'reg.holidayManualClearedForMultipleDates':
     'Selecting multiple dates cleared the manual holiday setting. The batch uses the automatic holiday setting for each date. You can set it again for a single date.',
