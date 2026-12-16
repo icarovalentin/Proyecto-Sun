@@ -1276,6 +1276,10 @@
   {
    "date": "2026-12-15",
    "text": "F3-6: candidata local corrige a omissão de 20 de junho na base e no seed 2026–2027, com teste de regressão e rotina de revisão anual. Supabase não alterado; decretos especiais seguem em revisão."
+  },
+  {
+   "date": "2026-12-15",
+   "text": "Candidata local ajusta a área útil do formulário de acesso e os ícones da barra de status nas boas-vindas do Android. Reteste no AVD pendente."
   }
  ]
 }

@@ -13,7 +13,8 @@ import { circleBtn } from '../ui/sol';
 
 const pageStyle: CSSProperties = {
   position: 'relative',
-  minHeight: '100dvh',
+  // The fullscreen shell already pads for both system bars.
+  minHeight: 'calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))',
   boxSizing: 'border-box',
   background: 'var(--bg)',
   color: 'var(--ink)',
