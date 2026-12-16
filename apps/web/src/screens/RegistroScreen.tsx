@@ -17,6 +17,7 @@ import {
   formatNumber,
   guardiaTipo,
   isGuardiaLocked,
+  isManualHolidayDate,
   isTariffBlocked,
   jornadaOf,
   randomIds,
@@ -367,8 +368,7 @@ function RegistroForm({
 
   const effectiveBonificacion = parsedBonificacion ?? 0;
 
-  const manualHolidayStart = '2027-01-01';
-  const usesManualHoliday = primaryDate >= manualHolidayStart;
+  const usesManualHoliday = isManualHolidayDate(primaryDate);
   const manualHolidayNeedsSeparateEntry =
     usesManualHoliday &&
     blockMode === '24h' &&
@@ -1065,7 +1065,7 @@ function RegistroForm({
     'var(--track)',
   );
   const firstPreview = usesSavedTariff && editingGuardia ? editingGuardia : evaluation.previews[0];
-  const hasManualHolidayDate = tariffDates.some((date) => date >= manualHolidayStart);
+  const hasManualHolidayDate = tariffDates.some(isManualHolidayDate);
   const holidayNeedsSeparateEntry = hasManualHolidayDate && tariffDates.length > 1;
   const selectedHolidayOption = effectiveHolidayOverride;
   const holidayLabel = t.t(usesManualHoliday ? 'reg.holidayExplicit' : 'reg.holidayLabel');
@@ -1632,7 +1632,7 @@ function RegistroForm({
             const wd = t.date(d, { weekday: 'short' }).replace('.', '').slice(0, 2).toUpperCase();
             const dayClassification = dayTypeOf(
               d,
-              d < manualHolidayStart ? ratingContext.holidays : () => null,
+              ratingContext.holidays,
               ratingContext.weekendDays,
             );
             const isHolidayDay = dayClassification.tipoDia === 'feriado';

@@ -855,11 +855,11 @@ describe('V5 Historical Preservation — blocked dates do not affect saved guard
       id: 'vc-1',
       userId: 'local',
       version: 'v1',
-      year: 2027,
+      year: 2021,
       country: 'PY' as const,
       entries: [
-        { date: '2027-06-12', name: 'Paz del Chaco (original)', kind: 'fixed' as const },
-        { date: '2027-06-14', name: 'Paz del Chaco (trasladado)', kind: 'decree' as const },
+        { date: '2021-06-12', name: 'Paz del Chaco (original)', kind: 'fixed' as const },
+        { date: '2021-06-14', name: 'Paz del Chaco (trasladado)', kind: 'decree' as const },
       ],
       isComplete: true,
       createdAt: new Date().toISOString(),
@@ -869,9 +869,9 @@ describe('V5 Historical Preservation — blocked dates do not affect saved guard
 
     await store.setValidatedCalendar(validatedCal);
 
-    // Now 2027-06-12 is confirmed as a holiday (via validated calendar)
+    // Now 2021-06-12 is confirmed as a holiday (via validated calendar)
     const guardia = await store.saveGuardia(inst.id, {
-      date: '2027-06-12',
+      date: '2021-06-12',
       start: '07:00',
       end: '19:00',
     });
