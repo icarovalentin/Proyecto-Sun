@@ -1308,6 +1308,10 @@
   {
    "date": "2026-12-16",
    "text": "P-8 concluída (12 e-mails Gmail salvos em Testadores internos Sun), F2-5 concluída (AAB v3 605c1c6 validado e aceito no Play Console como versionCode 3 / 1.0), F2-1b em andamento (ficha es-PY 12/12 e AAB v3 enviados para revisão em Teste fechado - Alpha; aguardando aprovação Google e opt-in de 14 dias) e F3-6 em andamento (PRs #84 e #91 integrados na main 605c1c6 com 742 testes; atualização remota no Supabase pendente)."
+  },
+  {
+   "date": "2026-12-16",
+   "text": "F0-9: CSP endurecida em vercel.json (com hash de plano.html e suporte a PWA, PDF WASM, Supabase e Sentry), workflow agendado de auditoria de dependências e script audit adicionados, com testes e pnpm run audit verdes; revisão técnica e revisão independente de segurança aprovadas, CI e Vercel verdes, merge na main (PR #93). Homologação de conta, sync e backup com dados de teste pendente."
   }
  ]
 }
