@@ -227,6 +227,7 @@ function RegistroForm({
   );
   const holidayAmountBeforeChoice = useRef<number | null>(null);
   const holidayAmountStatus = useRef<HTMLSpanElement>(null);
+  const blockedTariffStatus = useRef<HTMLSpanElement>(null);
   const [holidayResetForMultipleDates, setHolidayResetForMultipleDates] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -427,6 +428,24 @@ function RegistroForm({
     return isTariffBlocked(country, year, state.holidays, date, calendar);
   });
   const tariffReady = state.ready && blockedTariffDates.length === 0;
+  const blockedTariffMessage =
+    state.ready && !tariffReady
+      ? t.t('reg.tariffBlocked', { dates: blockedTariffDates.join(', ') })
+      : '';
+
+  useEffect(() => {
+    const status = blockedTariffStatus.current;
+    if (!active || !status || !blockedTariffMessage) return;
+
+    // Let TalkBack finish the date control's checked-state feedback first.
+    const announcement = window.setTimeout(() => {
+      status.textContent = blockedTariffMessage;
+    }, 250);
+    return () => {
+      window.clearTimeout(announcement);
+      status.textContent = '';
+    };
+  }, [active, blockedTariffMessage]);
 
   const manualAmountNoticeId = useId();
   const showManualAmountNotice = blockMode === '24h' && Boolean(manualAmountText?.trim());
@@ -1760,15 +1779,17 @@ function RegistroForm({
           role="status"
           aria-live="assertive"
           aria-atomic="true"
-          className={tariffReady ? 'sol-visually-hidden' : undefined}
-          style={{ color: 'var(--bad-text-on-bg)', fontSize: 13, lineHeight: 1.4 }}
+          className="sol-visually-hidden"
+          data-testid="tariff-announcement"
         >
           <span ref={holidayAmountStatus} hidden={!tariffReady || !usesManualHoliday} />
-          {!tariffReady &&
-            (!state.ready
-              ? t.t('reg.tariffChecking')
-              : t.t('reg.tariffBlocked', { dates: blockedTariffDates.join(', ') }))}
+          <span ref={blockedTariffStatus} />
         </div>
+        {!tariffReady && (
+          <div style={{ color: 'var(--bad-text-on-bg)', fontSize: 13, lineHeight: 1.4 }}>
+            {state.ready ? blockedTariffMessage : t.t('reg.tariffChecking')}
+          </div>
+        )}
         <span style={eyebrow}>{t.t('reg.jornada')}</span>
         <div
           style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0px, 1fr))', gap: 10 }}
