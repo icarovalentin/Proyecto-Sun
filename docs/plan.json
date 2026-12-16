@@ -1332,6 +1332,10 @@
   {
    "date": "2026-12-16",
    "text": "Sobre: exibe a versão e o número de compilação do pacote Android instalado (SunAppInfoPlugin) mantendo o commit dos assets web; QA offline no emulador Android API 37 aprovou Versión 1.0 e Compilación 3 batendo com dumpsys package."
+  },
+  {
+   "date": "2026-12-16",
+   "text": "Android v4: atualiza versionCode para 4 mantendo versionName 1.0 em apps/web/android/app/build.gradle para preparar a geração local assinada autorizada pelo Icaro (sem publicação na loja). Limites mantidos: commit no harness QA e tela Sobre pós-login no app completo ainda não verificados."
   }
  ]
 }
