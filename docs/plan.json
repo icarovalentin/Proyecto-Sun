@@ -1320,6 +1320,10 @@
   {
    "date": "2026-12-16",
    "text": "Teste de PDF em WebView legada: desativa a porta WebSocket do Vite e ajusta o limite dos cenários de renderização completa após reproduzir timeout sob carga."
+  },
+  {
+   "date": "2026-12-16",
+   "text": "F4-1: QA independente no emulador Android API 37 offline com TalkBack 17 aprovou 2 de 2 cenários: anúncio completo do motivo do bloqueio de 2026 e do novo valor ao marcar feriado em 2027. A revisão técnica independente aprovou a correção."
   }
  ]
 }
