@@ -1686,16 +1686,16 @@ function RegistroForm({
       <section
         style={{ padding: '14px 16px 0px', display: 'flex', flexDirection: 'column', gap: 8 }}
       >
-        {!tariffReady && (
-          <div
-            role="status"
-            style={{ color: 'var(--bad-text-on-bg)', fontSize: 13, lineHeight: 1.4 }}
-          >
-            {!state.ready
+        <div
+          role="status"
+          className={tariffReady ? 'sol-visually-hidden' : undefined}
+          style={{ color: 'var(--bad-text-on-bg)', fontSize: 13, lineHeight: 1.4 }}
+        >
+          {!tariffReady &&
+            (!state.ready
               ? t.t('reg.tariffChecking')
-              : t.t('reg.tariffBlocked', { dates: blockedTariffDates.join(', ') })}
-          </div>
-        )}
+              : t.t('reg.tariffBlocked', { dates: blockedTariffDates.join(', ') }))}
+        </div>
         <span style={eyebrow}>{t.t('reg.jornada')}</span>
         <div
           style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0px, 1fr))', gap: 10 }}

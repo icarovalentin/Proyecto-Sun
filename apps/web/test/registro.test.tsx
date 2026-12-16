@@ -1438,3 +1438,67 @@ describe('RegistroScreen coberturas', () => {
     ).toBe(true);
   });
 });
+
+describe('região de status persistente do aviso de feriado', () => {
+  const holiday = () =>
+    createRecord({
+      countryCode: 'PY' as const,
+      date: '2027-06-14',
+      name: 'Traslado',
+      kind: 'decree' as const,
+      previousDate: '2027-06-12',
+    });
+
+  it('mantém a região montada, vazia e oculta quando a tarifa está liberada', async () => {
+    const { store } = await makeCoverageStore();
+    render(
+      <SunProvider store={store}>
+        <RegistroScreen initialDate="2027-06-11" onNavigate={() => {}} />
+      </SunProvider>,
+    );
+    await waitFor(() =>
+      expect(document.querySelector('div[role="status"].sol-visually-hidden')).not.toBeNull(),
+    );
+    const region = document.querySelector('div[role="status"].sol-visually-hidden');
+    expect(region!.textContent).toBe('');
+  });
+
+  it('anuncia no mesmo elemento ao bloquear e libera sem desmontar a região', async () => {
+    const { store } = await makeCoverageStore();
+    await store.db.holidays.put(holiday());
+    await store.refresh();
+    const { rerender } = render(
+      <SunProvider store={store}>
+        <RegistroScreen initialDate="2027-06-12" onNavigate={() => {}} />
+      </SunProvider>,
+    );
+    const blocked = await screen.findByText(
+      /traslado del feriado no está confirmado en 2027-06-12/i,
+    );
+    const region = blocked.closest('div[role="status"]');
+    expect(region).not.toBeNull();
+    expect(region!.className).not.toContain('sol-visually-hidden');
+    expect(screen.getByRole('button', { name: /^Guardar/ })).toBeDisabled();
+    await store.db.validatedCalendars.put({
+      id: 'calendar-2027',
+      userId: 'local',
+      version: '1',
+      year: 2027,
+      country: 'PY',
+      entries: [],
+      isComplete: true,
+      createdAt: '2026-12-06',
+      updatedAt: '2026-12-06',
+      deletedAt: null,
+    });
+    await store.refresh();
+    rerender(
+      <SunProvider store={store}>
+        <RegistroScreen initialDate="2027-06-12" onNavigate={() => {}} />
+      </SunProvider>,
+    );
+    await waitFor(() => expect(region!.textContent).toBe(''));
+    expect(region!.isConnected).toBe(true);
+    expect(region!.className).toContain('sol-visually-hidden');
+  });
+});

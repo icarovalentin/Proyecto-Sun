@@ -1,6 +1,6 @@
 {
  "project": "Sun Shift",
- "updated": "2026-12-15",
+ "updated": "2026-12-16",
  "statuses": [
   {
    "id": "backlog",
@@ -1292,6 +1292,10 @@
   {
    "date": "2026-12-15",
    "text": "Candidata local ajusta a área útil do formulário de acesso e os ícones da barra de status nas boas-vindas do Android. Reteste no AVD pendente."
+  },
+  {
+   "date": "2026-12-16",
+   "text": "Registro: candidata local mantém a região de status montada para que o aviso de feriado possa ser anunciado quando o texto mudar. Reteste com leitor de tela pendente."
   }
  ]
 }
