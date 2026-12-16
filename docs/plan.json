@@ -1304,6 +1304,10 @@
   {
    "date": "2026-12-16",
    "text": "Icaro aprovou o feriado manual para plantões com data a partir de 01/01/2027. A tarifa de feriado depende da escolha do usuário. Candidata local preserva os valores já salvos e passou no pnpm check. Revisão e QA pendentes."
+  },
+  {
+   "date": "2026-12-16",
+   "text": "F3-5 (fatia offline): auditoria e testes de round-trip de backup/importação JSON cobrindo feriado manual 2027+ (holidayOverride), snapshots protegidos, modos substituir/mesclar, normalização de perfil e rollback atômico; corrigida rejeição de itens malformados para lançar ValidationException. Revisão e QA pendentes."
   }
  ]
 }
