@@ -1296,6 +1296,10 @@
   {
    "date": "2026-12-16",
    "text": "Registro: candidata local mantém a região de status montada para que o aviso de feriado possa ser anunciado quando o texto mudar. Reteste com leitor de tela pendente."
+  },
+  {
+   "date": "2026-12-16",
+   "text": "Candidata local conclui a pendência do Registro junto com o salvamento do plantão, antes de espelhar os dados no SQLite Android."
   }
  ]
 }

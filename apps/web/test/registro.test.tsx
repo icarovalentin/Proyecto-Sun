@@ -886,6 +886,7 @@ describe('datas de transferência incompleta', () => {
       draftFor(institution.id, 'receipt-complete'),
     );
     await store.saveGuardiasBatch(draft, registroSubmissionClaim(draft));
+    await store.db.meta.put(registroSubmissionClaim(draft));
     await store.db.holidays.put(holiday());
     const onNavigate = vi.fn();
     render(
@@ -905,6 +906,7 @@ describe('datas de transferência incompleta', () => {
       draftFor(institution.id, 'receipt-partial'),
     );
     const [saved] = await store.saveGuardiasBatch(draft, registroSubmissionClaim(draft));
+    await store.db.meta.put(registroSubmissionClaim(draft));
     await store.db.guardias.delete(saved!.id);
     await store.db.holidays.put(holiday());
     render(
