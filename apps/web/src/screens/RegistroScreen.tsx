@@ -1711,6 +1711,7 @@ function RegistroForm({
           {stripAnnouncement}
         </span>
         <span
+          data-testid="selection-announcement"
           aria-live={
             !tariffReady || (usesManualHoliday && selectedDates.length === 1) ? 'off' : 'polite'
           }

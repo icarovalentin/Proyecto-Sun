@@ -1320,6 +1320,10 @@
   {
    "date": "2026-12-16",
    "text": "Teste de PDF em WebView legada: desativa a porta WebSocket do Vite e ajusta o limite dos cenários de renderização completa após reproduzir timeout sob carga."
+  },
+  {
+   "date": "2026-12-16",
+   "text": "F4-1: a candidata do Registro inclui regressões para a prioridade do aviso de bloqueio em 2026 e do novo valor no feriado manual de 2027. A fala automática no TalkBack ainda aguarda confirmação."
   }
  ]
 }

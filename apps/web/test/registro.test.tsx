@@ -1457,23 +1457,26 @@ it('offers keyboard selection for manual holiday choices on the first day of 202
   expect(holiday).toHaveStyle({ minHeight: '48px' });
   const announcement = screen.getByText(/Nuevo importe:/);
   expect(announcement).toHaveTextContent('960.000');
-  expect(announcement.closest('[role=status]')).toHaveAttribute('aria-atomic', 'true');
+  const status = announcement.closest('[role=status]');
+  expect(status).toHaveAttribute('aria-atomic', 'true');
+  expect(status).toHaveAttribute('aria-live', 'assertive');
+  expect(screen.getByTestId('selection-announcement')).toHaveAttribute('aria-live', 'off');
 });
 describe('região de status persistente do aviso de feriado', () => {
   const holiday = () =>
     createRecord({
       countryCode: 'PY' as const,
-      date: '2021-06-14',
+      date: '2026-12-09',
       name: 'Traslado',
       kind: 'decree' as const,
-      previousDate: '2021-06-12',
+      previousDate: '2026-12-08',
     });
 
   it('mantém a região montada, vazia e oculta quando a tarifa está liberada', async () => {
     const { store } = await makeCoverageStore();
     render(
       <SunProvider store={store}>
-        <RegistroScreen initialDate="2021-06-11" onNavigate={() => {}} />
+        <RegistroScreen initialDate="2026-12-07" onNavigate={() => {}} />
       </SunProvider>,
     );
     await waitFor(() =>
@@ -1489,23 +1492,24 @@ describe('região de status persistente do aviso de feriado', () => {
     await store.refresh();
     const { rerender } = render(
       <SunProvider store={store}>
-        <RegistroScreen initialDate="2021-06-12" onNavigate={() => {}} />
+        <RegistroScreen initialDate="2026-12-08" onNavigate={() => {}} />
       </SunProvider>,
     );
     const blocked = await screen.findByText(
-      /traslado del feriado no está confirmado en 2021-06-12/i,
+      /traslado del feriado no está confirmado en 2026-12-08/i,
     );
     const region = blocked.closest('div[role="status"]');
     expect(region).not.toBeNull();
     expect(region).toHaveAttribute('aria-live', 'assertive');
     expect(region).toHaveAttribute('aria-atomic', 'true');
     expect(region!.className).not.toContain('sol-visually-hidden');
+    expect(screen.getByTestId('selection-announcement')).toHaveAttribute('aria-live', 'off');
     expect(screen.getByRole('button', { name: /^Guardar/ })).toBeDisabled();
     await store.db.validatedCalendars.put({
-      id: 'calendar-2021',
+      id: 'calendar-2026',
       userId: 'local',
       version: '1',
-      year: 2021,
+      year: 2026,
       country: 'PY',
       entries: [],
       isComplete: true,
@@ -1516,7 +1520,7 @@ describe('região de status persistente do aviso de feriado', () => {
     await store.refresh();
     rerender(
       <SunProvider store={store}>
-        <RegistroScreen initialDate="2021-06-12" onNavigate={() => {}} />
+        <RegistroScreen initialDate="2026-12-08" onNavigate={() => {}} />
       </SunProvider>,
     );
     await waitFor(() => expect(region!.textContent).toBe(''));
