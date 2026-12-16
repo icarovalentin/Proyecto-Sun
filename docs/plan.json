@@ -1288,6 +1288,10 @@
   {
    "date": "2026-12-15",
    "text": "F2: APK e AAB assinados de 655185d passaram em hashes, assinatura, manifesto Capacitor e boot offline no emulador API 37. Fluxos pós-login, aparelho físico, ajustes de safe-area/barra de status e Play Console seguem pendentes."
+  },
+  {
+   "date": "2026-12-15",
+   "text": "Candidata local ajusta a área útil do formulário de acesso e os ícones da barra de status nas boas-vindas do Android. Reteste no AVD pendente."
   }
  ]
 }

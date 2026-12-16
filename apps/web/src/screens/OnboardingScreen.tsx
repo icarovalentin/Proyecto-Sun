@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Capacitor, SystemBars, SystemBarsStyle, SystemBarType } from '@capacitor/core';
 import {
   addDays,
   COUNTRIES,
@@ -51,6 +52,16 @@ export function OnboardingScreen({
   useEffect(() => {
     if (auth.user) setStep((current) => (current === 2 ? 3 : current));
   }, [auth.user]);
+  useEffect(() => {
+    if (step !== 1 || Capacitor.getPlatform() !== 'android') return;
+
+    const bar = SystemBarType.StatusBar;
+    // The welcome background stays dark even when the device is in light mode.
+    void SystemBars.setStyle({ bar, style: SystemBarsStyle.Dark }).catch(() => {});
+    return () => {
+      void SystemBars.setStyle({ bar, style: SystemBarsStyle.Default }).catch(() => {});
+    };
+  }, [step]);
   const [showCountries, setShowCountries] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

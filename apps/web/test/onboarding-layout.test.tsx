@@ -1,10 +1,43 @@
+// @vitest-environment jsdom
+
+import 'fake-indexeddb/auto';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { Capacitor, SystemBars, SystemBarsStyle, SystemBarType } from '@capacitor/core';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTranslator } from '@sun/i18n';
 import { SunProvider } from '../src/data/SunContext';
 import { OnboardingScreen } from '../src/screens/OnboardingScreen';
 
+vi.mock('@capacitor/core', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@capacitor/core')>()),
+  SystemBars: { setStyle: vi.fn(async () => {}) },
+}));
+
+afterEach(() => vi.restoreAllMocks());
+
 describe('Onboarding Step 1 responsive layout', () => {
+  it('uses light Android status icons only while the dark welcome is visible', () => {
+    vi.spyOn(Capacitor, 'getPlatform').mockReturnValue('android');
+    render(
+      <SunProvider remote={null}>
+        <OnboardingScreen onDone={() => {}} />
+      </SunProvider>,
+    );
+    expect(SystemBars.setStyle).toHaveBeenCalledExactlyOnceWith({
+      bar: SystemBarType.StatusBar,
+      style: SystemBarsStyle.Dark,
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Empezar' }));
+
+    expect(SystemBars.setStyle).toHaveBeenCalledTimes(2);
+    expect(SystemBars.setStyle).toHaveBeenLastCalledWith({
+      bar: SystemBarType.StatusBar,
+      style: SystemBarsStyle.Default,
+    });
+  });
+
   it('uses vertical flow layout without fixed overlapping coordinates across viewports', () => {
     const html = renderToStaticMarkup(
       <SunProvider>
