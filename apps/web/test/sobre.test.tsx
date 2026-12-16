@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
+import { Capacitor } from '@capacitor/core';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { SunDatabase } from '@sun/data';
@@ -9,9 +10,21 @@ import { SobreScreen } from '../src/screens/SobreScreen';
 import { AjustesScreen } from '../src/screens/AjustesScreen';
 import { parseHashRoute } from '../src/routes';
 
+const { getInfo } = vi.hoisted(() => ({ getInfo: vi.fn() }));
+
+vi.mock('@capacitor/core', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@capacitor/core')>();
+  return {
+    ...actual,
+    registerPlugin: (name: string) =>
+      name === 'SunAppInfo' ? { getInfo } : actual.registerPlugin(name),
+  };
+});
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 it('shows build metadata and supports navigation from settings and back', async () => {
@@ -59,6 +72,31 @@ it('reports unavailable metadata and omits an unspecified build number', async (
   );
   expect(screen.getByText('No disponible')).toBeInTheDocument();
   expect(screen.queryByText('Compilación')).not.toBeInTheDocument();
+  cleanup();
+  await db.delete();
+});
+
+it('shows installed Android version and build while keeping the bundle commit', async () => {
+  vi.spyOn(Capacitor, 'getPlatform').mockReturnValue('android');
+  vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+  getInfo.mockResolvedValueOnce({ version: '1.0', build: '3' });
+  vi.stubGlobal('__SUN_VERSION__', '0.1.0');
+  vi.stubGlobal('__SUN_COMMIT__', 'abcdef0123456789');
+  vi.stubGlobal('__SUN_BUILD__', '');
+  const db = new SunDatabase('about-android-' + crypto.randomUUID());
+  const store = new SunStore({ db });
+  await store.refresh();
+
+  render(
+    <SunProvider store={store}>
+      <SobreScreen onBack={() => {}} />
+    </SunProvider>,
+  );
+
+  expect(await screen.findByText('1.0')).toBeInTheDocument();
+  expect(screen.getByText('3')).toBeInTheDocument();
+  expect(screen.getByText('abcdef0123456789')).toBeInTheDocument();
+  expect(screen.queryByText('0.1.0')).not.toBeInTheDocument();
   cleanup();
   await db.delete();
 });
