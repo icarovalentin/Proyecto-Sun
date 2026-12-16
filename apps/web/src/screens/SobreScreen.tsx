@@ -1,3 +1,5 @@
+import { Capacitor, registerPlugin } from '@capacitor/core';
+import { useEffect, useState } from 'react';
 import { useSun } from '../data/SunContext';
 import { DISPLAY, PATH, Svg, circleBtn } from '../ui/sol';
 
@@ -5,13 +7,35 @@ declare const __SUN_VERSION__: string;
 declare const __SUN_COMMIT__: string;
 declare const __SUN_BUILD__: string;
 
+type AndroidBuildInfo = { version: string; build: string };
+
+const appInfo = registerPlugin<{ getInfo(): Promise<AndroidBuildInfo> }>('SunAppInfo');
+
 export function SobreScreen({ onBack }: { onBack: () => void }) {
   const {
     state: { t },
   } = useSun();
-  const version = typeof __SUN_VERSION__ === 'string' ? __SUN_VERSION__ : '';
+  const [androidInfo, setAndroidInfo] = useState<AndroidBuildInfo>();
+  useEffect(() => {
+    if (Capacitor.getPlatform() !== 'android' || !Capacitor.isNativePlatform()) return;
+    let active = true;
+    void appInfo.getInfo().then(
+      (info) => {
+        if (active) setAndroidInfo(info);
+      },
+      () => {
+        // Older native builds can still show the bundle metadata.
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const version =
+    androidInfo?.version || (typeof __SUN_VERSION__ === 'string' ? __SUN_VERSION__ : '');
   const commit = typeof __SUN_COMMIT__ === 'string' ? __SUN_COMMIT__ : '';
-  const build = typeof __SUN_BUILD__ === 'string' ? __SUN_BUILD__ : '';
+  const build = androidInfo?.build || (typeof __SUN_BUILD__ === 'string' ? __SUN_BUILD__ : '');
   const rows = [
     [t.t('sobre.version'), version || t.t('sobre.unavailable')],
     [t.t('sobre.commit'), commit || t.t('sobre.unavailable')],
