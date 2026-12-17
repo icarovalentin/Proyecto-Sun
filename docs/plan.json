@@ -1847,6 +1847,10 @@
   {
    "date": "2026-12-17",
    "text": "V11-2 (modo escuro) começou. Primeiro passo: no modo Auto o app acompanha o celular enquanto está aberto (antes só lia ao abrir), e a barra do navegador fica escura junto com a página."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "V11-2: no modo escuro, os avisos de sucesso, erro e atenção ganharam fundo escuro tingido e letra clara (antes o fundo pastel do tema claro brilhava nos cartões escuros). Cores decididas pelo Claude seguindo o tom do Solsticio, com contraste testado; Icaro revê."
   }
  ]
 }
