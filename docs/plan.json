@@ -1116,10 +1116,10 @@
   {
    "id": "P-3",
    "title": "Conferir os 12 casos da virada do dia",
-   "status": "pausado",
+   "status": "andamento",
    "since": "2026-12-17",
-   "reason": "O PR 139 já programa 13 testes da virada da meia-noite. Falta comparar com os 12 casos que o OpenBot escreveu, que ainda não chegaram.",
-   "unblock": "Flash e Robin mandarem os passos e o resultado esperado de cada caso.",
+   "reason": "O PR 139 já programa 17 testes em day-rollover-cases.test.tsx. Os 12 casos consolidados por Flash e Robin (EX10_12_CASOS_CONSOLIDADOS.md) foram comparados: 02, 05, 09 e parte de 01/11 estão cobertos; faltam cenários explícitos para 03, 04, 06, 07, 08, 10, parte do 11 e 12.",
+   "unblock": "Flash implementar ou confirmar em testes unitários locais os cenários faltantes (03, 04, 06, 07, 08, 10, 11-tarifa e 12) sem depender de senha, aparelho ou Play.",
    "items": ["EX-10"]
   },
   {
@@ -1994,6 +1994,10 @@
   {
    "date": "2026-12-17",
    "text": "Passagem do trabalho para o Doutor Destino e a equipe do OpenBot em docs/handoff-doutor.md (PRs abertos, ordem de merge, itens que faltam, Pausados, Precisa do Icaro e regras do Icaro) e conclusão do EX-16 (PR 161 na main e publicado em produção)."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "P-3 (EX-10) retomado para comparação: localizados os 12 casos consolidados por Flash e Robin (EX10_12_CASOS_CONSOLIDADOS.md) e comparados a day-rollover-cases.test.tsx (PR 139); Flash acionado para cobrir os cenários faltantes (03, 04, 06, 07, 08, 10, 11-tarifa e 12) em testes unitários locais."
   }
  ]
 }
