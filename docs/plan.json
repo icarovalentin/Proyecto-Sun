@@ -1126,6 +1126,15 @@
    "reason": "Às 12:37 UTC a checagem de segurança do Claude barrou o merge do PR 137, já com CI verde e aprovado pelo Robin. Sem ele, os outros PRs aprovados (138 a 144 e 147 a 150) também esperam.",
    "unblock": "O Icaro confirmar de novo, numa mensagem dele, que o Claude pode mesclar esses PRs na main. Retomado às 12:38 UTC: o Icaro confirmou que pode mesclar agora e sempre, e os PRs entraram na main.",
    "items": ["EX-13", "EX-10", "EX-9"]
+  },
+  {
+   "id": "P-8",
+   "title": "Mesclar os PRs 151 e 125",
+   "status": "pausado",
+   "since": "2026-12-17",
+   "reason": "Às 13:12 UTC a checagem de segurança do Claude barrou o merge do 151 (verde de estado no tema escuro) e do 125 (vibração ao pegar e soltar o plantão), os dois já aprovados pelo Robin.",
+   "unblock": "O Icaro confirmar, numa mensagem dele, que o Claude pode mesclar o 151 e o 125.",
+   "items": ["EX-8"]
   }
  ],
  "log": [
@@ -1868,6 +1877,10 @@
   {
    "date": "2026-12-17",
    "text": "Regra fixa do Icaro: PRs do Sun aprovados pelo Robin e com CI verde são mesclados na main sem perguntar, agora e sempre. Registrada no AGENTS.md e na decisão D-revisao do painel; vale para os Claudes e os agentes do OpenBot."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "P-8: a checagem de segurança do Claude barrou o merge dos PRs 151 e 125, já aprovados pelo Robin; ficam pausados até o Icaro confirmar."
   }
  ]
 }
