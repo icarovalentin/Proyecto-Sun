@@ -1762,6 +1762,10 @@
   {
    "date": "2026-12-17",
    "text": "EX-10: entraram os casos da lista do OpenBot que faltavam: virada do dia no Brasil, o fuso de Asunción em anos com e sem horário de verão, a Lixeira dizendo hoje e ontem na virada e o tipo de dia passando de semana para feriado na meia-noite de 7 para 8/12."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "F3-2 e F3-5: 20 testes novos dos fluxos das telas de conta (entrar, criar conta, recuperar, confirmar correo, nova senha e enlace inválido) com um login falso, cobrindo o que cada botão chama, as validações e as mensagens de erro. As telas de nova senha e de enlace inválido não tinham teste nenhum."
   }
  ]
 }
