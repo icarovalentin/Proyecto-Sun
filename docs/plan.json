@@ -587,6 +587,14 @@
    "status": "andamento"
   },
   {
+   "id": "EX-14",
+   "phase": "EX",
+   "title": "Seção de itens pausados no painel",
+   "what": "O que não dá para fazer na hora (espera revisão, CI, OpenBot, aparelho ou uma data) fica numa seção Pausados, com o motivo e o que destrava, e o trabalho segue em outro item. Regra do Icaro em 17/12.",
+   "doneWhen": "a seção Pausados aparece no painel e cada PR mantém a lista em dia.",
+   "status": "andamento"
+  },
+  {
    "id": "V11-1",
    "phase": "V11",
    "title": "Lembretes push 2 h antes",
@@ -1014,6 +1022,44 @@
     "EX-11"
    ],
    "step": "Ver os desenhos em docs/visual-reference/html/: 54 e 54b (Feriados), 55 (Acerca de Sun), 56 (recálculo), 57 e 57b (dados de uma versão anterior), 58 (tipo de guarda no registro), 53 (Lixeira com conflito) e o texto novo do 32 (calendário vazio). Todos seguem o design Solsticio, foram aprovados pelo Claude em seu nome em 17/12 e já estão na main. Dizer o que fica e o que muda."
+  }
+ ],
+ "paused": [
+  {
+   "id": "P-1",
+   "title": "Mesclar os PRs 136, 137 e 138",
+   "status": "pausado",
+   "since": "2026-12-17",
+   "reason": "CI verde nos três, mas a regra pede a revisão do Robin antes de mesclar.",
+   "unblock": "Robin aprovar cada PR. O 137 vem primeiro, porque ele faz a Vercel publicar só a main.",
+   "items": ["F3-6", "EX-13"]
+  },
+  {
+   "id": "P-2",
+   "title": "Corrigir as 6 diferenças da auditoria de telas",
+   "status": "pausado",
+   "since": "2026-12-17",
+   "reason": "A auditoria no emulador achou 6 diferenças entre o app e os desenhos, mas a lista com tela, como está e como deveria ficar ainda não chegou do OpenBot.",
+   "unblock": "Robin e Lanterna mandarem a lista. Aí cada correção vira um PR pequeno.",
+   "items": ["EX-9", "EX-11"]
+  },
+  {
+   "id": "P-3",
+   "title": "Conferir os 12 casos da virada do dia",
+   "status": "pausado",
+   "since": "2026-12-17",
+   "reason": "O PR 139 já programa 13 testes da virada da meia-noite. Falta comparar com os 12 casos que o OpenBot escreveu, que ainda não chegaram.",
+   "unblock": "Flash e Robin mandarem os passos e o resultado esperado de cada caso.",
+   "items": ["EX-10"]
+  },
+  {
+   "id": "P-4",
+   "title": "Fechar a revisão dos feriados",
+   "status": "pausado",
+   "since": "2026-12-17",
+   "reason": "A tabela de 2026 e 2027 está conferida, mas o Paraguai costuma mudar feriados por decreto no fim do ano.",
+   "unblock": "Nova conferência no fim de dezembro de 2026, depois do PR 138 entrar.",
+   "items": ["F3-6"]
   }
  ],
  "log": [
@@ -1664,6 +1710,10 @@
   {
    "date": "2026-12-17",
    "text": "Regra nova do Icaro para a cota da Vercel: PRs pequenos e organizados, no máximo 50 publicações em 24 h, contando antes de cada merge na main; passar de 50 só com aviso a ele. Escrita no AGENTS.md. Nas últimas 24 h foram 32 publicações da main."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Regra nova do Icaro: o que não pode ser feito na hora fica pausado numa seção própria do painel, com o motivo e o que destrava, e o trabalho segue em outra tarefa. Seção Pausados criada com 4 itens."
   }
  ]
 }
