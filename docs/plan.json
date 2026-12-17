@@ -1195,6 +1195,24 @@
    "items": [
     "EX-15"
    ]
+  },
+  {
+   "id": "P-13",
+   "title": "Exportação verificável no emulador Android",
+   "status": "pausado",
+   "since": "2026-12-17",
+   "reason": "Na rodada do commit e380567 (emulator-5554), a exportação de cópia de segurança não gerou arquivo observável no dispositivo para conferência.",
+   "unblock": "Investigar e validar o fluxo de exportação com arquivo JSON observável no emulator-5554 (ou na versão web/APK vigente) sem alterar P0 nem os emuladores 5580/5584.",
+   "items": ["F3-5", "F4-1"]
+  },
+  {
+   "id": "P-14",
+   "title": "Recuperação de senha sem logout da sessão ativa",
+   "status": "pausado",
+   "since": "2026-12-17",
+   "reason": "Testar recuperação de senha no app exigiria encerrar a sessão autenticada no emulator-5554, que deve permanecer preservada até o fechamento dos fluxos autenticados (e sem pedir senha ou usar conta real).",
+   "unblock": "Concluir ou liberar a bateria autenticada no emulator-5554 para executar o fluxo de recuperação com conta fictícia controlada ou em sessão isolada autorizada.",
+   "items": ["F3-2"]
   }
  ],
  "log": [
@@ -1994,6 +2012,10 @@
   {
    "date": "2026-12-17",
    "text": "Passagem do trabalho para o Doutor Destino e a equipe do OpenBot em docs/handoff-doutor.md (PRs abertos, ordem de merge, itens que faltam, Pausados, Precisa do Icaro e regras do Icaro) e conclusão do EX-16 (PR 161 na main e publicado em produção)."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Painel e handoff atualizados: registrados P-13 (exportação verificável sem arquivo observável no e380567) e P-14 (recuperação de senha sem logout da sessão ativa no emulator-5554) em Pausados."
   }
  ]
 }

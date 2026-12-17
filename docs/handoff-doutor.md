@@ -48,6 +48,8 @@ PR 161 (calendário sem os dias de outros meses, EX-16) já está na main; marca
 - P-10: PWA em aparelho físico.
 - P-11: publicação 3 vezes ao dia (PR 152), no fim do teste do Pro.
 - P-12: aplicar os modelos de e-mail no Supabase. Destrava quando o Icaro colar os modelos (I-9).
+- P-13: exportação verificável no emulador Android (F3-5, F4-1). Na rodada do e380567 não gerou arquivo observável; destrava ao validar geração de JSON observável sem tocar P0 ou 5580/5584.
+- P-14: recuperação de senha sem logout da sessão ativa (F3-2). Exige encerrar a sessão no emulator-5554; destrava após concluir os fluxos autenticados ou em sessão fictícia isolada autorizada.
 
 ## Precisa do Icaro
 
