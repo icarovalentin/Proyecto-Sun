@@ -1502,6 +1502,10 @@
   {
    "date": "2026-12-17",
    "text": "F3-4: Icaro aprovou o desenho 52. O calendário (celular e computador) mostra uma vez o aviso quando a mesma guardia foi editada em dois aparelhos: diz qual guardia, que ficou a versão mais nova e que a outra está na Papelera; Ver abre a Papelera e o voltar retorna ao calendário. Sem campo novo no banco. Falta a prova em dois aparelhos reais (OpenBot)."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "F2-1b e F4-2: kit do teste fechado em docs/teste-fechado.md, com convite e lembrete em espanhol, o que pedir para testar, perguntas de retorno, controle dos 14 dias e rascunho do pedido de acesso à produção da Play. Nada foi mexido no Play Console; os dois itens seguem como estavam."
   }
  ]
 }
