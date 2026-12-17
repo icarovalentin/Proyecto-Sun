@@ -2070,6 +2070,10 @@
   {
    "date": "2026-12-17",
    "text": "Escolha registrada (Doutor Destino): avançar em V11-3 (v1.1, Metas de receita — meta mensal editável com barra de progresso no Resumen), em escopo sem aparelho físico, coordenando Lanterna Verde (UX), Superman (modelo/persistência) e Flash (UI/estado/i18n)."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "V11-3: meta mensal editável no Resumen web, comparada ao gerado do mês selecionado ou atual. Card e edição revisados para desktop e mobile, com teste de contraste e fluxo de edição."
   }
  ]
 }

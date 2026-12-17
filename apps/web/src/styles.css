@@ -4686,6 +4686,19 @@ button {
   }
 }
 
+.sol-revenue-goal-progress {
+  border-radius: 6px;
+  transform-origin: left center;
+  transition: transform 260ms ease;
+}
+
+@media (forced-colors: active) {
+  .sol-revenue-goal-progress {
+    forced-color-adjust: none;
+    background: Highlight !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

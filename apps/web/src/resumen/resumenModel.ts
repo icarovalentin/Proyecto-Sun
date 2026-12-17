@@ -74,6 +74,50 @@ export interface ResumenSnapshot {
   monthRateWarnings: MonthRateWarning[];
 }
 
+export type RevenueGoalStatus = 'empty' | 'progress' | 'reached';
+
+export interface RevenueGoalSnapshot {
+  period: Period;
+  generated: Amount;
+  goal: Amount | null;
+  percent: number;
+  barPercent: number;
+  status: RevenueGoalStatus;
+}
+
+/**
+ * Selects the month represented by the editable monthly goal. A year or all-time
+ * summary always compares against the current month so the goal remains monthly.
+ */
+export function computeRevenueGoal({
+  goal,
+  scope,
+  guardias,
+  today,
+}: {
+  goal: Amount | null | undefined;
+  scope: ResumenScope;
+  guardias: readonly Guardia[];
+  today: IsoDate;
+}): RevenueGoalSnapshot {
+  const period = scope.kind === 'month' ? scope.period : periodOf(today);
+  const generated = sumAmounts(
+    guardias.filter((g) => !g.deletedAt && periodOf(g.date) === period).map((g) => g.amount),
+  );
+  const validGoal =
+    typeof goal === 'number' && Number.isSafeInteger(goal) && goal > 0 ? goal : null;
+  const rawPercent = validGoal ? (generated / validGoal) * 100 : 0;
+  const percent = validGoal ? Math.round(rawPercent) : 0;
+  return {
+    period,
+    generated,
+    goal: validGoal,
+    percent,
+    barPercent: Math.min(100, Math.max(0, rawPercent)),
+    status: validGoal === null ? 'empty' : generated >= validGoal ? 'reached' : 'progress',
+  };
+}
+
 const RAY_INNER_RADIUS = 44;
 const RAY_MAX_HEIGHT = 74;
 const RAY_MIN_ACTIVE_HEIGHT = 20;

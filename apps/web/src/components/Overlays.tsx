@@ -390,7 +390,11 @@ export function SolField({
         )}
       </span>
       {error ? (
-        <span id={descriptionId} style={{ fontSize: 12, fontWeight: 700, color: 'var(--bad-ink)' }}>
+        <span
+          id={descriptionId}
+          role="alert"
+          style={{ fontSize: 12, fontWeight: 700, color: 'var(--bad-ink)' }}
+        >
           {error}
         </span>
       ) : hint ? (

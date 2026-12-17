@@ -5,8 +5,14 @@ import { capitalize } from '../calendar/calendarModel';
 import { SolEmptyState } from '../components/Overlays';
 import { useSun } from '../data/SunContext';
 import { availablePeriods } from '../finanzas/finanzasModel';
-import { availableYears, computeResumen, type ResumenScope } from '../resumen/resumenModel';
+import {
+  availableYears,
+  computeResumen,
+  computeRevenueGoal,
+  type ResumenScope,
+} from '../resumen/resumenModel';
 import { ResumenDesktop } from '../resumen/ResumenDesktop';
+import { RevenueGoalCard } from '../resumen/RevenueGoalCard';
 import type { AppRoute } from '../routes';
 import { instInkStyle } from '../ui/instInk';
 import { shortName } from '../ui/names';
@@ -26,8 +32,8 @@ export function ResumenScreen({
 }: {
   onNavigate?: (route: AppRoute, opts?: { date?: IsoDate }) => void;
 } = {}) {
-  const { state } = useSun();
-  const { t, today, institutions, guardias, batches } = state;
+  const { state, store } = useSun();
+  const { t, today, institutions, guardias, batches, prefs } = state;
   const desktop = useDesktop();
 
   const currentYear = today.slice(0, 4);
@@ -57,6 +63,11 @@ export function ResumenScreen({
         locale: t.locale,
       }),
     [scope, guardias, batches, institutions, today, t.locale],
+  );
+
+  const revenueGoal = useMemo(
+    () => computeRevenueGoal({ goal: prefs.monthlyGoal, scope, guardias, today }),
+    [prefs.monthlyGoal, scope, guardias, today],
   );
 
   const titleNode = (() => {
@@ -396,6 +407,13 @@ export function ResumenScreen({
         barDayWidth={barDayWidth}
         bestMonth={desktopStats.bestMonth}
         aging={desktopStats.aging}
+        revenueGoal={revenueGoal}
+        onSaveGoal={async (goal) => {
+          await store.savePrefs({ monthlyGoal: goal });
+        }}
+        onRemoveGoal={async () => {
+          await store.savePrefs({ monthlyGoal: null });
+        }}
         onEmptyAction={() => onNavigate?.('registro', { date: today })}
       />
     );
@@ -599,6 +617,18 @@ export function ResumenScreen({
               </span>
             </div>
           </section>
+
+          <RevenueGoalCard
+            t={t}
+            snapshot={revenueGoal}
+            avgPerMonth={desktopStats.avgPerMonth}
+            onSave={async (goal) => {
+              await store.savePrefs({ monthlyGoal: goal });
+            }}
+            onRemove={async () => {
+              await store.savePrefs({ monthlyGoal: null });
+            }}
+          />
 
           <section
             style={{
