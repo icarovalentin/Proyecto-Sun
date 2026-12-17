@@ -7,6 +7,7 @@ export const en: Catalog = {
   'sobre.commit': 'Commit',
   'sobre.build': 'Build',
   'sobre.unavailable': 'Unavailable',
+  'sobre.installLabel': 'THIS INSTALLATION',
   'holidays.year': 'Year',
   'holidays.prevYear': 'Previous year',
   'holidays.nextYear': 'Next year',

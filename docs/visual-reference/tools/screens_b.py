@@ -528,3 +528,35 @@ S["54b-feriado-editar"] = (
         ),
     ),
 )
+
+
+def _info_row(label: str, value: str, mono: bool = False, last: bool = False) -> str:
+    font = "font-family: ui-monospace, Menlo, monospace; font-size: 13px;" if mono else "font-size: 14.5px;"
+    border = "" if last else f"border-bottom: 1px solid {LINE_SOFT};"
+    return (
+        f'<div style="min-height: 52px; padding: 10px 16px; display: flex; align-items: center; gap: 12px; {border} box-sizing: border-box;">'
+        f'<span style="flex: 1; font-size: 14.5px; font-weight: 700; color: {MUTED};">{label}</span>'
+        f'<span style="{font} font-weight: 800; text-align: right; overflow-wrap: anywhere;">{value}</span></div>'
+    )
+
+
+# 55 Acerca de Sun: logo, nombre y los datos de la versión instalada (para soporte).
+S["55-sobre"] = (
+    "Ajustes · Acerca de Sun",
+    phone(
+        header("Acerca de Sun", "10-ajustes.html")
+        + card(
+            f'<div style="padding: 26px 16px 22px; display: flex; flex-direction: column; align-items: center; gap: 10px;">'
+            + logo(64)
+            + f'<span style="{DISPLAY} font-size: 34px; font-weight: 800; letter-spacing: -1px; line-height: 1;">Sun</span>'
+            f'<span style="font-size: 13px; font-weight: 700; color: {MUTED};">Versión 0.1.0</span></div>',
+            margin="14px 16px 0px",
+        )
+        + eyebrow("ESTA INSTALACIÓN")
+        + card(
+            _info_row("Versión", "0.1.0")
+            + _info_row("Compilación", "42")
+            + _info_row("Commit", "1a2b3c4", mono=True, last=True)
+        ),
+    ),
+)

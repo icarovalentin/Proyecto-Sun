@@ -8,6 +8,7 @@ export const esPY = {
   'sobre.commit': 'Commit',
   'sobre.build': 'Compilación',
   'sobre.unavailable': 'No disponible',
+  'sobre.installLabel': 'ESTA INSTALACIÓN',
   'holidays.year': 'Año',
   'holidays.prevYear': 'Año anterior',
   'holidays.nextYear': 'Año siguiente',
