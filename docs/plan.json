@@ -1591,6 +1591,10 @@
   {
    "date": "2026-12-17",
    "text": "F3-8 saiu do plano por decisão do Icaro (17/12): o Sun não vai importar dados do protótipo do Qwen; quem quiser usar começa no app novo. O MVP passa de 41 para 40 itens."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-9: o calendário do celular passa a medir a altura que está de fato visível (sem a barra do navegador), não a altura total da janela. Diferença 2 da auditoria de telas do OpenBot."
   }
  ]
 }

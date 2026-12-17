@@ -84,6 +84,26 @@ describe('useFitCalendarRows', () => {
     else delete (window as { innerHeight?: number }).innerHeight;
   });
 
+  it('uses the visible height when the browser reports one (visualViewport)', () => {
+    const innerHeight = Object.getOwnPropertyDescriptor(window, 'innerHeight');
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 760 });
+    vi.stubGlobal('visualViewport', {
+      height: 700,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    });
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ top: 300 } as DOMRect);
+
+    const { getByTestId } = render(<Grid enabled weeks={6} />);
+    // No floating bar: reserve is 16; rows area = 700 - 16 - 300.
+    expect(getByTestId('wrap').style.getPropertyValue('--cal-cell-h')).toBe(
+      `${Math.min(CAL_CELL_MAX_PX, Math.floor((700 - 16 - 300) / 6))}px`,
+    );
+    vi.unstubAllGlobals();
+    if (innerHeight) Object.defineProperty(window, 'innerHeight', innerHeight);
+    else delete (window as { innerHeight?: number }).innerHeight;
+  });
+
   it('leaves the squares alone on desktop', () => {
     const { getByTestId } = render(<Grid enabled={false} weeks={6} />);
     expect(getByTestId('wrap').style.getPropertyValue('--cal-cell-h')).toBe('');
