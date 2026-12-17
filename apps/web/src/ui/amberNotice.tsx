@@ -37,7 +37,7 @@ export function SolAmberNotice({
           height: 34,
           borderRadius: '50%',
           background: 'var(--amb-icon)',
-          color: '#FFFFFF',
+          color: 'var(--on-tone)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',

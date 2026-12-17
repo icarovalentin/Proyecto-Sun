@@ -38,6 +38,9 @@
   /* Text on the solid orange and red buttons (V11-2). */
   --on-sol: #1d1b2c;
   --on-bad: #ffffff;
+  /* White text on a solid state fill (orange, red, green, amber, ink). Those fills turn light
+     in the dark theme, so the text turns dark there (V11-2). */
+  --on-tone: #ffffff;
 
   --amb-bg: #fff1d2;
   --amb-ink: #6b4400;
@@ -97,6 +100,7 @@
   --bad-dark: #ffb3c8;
   --bad-bg: #3a1b29;
   --on-bad: #12111b;
+  --on-tone: #12111b;
 
   --amb-bg: #3a2e14;
   --amb-ink: #ffd27a;
@@ -1548,6 +1552,36 @@ button {
 
 .sol-cal-cell-btn.is-drop-target .sol-split {
   box-shadow: 0 0 0 3px var(--ok);
+}
+
+/* Dragging a guardia: the day it leaves fades, a copy of it follows the finger or the mouse,
+   and the day underneath is outlined. The desktop cells use the same classes. */
+.sol-cal-cell-btn.is-drag-source .sol-split,
+.sol-cal-desktop-grid [data-date].is-drag-source > * {
+  opacity: 0.4;
+}
+
+.sol-cal-desktop-grid {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.sol-cal-desktop-grid [data-date].is-drop-target {
+  box-shadow: 0 0 0 3px var(--ok);
+}
+
+.sol-cal-drag-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1000;
+  margin: 0;
+  pointer-events: none;
+  will-change: transform;
+  transition: none;
+  scale: 1.06;
+  filter: drop-shadow(0 10px 18px rgba(29, 27, 44, 0.28));
+  opacity: 0.94;
 }
 
 /* Mobile compact institution pills (Main.dc.html lines 104-108) */

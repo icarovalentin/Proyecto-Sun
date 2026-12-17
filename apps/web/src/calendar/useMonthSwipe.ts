@@ -78,6 +78,8 @@ export function useMonthSwipe(
     const initial = mouseStart.current;
     mouseStart.current = null;
     if (!initial || event.pointerType !== 'mouse') return;
+    // A held day being dragged with the mouse is moving a guardia, not changing month.
+    if (isClaimed?.()) return;
     const direction = monthSwipeDirection(initial, { x: event.clientX, y: event.clientY });
     if (!direction) return;
     // The drag ended over a day; don't let the click that follows open it.

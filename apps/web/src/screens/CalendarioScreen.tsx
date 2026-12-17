@@ -625,7 +625,20 @@ export function CalendarioScreen({
     if (c.isOutsideMonth) setPeriod(periodOf(c.date));
   };
 
+  // The day the carried guardia comes from; it fades while a copy of it follows the finger.
+  const dragSourceDate = draggingId
+    ? (guardias.find((g) => g.id === draggingId)?.date ?? null)
+    : null;
+  const dragClasses = (date: IsoDate) =>
+    [
+      date === dragTargetDate ? 'is-drop-target' : '',
+      date === dragSourceDate ? 'is-drag-source' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+
   const cellProps = (c: CalendarCell) => ({
+    className: dragClasses(c.date) || undefined,
     'aria-label': [
       t.date(c.date),
       c.holidayName ?? '',
@@ -1907,7 +1920,6 @@ export function CalendarioScreen({
                     );
                   }
                   const selected = c.date === selectedDate;
-                  const dropTarget = c.date === dragTargetDate;
                   const painted = paintMode && paintedDates.includes(c.date);
                   return (
                     <button
@@ -1918,7 +1930,7 @@ export function CalendarioScreen({
                       className={[
                         'sol-cal-cell-btn',
                         selected ? 'is-selected' : '',
-                        dropTarget ? 'is-drop-target' : '',
+                        dragClasses(c.date),
                         painted ? 'is-painted' : '',
                       ]
                         .filter(Boolean)

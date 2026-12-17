@@ -1351,7 +1351,7 @@ function RegistroForm({
                   borderRadius: 16,
                   border: 'none',
                   background: 'var(--bad-dark)',
-                  color: '#FFFFFF',
+                  color: 'var(--on-tone)',
                   font: '800 12px Manrope, sans-serif',
                 }}
               >
