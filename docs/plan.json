@@ -422,7 +422,7 @@
    "id": "F3-6",
    "phase": "F3",
    "title": "Feriados remotos e revisão anual",
-   "what": "Base legal de 2026 e 2027 corrigida na main (PR #84 com 20 de junho e rotina em docs/feriados-revisao-anual.md) e feriado manual para plantões a partir de 01/01/2027 integrado com proteção de snapshots (PR #91, 605c1c6). Em 17/12 o Supabase remoto recebeu as duas datas que faltavam (20/06/2026 e 20/06/2027) e ficou com 26 linhas do Paraguai, iguais ao arquivo da main; decretos especiais continuam pendentes.",
+   "what": "Base legal de 2026 e 2027 corrigida na main (PR #84 com 20 de junho e rotina em docs/feriados-revisao-anual.md) e feriado manual para plantões a partir de 01/01/2027 integrado com proteção de snapshots (PR #91, 605c1c6). Em 17/12 o Supabase remoto recebeu as duas datas que faltavam (20/06/2026 e 20/06/2027) e ficou com 26 linhas do Paraguai, iguais ao arquivo da main; os decretos especiais de 2026 ficaram fora da tabela por decisão de 17/12 (D-feriados-2026), com teste que fixa esse comportamento; falta só a última consulta de 2027 no fim de dezembro.",
    "doneWhen": "feriados do próximo ano revisados antes de janeiro.",
    "status": "andamento"
   },
@@ -973,6 +973,13 @@
    "status": "decidida",
    "answer": "Icaro, 15/12/2026: ele revisa os PRs e mescla na main. A outra IA não faz commit direto na main.",
    "suggestion": ""
+  },
+  {
+   "id": "D-feriados-2026",
+   "title": "Decretos especiais de feriado (F3-6)",
+   "status": "decidida",
+   "answer": "Claude, em nome do Icaro (17/12/2026, decisão delegada por ele, para rever depois): os decretos de 2026 (traslados de 1/3, 20/6 e 29/9 e feriados extras de 30/6 e 7/12) ficam fora da tabela, porque excluem os serviços médicos de urgência; o usuário marca cada guardia como feriado ou não no Registro. De 2027 em diante o feriado já é manual, e um decreto só entra na tabela, como informação, com número oficial e autorização do Icaro para a escrita. Detalhes em docs/feriados-revisao-anual.md.",
+   "suggestion": ""
   }
  ],
  "needsIcaro": [
@@ -1033,11 +1040,11 @@
  {
   "id": "I-5",
   "title": "Decretos de feriado de 2026 no app",
-  "status": "aberto",
+  "status": "resolvido",
   "unblocks": [
    "F3-6"
   ],
-  "step": "Cinco datas de 2026 mudaram por decreto (traslados de 1/3, 20/6 e 29/9 e feriados extras em 30/6 e 7/12) e ainda não estão no app. Os decretos tiram do feriado os serviços médicos de urgência. Decidir se o Registro sugere feriado nesses dias ou deixa a escolha com o usuário, e autorizar a escrita na tabela publicada. Detalhes em docs/feriados-revisao-anual.md."
+  "step": "Resolvido em 17/12: você delegou a decisão ao Claude. Os decretos de 2026 ficam fora da tabela e o usuário marca cada guardia como feriado ou não no Registro; nada é escrito no Supabase. A decisão está em Decisões (D-feriados-2026) para você rever quando puder."
  }
  ],
  "paused": [
@@ -1770,6 +1777,10 @@
   {
    "date": "2026-12-17",
    "text": "F3-5 e F3-7: 10 testes novos das telas Copia de seguridad, Datos del informe e Borrar cuenta: guardar os dados do informe PDF por instituição, baixar a cópia, recusar arquivo errado, importar somando ou substituindo, liberar o botão só com BORRAR, apagar os dados do aparelho e baixar a cópia antes de apagar. Antes essas telas só tinham teste de desenho parado."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "F3-6: o Icaro delegou ao Claude a decisão sobre os decretos especiais. Decidido (D-feriados-2026): os decretos de 2026 ficam fora da tabela, o usuário marca o feriado na guardia, e nada é escrito no Supabase. Teste novo fixa o comportamento; I-5 resolvido."
   }
  ]
 }
