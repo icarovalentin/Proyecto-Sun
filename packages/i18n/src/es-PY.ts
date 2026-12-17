@@ -113,6 +113,9 @@ export const esPY = {
   'cal.block24hLabel': '24 h · diurna + nocturna',
   'cal.freeDayHint': 'Se abre «Nueva guardia» con la fecha y la jornada ya elegidas.',
   'cal.movedToastRich': '{jornada} de {inst} movida al <b>{date}</b> · {amount}',
+  'cal.conflictToastRich':
+    'Editaste la {jornada} de {inst} del <b>{date}</b> en dos dispositivos. Quedó la más nueva; la otra está en la Papelera.',
+  'cal.conflictView': 'Ver',
 
   'reg.titleNew': 'Nueva guardia',
   'reg.pendingTitle': 'Guardado pendiente de confirmar',

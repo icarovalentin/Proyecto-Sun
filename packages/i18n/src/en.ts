@@ -110,6 +110,9 @@ export const en: Catalog = {
   'cal.block24hLabel': '24 h · day + night',
   'cal.freeDayHint': 'Opens "New shift" with the date and shift already selected.',
   'cal.movedToastRich': '{jornada} at {inst} moved to <b>{date}</b> · {amount}',
+  'cal.conflictToastRich':
+    'You edited the {jornada} shift at {inst} on <b>{date}</b> on two devices. The newest stayed; the other is in the Trash.',
+  'cal.conflictView': 'View',
 
   'reg.titleNew': 'New shift',
   'reg.pendingTitle': 'Save awaiting confirmation',

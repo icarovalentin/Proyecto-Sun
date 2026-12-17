@@ -111,6 +111,9 @@ export const ptBR: Catalog = {
   'cal.block24hLabel': '24 h · diurno + noturno',
   'cal.freeDayHint': 'Abre «Novo plantão» com a data e o turno já escolhidos.',
   'cal.movedToastRich': '{jornada} de {inst} movido para <b>{date}</b> · {amount}',
+  'cal.conflictToastRich':
+    'Você editou o plantão {jornada} de {inst} de <b>{date}</b> em dois aparelhos. Ficou o mais novo; o outro está na Lixeira.',
+  'cal.conflictView': 'Ver',
 
   'reg.titleNew': 'Novo plantão',
   'reg.pendingTitle': 'Gravação pendente de confirmação',

@@ -93,7 +93,7 @@ trás atenuada por um `iframe` da própria referência.
 | 49 | `49-escritorio-perfil` | Escritorio: Perfil y ajustes |
 | 50 | `50-escritorio-registro` | Escritorio: Nueva guardia (diálogo) |
 | 51 | `51-escritorio-lote` | Escritorio: Lote |
-| 52 | `52-calendario-aviso-conflicto` | Aviso de conflicto entre dispositivos (propuesta, falta aprobar) |
+| 52 | `52-calendario-aviso-conflicto` | Aviso de conflicto entre dispositivos (aprobada el 17/12/2026) |
 | 44 | `44-pdf-informe-institucion` | Informe PDF mensual por institución (A4, 2 páginas) |
 
 Notas:
