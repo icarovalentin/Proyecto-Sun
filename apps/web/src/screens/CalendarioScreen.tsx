@@ -5,7 +5,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
   type DragEvent,
   type KeyboardEvent,
   type PointerEvent,
@@ -157,60 +156,6 @@ export function CalendarioScreen({
     restoreMonthFocus.current = true;
     setPeriod(next);
   };
-  const layoutRef = useRef<HTMLDivElement>(null);
-  const [fitsPinnedLayout, setFitsPinnedLayout] = useState(false);
-  // Height of anything the shell renders above the calendar (offline banner, sync alert,
-  // pending drafts). The pinned box must shrink by it, or its bottom slides behind the nav.
-  const [pinnedOffset, setPinnedOffset] = useState(0);
-  useLayoutEffect(() => {
-    const layout = layoutRef.current;
-    if (!layout || isDesktop) return;
-    const title = layout.querySelector<HTMLElement>('.sol-cal-title-wrap');
-    const rail = layout.querySelector<HTMLElement>('.sol-cal-rail');
-    if (!title || !rail) return;
-    const measure = () => {
-      const main = layout.closest<HTMLElement>('.sol-main');
-      if (!main) return;
-      const nav = document.querySelector<HTMLElement>('.sol-bottom-nav');
-      if (nav && getComputedStyle(nav).position !== 'fixed') {
-        setFitsPinnedLayout(false);
-        return;
-      }
-      const style = getComputedStyle(main);
-      const railStyle = getComputedStyle(rail);
-      const reserved = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
-      const offset = Math.max(
-        0,
-        Math.round(
-          layout.getBoundingClientRect().top -
-            main.getBoundingClientRect().top -
-            parseFloat(style.paddingTop),
-        ),
-      );
-      const fixed =
-        title.getBoundingClientRect().height +
-        rail.getBoundingClientRect().height +
-        parseFloat(railStyle.marginTop) +
-        parseFloat(railStyle.marginBottom);
-      const viewport = window.visualViewport?.height ?? window.innerHeight;
-      setPinnedOffset(offset);
-      setFitsPinnedLayout(viewport - reserved - offset - fixed >= 160);
-    };
-    measure();
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
-    observer?.observe(title);
-    observer?.observe(rail);
-    observer?.observe(document.documentElement);
-    const shell = layout.closest<HTMLElement>('.sol-shell');
-    if (shell) observer?.observe(shell);
-    window.addEventListener('resize', measure);
-    window.visualViewport?.addEventListener('resize', measure);
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener('resize', measure);
-      window.visualViewport?.removeEventListener('resize', measure);
-    };
-  });
   const monthSwipe = useMonthSwipe((direction) =>
     setPeriod(direction === 1 ? nextPeriod(period) : prevPeriod(period)),
   );
@@ -1593,15 +1538,9 @@ export function CalendarioScreen({
   }
 
   return (
-    <div
-      ref={layoutRef}
-      className={`sol-cal-layout ${fitsPinnedLayout ? 'sol-cal-layout--pinned' : ''}`}
-      style={
-        fitsPinnedLayout && pinnedOffset > 0
-          ? ({ '--sol-cal-offset': `${pinnedOffset}px` } as CSSProperties)
-          : undefined
-      }
-    >
+    // The calendar flows with the page on mobile: it scrolls under the floating nav, and the
+    // shell's bottom padding lets its last row scroll clear of it. No clipped inner box.
+    <div className="sol-cal-layout">
       {/* Title row (row 1 col 1 on desktop; right below Sun/Hoy header on mobile) */}
       <section className="sol-cal-title-wrap">
         {titleRow}

@@ -9,9 +9,10 @@ import { SunProvider } from '../src/data/SunContext';
 import { SunStore } from '../src/data/store';
 import { CalendarioScreen } from '../src/screens/CalendarioScreen';
 
-// Regression: the shell can render an offline banner, a sync alert or pending drafts above
-// the calendar. The pinned calendar used to size itself as if it started at the top of the
-// page, so its bottom slid behind the fixed bottom navigation.
+// Regression: on mobile the calendar used to be pinned into a box that ended above the floating
+// bottom navigation. The grid was cut inside that box and a solid strip of page background
+// showed between it and the nav. The calendar must flow with the page and scroll under the
+// floating nav instead, with no clipped inner box, whatever sits above it.
 
 afterEach(() => {
   cleanup();
@@ -83,34 +84,24 @@ async function renderCalendar(bannerHeight: number) {
   return { layout, db };
 }
 
-it('pins the calendar with no offset when nothing sits above it', async () => {
-  const { layout, db } = await renderCalendar(0);
+async function expectFlowsWithPage(bannerHeight: number) {
+  const { layout, db } = await renderCalendar(bannerHeight);
   try {
-    await waitFor(() => expect(layout).toHaveClass('sol-cal-layout--pinned'));
-    expect(layout.style.getPropertyValue('--sol-cal-offset')).toBe('');
-  } finally {
-    await db.delete();
-  }
-});
-
-it('shrinks the pinned calendar by the height of a banner above it', async () => {
-  const { layout, db } = await renderCalendar(140);
-  try {
-    await waitFor(() => expect(layout).toHaveClass('sol-cal-layout--pinned'));
-    expect(layout.style.getPropertyValue('--sol-cal-offset')).toBe('140px');
-  } finally {
-    await db.delete();
-  }
-});
-
-it('stops pinning when the banner leaves too little room for the calendar body', async () => {
-  // 720 - 128 (nav reserve) - 300 (banner) - 180 (title + rail) = 112 px, under the 160 px floor.
-  const { layout, db } = await renderCalendar(300);
-  try {
-    await waitFor(() => expect(layout.className).toContain('sol-cal-layout'));
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(layout).not.toHaveClass('sol-cal-layout--pinned');
+    expect(layout.className.trim()).toBe('sol-cal-layout');
+    expect(layout.getAttribute('style')).toBeNull();
+    const body = layout.querySelector<HTMLElement>('.sol-cal-body');
+    expect(body).not.toBeNull();
+    expect(body!.getAttribute('style')).toBeNull();
   } finally {
     await db.delete();
   }
+}
+
+it('lets the calendar flow with the page when nothing sits above it', async () => {
+  await expectFlowsWithPage(0);
+});
+
+it('lets the calendar flow with the page under a banner', async () => {
+  await expectFlowsWithPage(140);
 });
