@@ -1576,6 +1576,10 @@
   {
    "date": "2026-12-17",
    "text": "EX-11: no registro, o TIPO DE GUARDIA (Regular, Esporádica, Cobertura) virou o mesmo controle segmentado do FERIADO, como no novo desenho 58. Antes eram botões retangulares que não existiam no design. Desenho decidido pelo Claude por Icaro em 17/12; ele revê e reaprova."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "F3-2 e F3-5: 20 testes novos dos fluxos das telas de conta (entrar, criar conta, recuperar, confirmar correo, nova senha e enlace inválido) com um login falso, cobrindo o que cada botão chama, as validações e as mensagens de erro. As telas de nova senha e de enlace inválido não tinham teste nenhum."
   }
  ]
 }
