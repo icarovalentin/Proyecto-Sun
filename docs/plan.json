@@ -791,6 +791,12 @@
  ],
  "decisions": [
   {
+   "id": "D-email",
+   "title": "Provedor de e-mail (SMTP próprio, F3-2)",
+   "suggestion": "Sugestão do Claude (17/12): agora, um Gmail só do Sun com senha de app no SMTP do Supabase (grátis, 500 e-mails por dia, sem domínio); antes da produção na Play, domínio próprio com Resend (100/dia) ou Brevo (300/dia). Passo a passo e modelos em espanhol em docs/email-smtp.md. Criar a conta e colar a senha no Supabase fica com o Icaro.",
+   "status": "aguardando"
+  },
+  {
    "id": "D1",
    "title": "Stack do app",
    "suggestion": "React + TypeScript + Vite com Capacitor. Kotlin nativo só para o widget.",
@@ -1530,6 +1536,10 @@
   {
    "date": "2026-12-17",
    "text": "F1-12 (Android, emulador limpo): o Flash, do OpenBot, conferiu que o site instala com atalho na tela inicial e abre sem internet e sem login até \"Empezar\". Faltam o Android físico e o iPhone (Safari, \"Adicionar à Tela de Início\"); a F1-12 segue em andamento."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "F3-2: e-mails de confirmação e de recuperação de senha em espanhol (supabase/templates/) e guia do SMTP próprio em docs/email-smtp.md, com a recomendação de provedor no painel (decisão aberta para o Icaro). Nada foi configurado no Supabase; a F3-2 segue em andamento."
   },
   {
    "date": "2026-12-17",
