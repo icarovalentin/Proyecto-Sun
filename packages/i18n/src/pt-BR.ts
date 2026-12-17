@@ -254,6 +254,10 @@ export const ptBR: Catalog = {
   'inst.ratesLabel': 'TARIFA POR HORA',
   'inst.ratesHint':
     'Deixe vazio para usar a mesma jornada do dia útil. Ex.: 12 h diurno útil = {example}',
+  'inst.inheritDiurna': '= diurno',
+  'inst.inheritWeekday': '= útil',
+  'inst.ratesHintNew':
+    'Só o diurno de dia útil é obrigatório. O vazio usa a tarifa de dia útil dessa jornada.',
   'inst.timesDiurna': 'HORÁRIO DIURNO',
   'inst.timesNocturna': 'HORÁRIO NOTURNO',
   'inst.payDay': 'Dia de pagamento',
@@ -774,7 +778,7 @@ export const ptBR: Catalog = {
   'cuenta.hidePassword': 'Ocultar senha',
   'cuenta.forgotLink': 'Esqueceu sua senha?',
   'cuenta.loginCta': 'Entrar',
-  'cuenta.firstTime': 'Primeira vez, criar conta',
+  'cuenta.firstTime': 'Primeira vez? · Criar conta',
   'cuenta.newPasswordTitle': 'Crie uma nova senha',
   'cuenta.newPasswordLead': 'Escolha uma senha para voltar a entrar na sua conta.',
   'cuenta.newPasswordLabel': 'NOVA SENHA',

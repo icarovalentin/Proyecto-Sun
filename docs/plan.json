@@ -1560,6 +1560,10 @@
   {
    "date": "2026-12-17",
    "text": "EX-11: a folha 'Dados de uma versão anterior' ganhou desenho próprio (57: lista das cópias com Revisar e Baixar; 57b: revisão com contagens e Confirmar importação) e o app foi refeito nesse visual. Desenho decidido pelo Claude por Icaro em 17/12; ele revê e reaprova."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-11: telas de conta e instituição no padrão Solsticio. Entrar: \"¿Primera vez? · Crear cuenta\" virou link, como no desenho 16, em vez de botão com contorno. Campos de texto: ao focar mostram só a borda escura de 2 px (desenho 17), sem o segundo anel em volta. Nova institución (desenho 41): sem as linhas de horário (vale o padrão 07–19 e 19–07, editável depois na tela de editar), texto de ajuda do desenho 41 e células vazias mostram \"= diurna\" / \"= hábil\". Decidido pelo Claude por Icaro: a linha \"Datos para el informe PDF\" continua só depois de salvar, porque os dados ficam presos a uma instituição que ainda não existe."
   }
  ]
 }

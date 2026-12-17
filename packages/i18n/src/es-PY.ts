@@ -256,6 +256,10 @@ export const esPY = {
   'inst.ratesLabel': 'TARIFA POR HORA',
   'inst.ratesHint':
     'Dejá vacío para usar la misma jornada del día hábil. Ej.: 12 h diurna hábil = {example}',
+  'inst.inheritDiurna': '= diurna',
+  'inst.inheritWeekday': '= hábil',
+  'inst.ratesHintNew':
+    'Solo la diurna de día hábil es obligatoria. Lo vacío usa la tarifa de día hábil de esa jornada.',
   'inst.timesDiurna': 'HORARIO DIURNA',
   'inst.timesNocturna': 'HORARIO NOCTURNA',
   'inst.payDay': 'Día de pago',
@@ -779,7 +783,7 @@ export const esPY = {
   'cuenta.hidePassword': 'Ocultar contraseña',
   'cuenta.forgotLink': '¿Olvidaste tu contraseña?',
   'cuenta.loginCta': 'Entrar',
-  'cuenta.firstTime': 'Primera vez, crear cuenta',
+  'cuenta.firstTime': '¿Primera vez? · Crear cuenta',
   'cuenta.newPasswordTitle': 'Creá una contraseña nueva',
   'cuenta.newPasswordLead': 'Elegí una contraseña para volver a entrar a tu cuenta.',
   'cuenta.newPasswordLabel': 'NUEVA CONTRASEÑA',
