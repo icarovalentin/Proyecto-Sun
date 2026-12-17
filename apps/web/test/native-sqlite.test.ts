@@ -52,7 +52,7 @@ describe('Native Android SQLite mirror (F2-2)', () => {
     await store1.init();
 
     await store1.saveProfile({ displayName: 'Dra. Laura Giménez' });
-    await store1.savePrefs({ regProf: '55443', ci: '3.210.987' });
+    await store1.savePrefs({ regProf: '55443', ci: '3.210.987', monthlyGoal: 2_500_000 });
     const inst = await store1.saveInstitution({
       name: 'IPS Ingavi',
       color: '#0F9D8A',
@@ -93,6 +93,7 @@ describe('Native Android SQLite mirror (F2-2)', () => {
     expect(restored.profile?.displayName).toBe('Dra. Laura Giménez');
     expect(restored.prefs.regProf).toBe('55443');
     expect(restored.prefs.ci).toBe('3.210.987');
+    expect(restored.prefs.monthlyGoal).toBe(2_500_000);
     expect(restored.institutions).toHaveLength(1);
     expect(restored.institutions[0]?.name).toBe('IPS Ingavi');
     expect(restored.guardias.map(({ id }) => id)).toEqual([saved?.id]);
