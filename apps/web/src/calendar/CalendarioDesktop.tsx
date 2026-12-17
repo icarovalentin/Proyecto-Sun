@@ -358,6 +358,18 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
               style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 6 }}
             >
               {week.map((c) => {
+                // Days of the previous and next month stay as blank squares (EX-16).
+                if (c.isOutsideMonth) {
+                  return (
+                    <div
+                      key={c.date}
+                      role="gridcell"
+                      aria-hidden="true"
+                      data-blank-day=""
+                      style={{ height: 128 }}
+                    />
+                  );
+                }
                 const hasD = c.topInstitutions.length > 0;
                 const hasN = c.bottomInstitutions.length > 0;
                 const holiday = !c.isOutsideMonth && Boolean(c.holidayName);
@@ -386,7 +398,6 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
                           : '1.5px solid var(--line)',
                       boxShadow: isPainted ? 'inset 0 0 0 2px var(--sol)' : undefined,
                       background: 'var(--cell)',
-                      opacity: c.isOutsideMonth ? 0.35 : 1,
                       padding: 0,
                       font: 'inherit',
                       textAlign: 'left',

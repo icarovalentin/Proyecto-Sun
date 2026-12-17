@@ -359,6 +359,46 @@ describe('calendarModel (F1-2)', () => {
 });
 
 describe('CalendarioScreen rendering with live SunStore', () => {
+  it('leaves days of other months as empty cells with no number or button', async () => {
+    const { store } = createStore(fakeClock('2026-12-02T12:00:00Z'));
+    await store.refresh();
+
+    // With no guardia yet, the month shows its first week as an example: no November days there.
+    const empty = renderToStaticMarkup(
+      <SunProvider store={store}>
+        <CalendarioScreen viewPeriod="2026-12" onNavigate={() => {}} />
+      </SunProvider>,
+    );
+    expect(empty).toContain('data-date="2026-12-01"');
+    expect(empty).not.toContain('data-date="2026-11-29"');
+    expect(empty).not.toContain('data-date="2026-11-30"');
+
+    const inst = await store.saveInstitution({
+      name: 'IPS Ingavi',
+      color: '#0F9D8A',
+      rates: {
+        diurna: { semana: 50_000, finde: null, feriado: null },
+        nocturna: { semana: 60_000, finde: null, feriado: null },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: 10,
+    });
+    await store.saveGuardia(inst.id, { date: '2026-12-03', start: '07:00', end: '19:00' });
+
+    const html = renderToStaticMarkup(
+      <SunProvider store={store}>
+        <CalendarioScreen viewPeriod="2026-12" onNavigate={() => {}} />
+      </SunProvider>,
+    );
+    expect(html).toContain('data-date="2026-12-01"');
+    expect(html).toContain('data-date="2026-12-31"');
+    for (const outside of ['2026-11-29', '2026-11-30', '2027-01-01', '2027-01-02']) {
+      expect(html).not.toContain(`data-date="${outside}"`);
+    }
+    expect(html).toMatch(
+      /<div[^>]*role="gridcell"[^>]*aria-hidden="true"[^>]*class="sol-cal-cell-btn is-blank"/,
+    );
+  });
   it('renders a restored period outside the current month', async () => {
     const { store } = createStore(fakeClock('2026-12-02T12:00:00Z'));
     await store.refresh();
