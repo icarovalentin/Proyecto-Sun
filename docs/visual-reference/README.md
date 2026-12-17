@@ -46,7 +46,7 @@ são os de 02/12.
 O tema escuro só foi desenhado para o calendário (02). Pelo plano, o modo escuro entra na v1.1. As outras telas no escuro
 usam os mesmos tokens da tabela abaixo.
 
-## Telas extra (16–57)
+## Telas extra (16–58)
 
 Desenhadas em 02/12/2026 com os mesmos tokens, fontes e peças das telas 00–15. São geradas por
 `tools/gen_extra.py` (blocos em `tools/sol.py`, telas em `tools/screens_*.py`) e capturadas por `tools/render.cjs`:
@@ -106,6 +106,7 @@ trás atenuada por um `iframe` da própria referência.
 | 56 | `56-recalcular` | Finanzas: Recalcular com as tarifas atuais, prévia e aplicar (desenhada pelo Claude em 17/12; Icaro revê) |
 | 57 | `57-datos-anteriores` | Datos de una versión anterior: as cópias encontradas (desenhada pelo Claude em 17/12; Icaro revê) |
 | 57b | `57b-datos-anteriores-revisar` | Datos de una versión anterior: a cópia escolhida e Confirmar importación (folha sobre o calendário) |
+| 58 | `58-registro-tipo-cobertura` | Registro: tipo de guardia (Regular, Esporádica, Cobertura) no mesmo controle segmentado do feriado (desenhada pelo Claude em 17/12; Icaro revê) |
 | 44 | `44-pdf-informe-institucion` | Informe PDF mensual por institución (A4, 2 páginas) |
 
 Notas:

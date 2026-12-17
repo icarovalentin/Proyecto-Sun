@@ -1582,6 +1582,10 @@
   },
   {
    "date": "2026-12-17",
+   "text": "EX-11: no registro, o TIPO DE GUARDIA (Regular, Esporádica, Cobertura) virou o mesmo controle segmentado do FERIADO, como no novo desenho 58. Antes eram botões retangulares que não existiam no design. Desenho decidido pelo Claude por Icaro em 17/12; ele revê e reaprova."
+  },
+  {
+   "date": "2026-12-17",
    "text": "Decisões do Icaro (17/12): e-mail pelo Gmail só do Sun, com a senha de app colada por ele no Supabase (docs/email-smtp.md); a Papelera continua mostrando todas as guardias apagadas, sem janela de 30 dias (PR 128 fechado)."
   },
   {
