@@ -2028,6 +2028,10 @@
   {
    "date": "2026-12-17",
    "text": "Escolha registrada (decisão do Icaro via Claude Duet): iniciar em paralelo V11-2 (v1.1, modo escuro) e EX-17 (guardia acompanha o dedo/mouse ao arrastar no calendário), somente em escopo sem exigir aparelho físico, com Flash e Lanterna Verde."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-17: soltar fora da grade cancela o arrasto. Testes web verificam o cancelamento por toque e o destino real ao soltar com o mouse."
   }
  ]
 }
