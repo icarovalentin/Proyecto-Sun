@@ -563,6 +563,22 @@
    "status": "andamento"
   },
   {
+   "id": "EX-12",
+   "phase": "EX",
+   "title": "Lista \"Precisa do Icaro\" no painel",
+   "what": "Seção no topo do painel com tudo que depende de um passo do Icaro, o passo exato e os itens que cada um destrava (campo needsIcaro no plan.json). Pedido do Icaro em 17/12: juntar os bloqueios para ele resolver de uma vez pelo PC.",
+   "doneWhen": "a seção aparece no painel publicado e cada bloqueio novo entra nela no mesmo PR que o descobre.",
+   "status": "concluido"
+  },
+  {
+   "id": "EX-13",
+   "phase": "EX",
+   "title": "Vercel publica uma vez por leva",
+   "what": "Nenhum push gera publicação sozinho na Vercel, nem em branch de PR nem na main (git.deploymentEnabled: false no vercel.json), porque o plano grátis aceita 100 publicações por dia. Os PRs seguem pequenos e separados no GitHub e são mesclados na main sem publicar; a produção é publicada de uma vez só por leva, no fim do dia ou quando o Icaro pedir, com aviso a ele antes. Pedido do Icaro em 17/12.",
+   "doneWhen": "um merge na main não cria publicação, a leva é publicada numa só publicação de produção (Redeploy da main no painel da Vercel ou criação pela API) e o AGENTS.md traz a regra.",
+   "status": "andamento"
+  },
+  {
    "id": "V11-1",
    "phase": "V11",
    "title": "Lembretes push 2 h antes",
@@ -949,6 +965,62 @@
    "status": "decidida",
    "answer": "Icaro, 15/12/2026: ele revisa os PRs e mescla na main. A outra IA não faz commit direto na main.",
    "suggestion": ""
+  }
+ ],
+ "needsIcaro": [
+  {
+   "id": "I-1",
+   "title": "Senha da conta de homologação",
+   "status": "aberto",
+   "unblocks": [
+    "F0-9",
+    "F3-1",
+    "F3-3",
+    "F3-5",
+    "F3-7",
+    "F4-1"
+   ],
+   "step": "A senha enviada às 2:53 de 17/12 foi recusada. No PC, abra o OpenBot, entre no formulário do Doutor Destino e digite de novo a senha da conta de homologação. Ela não passa por nenhum Claude. Depois é só avisar o Doutor para o Questão rodar o roteiro de docs/homologacao.md."
+  },
+  {
+   "id": "I-2",
+   "title": "Gmail do Sun para os e-mails do app",
+   "status": "aberto",
+   "unblocks": [
+    "F3-2",
+    "F2-1b"
+   ],
+   "step": "Criar um Gmail só do Sun, ligar a verificação em duas etapas, gerar uma senha de app e colar no Supabase (Authentication > SMTP), seguindo docs/email-smtp.md. Até lá o Supabase manda só 2 e-mails por hora, em inglês."
+  },
+  {
+   "id": "I-3",
+   "title": "Abrir o app no seu celular",
+   "status": "aberto",
+   "unblocks": [
+    "F2-1",
+    "F2-4",
+    "F1-12"
+   ],
+   "step": "Quando sair o próximo APK de teste, instalar no seu Android e conferir que o app abre, que o ícone aparece certo e que os gestos e a barra de status ficam bem. Se tiver um iPhone por perto, abrir o site no Safari e usar Adicionar à Tela de Início."
+  },
+  {
+   "id": "I-4",
+   "title": "Teste fechado na Play com 12 testadores",
+   "status": "aberto",
+   "unblocks": [
+    "F2-1b",
+    "F4-2"
+   ],
+   "step": "A trilha Teste fechado - Alpha já existe, com o AAB em revisão e a lista de 12 e-mails vinculada. Falta: quando o Google aprovar, copiar o link de inscrição da trilha e mandar o convite pronto de docs/teste-fechado.md aos 12, e conferir que todos seguem inscritos por 14 dias seguidos. Vale fazer depois do Gmail do Sun, para os e-mails de confirmação de conta chegarem."
+  },
+  {
+   "id": "I-6",
+   "title": "Rever os desenhos de tela que o Claude decidiu por você",
+   "status": "aberto",
+   "unblocks": [
+    "EX-11"
+   ],
+   "step": "Ver os desenhos em docs/visual-reference/html/: 54 e 54b (Feriados), 55 (Acerca de Sun), 56 (recálculo), 57 e 57b (dados de uma versão anterior), 58 (tipo de guarda no registro), 53 (Lixeira com conflito) e o texto novo do 32 (calendário vazio). Todos seguem o design Solsticio, foram aprovados pelo Claude em seu nome em 17/12 e já estão na main. Dizer o que fica e o que muda."
   }
  ],
  "log": [
@@ -1591,6 +1663,26 @@
   {
    "date": "2026-12-17",
    "text": "F3-8 saiu do plano por decisão do Icaro (17/12): o Sun não vai importar dados do protótipo do Qwen; quem quiser usar começa no app novo. O MVP passa de 41 para 40 itens."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Painel ganhou a seção \"Precisa do Icaro\", com tudo que trava num passo dele (senha da homologação, Gmail do Sun, teste no celular, teste fechado na Play). Pedido do Icaro: juntar numa lista só para ele resolver pelo PC; o resto segue sem parar."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-13: a Vercel passa a publicar só a main; as branches de PR não geram mais prévia. Motivo: o limite grátis de 100 publicações por dia acabou de novo hoje por causa das prévias. Pedido do Icaro: PRs maiores para gastar menos cota."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Precisa do Icaro ganhou o item I-6: rever os desenhos de tela decididos pelo Claude em nome dele (Feriados, Acerca de, recálculo, dados anteriores, tipo de guarda e a Lixeira com conflito). Pedido do Icaro."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Regra nova do Icaro para a cota da Vercel: PRs pequenos e organizados, contar as publicações antes de cada merge na main e avisá-lo ao chegar a 50 em 24 h, sem bloquear. Escrita no AGENTS.md. Nas últimas 24 h foram 32 publicações da main."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-13 corrigida a pedido do Icaro: a main também deixa de publicar sozinha. Os PRs seguem pequenos e separados no GitHub; a Vercel publica uma vez só por leva, no fim do dia ou quando ele pedir, com aviso antes."
   }
  ]
 }
