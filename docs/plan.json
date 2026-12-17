@@ -973,6 +973,13 @@
    "status": "decidida",
    "answer": "Icaro, 15/12/2026: ele revisa os PRs e mescla na main. A outra IA não faz commit direto na main.",
    "suggestion": ""
+  },
+  {
+   "id": "D-pintar-dias",
+   "title": "Botão Pintar días no calendário do celular",
+   "status": "decidida",
+   "answer": "Claude, 17/12/2026, por delegação do Icaro: o botão Pintar días fica na fileira de chips das instituições e no calendário vazio. Ele é o jeito de marcar vários dias sem gesto, o que ajuda quem não consegue arrastar, e o desenho original é de antes do modo de pintar. Diferenças 3 e 4 da auditoria de telas. O Icaro revê no item I-6.",
+   "suggestion": ""
   }
  ],
  "needsIcaro": [
@@ -1028,7 +1035,7 @@
    "unblocks": [
     "EX-11"
    ],
-   "step": "Ver os desenhos em docs/visual-reference/html/: 54 e 54b (Feriados), 55 (Acerca de Sun), 56 (recálculo), 57 e 57b (dados de uma versão anterior), 58 (tipo de guarda no registro), 53 (Lixeira com conflito) e o texto novo do 32 (calendário vazio). Todos seguem o design Solsticio, foram aprovados pelo Claude em seu nome em 17/12 e já estão na main. Dizer o que fica e o que muda."
+   "step": "Ver os desenhos em docs/visual-reference/html/: 54 e 54b (Feriados), 55 (Acerca de Sun), 56 (recálculo), 57 e 57b (dados de uma versão anterior), 58 (tipo de guarda no registro), 53 (Lixeira com conflito) e o texto novo do 32 (calendário vazio). Todos seguem o design Solsticio, foram aprovados pelo Claude em seu nome em 17/12 e já estão na main. Também o botão Pintar días, que ficou na fileira de chips do calendário e no calendário vazio (decisão D-pintar-dias). Dizer o que fica e o que muda."
   }
  ],
  "paused": [
@@ -1067,6 +1074,29 @@
    "reason": "A tabela de 2026 e 2027 está conferida, mas o Paraguai costuma mudar feriados por decreto no fim do ano.",
    "unblock": "Nova conferência no fim de dezembro de 2026, depois do PR 138 entrar.",
    "items": ["F3-6"]
+  },
+  {
+   "id": "P-5",
+   "title": "Teste do APK no emulador",
+   "status": "pausado",
+   "since": "2026-12-17",
+   "reason": "O APK de homologação de 16/12 saiu sem a configuração do Supabase de homologação e parou na tela de entrar.",
+   "unblock": "O Ciborgue gerar um APK novo com essa configuração; o OpenBot refaz o teste no emulador.",
+   "items": [
+    "F4-1"
+   ]
+  },
+  {
+   "id": "P-6",
+   "title": "Auditoria do emulador de 16/12",
+   "status": "pausado",
+   "since": "2026-12-17",
+   "reason": "A rodada de 16/12 (19h39 a 19h52) no emulador terminou sem conclusão.",
+   "unblock": "Repetir a auditoria no próximo APK, junto com o teste do P-5.",
+   "items": [
+    "EX-9",
+    "EX-11"
+   ]
   }
  ],
  "log": [
@@ -1741,6 +1771,10 @@
   {
    "date": "2026-12-17",
    "text": "Gmail do Sun criado pelo Icaro: sunshift.app@gmail.com. D-email e docs/email-smtp.md passam a citar o endereço; em Precisa do Icaro, I-2 fica só com a senha de app no Supabase, e I-4 ganha a troca de um testador por esse e-mail no Play Console."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Pausados ganhou P-5 (teste do APK no emulador, F4-1: o APK parou na tela de entrar por falta da configuração de homologação) e P-6 (auditoria de 16/12 sem conclusão). Decisão D-pintar-dias: o botão Pintar días fica no calendário do celular, como jeito de marcar vários dias sem gesto; o Icaro revê no I-6."
   }
  ]
 }
