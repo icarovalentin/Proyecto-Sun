@@ -68,3 +68,22 @@ de urgência e diálisis, e o público do Sun trabalha justamente em guardias. O
 lido. Por isso nada disso entrou no app. Para aplicar, o Icaro decide como o Registro trata esses
 dias (sugerir feriado ou deixar a escolha com o usuário) e autoriza a escrita na tabela publicada,
 com o par transferência/tombstone do contrato V5 para os traslados.
+
+### Decisão de 17/12/2026 (Claude, por delegação do Icaro)
+
+Em 17/12 o Icaro pediu que o Claude decidisse os decretos especiais por ele e deixasse a decisão
+anotada para revisão. Ficou assim:
+
+1. **Decretos de 2026 ficam fora da tabela.** Os cinco decretos acima não entram na tabela
+   publicada nem no seed. O ano está no fim, as guardias já salvas mantêm o snapshot, e os Decretos
+   6215 e 6280 tiram do feriado justamente os serviços médicos de urgência, que é o público do Sun.
+   Quem teve um desses dias como feriado marca a guardia como feriado no Registro; quem trabalhou
+   num feriado da lei que não valeu para o serviço marca a guardia como não feriado. O teste
+   `packages/core/test/feriados-decretos-2026.test.ts` fixa esse comportamento.
+2. **Nenhuma escrita no Supabase.** Como nada muda na tabela, não há escrita a autorizar.
+3. **De 2027 em diante** o feriado já é manual (corte de 16/12/2026). Um traslado ou feriado
+   adicional de 2027 só entra na tabela, e só como informação na tela de Feriados, quando houver
+   decreto oficial com número, com o par transferência/tombstone do contrato V5 e autorização do
+   Icaro para a escrita. Se o decreto excluir os serviços de saúde, isso vai no nome do feriado.
+4. **Para rever:** se o Icaro preferir que o app sugira feriado nos dias dos decretos de 2026, a
+   mudança é aplicar os traslados na tabela com o contrato V5; os testes acima mostram o que muda.
