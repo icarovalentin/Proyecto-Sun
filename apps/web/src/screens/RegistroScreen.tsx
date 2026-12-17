@@ -65,6 +65,13 @@ import { offerUndoDelete } from '../ui/undo';
 import { useDesktop } from '../ui/useDesktop';
 import { Rich, SolBanner, SolBtn, SolDialog } from '../components/Overlays';
 import { useDirtyForm } from '../pwa/swUpdate';
+import {
+  pickerDateLabel,
+  selectFieldStyle,
+  SolDateField,
+  SolSelectBox,
+  SolTimeField,
+} from '../ui/pickerFields';
 
 function initialRegistroTipo(guardia: Guardia | undefined): GuardiaTipo | undefined {
   if (guardia && guardia.tipo == null) {
@@ -1492,25 +1499,27 @@ function RegistroForm({
             </label>
             <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               <span style={eyebrow}>{t.t('reg.institucionOriginalLabel')}</span>
-              <select
-                value={institucionOriginalId === institution.id ? '' : institucionOriginalId}
-                onChange={(event) => {
-                  setInstitucionOriginalId(event.target.value);
-                  setErrorMsg(null);
-                }}
-                style={field}
-              >
-                <option value="">
-                  {t.t('reg.institucionOriginalCurrent', { inst: shortName(institution.name) })}
-                </option>
-                {institutions
-                  .filter((item) => item.id !== institution.id)
-                  .map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-              </select>
+              <SolSelectBox>
+                <select
+                  value={institucionOriginalId === institution.id ? '' : institucionOriginalId}
+                  onChange={(event) => {
+                    setInstitucionOriginalId(event.target.value);
+                    setErrorMsg(null);
+                  }}
+                  style={selectFieldStyle}
+                >
+                  <option value="">
+                    {t.t('reg.institucionOriginalCurrent', { inst: shortName(institution.name) })}
+                  </option>
+                  {institutions
+                    .filter((item) => item.id !== institution.id)
+                    .map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                </select>
+              </SolSelectBox>
             </label>
           </>
         )}
@@ -2088,15 +2097,12 @@ function RegistroForm({
                 gap: 10,
               }}
             >
-              <label
-                style={{ display: 'flex', flexDirection: 'column', gap: 6, gridColumn: '1 / -1' }}
-              >
-                <span style={eyebrow}>{t.t('reg.otherDate')}</span>
-                <input
-                  type="date"
+              <div style={{ gridColumn: '1 / -1', minWidth: 0 }}>
+                <SolDateField
+                  label={t.t('reg.otherDate')}
                   value={primaryDate}
-                  onChange={(e) => {
-                    const picked = e.target.value;
+                  display={pickerDateLabel(t, primaryDate, today)}
+                  onChange={(picked) => {
                     if (!picked) return;
                     setAnchorDate(picked);
                     if (editingGuardia) {
@@ -2106,9 +2112,8 @@ function RegistroForm({
                       selectDates(next);
                     }
                   }}
-                  style={field}
                 />
-              </label>
+              </div>
               <div
                 style={{
                   display: 'flex',
@@ -2204,32 +2209,19 @@ function RegistroForm({
               </div>
               {blockMode !== '24h' && (
                 <>
-                  <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    <span style={{ ...eyebrow, textTransform: 'uppercase' }}>
-                      {t.t('reg.startTime')}
-                    </span>
-                    <input
-                      type="time"
-                      value={start}
-                      onChange={(e) => {
-                        const v = e.target.value;
-                        setStart(v);
-                        if (/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) setBlockMode(jornadaOf(v));
-                      }}
-                      style={field}
-                    />
-                  </label>
-                  <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    <span style={{ ...eyebrow, textTransform: 'uppercase' }}>
-                      {t.t('reg.endTime')}
-                    </span>
-                    <input
-                      type="time"
-                      value={end}
-                      onChange={(e) => setEnd(e.target.value)}
-                      style={field}
-                    />
-                  </label>
+                  <SolTimeField
+                    label={t.t('reg.startTime').toLocaleUpperCase()}
+                    value={start}
+                    onChange={(v) => {
+                      setStart(v);
+                      if (/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) setBlockMode(jornadaOf(v));
+                    }}
+                  />
+                  <SolTimeField
+                    label={t.t('reg.endTime').toLocaleUpperCase()}
+                    value={end}
+                    onChange={(v) => setEnd(v)}
+                  />
                   <label
                     style={{
                       display: 'flex',

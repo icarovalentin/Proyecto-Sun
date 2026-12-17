@@ -44,9 +44,11 @@ export const esPY = {
   'nav.close': 'Cerrar',
   'cal.chooseMonth': 'Cambiar mes',
   'cal.monthYear': 'Mes y año',
-  'cal.monthNumber': 'Mes (01–12)',
   'cal.yearNumber': 'Año',
   'cal.applyMonth': 'Ver mes',
+  'cal.monthLabel': 'Mes',
+  'cal.prevYear': 'Año anterior',
+  'cal.nextYear': 'Año siguiente',
   'reg.draftPending': 'Tenés un registro sin guardar.',
   'reg.resumeDraft': 'Continuar registro',
   'reg.discardDraft': 'Descartar borrador',
@@ -734,6 +736,7 @@ export const esPY = {
   'pdf.updateRequired':
     'Hay una actualización. Guardá tu borrador y recargá para generar el PDF; esta pantalla no se cierra sola.',
   'common.cancel': 'Cancelar',
+  'common.todayDate': 'hoy, {date}',
   'reg.sameDayTitle': 'Ya tenés una guardia ese día',
   'reg.sameDayText':
     '{jornada} en <b>{inst}</b> el {date}, de {start} a {end}. No se superponen: si encadenás 24 h, está bien.',
