@@ -1917,6 +1917,10 @@
   {
    "date": "2026-12-17",
    "text": "Precisa do Icaro: I-4 sem o passo de trocar um testador (sunshift.app@gmail.com já estava na lista); I-1 diz que ele digita a senha da conta de teste uma vez no emulador do OpenBot, o que destrava o P-9."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "V11-2 modo escuro: texto branco sobre laranja, vermelho, verde e âmbar passa a escuro no tema escuro (token --on-tone), nos avisos, Feriados, Datos, Registro e Finanzas."
   }
  ]
 }

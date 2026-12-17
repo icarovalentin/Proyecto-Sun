@@ -233,7 +233,7 @@ export function SolBanner({
           height: 34,
           borderRadius: '50%',
           background: ic,
-          color: '#FFFFFF',
+          color: 'var(--on-tone)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -257,7 +257,7 @@ export function SolBanner({
                   borderRadius: 16,
                   border: 'none',
                   background: abg,
-                  color: '#FFFFFF',
+                  color: 'var(--on-tone)',
                   font: '800 12px Manrope, sans-serif',
                 }}
               >

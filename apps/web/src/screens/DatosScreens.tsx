@@ -700,7 +700,7 @@ export function BorrarCuentaScreen({
             height: 44,
             borderRadius: '50%',
             background: 'var(--bad)',
-            color: '#FFFFFF',
+            color: 'var(--on-tone)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
