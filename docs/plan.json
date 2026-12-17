@@ -632,7 +632,7 @@
    "title": "Metas de receita",
    "what": "Meta mensal editável com barra de progresso no Resumen.",
    "doneWhen": "a barra acompanha o gerado no mês.",
-   "status": "backlog"
+   "status": "andamento"
   },
   {
    "id": "V11-4",
@@ -2066,6 +2066,10 @@
   {
    "date": "2026-12-17",
    "text": "Pausados atualizados: registrados P-15 (validação háptica/aparelho de EX-17, exige aparelho físico/autorizado) e P-16 (capturas autenticadas do modo escuro V11-2 no emulador)."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Escolha registrada (Doutor Destino): avançar em V11-3 (v1.1, Metas de receita — meta mensal editável com barra de progresso no Resumen), em escopo sem aparelho físico, coordenando Lanterna Verde (UX), Superman (modelo/persistência) e Flash (UI/estado/i18n)."
   }
  ]
 }
