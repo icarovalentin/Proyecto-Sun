@@ -304,7 +304,7 @@ export function CalendarioScreen({
   );
 
   const preferredEntry = keyboardDate ?? selectedDate;
-  const entryDate = cells.some((c) => c.date === preferredEntry)
+  const entryDate = cells.some((c) => c.date === preferredEntry && !c.isOutsideMonth)
     ? preferredEntry
     : defaultDateForPeriod(period, today);
 
@@ -321,7 +321,10 @@ export function CalendarioScreen({
     const next = calendarArrowDate(c.date, event.key);
     if (!next) return;
     event.preventDefault();
-    if (!cells.some((cell) => cell.date === next)) setPeriod(periodOf(next));
+    // Days of the neighbouring months are blank cells, so moving onto one changes the month.
+    if (!cells.some((cell) => cell.date === next && !cell.isOutsideMonth)) {
+      setPeriod(periodOf(next));
+    }
     setFocusRequest(next);
   };
 
@@ -1888,6 +1891,17 @@ export function CalendarioScreen({
             {calendarWeeks(cells).map((week) => (
               <div key={week[0]!.date} role="row" className="sol-cal-grid-row">
                 {week.map((c) => {
+                  // Days of the previous and next month stay as blank squares (EX-16).
+                  if (c.isOutsideMonth) {
+                    return (
+                      <div
+                        key={c.date}
+                        role="gridcell"
+                        aria-hidden="true"
+                        className="sol-cal-cell-btn is-blank"
+                      />
+                    );
+                  }
                   const selected = c.date === selectedDate;
                   const dropTarget = c.date === dragTargetDate;
                   const painted = paintMode && paintedDates.includes(c.date);

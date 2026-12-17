@@ -359,6 +359,24 @@ describe('calendarModel (F1-2)', () => {
 });
 
 describe('CalendarioScreen rendering with live SunStore', () => {
+  it('leaves days of other months as empty cells with no number or button', async () => {
+    const { store } = createStore(fakeClock('2026-12-02T12:00:00Z'));
+    await store.refresh();
+
+    const html = renderToStaticMarkup(
+      <SunProvider store={store}>
+        <CalendarioScreen viewPeriod="2026-12" onNavigate={() => {}} />
+      </SunProvider>,
+    );
+    expect(html).toContain('data-date="2026-12-01"');
+    expect(html).toContain('data-date="2026-12-31"');
+    for (const outside of ['2026-11-29', '2026-11-30', '2027-01-01', '2027-01-02']) {
+      expect(html).not.toContain(`data-date="${outside}"`);
+    }
+    expect(html).toMatch(
+      /<div[^>]*role="gridcell"[^>]*aria-hidden="true"[^>]*class="sol-cal-cell-btn is-blank"/,
+    );
+  });
   it('renders a restored period outside the current month', async () => {
     const { store } = createStore(fakeClock('2026-12-02T12:00:00Z'));
     await store.refresh();
