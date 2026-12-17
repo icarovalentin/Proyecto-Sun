@@ -847,6 +847,10 @@
  "log": [
   {
    "date": "2026-12-16",
+   "text": "Barra inferior mobile ajustada: safe-area, reserva da última semana do calendário, alinhamento dos cinco rótulos, indicador ativo, órbita central e badge de Equipos validados em teste focado; revisão visual e QA físico seguem pendentes."
+  },
+  {
+   "date": "2026-12-16",
    "text": "F4-3 concluída: auditoria de strings web, correção de voseo no catálogo es-PY, substituição de literais seguros por chaves i18n e teste contra resíduos PT-BR/formais."
   },
   {
