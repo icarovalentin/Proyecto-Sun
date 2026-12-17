@@ -732,6 +732,7 @@ export const ptBR: Catalog = {
   'pdf.updateRequired':
     'Há uma atualização. Salve seu rascunho e recarregue para gerar o PDF; esta tela não fecha sozinha.',
   'common.cancel': 'Cancelar',
+  'common.todayDate': 'hoje, {date}',
   'reg.sameDayTitle': 'Você já tem um plantão nesse dia',
   'reg.sameDayText':
     '{jornada} em <b>{inst}</b> em {date}, das {start} às {end}. Não se sobrepõem: se emendar 24 h, tudo bem.',
