@@ -571,6 +571,14 @@
    "status": "andamento"
   },
   {
+   "id": "EX-12",
+   "phase": "EX",
+   "title": "Lista \"Precisa do Icaro\" no painel",
+   "what": "Seção no topo do painel com tudo que depende de um passo do Icaro, o passo exato e os itens que cada um destrava (campo needsIcaro no plan.json). Pedido do Icaro em 17/12: juntar os bloqueios para ele resolver de uma vez pelo PC.",
+   "doneWhen": "a seção aparece no painel publicado e cada bloqueio novo entra nela no mesmo PR que o descobre.",
+   "status": "concluido"
+  },
+  {
    "id": "V11-1",
    "phase": "V11",
    "title": "Lembretes push 2 h antes",
