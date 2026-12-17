@@ -547,6 +547,15 @@
    "status": "andamento"
   },
   {
+
+   "id": "EX-9",
+   "phase": "EX",
+   "title": "Calendário inteiro na tela do celular",
+   "what": "No celular os quadros dos dias diminuem para o mês inteiro caber acima da barra inferior, em qualquer altura de tela (mínimo de 44 px, máximo de 80 px). As referências 01 e 02 passam a mostrar o app atual: sem o botão +, ano à direita do mês.",
+   "doneWhen": "mês inteiro visível sem rolar em telas de celular comuns, conferido em emulador.",
+   "status": "andamento"
+  },
+  {
    "id": "EX-10",
    "phase": "EX",
    "title": "Dia de hoje certo depois da meia-noite",
@@ -1482,6 +1491,11 @@
   {
    "date": "2026-12-17",
    "text": "EX-8: no calendário do celular, segurar um dia com plantão por um instante e arrastar leva o plantão para outro dia; ao soltar, abre a confirmação de sempre. Metade de cima do dia pega a guardia diurna, a de baixo a noturna. Deslizar rápido sem segurar continua trocando de mês."
+  },
+  {
+   "date": "2026-12-17",
+
+   "text": "EX-9: no celular o calendário ajusta a altura dos quadros para o mês inteiro caber acima da barra inferior, sem rolar. Saiu o estilo morto do botão + (o app já não o mostrava) e as referências 01 e 02 passaram a mostrar o app atual: sem o +, ano à direita do mês. Falta conferir em emulador."
   }
  ]
 }
