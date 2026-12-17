@@ -847,6 +847,10 @@
  "log": [
   {
    "date": "2026-12-16",
+   "text": "Preparação do release candidato v5 (versionCode 5 / versionName 1.0) sobre a main 1a49941 após integração de F4-3 (#101), correção da barra inferior (#102) e auditoria CSP sem bloqueios. Testes em aparelho físico adiados por decisão do usuário; validação segue em ambiente virtual/AVD API 37."
+  },
+  {
+   "date": "2026-12-16",
    "text": "Barra inferior mobile ajustada: safe-area, reserva da última semana do calendário, alinhamento dos cinco rótulos, indicador ativo, órbita central e badge de Equipos validados em teste focado; revisão visual e QA físico seguem pendentes."
   },
   {
