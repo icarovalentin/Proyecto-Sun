@@ -47,7 +47,12 @@ async function setup() {
 }
 
 async function addConflict(db: SunDatabase, lost: Guardia) {
-  await db.trash.add({ entity: 'guardias', record: lost, lostAt: '2026-12-02T11:00:00Z' });
+  await db.trash.add({
+    entity: 'guardias',
+    record: lost,
+    lostAt: '2026-12-02T11:00:00Z',
+    source: 'sync',
+  });
 }
 
 /** The notice's status region; its text is split across Rich fragments. */
@@ -102,6 +107,18 @@ describe('conflict notice on the calendar (ref 52)', () => {
     expect(conflictStatus()).toBeDefined();
   });
 
+  it('says nothing about versions a backup import replaced', async () => {
+    const { db, store, guardia } = await setup();
+    await db.trash.add({
+      entity: 'guardias',
+      record: guardia,
+      lostAt: '2026-12-02T11:00:00Z',
+      source: 'import',
+    });
+    await renderCalendar(store);
+    expect(conflictStatus()).toBeUndefined();
+  });
+
   it('shows nothing when there is no conflict', async () => {
     const { store } = await setup();
     await renderCalendar(store);
@@ -112,11 +129,19 @@ describe('conflict notice on the calendar (ref 52)', () => {
 describe('unseenGuardiaConflict', () => {
   const lost = { id: 'g1' } as Guardia;
 
-  it('picks the newest guardia conflict not yet seen and ignores other entities', () => {
+  it('picks the newest sync conflict not yet seen, ignoring imports and other entities', () => {
     const items = [
-      { seq: 1, entity: 'guardias' as const, record: lost, lostAt: '' },
-      { seq: 3, entity: 'institutions' as const, record: lost as never, lostAt: '' },
-      { seq: 2, entity: 'guardias' as const, record: lost, lostAt: '' },
+      { seq: 1, entity: 'guardias' as const, record: lost, lostAt: '', source: 'sync' as const },
+      {
+        seq: 3,
+        entity: 'institutions' as const,
+        record: lost as never,
+        lostAt: '',
+        source: 'sync' as const,
+      },
+      { seq: 2, entity: 'guardias' as const, record: lost, lostAt: '', source: 'sync' as const },
+      { seq: 4, entity: 'guardias' as const, record: lost, lostAt: '', source: 'import' as const },
+      { seq: 5, entity: 'guardias' as const, record: lost, lostAt: '' },
     ];
     expect(unseenGuardiaConflict(items, 'owner-a')?.seq).toBe(2);
     markConflictSeen('owner-a', 2);

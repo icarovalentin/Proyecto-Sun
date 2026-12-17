@@ -250,17 +250,19 @@ export function CalendarioScreen({
   useEffect(() => {
     const next = unseenGuardiaConflict(conflicts, undoOwner);
     if (!next) return;
-    markConflictSeen(undoOwner, next.seq);
-    setConflictNotice(next);
+    setConflictNotice((current) => (current?.seq === next.seq ? current : next));
   }, [conflicts, undoOwner]);
+  // The undo toasts take the same spot; the notice waits for them and only then counts as seen.
+  const conflictVisible = Boolean(conflictNotice && !undoState && !deletedUndo);
   useEffect(() => {
-    if (!conflictNotice) return;
+    if (!conflictNotice || !conflictVisible) return;
+    markConflictSeen(undoOwner, conflictNotice.seq);
     const id = setTimeout(
       () => setConflictNotice((current) => (current === conflictNotice ? null : current)),
       CONFLICT_NOTICE_MS,
     );
     return () => clearTimeout(id);
-  }, [conflictNotice]);
+  }, [conflictNotice, conflictVisible, undoOwner]);
   useEffect(() => {
     if (!deletedUndo || undoSession) return;
     const id = setTimeout(
@@ -1284,7 +1286,7 @@ export function CalendarioScreen({
       )}
 
       {/* Conflict between devices: the newest stayed, the other is in the Papelera (ref 52) */}
-      {conflictNotice && !undoState && !deletedUndo && (
+      {conflictVisible && conflictNotice && (
         <div role="status" aria-live="polite" style={toastStyle}>
           <SolIcon name="refresh" size={18} sw={2.4} color="#7FD8B4" style={{ flexShrink: 0 }} />
           <span style={{ flex: '1 1 0%', fontSize: 13, fontWeight: 700, lineHeight: 1.35 }}>

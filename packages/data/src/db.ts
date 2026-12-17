@@ -37,6 +37,8 @@ export interface TrashItem {
   entity: Entity;
   record: EntityMap[Entity];
   lostAt: string;
+  /** Why it is here: lost a sync merge to another device, or replaced by a backup import. Older items have none. */
+  source?: 'sync' | 'import';
 }
 
 export interface MetaItem {

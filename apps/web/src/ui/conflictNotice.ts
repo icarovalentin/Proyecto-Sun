@@ -24,7 +24,9 @@ export function unseenGuardiaConflict(
   const seen = readSeen(owner);
   let newest: ConflictNotice | null = null;
   for (const item of conflicts) {
-    if (item.entity !== 'guardias' || item.seq === undefined || item.seq <= seen) continue;
+    // Only versions that lost to another device; a backup import also archives what it replaced.
+    if (item.entity !== 'guardias' || item.source !== 'sync') continue;
+    if (item.seq === undefined || item.seq <= seen) continue;
     if (!newest || item.seq > newest.seq) newest = { seq: item.seq, lost: item.record as Guardia };
   }
   return newest;
