@@ -1021,7 +1021,16 @@
     "EX-11"
    ],
    "step": "Ver os desenhos em docs/visual-reference/html/: 54 e 54b (Feriados), 55 (Acerca de Sun), 56 (recálculo), 57 e 57b (dados de uma versão anterior), 58 (tipo de guarda no registro), 53 (Lixeira com conflito) e o texto novo do 32 (calendário vazio). Todos seguem o design Solsticio, foram aprovados pelo Claude em seu nome em 17/12 e já estão na main. Dizer o que fica e o que muda."
-  }
+  },
+ {
+  "id": "I-5",
+  "title": "Decretos de feriado de 2026 no app",
+  "status": "aberto",
+  "unblocks": [
+   "F3-6"
+  ],
+  "step": "Cinco datas de 2026 mudaram por decreto (traslados de 1/3, 20/6 e 29/9 e feriados extras em 30/6 e 7/12) e ainda não estão no app. Os decretos tiram do feriado os serviços médicos de urgência. Decidir se o Registro sugere feriado nesses dias ou deixa a escolha com o usuário, e autorizar a escrita na tabela publicada. Detalhes em docs/feriados-revisao-anual.md."
+ }
  ],
  "log": [
   {
@@ -1683,6 +1692,10 @@
   {
    "date": "2026-12-17",
    "text": "EX-13 corrigida a pedido do Icaro: a main também deixa de publicar sozinha. Os PRs seguem pequenos e separados no GitHub; a Vercel publica uma vez só por leva, no fim do dia ou quando ele pedir, com aviso antes."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "F3-6: revisão de 17/12 dos feriados. 2027 segue sem decreto de traslado ou feriado extra; a base do app bate com a lei. Achados cinco decretos de 2026 que ainda não estão no app (traslados de 1/3, 20/6 e 29/9 e feriados extras em 30/6 e 7/12); como eles excluem os serviços médicos de urgência, aplicar depende de decisão do Icaro (item I-5 em Precisa do Icaro). F3-6 fecha depois da última consulta no fim de dezembro."
   }
  ]
 }
