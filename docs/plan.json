@@ -1595,6 +1595,10 @@
   {
    "date": "2026-12-17",
    "text": "V11-2: no modo escuro, os avisos de sucesso, erro e atenção ganharam fundo escuro tingido e letra clara (antes o fundo pastel do tema claro brilhava nos cartões escuros). Cores decididas pelo Claude seguindo o tom do Solsticio, com contraste testado; Icaro revê."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "V11-2 (modo escuro), passo 3: o verde de \"cobrado\" e de \"tudo certo\" sai das cores fixas e passa a seguir o tema (token novo --ok-icon), nos avisos, diálogos, gráficos de Finanças e no resumo do calendário. No escuro fica legível; no claro não muda."
   }
  ]
 }

@@ -905,7 +905,7 @@ export function FinanzasScreen({
                     borderRadius: '50%',
                     background:
                       kpi.total > 0
-                        ? `conic-gradient(#12805C 0deg ${deg}deg, #FF7A1A ${deg}deg 360deg)`
+                        ? `conic-gradient(var(--ok) 0deg ${deg}deg, #FF7A1A ${deg}deg 360deg)`
                         : 'conic-gradient(var(--track) 0deg 360deg)',
                   }}
                 />
@@ -948,7 +948,7 @@ export function FinanzasScreen({
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                   {(
                     [
-                      ['#12805C', t.t('cal.cobrado'), kpi.collected],
+                      ['var(--ok)', t.t('cal.cobrado'), kpi.collected],
                       ['#FF7A1A', t.t('cal.pendiente'), kpi.pending],
                     ] as const
                   ).map(([color, label, amount]) => (

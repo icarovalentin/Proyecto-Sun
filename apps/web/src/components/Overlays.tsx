@@ -187,7 +187,7 @@ export type BannerKind = 'bad' | 'amb' | 'ok' | 'info';
 const BANNER: Record<BannerKind, [string, string, string, string]> = {
   bad: ['var(--bad-bg)', 'var(--bad-dark)', 'var(--bad)', 'var(--bad-dark)'],
   amb: ['var(--amb-bg)', 'var(--amb-ink)', 'var(--amb-icon)', 'var(--amb-ink)'],
-  ok: ['var(--ok-bg)', 'var(--ok-ink)', '#0F8A5F', 'var(--ok-ink)'],
+  ok: ['var(--ok-bg)', 'var(--ok-ink)', 'var(--ok-icon)', 'var(--ok-ink)'],
   info: ['var(--soft)', 'var(--ink)', 'var(--ink)', 'var(--ink)'],
 };
 
@@ -900,7 +900,7 @@ export type DialogKind = 'bad' | 'ok' | 'amb' | 'ink';
 
 const DIALOG: Record<DialogKind, [string, string]> = {
   bad: ['var(--bad-bg)', 'var(--bad)'],
-  ok: ['var(--ok-bg)', '#0F8A5F'],
+  ok: ['var(--ok-bg)', 'var(--ok-icon)'],
   amb: ['var(--amb-bg)', 'var(--amb-icon)'],
   ink: ['var(--soft)', 'var(--ink)'],
 };

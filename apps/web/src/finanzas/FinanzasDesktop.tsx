@@ -253,7 +253,7 @@ export function FinanzasDesktop({
                       cy="75"
                       r="64"
                       fill="none"
-                      stroke="#0F8A5F"
+                      stroke="var(--ok-icon)"
                       strokeWidth="22"
                       strokeDasharray={`${donutDash} ${CIRCUMFERENCE.toFixed(1)}`}
                       transform="rotate(-90 75 75)"
@@ -301,7 +301,7 @@ export function FinanzasDesktop({
                           width: 10,
                           height: 10,
                           borderRadius: '50%',
-                          background: '#0F8A5F',
+                          background: 'var(--ok-icon)',
                         }}
                       />
                       {t.t('fin.collected')} <b>{t.money(kpi.collected)}</b>
