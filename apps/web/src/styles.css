@@ -28,12 +28,16 @@
   --ok-ink: #0b6b4a;
   --ok-dark: #0b4f37;
   --ok-bg: #ddf3e9;
+  --ok-icon: #0f8a5f;
 
   --bad: #d6336c;
   --bad-ink: #a3123f;
   --bad-text-on-bg: var(--bad-ink);
   --bad-dark: #7a1236;
   --bad-bg: #fce3ea;
+  /* Text on the solid orange and red buttons (V11-2). */
+  --on-sol: #1d1b2c;
+  --on-bad: #ffffff;
 
   --amb-bg: #fff1d2;
   --amb-ink: #6b4400;
@@ -78,6 +82,25 @@
   --cell: #1c1b28;
   --today-bg: #f4efe6;
   --today-ink: #12111b;
+
+  /* Status colours (V11-2). The light pastel backgrounds glared on dark cards,
+     so each tone gets a dim tinted background and a lighter ink, in the same
+     hues as the Solsticio light palette. */
+  --ok: #3fbf8f;
+  --ok-ink: #7fd8b4;
+  --ok-dark: #a8e6cc;
+  --ok-bg: #16342a;
+  --ok-icon: #3fbf8f;
+
+  --bad: #ff6b9a;
+  --bad-ink: #ff85aa;
+  --bad-dark: #ffb3c8;
+  --bad-bg: #3a1b29;
+  --on-bad: #12111b;
+
+  --amb-bg: #3a2e14;
+  --amb-ink: #ffd27a;
+  --amb-icon: #e0a82e;
   color-scheme: dark;
 }
 
@@ -1087,7 +1110,7 @@ button {
   height: 5px;
   margin: 0 auto 2px;
   border-radius: 3px;
-  background: #c9bfab;
+  background: var(--dashed);
 }
 .sol-month-head {
   display: grid;
@@ -2338,7 +2361,7 @@ button {
   border-radius: 16px;
   border: none;
   background: var(--bad-dark);
-  color: #ffffff;
+  color: var(--on-bad);
   font-size: 12px;
   font-weight: 800;
 }
@@ -3592,7 +3615,7 @@ button {
   border-radius: 17px;
   border: none;
   background: var(--bad-dark);
-  color: #ffffff;
+  color: var(--on-bad);
   font: 800 12px var(--font-body);
   flex-shrink: 0;
 }
@@ -4609,9 +4632,22 @@ button {
   }
 }
 
+[data-theme='dark'] .sol-fin-coverage-badge {
+  border-color: var(--ok-bg);
+  background: var(--ok-bg);
+  color: var(--ok-ink);
+}
+
 /* Institution name tone (see ui/instInk.ts); raw colour reads better on dark cards. */
 [data-theme='dark'] .sol-inst-ink {
   color: var(--inst-c) !important;
+}
+
+/* White on the lighter dark-theme red falls under 3:1, so the alert icons take dark ink. */
+[data-theme='dark'] .sol-cal-alert-icon,
+[data-theme='dark'] .sol-reg-alert-icon,
+[data-theme='dark'] .sol-gf-overdue-icon {
+  color: var(--on-bad);
 }
 
 /* Invisible native time inputs over the "07:00 → 19:00" text (09-editar-institucion.html). */

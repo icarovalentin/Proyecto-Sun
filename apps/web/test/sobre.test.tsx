@@ -51,6 +51,7 @@ it('shows build metadata and supports navigation from settings and back', async 
   expect(screen.getByText('1.2.3')).toBeInTheDocument();
   expect(screen.getByText('abcdef0123456789')).toBeInTheDocument();
   expect(screen.getByText('42')).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'ESTA INSTALACIÓN' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: /Volver/ }));
   expect(back).toHaveBeenCalledOnce();
   expect(parseHashRoute('#/sobre')).toBe('sobre');

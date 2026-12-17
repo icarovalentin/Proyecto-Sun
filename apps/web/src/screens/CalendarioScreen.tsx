@@ -1753,7 +1753,7 @@ export function CalendarioScreen({
             mode="full24"
             customGradient={
               financeOverview.total > 0
-                ? `conic-gradient(#12805C 0deg ${Math.round(financeOverview.pct * 3.6)}deg, #FF7A1A ${Math.round(financeOverview.pct * 3.6)}deg 360deg)`
+                ? `conic-gradient(var(--ok) 0deg ${Math.round(financeOverview.pct * 3.6)}deg, #FF7A1A ${Math.round(financeOverview.pct * 3.6)}deg 360deg)`
                 : 'conic-gradient(var(--track) 0deg 360deg)'
             }
             size={92}
@@ -1767,7 +1767,7 @@ export function CalendarioScreen({
             <strong className="sol-rail-total">{t.money(financeOverview.total)}</strong>
             <div className="sol-rail-row">
               <span>
-                <span className="sol-inst-dot" style={{ background: '#12805C' }} />
+                <span className="sol-inst-dot" style={{ background: 'var(--ok)' }} />
                 {t.t('cal.cobrado')}
               </span>
               <span>{t.money(financeOverview.collected)}</span>

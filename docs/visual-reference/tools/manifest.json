@@ -243,6 +243,33 @@
   "full": false
  },
  {
+  "slug": "54-ajustes-feriados",
+  "title": "Ajustes · Feriados",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "54b-feriado-editar",
+  "title": "Ajustes · Editar feriado",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "55-sobre",
+  "title": "Ajustes · Acerca de Sun",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
   "slug": "40-editar-perfil",
   "title": "Perfil · Editar",
   "size": [
@@ -356,6 +383,42 @@
   "size": [
    1440,
    900
+  ],
+  "full": false
+ },
+ {
+  "slug": "56-recalcular",
+  "title": "Finanzas · Recalcular",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "57-datos-anteriores",
+  "title": "Datos de una versión anterior",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "57b-datos-anteriores-revisar",
+  "title": "Datos de una versión anterior · Revisar copia",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "58-registro-tipo-cobertura",
+  "title": "Registro · Tipo de guardia (cobertura)",
+  "size": [
+   390,
+   844
   ],
   "full": false
  },

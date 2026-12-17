@@ -10,6 +10,8 @@ Supabase. Os modelos em espanhol de `supabase/templates/` entram junto com o SMT
 
 ## Recomendação
 
+Decisão do Icaro (17/12/2026): Gmail só do Sun agora; domínio próprio antes da produção.
+
 | Opção                              | Custo              | Limite                     | Precisa de domínio | Quando                                |
 | ---------------------------------- | ------------------ | -------------------------- | ------------------ | ------------------------------------- |
 | **Gmail só do Sun + senha de app** | grátis             | 500 e-mails por dia        | não                | agora, no teste fechado               |
@@ -32,14 +34,15 @@ Fontes (lidas em 17/12/2026): [Supabase · SMTP próprio](https://supabase.com/d
 
 Senhas nunca passam pelos Claudes nem pelos agentes: a senha de app vai direto no painel do Supabase.
 
-1. Criar uma conta Gmail só para o Sun (por exemplo, um endereço com "sun" no nome) e ligar a
+1. Conta Gmail só do Sun: `sunshift.app@gmail.com` (criada pelo Icaro em 17/12/2026). Ligar nela a
    verificação em duas etapas.
-2. Em Conta Google > Segurança > Senhas de app, gerar uma senha de app para "Sun Supabase". O Google
-   mostra a senha uma única vez.
+2. Em Conta Google > Segurança > Senhas de app, gerar uma senha de app para "Sun Supabase". Essa
+   opção só aparece depois de ligar a verificação em duas etapas. O Google mostra a senha uma única
+   vez, em grupos de 4 letras; no Supabase, cole sem os espaços.
 3. No Supabase, em Authentication > Emails > SMTP Settings, ligar "Enable custom SMTP" e preencher:
    - Host `smtp.gmail.com`, porta `587`
-   - Usuário: o endereço Gmail completo; senha: a senha de app
-   - Remetente: o mesmo endereço Gmail; nome do remetente: `Sun`
+   - Usuário: `sunshift.app@gmail.com`; senha: a senha de app
+   - Remetente: `sunshift.app@gmail.com`; nome do remetente: `Sun`
 4. Em Authentication > Rate Limits, conferir que o limite de e-mails ficou em 30 por hora (o painel
    sobe sozinho de 2 para 30 ao ligar o SMTP próprio).
 5. Em Authentication > Emails > Templates, colar os modelos:

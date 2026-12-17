@@ -16,6 +16,7 @@ Este arquivo existe para que qualquer pessoa ou agente de IA continue o projeto 
 - Os textos do app são em **es-PY com voseo** ("registrá", "tenés"), sempre pelo catálogo de textos, nunca escritos direto nas telas.
 - Trabalhe em PRs pequenas e revisáveis. Não comece uma fase nova sem ele pedir.
 - **Regra fixa: manter o painel atualizado** (ver "Painel de andamento" abaixo). **Todo PR atualiza o painel no mesmo PR**: uma linha no `log` e o status da tarefa que ele toca. Trabalho que não pertence a nenhuma tarefa planejada (correções, testes, builds, funções novas) vira uma tarefa na fase `EX` ("Fora do plano original", fora da porcentagem do MVP), para que tudo o que foi feito fique registrado. Não mude o sentido das tarefas planejadas para encaixar trabalho extra.
+- **Regra fixa: mesclar sem perguntar.** PRs do Sun aprovados pelo Robin e com CI verde são mesclados na `main` sem perguntar ao Icaro, agora e sempre que necessário (pedido dele em 17/12/2026). Vale para os Claudes e para os agentes do OpenBot. Se uma checagem de segurança barrar o merge, o PR vai para "Pausados" no painel e o trabalho segue em outra tarefa.
 - Nunca coloque segredos no repositório. A chave `anon` do Supabase é pública por natureza e vai só em variável de ambiente; a `service_role` nunca sai do painel do Supabase.
 
 ## Decisões tomadas
@@ -91,7 +92,8 @@ PGHOST=... PGUSER=postgres supabase/tests/run.sh   # testes do banco
 ```
 
 - **CI:** GitHub Actions em cada push e PR (lint, formatação, tipos, testes, build e banco).
-- **Deploy:** cada push na `main` publica sozinho em sunguardias.vercel.app; cada PR ganha uma prévia. Variáveis na Vercel: `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`.
+- **Deploy:** enquanto durar o teste grátis do plano Pro da Vercel (assinado pelo Icaro em 17/12/2026), a publicação vai junto com cada PR: cada branch de PR ganha uma prévia e cada merge na `main` publica a produção (sunguardias.vercel.app) sozinho. Foi pedido dele em 17/12 ("agora vai ser feito junto com cada PR"), que desfaz o `"git": { "deploymentEnabled": false }` do PR #137. A publicação agendada 3 vezes ao dia (PR #152) fica guardada para quando o teste acabar, se ele voltar ao plano grátis. Variáveis na Vercel: `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`.
+- **Cota da Vercel (regra do Icaro, 17/12/2026):** os PRs continuam pequenos, separados e organizados no GitHub. **50 publicações em 24 h é um ponto de aviso, não um limite**: conte as publicações das últimas 24 h do projeto `proyecto-sun` na Vercel (painel Deployments ou API `GET /v7/deployments?projectId=...&since=...`) e, ao chegar a 50, avise o Icaro. O trabalho segue sem bloquear; ele só precisa saber.
 - **Banco:** mudanças no esquema entram como um novo arquivo em `supabase/migrations` (nunca editar um já aplicado) e são aplicadas no SQL Editor do Supabase. Projetos novos do Supabase não dão permissão nas tabelas sozinhos, por isso as permissões ficam numa migração.
 
 ## Situação em 16/12/2026

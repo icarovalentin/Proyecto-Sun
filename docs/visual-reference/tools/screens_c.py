@@ -574,3 +574,173 @@ S["51-escritorio-lote"] = (
     ),
     DESK,
 )
+
+
+def _recal_row(day: str, mon: str, title: str, rate: str, old: str, new: str, last: bool = False) -> str:
+    border = "" if last else f"border-bottom: 1px solid {LINE_SOFT};"
+    return (
+        f'<div style="min-height: 64px; padding: 8px 14px; display: flex; align-items: center; gap: 12px; {border} box-sizing: border-box;">'
+        f'<span style="width: 46px; height: 48px; border-radius: 14px; background: {SOFT}; display: flex; flex-direction: column; '
+        f'align-items: center; justify-content: center; flex-shrink: 0;">'
+        f'<span style="font-size: 10px; font-weight: 800; letter-spacing: 0.8px; color: {MUTED};">{mon}</span>'
+        f'<span style="{DISPLAY} font-size: 19px; font-weight: 800; line-height: 1;">{day}</span></span>'
+        f'<span style="flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0px;">'
+        f'<span style="font-size: 14.5px; font-weight: 800;">{title}</span>'
+        f'<span style="font-size: 12.5px; font-weight: 600; color: {MUTED};">Tarifa {rate}</span></span>'
+        f'<span style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex-shrink: 0;">'
+        f'<s style="font-size: 12px; font-weight: 700; color: {MUTED};">{old}</s>'
+        f'<span style="font-size: 14.5px; font-weight: 800;">{new}</span></span></div>'
+    )
+
+
+# 56 Recalcular con las tarifas actuales: previa automática (no graba nada) y un botón para aplicar.
+S["56-recalcular"] = (
+    "Finanzas · Recalcular",
+    phone(
+        header("Recalcular", "04-guardias-finanzas.html")
+        + card(
+            f'<div style="padding: 16px; display: flex; flex-direction: column; gap: 12px;">'
+            f'<span style="display: flex; flex-direction: column; gap: 2px;">'
+            f'<span style="font-size: 15px; font-weight: 800;">Sanatorio Migone</span>'
+            f'<span style="font-size: 12.5px; font-weight: 700; color: {MUTED};">Diciembre 2026 · 3 guardias cambian</span></span>'
+            f'<span style="display: flex; align-items: flex-end; gap: 10px;">'
+            f'<span style="display: flex; flex-direction: column; gap: 2px;">'
+            f'<span style="font-size: 11px; font-weight: 800; letter-spacing: 1.2px; color: {MUTED};">AHORA</span>'
+            f'<s style="font-size: 16px; font-weight: 800; color: {MUTED};">1.350.000 ₲</s></span>'
+            + svg("fwd", 18, 2.4, MUTED, "margin-bottom: 4px;")
+            + f'<span style="display: flex; flex-direction: column; gap: 2px;">'
+            f'<span style="font-size: 11px; font-weight: 800; letter-spacing: 1.2px; color: {SOL_INK};">CON TARIFAS ACTUALES</span>'
+            f'<span style="{DISPLAY} font-size: 30px; font-weight: 800; letter-spacing: -0.8px; line-height: 1;">1.620.000 ₲</span></span></span></div>',
+            margin="14px 16px 0px",
+        )
+        + note(
+            "Es una previa: no se graba nada hasta que toques <b>Aplicar recálculo</b>. Las guardias con importe manual o bloqueadas no cambian.",
+            icon="info",
+            margin="12px 16px 0px",
+        )
+        + eyebrow("CAMBIOS")
+        + card(
+            _recal_row("4", "DIC", "Diurna · Hábil", "450.000 → 540.000 ₲", "450.000 ₲", "540.000 ₲")
+            + _recal_row("11", "DIC", "Nocturna · Hábil", "450.000 → 540.000 ₲", "450.000 ₲", "540.000 ₲")
+            + _recal_row("18", "DIC", "Diurna · Sábado", "450.000 → 540.000 ₲", "450.000 ₲", "540.000 ₲", last=True)
+        )
+        + bottom(
+            f'<p style="margin: 0px; text-align: center; font-size: 12.5px; font-weight: 700; color: {MUTED};">'
+            "Se graba la tarifa nueva en 3 guardias y queda el historial.</p>"
+            + btn("Aplicar recálculo", icon="check", h=56)
+            + link("Cancelar"),
+            22,
+        ),
+    ),
+)
+
+
+def _legacy_copy(icon: str, name: str, last: bool = False) -> str:
+    border = "" if last else f"border-bottom: 1px solid {LINE_SOFT};"
+    small = (
+        "flex: 1; height: 44px; border-radius: 16px; font: 800 13px Manrope, sans-serif; display: flex; "
+        "align-items: center; justify-content: center; gap: 6px;"
+    )
+    return (
+        f'<div style="padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; {border}">'
+        f'<span style="display: flex; align-items: center; gap: 12px;">'
+        f'<span style="width: 40px; height: 40px; border-radius: 14px; background: {SOFT}; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">'
+        f'{svg(icon, 20, 2)}</span><span style="font-size: 14.5px; font-weight: 800;">{name}</span></span>'
+        f'<span style="display: flex; gap: 8px;">'
+        f'<button style="{small} border: none; background: {INK}; color: {BG};">{svg("eye", 16, 2.2)}Revisar esta copia</button>'
+        f'<button style="{small} border: 1.5px solid {LINE}; background: transparent; color: {INK};">{svg("download", 16, 2.2)}Descargar</button>'
+        "</span></div>"
+    )
+
+
+_LEGACY_HEAD = (
+    f'<h2 style="margin: 0px; {DISPLAY} font-size: 28px; font-weight: 800; letter-spacing: -0.8px; line-height: 1.1;">Datos de una versión anterior</h2>'
+    f'<p style="margin: 0px; font-size: 13.5px; font-weight: 600; line-height: 1.5; color: {INK2};">Encontramos datos anteriores sin un titular identificado. '
+    "Elegí la copia que te pertenece. Descargala para guardar todos sus registros, incluidos cambios pendientes y conflictos.</p>"
+)
+
+# 57 Datos de una versión anterior: hoja sobre el calendario con las copias encontradas.
+S["57-datos-anteriores"] = (
+    "Datos de una versión anterior",
+    phone(
+        behind("01-calendario.html")
+        + sheet(
+            _LEGACY_HEAD
+            + note("Se importará a la cuenta <b>ana@correo.com</b>.", icon="user", margin="0px")
+            + card(
+                _legacy_copy("cloud", "Copia del navegador") + _legacy_copy("phone", "Copia de Android", last=True),
+                margin="0px",
+            )
+            + link("Más tarde"),
+            gap=12,
+        ),
+    ),
+)
+
+# 57b La copia elegida: lo que trae y el botón para importarla.
+S["57b-datos-anteriores-revisar"] = (
+    "Datos de una versión anterior · Revisar copia",
+    phone(
+        behind("01-calendario.html")
+        + sheet(
+            _LEGACY_HEAD
+            + card(
+                f'<div style="padding: 14px; display: flex; flex-direction: column; gap: 6px;">'
+                f'<span style="font-size: 11px; font-weight: 800; letter-spacing: 1.2px; color: {MUTED};">COPIA DEL NAVEGADOR</span>'
+                f'<span style="font-size: 15px; font-weight: 800;">Ana · Sanatorio Migone, IPS</span>'
+                f'<span style="font-size: 12.5px; font-weight: 700; color: {MUTED};">2 instituciones · 38 guardias · 6 cobros</span></div>',
+                margin="0px",
+            )
+            + note(
+                "Al confirmar, se combinan los registros. Si hay IDs repetidos, se reemplazan los registros actuales.",
+                icon="info",
+                margin="0px",
+            )
+            + btn("Confirmar importación", icon="check", h=56)
+            + link("Más tarde"),
+            gap=12,
+        ),
+    ),
+)
+
+
+# 58 Registro · tipo de guardia ----------------------------------------------------------
+def _segmented(options: list[str], active: str) -> str:
+    cells = "".join(
+        f'<span style="min-height: 38px; border-radius: 14px; display: flex; align-items: center; justify-content: center; '
+        f'font-size: 12.5px; font-weight: {800 if o == active else 700}; '
+        f'background: {INK if o == active else "transparent"}; color: {BG if o == active else INK};">{o}</span>'
+        for o in options
+    )
+    return (
+        f'<div style="display: grid; grid-template-columns: repeat({len(options)}, minmax(0px, 1fr)); padding: 4px; gap: 4px; '
+        f'border-radius: 18px; background: {SOFT};">{cells}</div>'
+    )
+
+
+S["58-registro-tipo-cobertura"] = (
+    "Registro · Tipo de guardia (cobertura)",
+    phone(
+        '<header style="display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 0px;">'
+        f'{round_btn("close", "Cerrar", "01-calendario.html")}'
+        f'<h1 style="margin: 0px; {DISPLAY} font-size: 20px; font-weight: 800; letter-spacing: -0.3px;">Nueva guardia</h1>'
+        '<span style="width: 44px;"></span></header>'
+        + eyebrow("INSTITUCIÓN", "18px 16px 8px")
+        + '<div style="display: flex; gap: 8px; padding: 0px 16px;">'
+        f'<span style="height: 38px; padding: 0px 14px; border-radius: 19px; background: {IPS}; color: #FFFFFF; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800;">'
+        '<span style="width: 8px; height: 8px; border-radius: 50%; background: #FFFFFF;"></span>IPS Ingavi</span>'
+        f'<span style="height: 38px; padding: 0px 14px; border-radius: 19px; border: 1.5px solid {LINE}; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700;">'
+        f'<span style="width: 8px; height: 8px; border-radius: 50%; background: {MIG};"></span>Migone</span></div>'
+        + eyebrow("TIPO DE GUARDIA", "18px 16px 8px")
+        + '<div style="padding: 0px 16px; display: flex; flex-direction: column; gap: 12px;">'
+        + _segmented(["Regular", "Esporádica", "Cobertura"], "Cobertura")
+        + field("A QUIÉN CUBRÍS", placeholder="Ej.: Dra. Vera", focus=True)
+        + field("INSTITUCIÓN DE LA TARIFA", "Misma institución (IPS Ingavi)", suffix=svg("fwd", 16, 2.4, style="transform: rotate(90deg);"))
+        + "</div>"
+        + eyebrow("FERIADO", "18px 16px 8px")
+        + f'<div style="padding: 0px 16px;">{_segmented(["Automático", "Feriado", "No es feriado"], "Automático")}</div>'
+        + bottom(
+            btn("Guardar guardia", "ink", "01-calendario.html", "check")
+        ),
+    ),
+)

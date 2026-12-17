@@ -1,5 +1,4 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { HolidayListEditor } from './HolidayListEditor';
 import { COUNTRIES } from '@sun/core';
 import { LogoutSheet } from '../components/Overlays';
 import { useSun } from '../data/SunContext';
@@ -304,9 +303,45 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
             </span>
           </div>
         ))}
+        <button
+          type="button"
+          onClick={() => onNavigate('feriados')}
+          style={{
+            padding: '12px 14px',
+            borderRadius: 20,
+            border: 'none',
+            background: 'var(--cell)',
+            color: 'var(--ink)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            textAlign: 'left',
+            fontFamily: 'inherit',
+          }}
+        >
+          <span
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: 12,
+              background: 'var(--soft)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <Svg size={20}>
+              <path d="M7 3v3M17 3v3M4 8h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />
+            </Svg>
+          </span>
+          <span style={rowBody}>
+            <b style={{ fontSize: 14.5 }}>{t.t('holidays.screenTitle')}</b>
+            <span style={sub}>{t.t('holidays.rowSub')}</span>
+          </span>
+          <Svg size={18}>{PATH.chevronRight}</Svg>
+        </button>
       </section>
-
-      <HolidayListEditor />
 
       <section style={sec}>
         <span style={label}>{t.t('ajustes.alertsSection')}</span>
