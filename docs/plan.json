@@ -366,9 +366,9 @@
    "id": "F2-4",
    "phase": "F2",
    "title": "Ícone, splash e permissões",
-   "what": "Ícone adaptativo vetorial Solsticio (#1D1B2C + medialuna #FF7A1A + camada monocromo Android 13+, ref 46b) e splash escuro (#1D1B2C, ref 46) configurados em apps/web/android. O emulador API 37 expôs ajustes pendentes de safe-area inferior e contraste da barra de status; falta validar em aparelho Android 13+.",
+   "what": "Ícone adaptativo vetorial Solsticio (#1D1B2C + medialuna #FF7A1A + camada monocromo Android 13+, ref 46b) e splash escuro (#1D1B2C, ref 46) configurados em apps/web/android. O emulador API 37 expôs ajustes pendentes de safe-area inferior e contraste da barra de status. Em 17/12 o reteste no APK de homologação (8e59549), em emulador limpo Android 13+, passou: ícone adaptativo, tela de abertura, área segura e barra de status.",
    "doneWhen": "ícone correto no Android 13 ou superior.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "F2-5",
@@ -1002,7 +1002,7 @@
     "F3-7",
     "F4-1"
    ],
-   "step": "Em 17/12 você liberou a conta de homologação como conta real para os testes, e o OpenBot vai tentar entrar com ela no APK novo. Se a senha for recusada de novo, abra o OpenBot no PC, entre no formulário do Doutor Destino e digite a senha outra vez. Ela não passa por nenhum Claude."
+   "step": "O APK de homologação chega à tela de entrar, mas o cofre do OpenBot não consegue preencher a senha dentro do app Android, e os agentes não digitam senhas. Quando puder, entre uma vez com a conta de teste no emulador pelo PC do OpenBot; aí os testes com a conta seguem (item P-9 em Pausados). A senha não passa por nenhum Claude."
   },
   {
    "id": "I-2",
@@ -1058,10 +1058,10 @@
   {
    "id": "P-1",
    "title": "Mesclar os PRs 136, 137 e 138",
-   "status": "pausado",
+   "status": "retomado",
    "since": "2026-12-17",
    "reason": "CI verde nos três, mas a regra pede a revisão do Robin antes de mesclar.",
-   "unblock": "Robin aprovar cada PR. O 137 vem primeiro, porque ele faz a Vercel publicar só a main.",
+   "unblock": "Robin aprovar cada PR. O 137 vem primeiro, porque ele faz a Vercel publicar só a main. Retomado em 17/12: os três entraram na main.",
    "items": ["F3-6", "EX-13"]
   },
   {
@@ -1094,10 +1094,10 @@
   {
    "id": "P-5",
    "title": "Teste do APK no emulador",
-   "status": "pausado",
+   "status": "retomado",
    "since": "2026-12-17",
    "reason": "O APK de homologação de 16/12 saiu sem a configuração do Supabase de homologação e parou na tela de entrar.",
-   "unblock": "O Ciborgue gerar um APK novo com essa configuração; o OpenBot refaz o teste no emulador.",
+   "unblock": "O Ciborgue gerar um APK novo com essa configuração; o OpenBot refaz o teste no emulador. Retomado em 17/12: o APK 8e59549 já tem a configuração e chegou à tela de entrar; o que falta agora está no P-9.",
    "items": ["F4-1"]
   },
   {
@@ -1117,6 +1117,24 @@
    "reason": "Às 12:37 UTC a checagem de segurança do Claude barrou o merge do PR 137, já com CI verde e aprovado pelo Robin. Sem ele, os outros PRs aprovados (138 a 144 e 147 a 150) também esperam.",
    "unblock": "O Icaro confirmar de novo, numa mensagem dele, que o Claude pode mesclar esses PRs na main. Retomado às 12:38 UTC: o Icaro confirmou que pode mesclar agora e sempre, e os PRs entraram na main.",
    "items": ["EX-13", "EX-10", "EX-9"]
+  },
+  {
+   "id": "P-9",
+   "title": "Entrar com a conta de teste no emulador",
+   "status": "pausado",
+   "since": "2026-12-17",
+   "reason": "O APK de homologação 8e59549 chega à tela de entrar no emulador limpo, mas o cofre do OpenBot não consegue preencher a senha dentro do app Android, e os agentes não digitam senhas. A conta não chegou a ser testada; nenhuma senha foi usada nem recusada. As capturas com conta dos PRs 119 a 122 esperam pelo mesmo motivo.",
+   "unblock": "Alguém digitar a senha uma vez no emulador (por exemplo o Icaro, pelo PC do OpenBot) ou um jeito seguro de o agente preencher o campo.",
+   "items": ["F0-9", "F3-1", "F3-3", "F3-4", "F3-5", "F4-1"]
+  },
+  {
+   "id": "P-10",
+   "title": "PWA em aparelho físico",
+   "status": "pausado",
+   "since": "2026-12-17",
+   "reason": "A instalação do site já passou no emulador Android (Flash). Falta instalar num Android e num iPhone de verdade, e não há aparelhos no OpenBot.",
+   "unblock": "Um Android e um iPhone para o teste, ou o Icaro instalar no celular dele e dizer se abre sem conexão.",
+   "items": ["F1-12"]
   }
  ],
  "log": [
@@ -1851,6 +1869,10 @@
   {
    "date": "2026-12-17",
    "text": "V11-2: no modo escuro, os avisos de sucesso, erro e atenção ganharam fundo escuro tingido e letra clara (antes o fundo pastel do tema claro brilhava nos cartões escuros). Cores decididas pelo Claude seguindo o tom do Solsticio, com contraste testado; Icaro revê."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "F2-4 concluída: o reteste no APK de homologação 8e59549, em emulador limpo, passou (ícone adaptativo, tela de abertura, área segura e barra de status). P-9 novo: a entrada com a conta de teste espera alguém digitar a senha no emulador, porque o cofre do OpenBot não preenche campos dentro do app; F0-9, F3-1, F3-3, F3-4, F3-5 e F4-1 ficam pausados por isso. P-10 novo: PWA em aparelho físico. P-1 e P-5 retomados."
   }
  ]
 }
