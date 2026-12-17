@@ -579,6 +579,14 @@
    "status": "concluido"
   },
   {
+   "id": "EX-13",
+   "phase": "EX",
+   "title": "Vercel publica só a main",
+   "what": "Os pushes em branches de PR deixaram de gerar prévia na Vercel (git.deploymentEnabled no vercel.json), porque o plano grátis aceita 100 publicações por dia e as prévias esgotavam a cota. Pedido do Icaro em 17/12. Os PRs também passam a juntar mais mudanças.",
+   "doneWhen": "um push numa branch de PR não cria publicação, a main continua publicando sozinha e o AGENTS.md traz a regra de avisar o Icaro ao chegar a 50 publicações em 24 h, sem bloquear o trabalho.",
+   "status": "andamento"
+  },
+  {
    "id": "V11-1",
    "phase": "V11",
    "title": "Lembretes push 2 h antes",
@@ -1003,7 +1011,16 @@
     "F2-1b",
     "F4-2"
    ],
-   "step": "No Play Console, criar a trilha de teste fechado, montar a lista com os e-mails de 12 pessoas, copiar o link de inscrição e mandar o convite pronto de docs/teste-fechado.md. O OpenBot gera o pacote e você autoriza o envio. Vale fazer depois do Gmail do Sun, para os e-mails de confirmação chegarem."
+   "step": "A trilha Teste fechado - Alpha já existe, com o AAB em revisão e a lista de 12 e-mails vinculada. Falta: quando o Google aprovar, copiar o link de inscrição da trilha e mandar o convite pronto de docs/teste-fechado.md aos 12, e conferir que todos seguem inscritos por 14 dias seguidos. Vale fazer depois do Gmail do Sun, para os e-mails de confirmação de conta chegarem."
+  },
+  {
+   "id": "I-6",
+   "title": "Rever os desenhos de tela que o Claude decidiu por você",
+   "status": "aberto",
+   "unblocks": [
+    "EX-11"
+   ],
+   "step": "Ver os desenhos em docs/visual-reference/html/: 54 e 54b (Feriados), 55 (Acerca de Sun), 56 (recálculo), 57 e 57b (dados de uma versão anterior), 58 (tipo de guarda no registro), 53 (Lixeira com conflito) e o texto novo do 32 (calendário vazio). Todos seguem o design Solsticio, foram aprovados pelo Claude em seu nome em 17/12 e já estão na main. Dizer o que fica e o que muda."
   },
  {
   "id": "I-5",
@@ -1646,7 +1663,23 @@
   },
   {
    "date": "2026-12-17",
+   "text": "EX-11: no registro, o TIPO DE GUARDIA (Regular, Esporádica, Cobertura) virou o mesmo controle segmentado do FERIADO, como no novo desenho 58. Antes eram botões retangulares que não existiam no design. Desenho decidido pelo Claude por Icaro em 17/12; ele revê e reaprova."
+  },
+  {
+   "date": "2026-12-17",
    "text": "Painel ganhou a seção \"Precisa do Icaro\", com tudo que trava num passo dele (senha da homologação, Gmail do Sun, teste no celular, teste fechado na Play). Pedido do Icaro: juntar numa lista só para ele resolver pelo PC; o resto segue sem parar."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-13: a Vercel passa a publicar só a main; as branches de PR não geram mais prévia. Motivo: o limite grátis de 100 publicações por dia acabou de novo hoje por causa das prévias. Pedido do Icaro: PRs maiores para gastar menos cota."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Precisa do Icaro ganhou o item I-6: rever os desenhos de tela decididos pelo Claude em nome dele (Feriados, Acerca de, recálculo, dados anteriores, tipo de guarda e a Lixeira com conflito). Pedido do Icaro."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Regra nova do Icaro para a cota da Vercel: PRs pequenos e organizados, contar as publicações antes de cada merge na main e avisá-lo ao chegar a 50 em 24 h, sem bloquear. Escrita no AGENTS.md. Nas últimas 24 h foram 32 publicações da main."
   },
   {
    "date": "2026-12-17",
