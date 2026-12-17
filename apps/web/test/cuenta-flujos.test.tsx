@@ -23,6 +23,7 @@ import {
 
 const ok: AuthResult = { ok: true };
 const fail: AuthResult = { ok: false, message: 'recusado no teste' };
+const needsConfirmation: AuthResult = { ok: true, needsConfirmation: true };
 
 function createAuth(overrides: Partial<AuthController> = {}, configured = true) {
   let user: AuthUser | null = null;
@@ -113,9 +114,7 @@ describe('CuentaEntrarScreen (ref 16)', () => {
   it('ao criar conta exige 8 caracteres e leva à confirmação do correo', async () => {
     const onConfirmationRequired = vi.fn();
     const auth = createAuth({
-      signUpWithEmail: vi.fn(
-        async (): Promise<AuthResult> => ({ ok: true, needsConfirmation: true }),
-      ),
+      signUpWithEmail: vi.fn(async () => needsConfirmation),
     });
     const { container } = renderWith(
       auth.controller,
