@@ -435,14 +435,6 @@
    "status": "andamento"
   },
   {
-   "id": "F3-8",
-   "phase": "F3",
-   "title": "Importar o protótipo",
-   "what": "Ler o backup JSON do app do Qwen.",
-   "doneWhen": "um backup do protótipo entra sem perdas.",
-   "status": "backlog"
-  },
-  {
    "id": "F3-9",
    "phase": "F3",
    "title": "Monitoramento de erros",
@@ -583,7 +575,7 @@
    "phase": "EX",
    "title": "Vercel publica só a main",
    "what": "Os pushes em branches de PR deixaram de gerar prévia na Vercel (git.deploymentEnabled no vercel.json), porque o plano grátis aceita 100 publicações por dia e as prévias esgotavam a cota. Pedido do Icaro em 17/12. Os PRs também passam a juntar mais mudanças.",
-   "doneWhen": "um push numa branch de PR não cria publicação, a main continua publicando sozinha e a regra de no máximo 50 publicações em 24 h (com aviso ao Icaro antes de passar) está no AGENTS.md.",
+   "doneWhen": "um push numa branch de PR não cria publicação, a main continua publicando sozinha e o AGENTS.md traz a regra de avisar o Icaro ao chegar a 50 publicações em 24 h, sem bloquear o trabalho.",
    "status": "andamento"
   },
   {
@@ -818,7 +810,22 @@
    "id": "D-email",
    "title": "Provedor de e-mail (SMTP próprio, F3-2)",
    "suggestion": "Sugestão do Claude (17/12): agora, um Gmail só do Sun com senha de app no SMTP do Supabase (grátis, 500 e-mails por dia, sem domínio); antes da produção na Play, domínio próprio com Resend (100/dia) ou Brevo (300/dia). Passo a passo e modelos em espanhol em docs/email-smtp.md. Criar a conta e colar a senha no Supabase fica com o Icaro.",
-   "status": "aguardando"
+   "status": "decidida",
+   "answer": "Icaro, 17/12/2026: Gmail só do Sun agora. Ele cria a conta e cola a senha de app direto no Supabase, seguindo docs/email-smtp.md, quando decidir (em 17/12 ele deixou para depois; até lá fica o envio padrão do Supabase). Domínio próprio fica para antes da produção."
+  },
+  {
+   "id": "D-papelera",
+   "title": "Papelera: janela de 30 dias",
+   "suggestion": "Sugestão do Claude (17/12): manter a Papelera mostrando todas as guardias apagadas, porque ainda não existe expurgo; uma janela de 30 dias pediria uma regra de retenção de verdade.",
+   "status": "decidida",
+   "answer": "Icaro, 17/12/2026: deixar como está, sem janela de 30 dias. O PR 128 foi fechado."
+  },
+  {
+   "id": "D-sem-importacao",
+   "title": "Importar o protótipo do Qwen (F3-8)",
+   "suggestion": "Pergunta do Claude (17/12): manter a importação do backup JSON do protótipo do Qwen, que pede um backup real exportado dele, ou tirar do plano.",
+   "status": "decidida",
+   "answer": "Icaro, 17/12/2026: não vamos fazer; quem quiser usar o Sun começa no app novo. A F3-8 saiu do MVP."
   },
   {
    "id": "D1",
@@ -1697,6 +1704,14 @@
   },
   {
    "date": "2026-12-17",
+   "text": "Decisões do Icaro (17/12): e-mail pelo Gmail só do Sun, com a senha de app colada por ele no Supabase (docs/email-smtp.md); a Papelera continua mostrando todas as guardias apagadas, sem janela de 30 dias (PR 128 fechado)."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "F3-8 saiu do plano por decisão do Icaro (17/12): o Sun não vai importar dados do protótipo do Qwen; quem quiser usar começa no app novo. O MVP passa de 41 para 40 itens."
+  },
+  {
+   "date": "2026-12-17",
    "text": "Painel ganhou a seção \"Precisa do Icaro\", com tudo que trava num passo dele (senha da homologação, Gmail do Sun, teste no celular, teste fechado na Play). Pedido do Icaro: juntar numa lista só para ele resolver pelo PC; o resto segue sem parar."
   },
   {
@@ -1706,6 +1721,10 @@
   {
    "date": "2026-12-17",
    "text": "Precisa do Icaro ganhou o item I-6: rever os desenhos de tela decididos pelo Claude em nome dele (Feriados, Acerca de, recálculo, dados anteriores, tipo de guarda e a Lixeira com conflito). Pedido do Icaro."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Regra nova do Icaro para a cota da Vercel: PRs pequenos e organizados, contar as publicações antes de cada merge na main e avisá-lo ao chegar a 50 em 24 h, sem bloquear. Escrita no AGENTS.md. Nas últimas 24 h foram 32 publicações da main."
   },
   {
    "date": "2026-12-17",
