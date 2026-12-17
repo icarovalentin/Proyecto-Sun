@@ -1015,13 +1015,12 @@
   {
    "id": "I-2",
    "title": "Gmail do Sun para os e-mails do app",
-   "status": "aberto",
+   "status": "resolvido",
    "unblocks": [
     "F3-2",
-    "F2-1b",
-    "EX-15"
+    "F2-1b"
    ],
-   "step": "O Gmail do Sun já existe: sunshift.app@gmail.com. Falta ligar a verificação em duas etapas nele, gerar uma senha de app e colar no Supabase (Authentication > SMTP), seguindo docs/email-smtp.md. A senha vai direto no Supabase, sem passar por nenhum Claude. No mesmo lugar, em Authentication > Emails > Templates, colar os quatro modelos com o visual do app (tabela de assuntos e arquivos no passo 5 de docs/email-smtp.md; prévia em https://sunguardias.vercel.app/desenhos/emails). Até lá o Supabase manda só 2 e-mails por hora, em inglês e sem o visual do app."
+   "step": "Feito em 17/12: você ligou o SMTP do Supabase com o Gmail do Sun (sunshift.app@gmail.com, remetente Sun Shift). Falta só o teste de envio (F3-2), pedido ao OpenBot."
   },
   {
    "id": "I-3",
@@ -1068,6 +1067,15 @@
    "status": "aberto",
    "unblocks": [],
    "step": "Você assinou o teste grátis do plano Pro da Vercel em 17/12. A data em que o teste acaba não aparece pelas ferramentas que eu tenho: ela fica em Settings > Billing na Vercel. Confira lá e decida antes dessa data se continua no Pro (pago) ou volta ao Hobby. A regra de publicar 3 vezes ao dia e quando você pedir segue igual nos dois planos."
+  },
+  {
+   "id": "I-9",
+   "title": "Colar os quatro modelos de e-mail no Supabase",
+   "status": "aberto",
+   "unblocks": [
+    "EX-15"
+   ],
+   "step": "Depois que o PR 160 entrar na main: no Supabase, em Authentication > Emails > Templates, colar cada modelo com o seu assunto (Confirm signup, Reset password, Change email address e Magic link; tabela no passo 5 de docs/email-smtp.md). A prévia está em https://sunguardias.vercel.app/desenhos/emails. Até lá os e-mails saem pelo Gmail do Sun, mas com o modelo antigo."
   }
  ],
  "paused": [
@@ -1930,6 +1938,10 @@
   {
    "date": "2026-12-17",
    "text": "EX-15: e-mails de confirmar cadastro, trocar senha, trocar correo e enlace para entrar com o visual do app, prévia em /desenhos/emails; o I-2 inclui colar os quatro modelos no Supabase."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "I-2 resolvido: o Icaro ligou o SMTP do Supabase com o Gmail do Sun. Novo I-9: colar os quatro modelos de e-mail no Supabase depois do merge do PR 160."
   }
  ]
 }
