@@ -1754,6 +1754,14 @@
   {
    "date": "2026-12-17",
    "text": "O Icaro liberou a conta de homologação como conta real para os testes de F0-9, F3-1, F3-3, F3-4, F3-5 e F4-1. Esses itens agora esperam só o teste do OpenBot com ela; se a senha for recusada de novo, vão para Pausados com esse motivo."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-10: 13 testes novos do dia de hoje com o app aberto: antes de carregar, 23:59 local, meia-noite local e não a de UTC, vários dias dormindo, data do celular voltando, virada do ano, 29 de fevereiro, aviso às telas, sem checar em segundo plano, checar ao voltar para a tela, a cada minuto, falha de recarga sem quebrar e troca de store. Segue em andamento até o teste no aparelho passando da meia-noite."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-10: entraram os casos da lista do OpenBot que faltavam: virada do dia no Brasil, o fuso de Asunción em anos com e sem horário de verão, a Lixeira dizendo hoje e ontem na virada e o tipo de dia passando de semana para feriado na meia-noite de 7 para 8/12."
   }
  ]
 }
