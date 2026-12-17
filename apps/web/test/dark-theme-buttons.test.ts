@@ -42,6 +42,11 @@ describe('modo escuro: botões laranja e vermelho e avisos de sincronização (V
     expect(contrast(t['on-bad']!, t['bad-dark']!)).toBeGreaterThanOrEqual(4.5);
   });
 
+  it('ícones de alerta sobre o vermelho passam de 3:1 no escuro', () => {
+    expect(contrast(dark['on-bad']!, dark['bad']!)).toBeGreaterThanOrEqual(3);
+    expect(styles).toContain("[data-theme='dark'] .sol-gf-overdue-icon {\n  color: var(--on-bad);");
+  });
+
   it('o fundo dos avisos de sincronização continua escuro no tema escuro', () => {
     expect(luminance(dark['hero-bg']!)).toBeLessThan(0.05);
     expect(contrast('#f6f1e7', dark['hero-bg']!)).toBeGreaterThanOrEqual(4.5);

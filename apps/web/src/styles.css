@@ -4641,6 +4641,13 @@ button {
   color: var(--inst-c) !important;
 }
 
+/* White on the lighter dark-theme red falls under 3:1, so the alert icons take dark ink. */
+[data-theme='dark'] .sol-cal-alert-icon,
+[data-theme='dark'] .sol-reg-alert-icon,
+[data-theme='dark'] .sol-gf-overdue-icon {
+  color: var(--on-bad);
+}
+
 /* Invisible native time inputs over the "07:00 → 19:00" text (09-editar-institucion.html). */
 .sol-time-hit {
   position: absolute;

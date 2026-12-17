@@ -1854,7 +1854,7 @@
   },
   {
    "date": "2026-12-17",
-   "text": "V11-2: no modo escuro, os botões laranja e vermelho tinham texto claro sobre fundo claro (contraste 1,7:1) e os avisos de sincronização viravam faixas claras com ícone verde-claro. Agora o texto desses botões usa os tokens --on-sol e --on-bad, e os avisos usam o fundo do cartão de destaque. Teste de contraste novo."
+   "text": "V11-2: no modo escuro, os botões laranja e vermelho tinham texto claro sobre fundo claro (contraste 1,7:1) e os avisos de sincronização viravam faixas claras com ícone verde-claro. Agora o texto desses botões usa os tokens --on-sol e --on-bad, e os avisos usam o fundo do cartão de destaque. Os ícones de alerta sobre o vermelho também ficam com tinta escura no tema escuro. Teste de contraste novo."
   }
  ]
 }
