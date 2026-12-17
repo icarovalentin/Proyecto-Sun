@@ -11,6 +11,8 @@ export const en: Catalog = {
   'holidays.help':
     'Review your list and add or change holidays as needed. Saved shifts retain their amounts.',
   'holidays.year': 'Year',
+  'holidays.prevYear': 'Previous year',
+  'holidays.nextYear': 'Next year',
   'holidays.date': 'Date',
   'holidays.name': 'Name',
   'holidays.add': 'Add holiday',
@@ -241,6 +243,7 @@ export const en: Catalog = {
   'perfil.settingsRow': 'Settings and backup',
   'perfil.settingsAria': 'Settings',
   'perfil.syncLocal': 'On this device',
+  'perfil.syncCloud': 'Synced',
 
   'inst.titleNew': 'New institution',
   'inst.titleEdit': 'Edit institution',

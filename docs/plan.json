@@ -1522,6 +1522,10 @@
   {
    "date": "2026-12-17",
    "text": "EX-11 (telas no design): Finanças e Resumo. O aviso de tarifa muito acima da base usava cores sem definição e agora é o aviso âmbar do desenho (refs 25, 28 e 39: fundo #FFF1D2, círculo mostarda de 34 px). Os menus de período fecham ao tocar fora ou com Esc. No celular, o botão longo \"Recalcular guardias con tarifas actuales\" virou um botão redondo com ícone, para caber ao lado do período, como no cabeçalho da ref 04. Decidi por ele: rótulos \"Noviembre\" e \"Año\" ficam como estão, porque as refs 04 e 07 usam esses mesmos textos."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-11 (telas no design): Ajustes e Perfil. A lista de feriados aparecia no topo de Ajustes com campos sem estilo; agora fica depois de \"País y moneda\", fechada num cartão como as outras linhas, e ao abrir mostra o ano com setas, os feriados em campos do design e os botões \"Agregar feriado\" e \"Guardar lista\" no padrão. O Perfil e a linha \"Copia en la nube\" de Ajustes mostram \"Sincronizado\" quando a conta está sincronizada (como na ref 08), e não mais sempre \"En este dispositivo\". Decidi por ele: a lista de feriados não tem referência própria, então segue o padrão das linhas de Ajustes (ref 10)."
   }
  ]
 }
