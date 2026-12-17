@@ -1026,18 +1026,23 @@ export const en: Catalog = {
   'res.rateWarning': '{tipoDia} rate ({rate}) is {ratio}x above base ({baseRate})',
 
   'recal.title': 'Recalculate shifts with current rates',
-  'recal.preview': 'Preview (no write)',
   'recal.apply': 'Apply recalculation',
   'recal.cancel': 'Cancel',
-  'recal.previewTitle': 'Recalculation preview',
-  'recal.previewText':
-    'Recalculation updates {count} shifts: {details}. Total: {oldTotal} → {newTotal}. Manual/blocked shifts unchanged.',
-  'recal.confirmTitle': 'Confirm recalculation?',
-  'recal.confirmText':
-    'This will write new rates to {count} shifts and create history. Manual/blocked shifts unchanged.',
   'recal.applied': 'Recalculation applied to {count} shifts. Total: {oldTotal} → {newTotal}.',
   'recal.noChanges': 'No shifts need recalculation.',
   'recal.error': 'Error recalculating. Try again.',
+  'recal.shortTitle': 'Recalculate',
+  'recal.loading': 'Working out the preview…',
+  'recal.changesCount': '{count} shifts change',
+  'recal.nowLabel': 'NOW',
+  'recal.newLabel': 'WITH CURRENT RATES',
+  'recal.note':
+    'This is a preview: nothing is saved until you tap Apply recalculation. Shifts with a manual amount or locked shifts do not change.',
+  'recal.changesLabel': 'CHANGES',
+  'recal.rateLine': 'Rate {old} → {new}',
+  'recal.applyNote': 'The new rate is saved on {count} shifts and the history is kept.',
+  'recal.noChangesBody': "This month's shifts already use the current rates.",
+  'recal.back': 'Back to Finances',
   'recal.selectInstTitle': 'Choose institution',
   'recal.selectInstText':
     'Multiple institutions have shifts in this period. Select one to recalculate:',

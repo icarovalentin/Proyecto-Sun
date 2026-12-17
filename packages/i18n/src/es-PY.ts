@@ -1048,18 +1048,23 @@ export const esPY = {
   'res.rateWarning': 'Tarifa {tipoDia} ({rate}) está {ratio}x sobre la base ({baseRate})',
 
   'recal.title': 'Recalcular guardias con tarifas actuales',
-  'recal.preview': 'Previa (no graba)',
   'recal.apply': 'Aplicar recálculo',
   'recal.cancel': 'Cancelar',
-  'recal.previewTitle': 'Previa del recálculo',
-  'recal.previewText':
-    'El recálculo actualiza {count} guardias: {details}. Total: {oldTotal} → {newTotal}. Guardias manuales/bloqueadas no cambian.',
-  'recal.confirmTitle': '¿Confirmar recálculo?',
-  'recal.confirmText':
-    'Esto va a grabar las nuevas tarifas en {count} guardias y crear historial. Guardias manuales/bloqueadas no cambian.',
   'recal.applied': 'Recálculo aplicado a {count} guardias. Total: {oldTotal} → {newTotal}.',
   'recal.noChanges': 'Ninguna guardia necesita recálculo.',
   'recal.error': 'Error al recalcular. Intentá de nuevo.',
+  'recal.shortTitle': 'Recalcular',
+  'recal.loading': 'Calculando la previa…',
+  'recal.changesCount': '{count} guardias cambian',
+  'recal.nowLabel': 'AHORA',
+  'recal.newLabel': 'CON TARIFAS ACTUALES',
+  'recal.note':
+    'Es una previa: no se graba nada hasta que toques Aplicar recálculo. Las guardias con importe manual o bloqueadas no cambian.',
+  'recal.changesLabel': 'CAMBIOS',
+  'recal.rateLine': 'Tarifa {old} → {new}',
+  'recal.applyNote': 'Se graba la tarifa nueva en {count} guardias y queda el historial.',
+  'recal.noChangesBody': 'Las guardias de este mes ya usan las tarifas actuales.',
+  'recal.back': 'Volver a Finanzas',
   'recal.selectInstTitle': 'Elegir institución',
   'recal.selectInstText':
     'Hay varias instituciones con guardias en este período. Seleccioná una para recalcular:',
