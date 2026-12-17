@@ -574,3 +574,62 @@ S["51-escritorio-lote"] = (
     ),
     DESK,
 )
+
+
+def _recal_row(day: str, mon: str, title: str, rate: str, old: str, new: str, last: bool = False) -> str:
+    border = "" if last else f"border-bottom: 1px solid {LINE_SOFT};"
+    return (
+        f'<div style="min-height: 64px; padding: 8px 14px; display: flex; align-items: center; gap: 12px; {border} box-sizing: border-box;">'
+        f'<span style="width: 46px; height: 48px; border-radius: 14px; background: {SOFT}; display: flex; flex-direction: column; '
+        f'align-items: center; justify-content: center; flex-shrink: 0;">'
+        f'<span style="font-size: 10px; font-weight: 800; letter-spacing: 0.8px; color: {MUTED};">{mon}</span>'
+        f'<span style="{DISPLAY} font-size: 19px; font-weight: 800; line-height: 1;">{day}</span></span>'
+        f'<span style="flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0px;">'
+        f'<span style="font-size: 14.5px; font-weight: 800;">{title}</span>'
+        f'<span style="font-size: 12.5px; font-weight: 600; color: {MUTED};">Tarifa {rate}</span></span>'
+        f'<span style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex-shrink: 0;">'
+        f'<s style="font-size: 12px; font-weight: 700; color: {MUTED};">{old}</s>'
+        f'<span style="font-size: 14.5px; font-weight: 800;">{new}</span></span></div>'
+    )
+
+
+# 56 Recalcular con las tarifas actuales: previa automática (no graba nada) y un botón para aplicar.
+S["56-recalcular"] = (
+    "Finanzas · Recalcular",
+    phone(
+        header("Recalcular", "04-guardias-finanzas.html")
+        + card(
+            f'<div style="padding: 16px; display: flex; flex-direction: column; gap: 12px;">'
+            f'<span style="display: flex; flex-direction: column; gap: 2px;">'
+            f'<span style="font-size: 15px; font-weight: 800;">Sanatorio Migone</span>'
+            f'<span style="font-size: 12.5px; font-weight: 700; color: {MUTED};">Diciembre 2026 · 3 guardias cambian</span></span>'
+            f'<span style="display: flex; align-items: flex-end; gap: 10px;">'
+            f'<span style="display: flex; flex-direction: column; gap: 2px;">'
+            f'<span style="font-size: 11px; font-weight: 800; letter-spacing: 1.2px; color: {MUTED};">AHORA</span>'
+            f'<s style="font-size: 16px; font-weight: 800; color: {MUTED};">1.350.000 ₲</s></span>'
+            + svg("fwd", 18, 2.4, MUTED, "margin-bottom: 4px;")
+            + f'<span style="display: flex; flex-direction: column; gap: 2px;">'
+            f'<span style="font-size: 11px; font-weight: 800; letter-spacing: 1.2px; color: {SOL_INK};">CON TARIFAS ACTUALES</span>'
+            f'<span style="{DISPLAY} font-size: 30px; font-weight: 800; letter-spacing: -0.8px; line-height: 1;">1.620.000 ₲</span></span></span></div>',
+            margin="14px 16px 0px",
+        )
+        + note(
+            "Es una previa: no se graba nada hasta que toques <b>Aplicar recálculo</b>. Las guardias con importe manual o bloqueadas no cambian.",
+            icon="info",
+            margin="12px 16px 0px",
+        )
+        + eyebrow("CAMBIOS")
+        + card(
+            _recal_row("4", "DIC", "Diurna · Hábil", "450.000 → 540.000 ₲", "450.000 ₲", "540.000 ₲")
+            + _recal_row("11", "DIC", "Nocturna · Hábil", "450.000 → 540.000 ₲", "450.000 ₲", "540.000 ₲")
+            + _recal_row("18", "DIC", "Diurna · Sábado", "450.000 → 540.000 ₲", "450.000 ₲", "540.000 ₲", last=True)
+        )
+        + bottom(
+            f'<p style="margin: 0px; text-align: center; font-size: 12.5px; font-weight: 700; color: {MUTED};">'
+            "Se graba la tarifa nueva en 3 guardias y queda el historial.</p>"
+            + btn("Aplicar recálculo", icon="check", h=56)
+            + link("Cancelar"),
+            22,
+        ),
+    ),
+)

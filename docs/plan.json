@@ -435,14 +435,6 @@
    "status": "andamento"
   },
   {
-   "id": "F3-8",
-   "phase": "F3",
-   "title": "Importar o protótipo",
-   "what": "Ler o backup JSON do app do Qwen.",
-   "doneWhen": "um backup do protótipo entra sem perdas.",
-   "status": "backlog"
-  },
-  {
    "id": "F3-9",
    "phase": "F3",
    "title": "Monitoramento de erros",
@@ -795,7 +787,7 @@
    "title": "Provedor de e-mail (SMTP próprio, F3-2)",
    "suggestion": "Sugestão do Claude (17/12): agora, um Gmail só do Sun com senha de app no SMTP do Supabase (grátis, 500 e-mails por dia, sem domínio); antes da produção na Play, domínio próprio com Resend (100/dia) ou Brevo (300/dia). Passo a passo e modelos em espanhol em docs/email-smtp.md. Criar a conta e colar a senha no Supabase fica com o Icaro.",
    "status": "decidida",
-   "answer": "Icaro, 17/12/2026: Gmail só do Sun agora. Ele cria a conta e cola a senha de app direto no Supabase, seguindo docs/email-smtp.md. Domínio próprio fica para antes da produção."
+   "answer": "Icaro, 17/12/2026: Gmail só do Sun agora. Ele cria a conta e cola a senha de app direto no Supabase, seguindo docs/email-smtp.md, quando decidir (em 17/12 ele deixou para depois; até lá fica o envio padrão do Supabase). Domínio próprio fica para antes da produção."
   },
   {
    "id": "D-papelera",
@@ -803,6 +795,13 @@
    "suggestion": "Sugestão do Claude (17/12): manter a Papelera mostrando todas as guardias apagadas, porque ainda não existe expurgo; uma janela de 30 dias pediria uma regra de retenção de verdade.",
    "status": "decidida",
    "answer": "Icaro, 17/12/2026: deixar como está, sem janela de 30 dias. O PR 128 foi fechado."
+  },
+  {
+   "id": "D-sem-importacao",
+   "title": "Importar o protótipo do Qwen (F3-8)",
+   "suggestion": "Pergunta do Claude (17/12): manter a importação do backup JSON do protótipo do Qwen, que pede um backup real exportado dele, ou tirar do plano.",
+   "status": "decidida",
+   "answer": "Icaro, 17/12/2026: não vamos fazer; quem quiser usar o Sun começa no app novo. A F3-8 saiu do MVP."
   },
   {
    "id": "D1",
@@ -1559,7 +1558,19 @@
   },
   {
    "date": "2026-12-17",
+   "text": "EX-11: \"Recalcular\" ganhou o visual Solsticio (desenho novo 56, feito pelo Claude em 17/12; Icaro revê). A prévia agora sai sozinha ao abrir, sem gravar nada: o cartão mostra a instituição, o mês, quantas guardias mudam e o total de agora riscado ao lado do total com as tarifas atuais; embaixo vem uma linha por guardia (dia, jornada, tarifa antiga e nova, valor antigo riscado e o novo) e o botão \"Aplicar recálculo\". Quando nada muda, a tela diz isso e oferece voltar a Finanças."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-11: o texto do calendário vazio já não fala do botão +, que saiu do app; agora diz só para tocar um dia (app nas três línguas e desenho 32). O painel do dia com arrastar e os botões Expandir/Reducir ficou como está, porque é o trabalho dos gestos que o Icaro vai testar no celular; o título e as células já seguem o desenho 01 atualizado no PR 116."
+  },
+  {
+   "date": "2026-12-17",
    "text": "Decisões do Icaro (17/12): e-mail pelo Gmail só do Sun, com a senha de app colada por ele no Supabase (docs/email-smtp.md); a Papelera continua mostrando todas as guardias apagadas, sem janela de 30 dias (PR 128 fechado)."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "F3-8 saiu do plano por decisão do Icaro (17/12): o Sun não vai importar dados do protótipo do Qwen; quem quiser usar começa no app novo. O MVP passa de 41 para 40 itens."
   }
  ]
 }

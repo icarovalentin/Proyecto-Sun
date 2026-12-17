@@ -816,7 +816,7 @@ export const ptBR: Catalog = {
   'empty.calSub': 'Sem plantões neste mês',
   'empty.calTitle': 'Seu mês está livre',
   'empty.calBody':
-    'Toque um dia do calendário ou o botão + para registrar seu primeiro plantão. O Sun calcula quanto você vai receber.',
+    'Toque um dia do calendário para registrar seu primeiro plantão. O Sun calcula quanto você vai receber.',
   'empty.loadGuardia': 'Registrar plantão',
   'empty.finTitle': 'Ainda não há nada a receber',
   'empty.finBody':
@@ -1040,18 +1040,23 @@ export const ptBR: Catalog = {
   'res.rateWarning': 'Tarifa {tipoDia} ({rate}) está {ratio}x acima da base ({baseRate})',
 
   'recal.title': 'Recalcular plantões com tarifas atuais',
-  'recal.preview': 'Prévia (não grava)',
   'recal.apply': 'Aplicar recálculo',
   'recal.cancel': 'Cancelar',
-  'recal.previewTitle': 'Prévia do recálculo',
-  'recal.previewText':
-    'O recálculo atualiza {count} plantões: {details}. Total: {oldTotal} → {newTotal}. Plantões manuais/bloqueados não mudam.',
-  'recal.confirmTitle': 'Confirmar recálculo?',
-  'recal.confirmText':
-    'Isso vai gravar as novas tarifas em {count} plantões e criar histórico. Plantões manuais/bloqueados não mudam.',
   'recal.applied': 'Recálculo aplicado a {count} plantões. Total: {oldTotal} → {newTotal}.',
   'recal.noChanges': 'Nenhum plantão precisa de recálculo.',
   'recal.error': 'Erro ao recalcular. Tente novamente.',
+  'recal.shortTitle': 'Recalcular',
+  'recal.loading': 'Calculando a prévia…',
+  'recal.changesCount': '{count} plantões mudam',
+  'recal.nowLabel': 'AGORA',
+  'recal.newLabel': 'COM AS TARIFAS ATUAIS',
+  'recal.note':
+    'É uma prévia: nada é gravado até você tocar em Aplicar recálculo. Plantões com valor manual ou bloqueados não mudam.',
+  'recal.changesLabel': 'MUDANÇAS',
+  'recal.rateLine': 'Tarifa {old} → {new}',
+  'recal.applyNote': 'A tarifa nova é gravada em {count} plantões e o histórico fica salvo.',
+  'recal.noChangesBody': 'Os plantões deste mês já usam as tarifas atuais.',
+  'recal.back': 'Voltar a Finanças',
   'recal.selectInstTitle': 'Escolher instituição',
   'recal.selectInstText':
     'Há várias instituições com plantões neste período. Selecione uma para recalcular:',
