@@ -1994,6 +1994,10 @@
   {
    "date": "2026-12-17",
    "text": "Passagem do trabalho para o Doutor Destino e a equipe do OpenBot em docs/handoff-doutor.md (PRs abertos, ordem de merge, itens que faltam, Pausados, Precisa do Icaro e regras do Icaro) e conclusão do EX-16 (PR 161 na main e publicado em produção)."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-10: corrigida em store.ts a consulta do ano do calendário validado (passa a usar o ano de todayIn no fuso do perfil com nowDate(), evitando consultar o ano seguinte antes da meia-noite local em UTC)."
   }
  ]
 }
