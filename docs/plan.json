@@ -1466,6 +1466,10 @@
   {
    "date": "2026-12-17",
    "text": "EX-8: na troca de tela deslizando na barra de baixo, a marca da aba ativa agora anda no sentido da tela que está chegando e para em cima da aba nova (antes andava para o lado oposto)."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-8: o painel do dia (o que sobe ao tocar num dia do calendário) agora sobe e desce com o dedo em qualquer parte, não só no tracinho: para cima expande, para baixo fecha. Com o painel expandido o conteúdo continua rolando, e ele só desce depois de voltar ao topo."
   }
  ]
 }
