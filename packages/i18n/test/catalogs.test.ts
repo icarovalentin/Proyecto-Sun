@@ -100,3 +100,11 @@ describe('plurals', () => {
     );
   });
 });
+
+it('no text sends the user to the "+" button, which the calendar no longer has', () => {
+  for (const catalog of [esPY, ptBR, en]) {
+    for (const [key, text] of Object.entries(catalog)) {
+      expect(`${key}: ${text}`).not.toMatch(/\b(Tocá|Toque em|Tap) \+/);
+    }
+  }
+});
