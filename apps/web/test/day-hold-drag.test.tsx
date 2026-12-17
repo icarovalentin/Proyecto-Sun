@@ -242,7 +242,7 @@ describe('hold a day and drag its guardia to another day (touch)', () => {
     pointTarget = target;
     fire(source, 'touchmove', [touch(source, 300)], [touch(source, 300)]);
     // The copy keeps the spot the finger pressed: 200px to the right, same height.
-    expect(ghost()!.style.transform).toBe('translate3d(200px, 0px, 0)');
+    expect(ghost()!.style.transform).toBe('translate3d(200px, 0px, 0px)');
     expect(target).toHaveClass('is-drop-target');
 
     fire(source, 'touchend', [], [touch(source, 300)]);
@@ -277,7 +277,7 @@ describe('hold a day and drag its guardia to another day (mouse)', () => {
       clientX: 300,
       clientY: 200,
     });
-    expect(ghost()!.style.transform).toBe('translate3d(200px, 0px, 0)');
+    expect(ghost()!.style.transform).toBe('translate3d(200px, 0px, 0px)');
     expect(target).toHaveClass('is-drop-target');
     fireEvent.pointerUp(target, { pointerId: 1, pointerType: 'mouse', clientX: 300, clientY: 200 });
 
