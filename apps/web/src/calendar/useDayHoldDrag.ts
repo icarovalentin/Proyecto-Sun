@@ -41,6 +41,8 @@ type Hold = {
 };
 
 const GHOST_CLASS = 'sol-cal-drag-ghost';
+const MOUSE_DRAG_CLASS = 'sol-cal-mouse-dragging';
+const GHOST_TOP_MARGIN_PX = 8;
 /** On a phone the copy floats this far above the finger, so the finger does not hide it. */
 const TOUCH_LIFT_PX = 16;
 
@@ -72,7 +74,8 @@ function makeGhost(cell: HTMLElement): HTMLElement {
 
 function placeGhost(current: Hold, x: number, y: number) {
   if (!current.ghost) return;
-  current.ghost.style.transform = `translate3d(${x - current.grabX}px, ${y - current.grabY}px, 0)`;
+  const top = Math.max(GHOST_TOP_MARGIN_PX, y - current.grabY);
+  current.ghost.style.transform = `translate3d(${x - current.grabX}px, ${top}px, 0)`;
 }
 
 function dayAt(grid: HTMLElement, x: number, y: number): IsoDate | null {
@@ -103,6 +106,7 @@ export function useDayHoldDrag(options: DayHoldDragOptions): { claimed: () => bo
   useEffect(() => {
     const grid = gridRef.current;
     if (!grid || !enabled) return;
+    let mouseCanceledByEscape = false;
 
     const clear = () => {
       const current = hold.current;
@@ -110,7 +114,10 @@ export function useDayHoldDrag(options: DayHoldDragOptions): { claimed: () => bo
       if (!current) return;
       if (current.timer) clearTimeout(current.timer);
       current.ghost?.remove();
-      if (current.kind === 'mouse') stopMouse();
+      if (current.kind === 'mouse') {
+        grid.classList.remove(MOUSE_DRAG_CLASS);
+        stopMouse();
+      }
       if (current.active) latest.current.onHover(null, null);
     };
 
@@ -149,12 +156,12 @@ export function useDayHoldDrag(options: DayHoldDragOptions): { claimed: () => bo
         if (hold.current !== next) return;
         next.timer = null;
         next.active = true;
-        next.over = date;
         claimed.current = true;
         vibrate(HAPTIC.pickUp);
         next.ghost = makeGhost(cell);
         placeGhost(next, next.x, next.y);
-        latest.current.onHover(guardiaId, date);
+        if (kind === 'mouse') grid.classList.add(MOUSE_DRAG_CLASS);
+        latest.current.onHover(guardiaId, null);
       }, latest.current.longPressMs);
       hold.current = next;
       return next;
@@ -171,7 +178,8 @@ export function useDayHoldDrag(options: DayHoldDragOptions): { claimed: () => bo
         return true;
       }
       placeGhost(current, x, y);
-      const over = dayAt(grid, x, y);
+      const hoveredDay = dayAt(grid, x, y);
+      const over = hoveredDay === current.sourceDate ? null : hoveredDay;
       if (over !== current.over) {
         current.over = over;
         latest.current.onHover(current.guardiaId, over);
@@ -195,6 +203,7 @@ export function useDayHoldDrag(options: DayHoldDragOptions): { claimed: () => bo
     };
 
     const onStart = (event: TouchEvent) => {
+      mouseCanceledByEscape = false;
       clear();
       claimed.current = false;
       if (event.touches.length !== 1) return;
@@ -242,6 +251,17 @@ export function useDayHoldDrag(options: DayHoldDragOptions): { claimed: () => bo
         setTimeout(() => window.removeEventListener('click', swallowClick, true), 0);
       }
     };
+    const onMouseKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || hold.current?.kind !== 'mouse' || !hold.current.active) return;
+      event.preventDefault();
+      mouseCanceledByEscape = true;
+      clear();
+    };
+    const onClickAfterEscape = (event: MouseEvent) => {
+      if (!mouseCanceledByEscape || event.detail === 0) return;
+      mouseCanceledByEscape = false;
+      swallowClick(event);
+    };
     const onMouseCancel = (event: PointerEvent) => {
       if (hold.current?.kind === 'mouse' && event.pointerId === hold.current.id) clear();
     };
@@ -249,15 +269,18 @@ export function useDayHoldDrag(options: DayHoldDragOptions): { claimed: () => bo
       window.removeEventListener('pointermove', onMouseMove);
       window.removeEventListener('pointerup', onMouseUp);
       window.removeEventListener('pointercancel', onMouseCancel);
+      window.removeEventListener('keydown', onMouseKeyDown);
     }
     const onPointerDown = (event: PointerEvent) => {
       if (event.pointerType !== 'mouse' || event.button !== 0) return;
+      mouseCanceledByEscape = false;
       clear();
       claimed.current = false;
       if (!begin('mouse', event.pointerId, event.target, event.clientX, event.clientY)) return;
       window.addEventListener('pointermove', onMouseMove);
       window.addEventListener('pointerup', onMouseUp);
       window.addEventListener('pointercancel', onMouseCancel);
+      window.addEventListener('keydown', onMouseKeyDown);
     };
     // Without this the browser would start selecting text or its own drag of the button.
     const onDragStart = (event: Event) => {
@@ -277,6 +300,7 @@ export function useDayHoldDrag(options: DayHoldDragOptions): { claimed: () => bo
     grid.addEventListener('contextmenu', onContextMenu);
     grid.addEventListener('pointerdown', onPointerDown);
     grid.addEventListener('dragstart', onDragStart);
+    grid.addEventListener('click', onClickAfterEscape, true);
     return () => {
       grid.removeEventListener('touchstart', onStart);
       grid.removeEventListener('touchmove', onMove);
@@ -285,6 +309,7 @@ export function useDayHoldDrag(options: DayHoldDragOptions): { claimed: () => bo
       grid.removeEventListener('contextmenu', onContextMenu);
       grid.removeEventListener('pointerdown', onPointerDown);
       grid.removeEventListener('dragstart', onDragStart);
+      grid.removeEventListener('click', onClickAfterEscape, true);
       clear();
       stopMouse();
     };
