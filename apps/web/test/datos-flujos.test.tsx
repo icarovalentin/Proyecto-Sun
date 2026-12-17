@@ -6,10 +6,14 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import type { ReactNode } from 'react';
 import { DEFAULT_TIMES } from '@sun/core';
 import { SunDatabase } from '@sun/data';
-import { SunProvider } from '../src/data/SunContext';
+import { SunProvider, useSun } from '../src/data/SunContext';
 import type { AuthController, AuthResult } from '../src/data/auth';
 import { openAccountStore } from '../src/data/accountStorage';
-import { BorrarCuentaScreen, CopiaSeguridadScreen } from '../src/screens/DatosScreens';
+import {
+  BorrarCuentaScreen,
+  CopiaSeguridadScreen,
+  InstitucionInformeScreen,
+} from '../src/screens/DatosScreens';
 
 /**
  * F3-5 e F3-7: o que as telas de cópia de segurança (ref 42) e de borrar cuenta (ref 43)
@@ -52,11 +56,13 @@ function draft(name: string) {
   };
 }
 
-async function seedGuest(name: string) {
+async function seedGuest(...names: string[]): Promise<string[]> {
   const store = openAccountStore(null);
   await store.init();
-  await store.saveInstitution(draft(name));
+  const ids: string[] = [];
+  for (const name of names) ids.push((await store.saveInstitution(draft(name))).id);
   store.db.close();
+  return ids;
 }
 
 async function guestInstitutionNames(): Promise<string[]> {
@@ -218,5 +224,61 @@ describe('BorrarCuentaScreen (ref 43)', () => {
     expect(parsed.institutions.map((i) => i.name)).toContain('Hospital Central');
     expect(onWiped).not.toHaveBeenCalled();
     expect(await guestInstitutionNames()).toEqual(['Hospital Central']);
+  });
+});
+
+function InfoProbe() {
+  const { state } = useSun();
+  return <output data-testid="info">{JSON.stringify(state.prefs.institutionInfo)}</output>;
+}
+
+describe('InstitucionInformeScreen (ref 41b)', () => {
+  it('guarda os dados do informe sem espaços sobrando, só na instituição aberta', async () => {
+    const [viejaId, nuevoId] = await seedGuest('Clínica Vieja', 'Sanatorio Nuevo');
+    const onBack = vi.fn();
+    renderGuest(
+      <>
+        <InstitucionInformeScreen institutionId={nuevoId} onBack={onBack} />
+        <InfoProbe />
+      </>,
+    );
+    await screen.findByText(/Sanatorio Nuevo/);
+    fireEvent.change(screen.getByLabelText('NOMBRE COMPLETO / RAZÓN SOCIAL'), {
+      target: { value: '  Sanatorio Nuevo S.A.  ' },
+    });
+    fireEvent.change(screen.getByLabelText('RESPONSABLE DE PAGOS'), {
+      target: { value: ' Lic. Gómez ' },
+    });
+    fireEvent.change(screen.getByLabelText('RUC (OPCIONAL)'), {
+      target: { value: '80012345-6 ' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar datos' }));
+    await waitFor(() => expect(onBack).toHaveBeenCalledTimes(1));
+    await waitFor(() => {
+      const info = JSON.parse(screen.getByTestId('info').textContent ?? '{}') as Record<
+        string,
+        { legalName: string; contactName: string; ruc: string; sector: string }
+      >;
+      expect(info[nuevoId!]).toMatchObject({
+        legalName: 'Sanatorio Nuevo S.A.',
+        contactName: 'Lic. Gómez',
+        ruc: '80012345-6',
+        sector: '',
+      });
+      expect(info[viejaId!]).toBeUndefined();
+    });
+  });
+
+  it('sem instituição, só volta sem gravar nada', async () => {
+    const onBack = vi.fn();
+    renderGuest(
+      <>
+        <InstitucionInformeScreen onBack={onBack} />
+        <InfoProbe />
+      </>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar datos' }));
+    await waitFor(() => expect(onBack).toHaveBeenCalledTimes(1));
+    expect(screen.getByTestId('info')).toHaveTextContent('{}');
   });
 });
