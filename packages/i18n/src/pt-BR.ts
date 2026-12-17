@@ -7,6 +7,7 @@ export const ptBR: Catalog = {
   'sobre.commit': 'Commit',
   'sobre.build': 'Compilação',
   'sobre.unavailable': 'Indisponível',
+  'sobre.installLabel': 'ESTA INSTALAÇÃO',
   'holidays.year': 'Ano',
   'holidays.prevYear': 'Ano anterior',
   'holidays.nextYear': 'Próximo ano',

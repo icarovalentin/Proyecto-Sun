@@ -102,6 +102,7 @@ trás atenuada por um `iframe` da própria referência.
 | 53 | `53-conflicto-cambios` | Conflicto: qué cambió entre las dos versiones (aprovado pelo Claude em nome do Icaro em 17/12; ele revê) |
 | 54 | `54-ajustes-feriados` | Ajustes: Feriados do ano, tela própria (desenhada pelo Claude a pedido do Icaro em 17/12; ele revê) |
 | 54b | `54b-feriado-editar` | Ajustes: Editar um feriado (folha sobre a 54) |
+| 55 | `55-sobre` | Ajustes: Acerca de Sun, versão instalada (desenhada pelo Claude em 17/12; Icaro revê) |
 | 56 | `56-recalcular` | Finanzas: Recalcular com as tarifas atuais, prévia e aplicar (desenhada pelo Claude em 17/12; Icaro revê) |
 | 57 | `57-datos-anteriores` | Datos de una versión anterior: as cópias encontradas (desenhada pelo Claude em 17/12; Icaro revê) |
 | 57b | `57b-datos-anteriores-revisar` | Datos de una versión anterior: a cópia escolhida e Confirmar importación (folha sobre o calendário) |
