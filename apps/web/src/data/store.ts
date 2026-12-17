@@ -472,11 +472,13 @@ export class SunStore {
 
     const profile = (profiles[0] ?? null) as SyncedProfile | null;
     const country = profile?.countryCode ?? DEFAULT_COUNTRY;
+    const cfg = COUNTRIES[country];
+    const today = todayIn(cfg.timeZone, this.nowDate());
 
     const validatedCalendar = await this.repo.getValidatedCalendar(
       userId,
       country,
-      new Date().getFullYear(),
+      Number(today.slice(0, 4)),
     );
 
     const guardias = allGuardias.filter((g) => !g.deletedAt);
@@ -494,9 +496,7 @@ export class SunStore {
     }
     const prefs: DevicePrefs = { ...DEFAULT_PREFS, ...parsedPrefs };
 
-    const cfg = COUNTRIES[country];
     const locale = profile?.locale ?? cfg.locale;
-    const today = todayIn(cfg.timeZone, this.nowDate());
     const userCalendars = calendars
       .filter(
         (calendar) => calendar.country === country && calendar.isComplete && !calendar.deletedAt,

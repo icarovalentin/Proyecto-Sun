@@ -2016,6 +2016,10 @@
   {
    "date": "2026-12-17",
    "text": "Painel e handoff atualizados: registrados P-13 (exportação verificável sem arquivo observável no e380567) e P-14 (recuperação de senha sem logout da sessão ativa no emulator-5554) em Pausados."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-10: corrigida em store.ts a consulta do ano do calendário validado (passa a usar o ano de todayIn no fuso do perfil com nowDate(), evitando consultar o ano seguinte antes da meia-noite local em UTC)."
   }
  ]
 }
