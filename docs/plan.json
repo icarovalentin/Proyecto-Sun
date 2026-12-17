@@ -57,6 +57,12 @@
    "inMvp": true
   },
   {
+   "id": "EX",
+   "name": "Fora do plano original",
+   "goal": "Trabalho feito além dos itens planejados, registrado para ficar no histórico. Não conta na porcentagem do MVP.",
+   "inMvp": false
+  },
+  {
    "id": "V11",
    "name": "v1.1",
    "goal": "Lembretes, modo escuro, metas, estatísticas, widget",
@@ -475,6 +481,62 @@
    "what": "Web na Vercel (plano grátis, endereço *.vercel.app) com HTTPS. Ficha da Play Store com título por idioma: \"Sun - Gestor de guardias\" (es), \"Sun - Gestão de Plantões\" (pt), \"Sun - Shift Manager\" (en).",
    "doneWhen": "app aprovado e site no ar.",
    "status": "backlog"
+  },
+  {
+   "id": "EX-1",
+   "phase": "EX",
+   "title": "Compatibilidade com WebView Android antiga",
+   "what": "PDF, diálogos, histórico de navegação, demo de gestos e sincronização funcionando em WebViews antigas (PRs #72, #73, #74 e #96).",
+   "doneWhen": "os fluxos testados passam em WebView legada.",
+   "status": "concluido"
+  },
+  {
+   "id": "EX-2",
+   "phase": "EX",
+   "title": "Versão e compilação na tela Sobre",
+   "what": "A tela Sobre mostra a versão, o número de compilação do pacote Android instalado e o commit dos assets web (PRs #76 e #97).",
+   "doneWhen": "Sobre bate com o pacote instalado.",
+   "status": "concluido"
+  },
+  {
+   "id": "EX-3",
+   "phase": "EX",
+   "title": "Gate de migrations e estabilidade do CI",
+   "what": "Gate de deploy das migrations, teste de duplo toque sob carga, guarda contra corrida no teardown do jsdom e Postgres do CI pelo mirror público (PRs #52, #70, #95 e #99).",
+   "doneWhen": "CI estável e migrations conferidas antes do deploy.",
+   "status": "concluido"
+  },
+  {
+   "id": "EX-4",
+   "phase": "EX",
+   "title": "Candidatos de release Android v4 e v5",
+   "what": "versionCode 4 e depois 5 (versionName 1.0) para builds assinados locais, sem publicação na loja (PRs #100 e #103).",
+   "doneWhen": "build assinado gerado e aprovado no QA virtual.",
+   "status": "concluido"
+  },
+  {
+   "id": "EX-5",
+   "phase": "EX",
+   "title": "Barra inferior e calendário no celular",
+   "what": "Correções depois da F1-1: safe-area e alinhamento da barra, calendário sem caixa fixa, rolando por baixo da barra (PRs #102, #105 e #106). Site confirmado em 17/12; o Android recebe no próximo build.",
+   "doneWhen": "calendário inteiro visível acima e abaixo da barra.",
+   "status": "concluido"
+  },
+  {
+   "id": "EX-6",
+   "phase": "EX",
+   "title": "Coberturas e filtros em Finanzas",
+   "what": "Campos de cobertura no registro e no detalhe da guardia, filtro por tipo e selo visual em Finanzas, seletor de mês contido em telas estreitas (PRs #66, #67, #68 e #75).",
+   "doneWhen": "coberturas registradas e filtradas em Finanzas.",
+   "status": "concluido"
+  },
+  {
+   "id": "EX-7",
+   "phase": "EX",
+   "title": "Incidente de dados de teste na conta real",
+   "what": "Em 16/12 um emulador de testes gravou dados fictícios numa conta real. Em 17/12 os dados foram limpos com cópia de segurança e os agentes passaram a usar só contas fictícias. A origem ainda está em investigação.",
+   "doneWhen": "origem identificada e regra de contas fictícias no processo de QA.",
+   "status": "andamento"
   },
   {
    "id": "V11-1",
@@ -1356,6 +1418,10 @@
   {
    "date": "2026-12-16",
    "text": "Android v4: atualiza versionCode para 4 mantendo versionName 1.0 em apps/web/android/app/build.gradle para preparar a geração local assinada autorizada pelo Icaro (sem publicação na loja). Limites mantidos: commit no harness QA e tela Sobre pós-login no app completo ainda não verificados."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Painel: nova seção \"Fora do plano original\" (EX, fora do MVP) registra o trabalho feito além dos 41 itens planejados (EX-1 a EX-7, incluindo o incidente de 16/12). A porcentagem do MVP não muda (25 de 41). Regra: todo PR atualiza o painel."
   }
  ]
 }

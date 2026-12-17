@@ -15,7 +15,7 @@ Este arquivo existe para que qualquer pessoa ou agente de IA continue o projeto 
 - O dono é **Icaro Valentin** (GitHub `icarovalentin`). Fale com ele em **português do Brasil**.
 - Os textos do app são em **es-PY com voseo** ("registrá", "tenés"), sempre pelo catálogo de textos, nunca escritos direto nas telas.
 - Trabalhe em PRs pequenas e revisáveis. Não comece uma fase nova sem ele pedir.
-- **Regra fixa: manter o painel atualizado** (ver "Painel de andamento" abaixo). Toda mudança que inicia, conclui ou adiciona tarefa, regra ou decisão atualiza o painel.
+- **Regra fixa: manter o painel atualizado** (ver "Painel de andamento" abaixo). **Todo PR atualiza o painel no mesmo PR**: uma linha no `log` e o status da tarefa que ele toca. Trabalho que não pertence a nenhuma tarefa planejada (correções, testes, builds, funções novas) vira uma tarefa na fase `EX` ("Fora do plano original", fora da porcentagem do MVP), para que tudo o que foi feito fique registrado. Não mude o sentido das tarefas planejadas para encaixar trabalho extra.
 - Nunca coloque segredos no repositório. A chave `anon` do Supabase é pública por natureza e vai só em variável de ambiente; a `service_role` nunca sai do painel do Supabase.
 
 ## Decisões tomadas
