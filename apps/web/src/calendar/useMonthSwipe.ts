@@ -26,6 +26,8 @@ export const WHEEL_GESTURE_GAP_MS = 250;
 
 export function useMonthSwipe(
   onChange: (direction: -1 | 1) => void,
+  /** True while another gesture owns the touch (e.g. holding a day to move its guardia). */
+  isClaimed?: () => boolean,
 ): HTMLAttributes<HTMLDivElement> {
   const start = useRef<Point | null>(null);
   const mouseStart = useRef<Point | null>(null);
@@ -54,6 +56,7 @@ export function useMonthSwipe(
     const initial = start.current;
     start.current = null;
     if (!initial || event.touches.length || event.changedTouches.length !== 1) return;
+    if (isClaimed?.()) return;
     const touch = event.changedTouches[0]!;
     const direction = monthSwipeDirection(initial, { x: touch.clientX, y: touch.clientY });
     if (!direction) return;
