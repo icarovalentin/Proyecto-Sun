@@ -1591,6 +1591,10 @@
   {
    "date": "2026-12-17",
    "text": "F3-8 saiu do plano por decisão do Icaro (17/12): o Sun não vai importar dados do protótipo do Qwen; quem quiser usar começa no app novo. O MVP passa de 41 para 40 itens."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-11: no Lote em inglês, a contagem de guardas deixou de dizer \"2 day\" e \"2 night\"; agora diz \"1 day shift\" e \"2 night shifts\". Diferença 6 da auditoria de telas do OpenBot."
   }
  ]
 }
