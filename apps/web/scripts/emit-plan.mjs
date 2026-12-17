@@ -1,4 +1,4 @@
-import { copyFileSync, cpSync, mkdirSync } from 'node:fs';
+import { copyFileSync, cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -14,3 +14,29 @@ copyFileSync(resolve(docsDir, 'plan.json'), resolve(distDir, 'plan.json'));
 const visualDir = resolve(docsDir, 'visual-reference');
 cpSync(resolve(visualDir, 'html'), resolve(distDir, 'desenhos', 'html'), { recursive: true });
 cpSync(resolve(visualDir, 'png'), resolve(distDir, 'desenhos', 'png'), { recursive: true });
+
+// Auth e-mail templates (supabase/templates), previewed at /desenhos/emails with sample values.
+const templatesDir = resolve(webRoot, '..', '..', 'supabase', 'templates');
+const emailsOut = resolve(distDir, 'desenhos', 'emails');
+mkdirSync(emailsOut, { recursive: true });
+const sample = {
+  '{{ .ConfirmationURL }}': 'https://sunguardias.vercel.app/',
+  '{{ .Email }}': 'laura.gimenez@correo.com',
+  '{{ .NewEmail }}': 'laura.nueva@correo.com',
+  'https://sunguardias.vercel.app/icon-192.png': '/icon-192.png',
+};
+const emails = readdirSync(templatesDir)
+  .filter((f) => f.endsWith('.html'))
+  .sort();
+for (const file of emails) {
+  let html = readFileSync(resolve(templatesDir, file), 'utf8');
+  for (const [from, to] of Object.entries(sample)) html = html.split(from).join(to);
+  writeFileSync(resolve(emailsOut, file), html);
+}
+const links = emails.map((f) => `<li><a href="${f}">${f.replace('.html', '')}</a></li>`).join('');
+writeFileSync(
+  resolve(emailsOut, 'index.html'),
+  `<!doctype html><html lang="es"><head><meta charset="utf-8" /><title>Sun · Correos</title></head>` +
+    `<body style="font-family: Arial, sans-serif; background: #f6f1e7; color: #1d1b2c; padding: 24px">` +
+    `<h1>Correos de la cuenta</h1><ul>${links}</ul></body></html>`,
+);

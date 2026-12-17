@@ -587,6 +587,14 @@
    "status": "andamento"
   },
   {
+   "id": "EX-15",
+   "phase": "EX",
+   "title": "E-mails da conta com o visual do app",
+   "what": "Os quatro e-mails do Supabase Auth (confirmar cadastro, trocar senha, trocar correo e enlace para entrar) ganharam o visual do app: logo, faixa escura com o título em Bricolage, botão laranja, link de reserva e aviso para quem não pediu. Em espanhol, HTML de e-mail com tabelas e estilos inline. Prévia em /desenhos/emails. Pedido do Icaro em 17/12.",
+   "doneWhen": "os quatro modelos colados no Supabase (Authentication > Emails) e um e-mail real chega com o visual certo no Gmail do celular.",
+   "status": "andamento"
+  },
+  {
    "id": "V11-1",
    "phase": "V11",
    "title": "Lembretes push 2 h antes",
@@ -1010,9 +1018,10 @@
    "status": "aberto",
    "unblocks": [
     "F3-2",
-    "F2-1b"
+    "F2-1b",
+    "EX-15"
    ],
-   "step": "O Gmail do Sun já existe: sunshift.app@gmail.com. Falta ligar a verificação em duas etapas nele, gerar uma senha de app e colar no Supabase (Authentication > SMTP), seguindo docs/email-smtp.md. A senha vai direto no Supabase, sem passar por nenhum Claude. Até lá o Supabase manda só 2 e-mails por hora, em inglês."
+   "step": "O Gmail do Sun já existe: sunshift.app@gmail.com. Falta ligar a verificação em duas etapas nele, gerar uma senha de app e colar no Supabase (Authentication > SMTP), seguindo docs/email-smtp.md. A senha vai direto no Supabase, sem passar por nenhum Claude. No mesmo lugar, em Authentication > Emails > Templates, colar os quatro modelos com o visual do app (tabela de assuntos e arquivos no passo 5 de docs/email-smtp.md; prévia em https://sunguardias.vercel.app/desenhos/emails). Até lá o Supabase manda só 2 e-mails por hora, em inglês e sem o visual do app."
   },
   {
    "id": "I-3",
@@ -1917,6 +1926,10 @@
   {
    "date": "2026-12-17",
    "text": "Precisa do Icaro: I-4 sem o passo de trocar um testador (sunshift.app@gmail.com já estava na lista); I-1 diz que ele digita a senha da conta de teste uma vez no emulador do OpenBot, o que destrava o P-9."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-15: e-mails de confirmar cadastro, trocar senha, trocar correo e enlace para entrar com o visual do app, prévia em /desenhos/emails; o I-2 inclui colar os quatro modelos no Supabase."
   }
  ]
 }
