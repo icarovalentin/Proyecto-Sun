@@ -390,7 +390,7 @@
    "id": "F3-2",
    "phase": "F3",
    "title": "Criar conta e entrar",
-   "what": "Cadastro no app, entrada e recuperação por e-mail e senha. Após confirmar o cadastro, editar perfil e registrar a primeira guardia. O modo sem conta continua disponível. Confirmação, recuperação e sincronização validadas no Supabase local. Icaro confirmou receber o e-mail de produção. Falta validar entrega para endereços fora da equipe (SMTP próprio). Login com Google adiado.",
+   "what": "Cadastro no app, entrada e recuperação por e-mail e senha. Após confirmar o cadastro, editar perfil e registrar a primeira guardia. A conta é obrigatória (decisão do Icaro, 15/12): sem conta, só dá para ver, exportar e migrar os dados locais. Confirmação, recuperação e sincronização validadas no Supabase local. Icaro confirmou receber o e-mail de produção. Falta validar entrega para endereços fora da equipe (SMTP próprio). Login com Google adiado.",
    "doneWhen": "cadastro, confirmação, entrada por e-mail e recuperação funcionam na web, no Android e no iPhone pelo Safari.",
    "status": "andamento"
   },
@@ -1544,6 +1544,10 @@
   {
    "date": "2026-12-17",
    "text": "F2-1b e F4-2: kit do teste fechado em docs/teste-fechado.md, com convite e lembrete em espanhol, o que pedir para testar, perguntas de retorno, controle dos 14 dias e rascunho do pedido de acesso à produção da Play. Nada foi mexido no Play Console; os dois itens seguem como estavam."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Painel: o texto da F3-2 ainda dizia que o modo sem conta continua disponível. Corrigido para a decisão de 15/12 (conta obrigatória). O app já segue essa decisão: depois do \"Empezar\" vai para a tela de entrar."
   }
  ]
 }
