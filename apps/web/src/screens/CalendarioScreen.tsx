@@ -304,7 +304,7 @@ export function CalendarioScreen({
   );
 
   const preferredEntry = keyboardDate ?? selectedDate;
-  const entryDate = cells.some((c) => c.date === preferredEntry)
+  const entryDate = cells.some((c) => c.date === preferredEntry && !c.isOutsideMonth)
     ? preferredEntry
     : defaultDateForPeriod(period, today);
 
@@ -321,7 +321,10 @@ export function CalendarioScreen({
     const next = calendarArrowDate(c.date, event.key);
     if (!next) return;
     event.preventDefault();
-    if (!cells.some((cell) => cell.date === next)) setPeriod(periodOf(next));
+    // Days of the neighbouring months are blank cells, so moving onto one changes the month.
+    if (!cells.some((cell) => cell.date === next && !cell.isOutsideMonth)) {
+      setPeriod(periodOf(next));
+    }
     setFocusRequest(next);
   };
 
@@ -622,7 +625,20 @@ export function CalendarioScreen({
     if (c.isOutsideMonth) setPeriod(periodOf(c.date));
   };
 
+  // The day the carried guardia comes from; it fades while a copy of it follows the finger.
+  const dragSourceDate = draggingId
+    ? (guardias.find((g) => g.id === draggingId)?.date ?? null)
+    : null;
+  const dragClasses = (date: IsoDate) =>
+    [
+      date === dragTargetDate ? 'is-drop-target' : '',
+      date === dragSourceDate ? 'is-drag-source' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+
   const cellProps = (c: CalendarCell) => ({
+    className: dragClasses(c.date) || undefined,
     'aria-label': [
       t.date(c.date),
       c.holidayName ?? '',
@@ -1545,6 +1561,10 @@ export function CalendarioScreen({
               {emptyWeek.map((iso) => {
                 const isTodayCell = iso === today;
                 const cell = cells.find((candidate) => candidate.date === iso)!;
+                if (cell.isOutsideMonth) {
+                  // Days of the neighbouring months stay as empty space, as in the full grid.
+                  return <span key={iso} aria-hidden="true" style={{ height: 54 }} />;
+                }
                 const painted = paintMode && paintedDates.includes(iso);
                 const dNum = Number.parseInt(iso.slice(8, 10), 10);
                 return (
@@ -1888,8 +1908,18 @@ export function CalendarioScreen({
             {calendarWeeks(cells).map((week) => (
               <div key={week[0]!.date} role="row" className="sol-cal-grid-row">
                 {week.map((c) => {
+                  // Days of the previous and next month stay as blank squares (EX-16).
+                  if (c.isOutsideMonth) {
+                    return (
+                      <div
+                        key={c.date}
+                        role="gridcell"
+                        aria-hidden="true"
+                        className="sol-cal-cell-btn is-blank"
+                      />
+                    );
+                  }
                   const selected = c.date === selectedDate;
-                  const dropTarget = c.date === dragTargetDate;
                   const painted = paintMode && paintedDates.includes(c.date);
                   return (
                     <button
@@ -1900,7 +1930,7 @@ export function CalendarioScreen({
                       className={[
                         'sol-cal-cell-btn',
                         selected ? 'is-selected' : '',
-                        dropTarget ? 'is-drop-target' : '',
+                        dragClasses(c.date),
                         painted ? 'is-painted' : '',
                       ]
                         .filter(Boolean)

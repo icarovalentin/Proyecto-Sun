@@ -587,6 +587,30 @@
    "status": "andamento"
   },
   {
+   "id": "EX-15",
+   "phase": "EX",
+   "title": "E-mails da conta com o visual do app",
+   "what": "Os quatro e-mails do Supabase Auth (confirmar cadastro, trocar senha, trocar correo e enlace para entrar) ganharam o visual do app: logo, faixa escura com o título em Bricolage, botão laranja, link de reserva e aviso para quem não pediu. Em espanhol, HTML de e-mail com tabelas e estilos inline. Prévia em /desenhos/emails. Pedido do Icaro em 17/12.",
+   "doneWhen": "os quatro modelos colados no Supabase (Authentication > Emails) e um e-mail real chega com o visual certo no Gmail do celular.",
+   "status": "andamento"
+  },
+  {
+   "id": "EX-16",
+   "phase": "EX",
+   "title": "Calendário sem os dias de outros meses",
+   "what": "No calendário do mês, os dias do mês anterior e do seguinte (por exemplo 29 e 30 de novembro e 1 e 2 de janeiro em dezembro) não aparecem mais apagados: o quadradinho fica vazio, sem número e sem toque, no celular e no computador. Pedido do Icaro em 17/12.",
+   "doneWhen": "nenhum dia de outro mês aparece na grade e o teclado continua passando de mês.",
+   "status": "andamento"
+  },
+  {
+   "id": "EX-17",
+   "phase": "EX",
+   "title": "Guardia acompanha o dedo ao arrastar no calendário",
+   "what": "Ao segurar um dia e arrastar a guardia para outro dia, uma cópia do quadradinho pintado segue o dedo (logo acima da ponta do dedo, para o dedo não cobrir a cópia) ou o mouse, o dia de origem fica mais claro e o dia embaixo fica destacado; soltar leva a guardia para lá. A vibração ao pegar e ao soltar continua. No computador, segurar o botão do mouse num dia faz o mesmo. Pedido do Icaro em 17/12.",
+   "doneWhen": "a cópia acompanha o dedo e o mouse, some ao soltar e a pergunta de mover aparece para o dia certo.",
+   "status": "andamento"
+  },
+  {
    "id": "V11-1",
    "phase": "V11",
    "title": "Lembretes push 2 h antes",
@@ -1007,12 +1031,12 @@
   {
    "id": "I-2",
    "title": "Gmail do Sun para os e-mails do app",
-   "status": "aberto",
+   "status": "resolvido",
    "unblocks": [
     "F3-2",
     "F2-1b"
    ],
-   "step": "O Gmail do Sun já existe: sunshift.app@gmail.com. Falta ligar a verificação em duas etapas nele, gerar uma senha de app e colar no Supabase (Authentication > SMTP), seguindo docs/email-smtp.md. A senha vai direto no Supabase, sem passar por nenhum Claude. Até lá o Supabase manda só 2 e-mails por hora, em inglês."
+   "step": "Feito em 17/12: você ligou o SMTP do Supabase com o Gmail do Sun (sunshift.app@gmail.com, remetente Sun Shift). Falta só o teste de envio (F3-2), pedido ao OpenBot."
   },
   {
    "id": "I-3",
@@ -1059,6 +1083,15 @@
    "status": "aberto",
    "unblocks": [],
    "step": "Você assinou o teste grátis do plano Pro da Vercel em 17/12. A data em que o teste acaba não aparece pelas ferramentas que eu tenho: ela fica em Settings > Billing na Vercel. Confira lá e decida antes dessa data se continua no Pro (pago) ou volta ao Hobby. A regra de publicar 3 vezes ao dia e quando você pedir segue igual nos dois planos."
+  },
+  {
+   "id": "I-9",
+   "title": "Colar os quatro modelos de e-mail no Supabase",
+   "status": "aberto",
+   "unblocks": [
+    "EX-15"
+   ],
+   "step": "Você pediu que o Claude aplicasse, mas as ferramentas dele não mudam os e-mails da autenticação do Supabase (só a sua conta, no painel, ou um token de acesso que não deve passar pelo chat). Por isso o passo fica com você, uns 5 minutos, depois que o PR 160 entrar na main. Abra https://sunguardias.vercel.app/desenhos/emails. No Supabase do Sun, vá em Authentication > Emails > Templates e, para cada modelo: escolha o modelo, troque o Subject, apague o corpo, cole o 'código para pegar' do mesmo nome e salve. Confirm signup: confirmacion, assunto 'Confirmá tu cuenta de Sun'. Reset password: recuperacion, 'Cambiá tu contraseña de Sun'. Change email address: cambio-correo, 'Confirmá tu nuevo correo en Sun'. Magic link: enlace-acceso, 'Tu enlace para entrar a Sun'. Não mexa em SMTP Settings. Depois avise aqui que o Claude pede ao OpenBot o teste de envio."
   }
  ],
  "paused": [
@@ -1074,10 +1107,10 @@
   {
    "id": "P-2",
    "title": "Corrigir as 6 diferenças da auditoria de telas",
-   "status": "pausado",
+   "status": "retomado",
    "since": "2026-12-17",
    "reason": "A auditoria no emulador achou 6 diferenças entre o app e os desenhos, mas a lista com tela, como está e como deveria ficar ainda não chegou do OpenBot.",
-   "unblock": "Robin e Lanterna mandarem a lista. Aí cada correção vira um PR pequeno.",
+   "unblock": "Robin e Lanterna mandarem a lista. Aí cada correção vira um PR pequeno. Retomado em 17/12: a lista chegou e as 6 foram tratadas; 1 já estava na main, 2 no PR 147, 5 no PR 149, 6 no PR 148, e 3 e 4 viraram a decisão de manter o botão Pintar días (PR 150).",
    "items": ["EX-9", "EX-11"]
   },
   {
@@ -1151,6 +1184,17 @@
    "reason": "O Icaro assinou o teste grátis do Pro na Vercel e pediu que a publicação volte a ir junto com cada PR. O PR 152 fica aberto, guardado.",
    "unblock": "Fim do teste do Pro: se ele voltar ao plano grátis, o 152 entra com o token da Vercel (I-7).",
    "items": ["EX-13"]
+  },
+  {
+   "id": "P-12",
+   "title": "Aplicar os modelos de e-mail no Supabase pelo Claude",
+   "status": "pausado",
+   "since": "2026-12-17",
+   "reason": "O Icaro pediu que o Claude aplicasse os quatro modelos. As ferramentas do Claude para o Supabase leem e escrevem no banco, mas não mudam os modelos nem os assuntos dos e-mails da autenticação, e não há token de acesso da conta neste ambiente (nem deve haver pelo chat).",
+   "unblock": "O Icaro colar os modelos no painel do Supabase (I-9), ou um jeito de o Claude chegar à configuração de autenticação sem receber o token pelo chat.",
+   "items": [
+    "EX-15"
+   ]
   }
  ],
  "log": [
@@ -1917,6 +1961,31 @@
   {
    "date": "2026-12-17",
    "text": "Precisa do Icaro: I-4 sem o passo de trocar um testador (sunshift.app@gmail.com já estava na lista); I-1 diz que ele digita a senha da conta de teste uma vez no emulador do OpenBot, o que destrava o P-9."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-16: os dias de outros meses saem do calendário; no lugar fica o quadradinho vazio, sem número e sem toque."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-15: e-mails de confirmar cadastro, trocar senha, trocar correo e enlace para entrar com o visual do app, prévia em /desenhos/emails; o I-2 inclui colar os quatro modelos no Supabase."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "I-2 resolvido: o Icaro ligou o SMTP do Supabase com o Gmail do Sun. Novo I-9: colar os quatro modelos de e-mail no Supabase depois do merge do PR 160."
+  },
+  {
+   "date": "2026-12-17",
+   "pr": 160,
+   "text": "Prévia dos e-mails ganhou o código de cada modelo pronto para colar. Aplicar no Supabase pelo Claude ficou pausado (P-12): as ferramentas não alcançam os modelos da autenticação; o passo a passo está em I-9."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-17: ao arrastar uma guardia no calendário, uma cópia do dia segue o dedo ou o mouse e o dia de destino fica destacado."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "P-2 retomado: as 6 diferenças da auditoria de telas já tinham sido tratadas nos PRs 147 a 150; o item saiu de pausado."
   },
   {
    "date": "2026-12-17",
