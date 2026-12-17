@@ -1116,10 +1116,10 @@
   {
    "id": "P-3",
    "title": "Conferir os 12 casos da virada do dia",
-   "status": "andamento",
+   "status": "pausado",
    "since": "2026-12-17",
-   "reason": "O PR 139 já programa 17 testes em day-rollover-cases.test.tsx. Os 12 casos consolidados por Flash e Robin (EX10_12_CASOS_CONSOLIDADOS.md) foram comparados: 02, 05, 09 e parte de 01/11 estão cobertos; faltam cenários explícitos para 03, 04, 06, 07, 08, 10, parte do 11 e 12.",
-   "unblock": "Flash implementar ou confirmar em testes unitários locais os cenários faltantes (03, 04, 06, 07, 08, 10, 11-tarifa e 12) sem depender de senha, aparelho ou Play.",
+   "reason": "Flash implementou os 16 novos testes em branch local test/ex10-rollover-flash (fe7cf5a): 33/33 passaram em America/Sao_Paulo e 32/33 em UTC, com ESLint, Prettier e tipos verdes. O caso 08 expôs bug base em apps/web/src/data/store.ts:479 (consulta ano 2027 às 01:00Z de 01/01/2027 quando ainda é 31/12/2026 em Assunção), o que quebra o CI em UTC.",
+   "unblock": "Corrigir a consulta de ano pelo fuso do perfil em apps/web/src/data/store.ts:479 em PR pequeno dedicado e então publicar test/ex10-rollover-flash com CI verde.",
    "items": ["EX-10"]
   },
   {
@@ -1997,7 +1997,7 @@
   },
   {
    "date": "2026-12-17",
-   "text": "P-3 (EX-10) retomado para comparação: localizados os 12 casos consolidados por Flash e Robin (EX10_12_CASOS_CONSOLIDADOS.md) e comparados a day-rollover-cases.test.tsx (PR 139); Flash acionado para cobrir os cenários faltantes (03, 04, 06, 07, 08, 10, 11-tarifa e 12) em testes unitários locais."
+   "text": "P-3 (EX-10): Flash implementou 16 novos testes na branch local test/ex10-rollover-flash (fe7cf5a) cobrindo os 12 casos consolidados (33/33 em São Paulo, 32/33 em UTC; ESLint, Prettier e tipos verdes). Caso 08 expôs bug base em apps/web/src/data/store.ts:479 (consulta ano 2027 enquanto ainda é 31/12/2026 em Assunção), registrado como bloqueio documentado antes do push/CI."
   }
  ]
 }
