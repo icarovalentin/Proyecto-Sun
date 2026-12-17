@@ -990,19 +990,7 @@ button {
   justify-self: start;
 }
 
-/* Pin only when measured content leaves enough room for the calendar body. */
 @media (max-width: 959px) {
-  .sol-cal-layout--pinned {
-    --sol-cal-insets: calc(env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px));
-    height: calc(100dvh - 128px - var(--sol-cal-insets) - var(--sol-cal-offset, 0px));
-  }
-  .sol-cal-layout--pinned .sol-cal-body {
-    min-height: 160px;
-    flex: 1 1 auto;
-    overflow-y: auto;
-    overscroll-behavior-y: contain;
-    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-  }
   .sol-cal-title-row .sol-h1-lg {
     font-size: clamp(22px, 7vw, 32px);
   }

@@ -846,6 +846,10 @@
  ],
  "log": [
   {
+    "date": "2026-12-17",
+    "text": "Calendário mobile: removida a caixa fixa que cortava o mês acima da barra inferior e deixava uma faixa de fundo entre a grade e a barra; o calendário volta a rolar com a página por baixo da barra flutuante (como em 07/12), e o padding inferior da tela continua deixando a última semana passar acima dela."
+  },
+  {
    "date": "2026-12-17",
    "text": "Calendário mobile: a caixa fixa agora desconta o aviso offline, o alerta de sincronização ou os rascunhos mostrados acima dela (e o teclado/zoom via visualViewport), para o fim da lista não ficar atrás da barra inferior; o aviso de Desfazer do Calendário usa a mesma altura segura (116 px + safe-area) das outras telas."
   },
