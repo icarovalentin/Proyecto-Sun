@@ -603,6 +603,14 @@
    "status": "andamento"
   },
   {
+   "id": "EX-17",
+   "phase": "EX",
+   "title": "Guardia acompanha o dedo ao arrastar no calendário",
+   "what": "Ao segurar um dia e arrastar a guardia para outro dia, uma cópia do quadradinho pintado segue o dedo (logo acima da ponta do dedo, para o dedo não cobrir a cópia) ou o mouse, o dia de origem fica mais claro e o dia embaixo fica destacado; soltar leva a guardia para lá. A vibração ao pegar e ao soltar continua. No computador, segurar o botão do mouse num dia faz o mesmo. Pedido do Icaro em 17/12.",
+   "doneWhen": "a cópia acompanha o dedo e o mouse, some ao soltar e a pergunta de mover aparece para o dia certo.",
+   "status": "andamento"
+  },
+  {
    "id": "V11-1",
    "phase": "V11",
    "title": "Lembretes push 2 h antes",
@@ -1970,6 +1978,10 @@
    "date": "2026-12-17",
    "pr": 160,
    "text": "Prévia dos e-mails ganhou o código de cada modelo pronto para colar. Aplicar no Supabase pelo Claude ficou pausado (P-12): as ferramentas não alcançam os modelos da autenticação; o passo a passo está em I-9."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-17: ao arrastar uma guardia no calendário, uma cópia do dia segue o dedo ou o mouse e o dia de destino fica destacado."
   }
  ]
 }

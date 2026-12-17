@@ -24,6 +24,8 @@ export interface DayHoldDragOptions {
 
 type Hold = {
   id: number;
+  /** Touch hold, or a held left mouse button. */
+  kind: 'touch' | 'mouse';
   x: number;
   y: number;
   sourceDate: IsoDate;
@@ -31,7 +33,47 @@ type Hold = {
   timer: ReturnType<typeof setTimeout> | null;
   active: boolean;
   over: IsoDate | null;
+  /** Floating copy of the day that follows the finger or the mouse while dragging. */
+  ghost: HTMLElement | null;
+  /** Where inside the day the finger pressed, so the copy stays under the same spot. */
+  grabX: number;
+  grabY: number;
 };
+
+const GHOST_CLASS = 'sol-cal-drag-ghost';
+/** On a phone the copy floats this far above the finger, so the finger does not hide it. */
+const TOUCH_LIFT_PX = 16;
+
+/** A copy of the held day, fixed to the screen, that ignores the pointer and screen readers. */
+function makeGhost(cell: HTMLElement): HTMLElement {
+  const box = cell.getBoundingClientRect();
+  const ghost = cell.cloneNode(true) as HTMLElement;
+  ghost.removeAttribute('id');
+  ghost.removeAttribute('data-date');
+  ghost.removeAttribute('role');
+  ghost.removeAttribute('tabindex');
+  for (const el of Array.from(ghost.querySelectorAll('[id],[data-date],[tabindex]'))) {
+    el.removeAttribute('id');
+    el.removeAttribute('data-date');
+    el.removeAttribute('tabindex');
+  }
+  ghost.classList.remove('is-selected', 'is-drop-target', 'is-drag-source');
+  ghost.classList.add(GHOST_CLASS);
+  ghost.setAttribute('aria-hidden', 'true');
+  ghost.setAttribute('inert', '');
+  ghost.style.width = `${box.width}px`;
+  ghost.style.height = `${box.height}px`;
+  // The mobile grid sizes its squares through this variable; the copy lives outside the grid.
+  const cellHeight = getComputedStyle(cell).getPropertyValue('--cal-cell-h').trim();
+  if (cellHeight) ghost.style.setProperty('--cal-cell-h', cellHeight);
+  document.body.appendChild(ghost);
+  return ghost;
+}
+
+function placeGhost(current: Hold, x: number, y: number) {
+  if (!current.ghost) return;
+  current.ghost.style.transform = `translate3d(${x - current.grabX}px, ${y - current.grabY}px, 0)`;
+}
 
 function dayAt(grid: HTMLElement, x: number, y: number): IsoDate | null {
   const element =
@@ -42,7 +84,9 @@ function dayAt(grid: HTMLElement, x: number, y: number): IsoDate | null {
 }
 
 /**
- * Touch: hold a day for a moment, then drag the guardia to another day and let go.
+ * Touch or mouse: hold a day for a moment, then drag the guardia to another day and let go.
+ * While dragging, a copy of the day follows the finger (or the mouse) and the day underneath
+ * is highlighted.
  *
  * Moving before the hold completes leaves the touch alone, so a quick swipe still changes month.
  * Once the hold starts, the page stops scrolling and the month stays put until the finger lifts.
@@ -65,32 +109,41 @@ export function useDayHoldDrag(options: DayHoldDragOptions): { claimed: () => bo
       hold.current = null;
       if (!current) return;
       if (current.timer) clearTimeout(current.timer);
+      current.ghost?.remove();
+      if (current.kind === 'mouse') stopMouse();
       if (current.active) latest.current.onHover(null, null);
     };
 
-    const onStart = (event: TouchEvent) => {
-      clear();
-      claimed.current = false;
-      if (event.touches.length !== 1) return;
-      const touch = event.touches[0]!;
-      const cell =
-        event.target instanceof Element ? event.target.closest<HTMLElement>('[data-date]') : null;
+    /** Shared by touch and mouse: the hold or button-down on a day with a guardia. */
+    const begin = (
+      kind: Hold['kind'],
+      id: number,
+      target: EventTarget | null,
+      x: number,
+      y: number,
+    ): Hold | null => {
+      const cell = target instanceof Element ? target.closest<HTMLElement>('[data-date]') : null;
       const date = cell?.dataset.date as IsoDate | undefined;
-      if (!cell || !date || !grid.contains(cell)) return;
+      if (!cell || !date || !grid.contains(cell)) return null;
       const box = cell.getBoundingClientRect();
-      const half: DayHalf =
-        box.height > 0 && touch.clientY > box.top + box.height / 2 ? 'bottom' : 'top';
+      const half: DayHalf = box.height > 0 && y > box.top + box.height / 2 ? 'bottom' : 'top';
       const guardiaId = latest.current.pickGuardia(date, half);
-      if (!guardiaId) return;
+      if (!guardiaId) return null;
       const next: Hold = {
-        id: touch.identifier,
-        x: touch.clientX,
-        y: touch.clientY,
+        id,
+        kind,
+        x,
+        y,
         sourceDate: date,
         guardiaId,
         timer: null,
         active: false,
         over: null,
+        ghost: null,
+        // A mouse pointer is thin, so the copy keeps the spot it pressed. A finger would cover
+        // the copy, so on touch it sits centred just above the fingertip.
+        grabX: kind === 'touch' ? box.width / 2 : x - box.left,
+        grabY: kind === 'touch' ? box.height + TOUCH_LIFT_PX : y - box.top,
       };
       next.timer = setTimeout(() => {
         if (hold.current !== next) return;
@@ -99,49 +152,116 @@ export function useDayHoldDrag(options: DayHoldDragOptions): { claimed: () => bo
         next.over = date;
         claimed.current = true;
         vibrate(HAPTIC.pickUp);
+        next.ghost = makeGhost(cell);
+        placeGhost(next, next.x, next.y);
         latest.current.onHover(guardiaId, date);
       }, latest.current.longPressMs);
       hold.current = next;
+      return next;
     };
 
-    const onMove = (event: TouchEvent) => {
-      const current = hold.current;
-      if (!current) return;
-      const touch = Array.from(event.touches).find((item) => item.identifier === current.id);
-      if (!touch || event.touches.length !== 1) {
-        clear();
-        return;
-      }
+    /** Returns false when the move broke a hold that had not started yet. */
+    const follow = (current: Hold, x: number, y: number): boolean => {
       if (!current.active) {
-        const moved = Math.hypot(touch.clientX - current.x, touch.clientY - current.y);
-        if (moved > latest.current.tolerancePx) clear();
-        return;
+        const moved = Math.hypot(x - current.x, y - current.y);
+        if (moved > latest.current.tolerancePx) {
+          clear();
+          return false;
+        }
+        return true;
       }
-      if (event.cancelable) event.preventDefault();
-      const over = dayAt(grid, touch.clientX, touch.clientY);
+      placeGhost(current, x, y);
+      const over = dayAt(grid, x, y);
       if (over !== current.over) {
         current.over = over;
         latest.current.onHover(current.guardiaId, over);
       }
+      return true;
     };
 
-    const onEnd = (event: TouchEvent) => {
-      const current = hold.current;
-      if (!current) return;
-      const touch = Array.from(event.changedTouches).find((item) => item.identifier === current.id);
-      if (!touch) return;
+    /** Lets go; returns true when the drag had started, so the lift is not also a tap. */
+    const finish = (current: Hold, x: number, y: number): boolean => {
       if (!current.active) {
         clear();
-        return;
+        return false;
       }
-      // The lift ends the drag; it must not also count as a tap that opens the day.
-      if (event.cancelable) event.preventDefault();
-      const target = dayAt(grid, touch.clientX, touch.clientY) ?? current.over;
+      const target = dayAt(grid, x, y) ?? current.over;
       clear();
       if (target && target !== current.sourceDate) {
         vibrate(HAPTIC.drop);
         latest.current.onDrop(current.guardiaId, target);
       }
+      return true;
+    };
+
+    const onStart = (event: TouchEvent) => {
+      clear();
+      claimed.current = false;
+      if (event.touches.length !== 1) return;
+      const touch = event.touches[0]!;
+      begin('touch', touch.identifier, event.target, touch.clientX, touch.clientY);
+    };
+
+    const onMove = (event: TouchEvent) => {
+      const current = hold.current;
+      if (!current || current.kind !== 'touch') return;
+      const touch = Array.from(event.touches).find((item) => item.identifier === current.id);
+      if (!touch || event.touches.length !== 1) {
+        clear();
+        return;
+      }
+      if (!follow(current, touch.clientX, touch.clientY) || !current.active) return;
+      if (event.cancelable) event.preventDefault();
+    };
+
+    const onEnd = (event: TouchEvent) => {
+      const current = hold.current;
+      if (!current || current.kind !== 'touch') return;
+      const touch = Array.from(event.changedTouches).find((item) => item.identifier === current.id);
+      if (!touch) return;
+      // The lift ends the drag; it must not also count as a tap that opens the day.
+      if (finish(current, touch.clientX, touch.clientY) && event.cancelable) event.preventDefault();
+    };
+
+    // Mouse: hold the left button on a day, then drag. Touch pointers are left to the touch events.
+    const onMouseMove = (event: PointerEvent) => {
+      const current = hold.current;
+      if (!current || current.kind !== 'mouse' || event.pointerId !== current.id) return;
+      if (follow(current, event.clientX, event.clientY) && current.active) event.preventDefault();
+    };
+    const swallowClick = (event: MouseEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    const onMouseUp = (event: PointerEvent) => {
+      const current = hold.current;
+      if (!current || current.kind !== 'mouse' || event.pointerId !== current.id) return;
+      if (finish(current, event.clientX, event.clientY)) {
+        // The release ends the drag; the click that follows must not open a day.
+        window.addEventListener('click', swallowClick, { capture: true, once: true });
+        setTimeout(() => window.removeEventListener('click', swallowClick, true), 0);
+      }
+    };
+    const onMouseCancel = (event: PointerEvent) => {
+      if (hold.current?.kind === 'mouse' && event.pointerId === hold.current.id) clear();
+    };
+    function stopMouse() {
+      window.removeEventListener('pointermove', onMouseMove);
+      window.removeEventListener('pointerup', onMouseUp);
+      window.removeEventListener('pointercancel', onMouseCancel);
+    }
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse' || event.button !== 0) return;
+      clear();
+      claimed.current = false;
+      if (!begin('mouse', event.pointerId, event.target, event.clientX, event.clientY)) return;
+      window.addEventListener('pointermove', onMouseMove);
+      window.addEventListener('pointerup', onMouseUp);
+      window.addEventListener('pointercancel', onMouseCancel);
+    };
+    // Without this the browser would start selecting text or its own drag of the button.
+    const onDragStart = (event: Event) => {
+      if (hold.current?.kind === 'mouse') event.preventDefault();
     };
 
     const onCancel = () => clear();
@@ -155,13 +275,18 @@ export function useDayHoldDrag(options: DayHoldDragOptions): { claimed: () => bo
     grid.addEventListener('touchend', onEnd, { passive: false });
     grid.addEventListener('touchcancel', onCancel);
     grid.addEventListener('contextmenu', onContextMenu);
+    grid.addEventListener('pointerdown', onPointerDown);
+    grid.addEventListener('dragstart', onDragStart);
     return () => {
       grid.removeEventListener('touchstart', onStart);
       grid.removeEventListener('touchmove', onMove);
       grid.removeEventListener('touchend', onEnd);
       grid.removeEventListener('touchcancel', onCancel);
       grid.removeEventListener('contextmenu', onContextMenu);
+      grid.removeEventListener('pointerdown', onPointerDown);
+      grid.removeEventListener('dragstart', onDragStart);
       clear();
+      stopMouse();
     };
   }, [gridRef, enabled, rebindKey]);
 
