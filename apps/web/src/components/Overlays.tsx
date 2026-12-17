@@ -703,7 +703,13 @@ export function SolSheet({
   // Touch: the whole sheet follows the finger, not only the grip. Up expands, down closes. The
   // sheet's own content keeps scrolling when it can: an expanded sheet scrolls up, and a sheet
   // scrolled away from the top scrolls back before it starts moving down.
-  const touch = useRef<{ id: number; x: number; y: number; dragging: boolean } | null>(null);
+  const touch = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    time: number;
+    dragging: boolean;
+  } | null>(null);
   const touchHandlers = useRef<{
     start: (event: TouchEvent) => void;
     move: (event: TouchEvent) => void;
@@ -723,7 +729,13 @@ export function SolSheet({
       )
         return;
       const point = event.touches[0]!;
-      touch.current = { id: point.identifier, x: point.clientX, y: point.clientY, dragging: false };
+      touch.current = {
+        id: point.identifier,
+        x: point.clientX,
+        y: point.clientY,
+        time: event.timeStamp,
+        dragging: false,
+      };
     },
     move: (event) => {
       const state = touch.current;
@@ -741,7 +753,8 @@ export function SolSheet({
         const sheet = overlayRef.current;
         const atTop = !sheet || sheet.scrollTop <= 0;
         const takes = Math.abs(dy) > Math.abs(dx) && (dy > 0 ? atTop : !expanded);
-        if (!takes || !beginDrag(-1 - state.id, state.y, event.timeStamp)) {
+        // The drag starts where and when the finger came down, so a quick flick keeps its speed.
+        if (!takes || !beginDrag(-1 - state.id, state.y, state.time)) {
           touch.current = null;
           return;
         }

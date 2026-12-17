@@ -358,6 +358,21 @@ describe('whole-sheet touch gesture', () => {
     expect(closeCalls).toBe(1);
   });
 
+  it('a short quick flick down closes the sheet, counting from when the finger came down', () => {
+    let closeCalls = 0;
+    openSheet(() => closeCalls++);
+    const content = screen.getByText('Guardia del día');
+    const start = new FakeTouch(1, 100, 300);
+    const end = new FakeTouch(1, 100, 340);
+    content.dispatchEvent(touchEvent('touchstart', [start], [start], 0));
+    // One 40px move in 30ms: under the 50px drag, but fast enough to count as a flick.
+    content.dispatchEvent(touchEvent('touchmove', [end], [end], 30));
+    act(() => {
+      content.dispatchEvent(touchEvent('touchend', [], [end], 40));
+    });
+    expect(closeCalls).toBe(1);
+  });
+
   it('flicking down closes an expanded sheet too', () => {
     let closeCalls = 0;
     const { dialog } = openSheet(() => closeCalls++);
