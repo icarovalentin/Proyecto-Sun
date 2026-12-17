@@ -422,7 +422,7 @@
    "id": "F3-6",
    "phase": "F3",
    "title": "Feriados remotos e revisão anual",
-   "what": "Base legal de 2026 e 2027 corrigida na main (PR #84 com 20 de junho e rotina em docs/feriados-revisao-anual.md) e feriado manual para plantões a partir de 01/01/2027 integrado com proteção de snapshots (PR #91, 605c1c6). Em 17/12 o Supabase remoto recebeu as duas datas que faltavam (20/06/2026 e 20/06/2027) e ficou com 26 linhas do Paraguai, iguais ao arquivo da main; decretos especiais continuam pendentes.",
+   "what": "Base legal de 2026 e 2027 corrigida na main (PR #84 com 20 de junho e rotina em docs/feriados-revisao-anual.md) e feriado manual para plantões a partir de 01/01/2027 integrado com proteção de snapshots (PR #91, 605c1c6). Em 17/12 o Supabase remoto recebeu as duas datas que faltavam (20/06/2026 e 20/06/2027) e ficou com 26 linhas do Paraguai, iguais ao arquivo da main; os decretos especiais de 2026 ficaram fora da tabela por decisão de 17/12 (D-feriados-2026), com teste que fixa esse comportamento; falta só a última consulta de 2027 no fim de dezembro.",
    "doneWhen": "feriados do próximo ano revisados antes de janeiro.",
    "status": "andamento"
   },
@@ -573,9 +573,9 @@
   {
    "id": "EX-13",
    "phase": "EX",
-   "title": "Vercel publica só a main",
-   "what": "Os pushes em branches de PR deixaram de gerar prévia na Vercel (git.deploymentEnabled no vercel.json), porque o plano grátis aceita 100 publicações por dia e as prévias esgotavam a cota. Pedido do Icaro em 17/12. Os PRs também passam a juntar mais mudanças.",
-   "doneWhen": "um push numa branch de PR não cria publicação, a main continua publicando sozinha e o AGENTS.md traz a regra de avisar o Icaro ao chegar a 50 publicações em 24 h, sem bloquear o trabalho.",
+   "title": "Vercel publica uma vez por leva",
+   "what": "Nenhum push gera publicação sozinho na Vercel, nem em branch de PR nem na main (git.deploymentEnabled: false no vercel.json), porque o plano grátis aceita 100 publicações por dia. Os PRs seguem pequenos e separados no GitHub e são mesclados na main sem publicar; a produção é publicada de uma vez só por leva, no fim do dia ou quando o Icaro pedir, com aviso a ele antes. Pedido do Icaro em 17/12.",
+   "doneWhen": "um merge na main não cria publicação, a leva é publicada numa só publicação de produção (Redeploy da main no painel da Vercel ou criação pela API) e o AGENTS.md traz a regra.",
    "status": "andamento"
   },
   {
@@ -975,6 +975,13 @@
    "suggestion": ""
   },
   {
+   "id": "D-feriados-2026",
+   "title": "Decretos especiais de feriado (F3-6)",
+   "status": "decidida",
+   "answer": "Claude, em nome do Icaro (17/12/2026, decisão delegada por ele, para rever depois): os decretos de 2026 (traslados de 1/3, 20/6 e 29/9 e feriados extras de 30/6 e 7/12) ficam fora da tabela, porque excluem os serviços médicos de urgência; o usuário marca cada guardia como feriado ou não no Registro. De 2027 em diante o feriado já é manual, e um decreto só entra na tabela, como informação, com número oficial e autorização do Icaro para a escrita. Detalhes em docs/feriados-revisao-anual.md.",
+   "suggestion": ""
+  },
+  {
    "id": "D-pintar-dias",
    "title": "Botão Pintar días no calendário do celular",
    "status": "decidida",
@@ -1036,6 +1043,15 @@
     "EX-11"
    ],
    "step": "Ver os desenhos em docs/visual-reference/html/: 54 e 54b (Feriados), 55 (Acerca de Sun), 56 (recálculo), 57 e 57b (dados de uma versão anterior), 58 (tipo de guarda no registro), 53 (Lixeira com conflito) e o texto novo do 32 (calendário vazio). Todos seguem o design Solsticio, foram aprovados pelo Claude em seu nome em 17/12 e já estão na main. Também o botão Pintar días, que ficou na fileira de chips do calendário e no calendário vazio (decisão D-pintar-dias). Dizer o que fica e o que muda."
+  },
+  {
+   "id": "I-5",
+   "title": "Decretos de feriado de 2026 no app",
+   "status": "resolvido",
+   "unblocks": [
+    "F3-6"
+   ],
+   "step": "Resolvido em 17/12: você delegou a decisão ao Claude. Os decretos de 2026 ficam fora da tabela e o usuário marca cada guardia como feriado ou não no Registro; nada é escrito no Supabase. A decisão está em Decisões (D-feriados-2026) para você rever quando puder."
   }
  ],
  "paused": [
@@ -1082,9 +1098,7 @@
    "since": "2026-12-17",
    "reason": "O APK de homologação de 16/12 saiu sem a configuração do Supabase de homologação e parou na tela de entrar.",
    "unblock": "O Ciborgue gerar um APK novo com essa configuração; o OpenBot refaz o teste no emulador.",
-   "items": [
-    "F4-1"
-   ]
+   "items": ["F4-1"]
   },
   {
    "id": "P-6",
@@ -1093,41 +1107,34 @@
    "since": "2026-12-17",
    "reason": "A rodada de 16/12 (19h39 a 19h52) no emulador terminou sem conclusão.",
    "unblock": "Repetir a auditoria no próximo APK, junto com o teste do P-5.",
-   "items": [
-    "EX-9",
-    "EX-11"
-   ]
+   "items": ["EX-9", "EX-11"]
   },
   {
    "id": "P-7",
    "title": "Mesclar na main os PRs já aprovados pelo Robin",
-   "status": "pausado",
+   "status": "retomado",
    "since": "2026-12-17",
    "reason": "Às 12:37 UTC a checagem de segurança do Claude barrou o merge do PR 137, já com CI verde e aprovado pelo Robin. Sem ele, os outros PRs aprovados (138 a 144 e 147 a 150) também esperam.",
-   "unblock": "O Icaro confirmar de novo, numa mensagem dele, que o Claude pode mesclar esses PRs na main.",
-   "items": [
-    "EX-13",
-    "EX-10",
-    "EX-9"
-   ]
+   "unblock": "O Icaro confirmar de novo, numa mensagem dele, que o Claude pode mesclar esses PRs na main. Retomado às 12:38 UTC: o Icaro confirmou que pode mesclar agora e sempre, e os PRs entraram na main.",
+   "items": ["EX-13", "EX-10", "EX-9"]
   }
  ],
  "log": [
   {
-    "date": "2026-12-17",
-    "text": "F3-4: na Lixeira, cada versão do conflito agora mostra o horário (início e fim), o que é diferente entre as duas fica marcado em âmbar e o aviso de cima diz o que mudou, por exemplo horário e valor (desenho 53). O Icaro pediu para o Claude decidir os desenhos que seguem o design enquanto ele dorme: o 53 foi aprovado pelo Claude em nome dele e ele revê depois. F3-4 segue em andamento: falta o teste de sincronização de verdade em dois aparelhos."
+   "date": "2026-12-17",
+   "text": "F3-4: na Lixeira, cada versão do conflito agora mostra o horário (início e fim), o que é diferente entre as duas fica marcado em âmbar e o aviso de cima diz o que mudou, por exemplo horário e valor (desenho 53). O Icaro pediu para o Claude decidir os desenhos que seguem o design enquanto ele dorme: o 53 foi aprovado pelo Claude em nome dele e ele revê depois. F3-4 segue em andamento: falta o teste de sincronização de verdade em dois aparelhos."
   },
   {
-    "date": "2026-12-17",
-    "text": "EX-10: com o app aberto passando da meia-noite, o dia de hoje se atualiza sozinho (confere a cada minuto e quando o app volta para a tela). Veio de um apontamento da revisão automática no PR da Lixeira."
+   "date": "2026-12-17",
+   "text": "EX-10: com o app aberto passando da meia-noite, o dia de hoje se atualiza sozinho (confere a cada minuto e quando o app volta para a tela). Veio de um apontamento da revisão automática no PR da Lixeira."
   },
   {
-    "date": "2026-12-17",
-    "text": "Calendário no computador: voltam os botões Hoy, mês anterior e mês seguinte ao lado do título (como no AEscritorio), dá para trocar de mês arrastando com o mouse ou deslizando dois dedos no trackpad sobre o calendário, e os cards da direita (próxima guardia, mês cobrado, Por cobrar) ficam fixos enquanto só o calendário rola. Celular sem mudança."
+   "date": "2026-12-17",
+   "text": "Calendário no computador: voltam os botões Hoy, mês anterior e mês seguinte ao lado do título (como no AEscritorio), dá para trocar de mês arrastando com o mouse ou deslizando dois dedos no trackpad sobre o calendário, e os cards da direita (próxima guardia, mês cobrado, Por cobrar) ficam fixos enquanto só o calendário rola. Celular sem mudança."
   },
   {
-    "date": "2026-12-17",
-    "text": "Calendário mobile: removida a caixa fixa que cortava o mês acima da barra inferior e deixava uma faixa de fundo entre a grade e a barra; o calendário volta a rolar com a página por baixo da barra flutuante (como em 07/12), e o padding inferior da tela continua deixando a última semana passar acima dela."
+   "date": "2026-12-17",
+   "text": "Calendário mobile: removida a caixa fixa que cortava o mês acima da barra inferior e deixava uma faixa de fundo entre a grade e a barra; o calendário volta a rolar com a página por baixo da barra flutuante (como em 07/12), e o padding inferior da tela continua deixando a última semana passar acima dela."
   },
   {
    "date": "2026-12-17",
@@ -1576,9 +1583,9 @@
   {
    "date": "2026-12-15",
    "text": "F3-6: candidata local corrige a omissão de 20 de junho na base e no seed 2026–2027, com teste de regressão e rotina de revisão anual. Supabase não alterado; decretos especiais seguem em revisão."
-   },
-   {
-    "date": "2026-12-15",
+  },
+  {
+   "date": "2026-12-15",
    "text": "PRs #82 e #83 mesclados; main 655185d com CI verde. Gate local limpo: lint, formatação, tipos, 713 testes e build aprovados."
   },
   {
@@ -1771,6 +1778,14 @@
   },
   {
    "date": "2026-12-17",
+   "text": "EX-13 corrigida a pedido do Icaro: a main também deixa de publicar sozinha. Os PRs seguem pequenos e separados no GitHub; a Vercel publica uma vez só por leva, no fim do dia ou quando ele pedir, com aviso antes."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "F3-6: revisão de 17/12 dos feriados. 2027 segue sem decreto de traslado ou feriado extra; a base do app bate com a lei. Achados cinco decretos de 2026 que ainda não estão no app (traslados de 1/3, 20/6 e 29/9 e feriados extras em 30/6 e 7/12); como eles excluem os serviços médicos de urgência, aplicar depende de decisão do Icaro (item I-5 em Precisa do Icaro). F3-6 fecha depois da última consulta no fim de dezembro."
+  },
+  {
+   "date": "2026-12-17",
    "text": "Regra nova do Icaro para a cota da Vercel: PRs pequenos e organizados, no máximo 50 publicações em 24 h, contando antes de cada merge na main; passar de 50 só com aviso a ele. Escrita no AGENTS.md. Nas últimas 24 h foram 32 publicações da main."
   },
   {
@@ -1783,6 +1798,26 @@
   },
   {
    "date": "2026-12-17",
+   "text": "EX-10: 13 testes novos do dia de hoje com o app aberto: antes de carregar, 23:59 local, meia-noite local e não a de UTC, vários dias dormindo, data do celular voltando, virada do ano, 29 de fevereiro, aviso às telas, sem checar em segundo plano, checar ao voltar para a tela, a cada minuto, falha de recarga sem quebrar e troca de store. Segue em andamento até o teste no aparelho passando da meia-noite."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-10: entraram os casos da lista do OpenBot que faltavam: virada do dia no Brasil, o fuso de Asunción em anos com e sem horário de verão, a Lixeira dizendo hoje e ontem na virada e o tipo de dia passando de semana para feriado na meia-noite de 7 para 8/12."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "F3-2 e F3-5: 20 testes novos dos fluxos das telas de conta (entrar, criar conta, recuperar, confirmar correo, nova senha e enlace inválido) com um login falso, cobrindo o que cada botão chama, as validações e as mensagens de erro. As telas de nova senha e de enlace inválido não tinham teste nenhum."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "F3-5 e F3-7: 10 testes novos das telas Copia de seguridad, Datos del informe e Borrar cuenta: guardar os dados do informe PDF por instituição, baixar a cópia, recusar arquivo errado, importar somando ou substituindo, liberar o botão só com BORRAR, apagar os dados do aparelho e baixar a cópia antes de apagar. Antes essas telas só tinham teste de desenho parado."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "F3-6: o Icaro delegou ao Claude a decisão sobre os decretos especiais. Decidido (D-feriados-2026): os decretos de 2026 ficam fora da tabela, o usuário marca o feriado na guardia, e nada é escrito no Supabase. Teste novo fixa o comportamento; I-5 resolvido."
+  },
+  {
+   "date": "2026-12-17",
    "text": "Gmail do Sun criado pelo Icaro: sunshift.app@gmail.com. D-email e docs/email-smtp.md passam a citar o endereço; em Precisa do Icaro, I-2 fica só com a senha de app no Supabase, e I-4 ganha a troca de um testador por esse e-mail no Play Console."
   },
   {
@@ -1792,6 +1827,10 @@
   {
    "date": "2026-12-17",
    "text": "Pausado P-7: a checagem de segurança barrou o merge do PR 137 (aprovado pelo Robin, CI verde). Os merges na main esperam o Icaro confirmar de novo."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "P-7 retomado: o Icaro confirmou que os PRs aprovados pelo Robin podem ser mesclados na main agora e sempre; 137 a 144 já entraram."
   }
  ]
 }
