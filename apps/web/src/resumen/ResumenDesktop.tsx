@@ -4,6 +4,7 @@ import type { Translator } from '@sun/i18n';
 import { SolEmptyState } from '../components/Overlays';
 import { compactMoney } from '../ui/names';
 import { DISPLAY, eyebrow } from '../ui/sol';
+import { ResumenStatisticsCard } from './ResumenStatisticsCard';
 import { RevenueGoalCard } from './RevenueGoalCard';
 import type { RevenueGoalSnapshot, ResumenSnapshot } from './resumenModel';
 
@@ -270,6 +271,7 @@ export function ResumenDesktop({
                 })
               )}
             </div>
+            <ResumenStatisticsCard t={t} snap={snap} desktop />
           </>
         )}
       </section>

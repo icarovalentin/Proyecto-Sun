@@ -100,6 +100,7 @@ describe('V11-4 Resumen statistics', () => {
       }),
     ]);
 
+    expect(result.statistics.nocturnaCount).toBe(2);
     expect(result.statistics.nocturnaPct).toBe(50);
     expect(result.statistics.holidayGuardias).toBe(2);
   });
@@ -235,6 +236,7 @@ describe('V11-4 Resumen statistics', () => {
       }),
     ]);
     expect(empty.statistics).toEqual({
+      nocturnaCount: 0,
       nocturnaPct: 0,
       topInstitution: null,
       holidayGuardias: 0,

@@ -12,6 +12,7 @@ import {
   type ResumenScope,
 } from '../resumen/resumenModel';
 import { ResumenDesktop } from '../resumen/ResumenDesktop';
+import { ResumenStatisticsCard } from '../resumen/ResumenStatisticsCard';
 import { RevenueGoalCard } from '../resumen/RevenueGoalCard';
 import type { AppRoute } from '../routes';
 import { instInkStyle } from '../ui/instInk';
@@ -698,6 +699,7 @@ export function ResumenScreen({
               </>
             )}
           </section>
+          <ResumenStatisticsCard t={t} snap={snap} />
         </>
       )}
     </div>

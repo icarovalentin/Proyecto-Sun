@@ -59,6 +59,7 @@ export interface TopInstitution {
 export interface ResumenStatistics {
   /** Rounded percentage of scoped guardias whose jornada is nocturna. */
   nocturnaPct: number;
+  nocturnaCount: number;
   /** Most frequent institution, or null when the scope has no live guardias. */
   topInstitution: TopInstitution | null;
   /** Number of scoped guardias whose stored tipoDia is feriado. */
@@ -303,15 +304,11 @@ export function computeResumen({
           a.name.localeCompare(b.name, 'en-US') ||
           a.institutionId.localeCompare(b.institutionId, 'en-US'),
       )[0] ?? null;
+  const nocturnaCount = scopedGuardias.filter((g) => g.jornada === 'nocturna').length;
   const statistics: ResumenStatistics = {
+    nocturnaCount,
     nocturnaPct:
-      scopedGuardias.length > 0
-        ? Math.round(
-            (scopedGuardias.filter((g) => g.jornada === 'nocturna').length /
-              scopedGuardias.length) *
-              100,
-          )
-        : 0,
+      scopedGuardias.length > 0 ? Math.round((nocturnaCount / scopedGuardias.length) * 100) : 0,
     topInstitution: topInstitution
       ? {
           institutionId: topInstitution.institutionId,
