@@ -1929,6 +1929,10 @@
   {
    "date": "2026-12-17",
    "text": "EX-16: os dias de outros meses saem do calendário; no lugar fica o quadradinho vazio, sem número e sem toque."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Passagem do trabalho para o Doutor Destino e a equipe do OpenBot em docs/handoff-doutor.md: PRs abertos, ordem de merge, itens que faltam, Pausados, Precisa do Icaro e as regras do Icaro."
   }
  ]
 }
