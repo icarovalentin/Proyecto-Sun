@@ -736,6 +736,7 @@ export const esPY = {
   'pdf.updateRequired':
     'Hay una actualización. Guardá tu borrador y recargá para generar el PDF; esta pantalla no se cierra sola.',
   'common.cancel': 'Cancelar',
+  'common.todayDate': 'hoy, {date}',
   'reg.sameDayTitle': 'Ya tenés una guardia ese día',
   'reg.sameDayText':
     '{jornada} en <b>{inst}</b> el {date}, de {start} a {end}. No se superponen: si encadenás 24 h, está bien.',

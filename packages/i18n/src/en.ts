@@ -726,6 +726,7 @@ export const en: Catalog = {
   'pdf.updateRequired':
     'An update is available. Save your draft and reload to build the PDF; this screen will not close automatically.',
   'common.cancel': 'Cancel',
+  'common.todayDate': 'today, {date}',
   'reg.sameDayTitle': 'You already have a shift that day',
   'reg.sameDayText':
     "{jornada} at <b>{inst}</b> on {date}, {start} to {end}. They don't overlap: back-to-back 24 h is fine.",

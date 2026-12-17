@@ -1514,6 +1514,10 @@
   {
    "date": "2026-12-17",
    "text": "EX-11 (revisão de design): o seletor de mês do calendário deixa a lista e o campo do navegador (01 a 12) e vira peça Solsticio: folha no celular e cartão no computador, meses por nome em blocos (mês escolhido em tinta, mês atual com borda), ano com as setas redondas e botão Ver mes. No computador o ano volta para a mesma linha do mês, do mesmo tamanho (ref 15). Desenho decidido por Claude, para o Icaro reaprovar."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-11 (telas no design): os campos de data e hora do Registro (OUTRA DATA, Início e Fim) e a data de \"Marcar cobrado\" no Lote agora usam a caixa Solsticio de 52 px com o texto \"hoje, 17 dez\" ou \"19:00\", como nas referências 22 e 27; o seletor do celular continua abrindo ao tocar. A lista \"Instituição da tarifa\" ganhou a mesma caixa com a seta do desenho. Decidi por ele: manter o seletor nativo do aparelho por baixo, só trocar o visual."
   }
  ]
 }
