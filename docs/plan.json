@@ -1213,6 +1213,24 @@
    "reason": "A sessão ativa no emulator-5554 só oferece Cerrar sesión e Borrar cuenta; testar recuperação sem logout exigiria sair da sessão que precisa permanecer preservada (sem pedir senha ou usar conta real).",
    "unblock": "Meio seguro/autorizado para sair e testar recuperação com conta fictícia controlada ou em sessão isolada após o fechamento dos fluxos autenticados.",
    "items": ["F3-2"]
+  },
+  {
+   "id": "P-15",
+   "title": "Validação háptica e em aparelho de EX-17",
+   "status": "pausado",
+   "since": "2026-12-17",
+   "reason": "Exige aparelho físico/autorizado para validar a vibração tátil ao pegar e soltar a guardia e o gesto real em tela sensível ao toque.",
+   "unblock": "Liberação de aparelho/emulador autorizado para teste tátil com conta fictícia.",
+   "items": ["EX-17"]
+  },
+  {
+   "id": "P-16",
+   "title": "Capturas autenticadas do modo escuro (V11-2) no emulador",
+   "status": "pausado",
+   "since": "2026-12-17",
+   "reason": "Os testes web de contraste e tokens passaram em UTC, mas a conferência visual de todas as telas autenticadas no app Android/emulador exige aparelho/emulador autorizado.",
+   "unblock": "Liberação de aparelho/emulador autorizado com sessão fictícia para capturar as telas no tema escuro.",
+   "items": ["V11-2"]
   }
  ],
  "log": [
@@ -2044,6 +2062,10 @@
   {
    "date": "2026-12-17",
    "text": "V11-2: teste de contraste do tema escuro normaliza quebras de linha para a mesma verificação no Windows e no CI."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Pausados atualizados: registrados P-15 (validação háptica/aparelho de EX-17, exige aparelho físico/autorizado) e P-16 (capturas autenticadas do modo escuro V11-2 no emulador)."
   }
  ]
 }
