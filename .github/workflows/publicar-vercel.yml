@@ -1,0 +1,86 @@
+# Publica a produção do Sun na Vercel (sunguardias.vercel.app) por leva.
+# Regra do Icaro (17/12/2026): os merges na main não publicam sozinhos
+# (git.deploymentEnabled: false no vercel.json). A produção sai 3 vezes ao dia,
+# às 7h, 15h e 23h de Brasília, só se a main mudou desde a última publicação,
+# e também na hora, pelo botão "Run workflow" (ou quando o Icaro pede no Claude).
+name: Publicar na Vercel
+
+on:
+  schedule:
+    - cron: '0 10 * * *' # 07:00 em Brasília
+    - cron: '0 18 * * *' # 15:00 em Brasília
+    - cron: '0 2 * * *' # 23:00 em Brasília
+  workflow_dispatch:
+    inputs:
+      forcar:
+        description: 'Publicar mesmo sem mudança na main desde a última publicação'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publicar-vercel
+  cancel-in-progress: false
+
+env:
+  VERCEL_TEAM_ID: team_v6vCBdhqqAqHXenZOqJtqPPf
+  VERCEL_PROJECT_ID: prj_XeuxQr1ksAd1g0Z8c6M5RI96re2R
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Conferir o token da Vercel
+        id: token
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "::warning::O secret VERCEL_TOKEN ainda não existe no repositório. Nada foi publicado (ver item I-7 do painel)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Comparar a main com a última publicação de produção
+        if: steps.token.outputs.ok == 'true'
+        id: compara
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          FORCAR: ${{ inputs.forcar || false }}
+        run: |
+          set -euo pipefail
+          main_sha=$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)
+          ultima=$(curl -fsS -H "Authorization: Bearer ${VERCEL_TOKEN}" \
+            "https://api.vercel.com/v6/deployments?projectId=${VERCEL_PROJECT_ID}&teamId=${VERCEL_TEAM_ID}&target=production&state=READY,BUILDING,QUEUED,INITIALIZING&limit=1" \
+            | jq -r '.deployments[0].meta.githubCommitSha // ""')
+          echo "main: ${main_sha}"
+          echo "última produção: ${ultima:-nenhuma}"
+          echo "sha=${main_sha}" >> "$GITHUB_OUTPUT"
+          if [ "$main_sha" = "$ultima" ] && [ "$FORCAR" != "true" ]; then
+            echo "A main não mudou desde a última publicação. Nada a publicar."
+            echo "publicar=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publicar=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publicar a main em produção
+        if: steps.token.outputs.ok == 'true' && steps.compara.outputs.publicar == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          SHA: ${{ steps.compara.outputs.sha }}
+        run: |
+          set -euo pipefail
+          owner="${GITHUB_REPOSITORY%%/*}"
+          repo="${GITHUB_REPOSITORY#*/}"
+          body=$(jq -n --arg org "$owner" --arg repo "$repo" --arg sha "$SHA" \
+            '{name: "proyecto-sun", target: "production",
+              gitSource: {type: "github", org: $org, repo: $repo, ref: "main", sha: $sha}}')
+          resp=$(curl -fsS -X POST -H "Authorization: Bearer ${VERCEL_TOKEN}" -H 'Content-Type: application/json' \
+            "https://api.vercel.com/v13/deployments?teamId=${VERCEL_TEAM_ID}&forceNew=1" -d "$body")
+          echo "$resp" | jq '{id, url, readyState}'
+          echo "Publicação criada para ${SHA}." >> "$GITHUB_STEP_SUMMARY"

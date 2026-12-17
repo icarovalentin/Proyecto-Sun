@@ -574,8 +574,8 @@
    "id": "EX-13",
    "phase": "EX",
    "title": "Vercel publica uma vez por leva",
-   "what": "Nenhum push gera publicação sozinho na Vercel, nem em branch de PR nem na main (git.deploymentEnabled: false no vercel.json), porque o plano grátis aceita 100 publicações por dia. Os PRs seguem pequenos e separados no GitHub e são mesclados na main sem publicar; a produção é publicada de uma vez só por leva, no fim do dia ou quando o Icaro pedir, com aviso a ele antes. Pedido do Icaro em 17/12.",
-   "doneWhen": "um merge na main não cria publicação, a leva é publicada numa só publicação de produção (Redeploy da main no painel da Vercel ou criação pela API) e o AGENTS.md traz a regra.",
+   "what": "Nenhum push gera publicação sozinho na Vercel, nem em branch de PR nem na main (git.deploymentEnabled: false no vercel.json), porque o plano grátis aceita 100 publicações por dia. Os PRs seguem pequenos e separados no GitHub e são mesclados na main sem publicar; a produção é publicada por leva, 3 vezes ao dia (7h, 15h e 23h de Brasília), pelo workflow Publicar na Vercel do GitHub Actions, só se a main mudou desde a última publicação; e também na hora, quando o Icaro pedir. Pedido do Icaro em 17/12.",
+   "doneWhen": "um merge na main não cria publicação, o workflow publica a main nos três horários só quando ela mudou, a publicação manual funciona pelo botão Run workflow e o AGENTS.md traz a regra.",
    "status": "andamento"
   },
   {
@@ -1021,6 +1021,15 @@
     "EX-11"
    ],
    "step": "Ver os desenhos em docs/visual-reference/html/: 54 e 54b (Feriados), 55 (Acerca de Sun), 56 (recálculo), 57 e 57b (dados de uma versão anterior), 58 (tipo de guarda no registro), 53 (Lixeira com conflito) e o texto novo do 32 (calendário vazio). Todos seguem o design Solsticio, foram aprovados pelo Claude em seu nome em 17/12 e já estão na main. Dizer o que fica e o que muda."
+  },
+  {
+   "id": "I-7",
+   "title": "Token da Vercel para a publicação 3 vezes ao dia",
+   "status": "aberto",
+   "unblocks": [
+    "EX-13"
+   ],
+   "step": "Na Vercel, abrir Account Settings > Tokens, criar um token chamado \"Sun publicar\" com escopo só no time icarovalentin e validade sem prazo (ou 1 ano). No GitHub do Proyecto-Sun, abrir Settings > Secrets and variables > Actions > New repository secret, nome VERCEL_TOKEN, e colar o token. O token não passa por nenhum Claude. Até lá, a publicação agendada só avisa e não publica; quando você pedir aqui, a gente publica pela Vercel na hora."
   }
  ],
  "log": [
@@ -1683,6 +1692,10 @@
   {
    "date": "2026-12-17",
    "text": "EX-13 corrigida a pedido do Icaro: a main também deixa de publicar sozinha. Os PRs seguem pequenos e separados no GitHub; a Vercel publica uma vez só por leva, no fim do dia ou quando ele pedir, com aviso antes."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-13: publicação de produção 3 vezes ao dia (7h, 15h e 23h de Brasília), só quando a main mudou, pelo workflow Publicar na Vercel, e na hora quando o Icaro pedir. Falta o token da Vercel como secret do GitHub (item I-7 em Precisa do Icaro)."
   }
  ]
 }
