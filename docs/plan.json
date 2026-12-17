@@ -1576,6 +1576,10 @@
   {
    "date": "2026-12-17",
    "text": "EX-11: no registro, o TIPO DE GUARDIA (Regular, Esporádica, Cobertura) virou o mesmo controle segmentado do FERIADO, como no novo desenho 58. Antes eram botões retangulares que não existiam no design. Desenho decidido pelo Claude por Icaro em 17/12; ele revê e reaprova."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-10: 13 testes novos do dia de hoje com o app aberto: antes de carregar, 23:59 local, meia-noite local e não a de UTC, vários dias dormindo, data do celular voltando, virada do ano, 29 de fevereiro, aviso às telas, sem checar em segundo plano, checar ao voltar para a tela, a cada minuto, falha de recarga sem quebrar e troca de store. Segue em andamento até o teste no aparelho passando da meia-noite."
   }
  ]
 }
