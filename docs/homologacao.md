@@ -20,8 +20,23 @@ de acesso do banco e a CSP já rodam no CI (PR #93).
 
 ## Parte A · local (Supabase local + Mailpit)
 
-Rode `supabase start` e o app com `VITE_SUPABASE_URL` apontando para o Supabase local. Os e-mails
-chegam no Mailpit local, então nenhum e-mail sai para fora.
+Os e-mails chegam no Mailpit local, então nenhum e-mail sai para fora. Preparação, uma vez por
+rodada (precisa do Supabase CLI e do Docker):
+
+1. Crie uma pasta de trabalho fora de `supabase/`, para o CLI não tentar aplicar os arquivos
+   `*.rollback.sql`: `supabase init --workdir .homologacao`.
+2. Em `.homologacao/supabase/config.toml`, na seção `[auth]`, use
+   `site_url = "http://localhost:5173"` e
+   `additional_redirect_urls = ["http://localhost:5173", "com.kodaapps.sun://auth/callback"]`.
+3. Suba o Supabase local: `supabase start --workdir .homologacao`. Anote a `API URL` e a
+   `anon key` que ele mostra (a local, nunca a `service_role`).
+4. Aplique as migrations e o seed como o CI faz, pulando os rollbacks:
+   `for f in supabase/migrations/*.sql supabase/seed/*.sql; do case "$f" in *.rollback.sql) continue;; esac; psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -q -f "$f"; done`
+5. Rode o app com as duas variáveis do Supabase local, senão ele fica sem conta:
+   `VITE_SUPABASE_URL=<API URL> VITE_SUPABASE_ANON_KEY=<anon key local> pnpm dev`. No emulador,
+   troque `127.0.0.1` por `10.0.2.2` na URL.
+6. O Mailpit fica em `http://127.0.0.1:54324`. Ao terminar: `supabase stop --workdir .homologacao`
+   e apague a pasta `.homologacao`.
 
 | #   | Passo                                                                  | Resultado esperado                                                        |
 | --- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------- |
