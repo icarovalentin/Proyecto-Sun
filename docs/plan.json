@@ -1135,6 +1135,15 @@
    "reason": "A instalação do site já passou no emulador Android (Flash). Falta instalar num Android e num iPhone de verdade, e não há aparelhos no OpenBot.",
    "unblock": "Um Android e um iPhone para o teste, ou o Icaro instalar no celular dele e dizer se abre sem conexão.",
    "items": ["F1-12"]
+  },
+  {
+   "id": "P-11",
+   "title": "Publicação agendada 3 vezes ao dia (PR 152)",
+   "status": "pausado",
+   "since": "2026-12-17",
+   "reason": "O Icaro assinou o teste grátis do Pro na Vercel e pediu que a publicação volte a ir junto com cada PR. O PR 152 fica aberto, guardado.",
+   "unblock": "Fim do teste do Pro: se ele voltar ao plano grátis, o 152 entra com o token da Vercel (I-7).",
+   "items": ["EX-13"]
   }
  ],
  "log": [
@@ -1869,6 +1878,14 @@
   {
    "date": "2026-12-17",
    "text": "V11-2: no modo escuro, os avisos de sucesso, erro e atenção ganharam fundo escuro tingido e letra clara (antes o fundo pastel do tema claro brilhava nos cartões escuros). Cores decididas pelo Claude seguindo o tom do Solsticio, com contraste testado; Icaro revê."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Publicação junto com cada PR de novo, a pedido do Icaro, enquanto durar o teste do Pro na Vercel: o vercel.json volta a publicar prévias e a produção a cada merge na main (desfaz o PR 137). A publicação agendada do PR 152 fica guardada (P-11). AGENTS.md ganha a regra de mesclar sem perguntar."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "V11-2: no modo escuro, os botões laranja e vermelho tinham texto claro sobre fundo claro (contraste 1,7:1) e os avisos de sincronização viravam faixas claras com ícone verde-claro. Agora o texto desses botões usa os tokens --on-sol e --on-bad, e os avisos usam o fundo do cartão de destaque. Os ícones de alerta sobre o vermelho também ficam com tinta escura no tema escuro. Teste de contraste novo."
   },
   {
    "date": "2026-12-17",
