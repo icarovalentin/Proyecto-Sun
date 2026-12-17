@@ -16,14 +16,17 @@ Supabase. Os modelos em espanhol de `supabase/templates/` entram junto com o SMT
 | Resend + domínio próprio           | grátis + o domínio | 100 por dia, 3.000 por mês | sim                | antes da produção na Play             |
 | Brevo + domínio próprio            | grátis + o domínio | 300 por dia                | sim                | alternativa ao Resend, com mais folga |
 
-O Sun ainda não tem domínio próprio (o site é `sunguardias.vercel.app`), e Resend, Brevo, SES e os
-outros pedem um domínio verificado para enviar. Por isso a sugestão é começar pelo Gmail, que não
+O Sun ainda não tem domínio próprio (o site é `sunguardias.vercel.app`), e Resend e Brevo pedem um
+domínio verificado para enviar. O Amazon SES aceita um endereço de e-mail verificado sem domínio, mas
+começa em modo de teste, que só entrega para endereços verificados um a um, e sair desse modo exige
+um pedido à Amazon e uma conta na AWS com cartão. Por isso a sugestão é começar pelo Gmail, que não
 custa nada e cobre com folga 12 testadores, e trocar para Resend ou Brevo quando houver domínio.
 
 Fontes (lidas em 17/12/2026): [Supabase · SMTP próprio](https://supabase.com/docs/guides/auth/auth-smtp),
 [Supabase · modelos no plano grátis](https://supabase.com/changelog/46599-changes-to-email-template-customisation-on-free-tier),
 [comparação dos provedores da documentação do Supabase](https://codenote.net/en/posts/supabase-auth-custom-smtp-comparison/),
-[limites do SMTP do Gmail](https://developer.nylas.com/docs/cookbook/email/gmail-smtp-settings/).
+[limites do SMTP do Gmail](https://developer.nylas.com/docs/cookbook/email/gmail-smtp-settings/),
+[Amazon SES · identidades](https://docs.aws.amazon.com/ses/latest/dg/creating-identities.html).
 
 ## Passo a passo (Icaro)
 
