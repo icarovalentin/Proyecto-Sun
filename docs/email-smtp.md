@@ -1,0 +1,56 @@
+# E-mails do Sun (F3-2): SMTP próprio
+
+O Sun manda dois e-mails pelo Supabase Auth: a confirmação do cadastro e a recuperação de senha.
+Hoje eles saem pelo SMTP padrão do Supabase, que só aceita 2 e-mails por hora e é feito para testes
+da equipe. Para chegar a testadores e usuários, o projeto precisa de um SMTP próprio.
+
+O projeto do Supabase foi criado depois de 3/6/2026. Nesses projetos do plano grátis, os modelos de
+e-mail só podem ser editados com SMTP próprio; com o SMTP padrão ficam os textos em inglês do
+Supabase. Os modelos em espanhol de `supabase/templates/` entram junto com o SMTP.
+
+## Recomendação
+
+| Opção                              | Custo              | Limite                     | Precisa de domínio | Quando                                |
+| ---------------------------------- | ------------------ | -------------------------- | ------------------ | ------------------------------------- |
+| **Gmail só do Sun + senha de app** | grátis             | 500 e-mails por dia        | não                | agora, no teste fechado               |
+| Resend + domínio próprio           | grátis + o domínio | 100 por dia, 3.000 por mês | sim                | antes da produção na Play             |
+| Brevo + domínio próprio            | grátis + o domínio | 300 por dia                | sim                | alternativa ao Resend, com mais folga |
+
+O Sun ainda não tem domínio próprio (o site é `sunguardias.vercel.app`), e Resend, Brevo, SES e os
+outros pedem um domínio verificado para enviar. Por isso a sugestão é começar pelo Gmail, que não
+custa nada e cobre com folga 12 testadores, e trocar para Resend ou Brevo quando houver domínio.
+
+Fontes (lidas em 17/12/2026): [Supabase · SMTP próprio](https://supabase.com/docs/guides/auth/auth-smtp),
+[Supabase · modelos no plano grátis](https://supabase.com/changelog/46599-changes-to-email-template-customisation-on-free-tier),
+[comparação dos provedores da documentação do Supabase](https://codenote.net/en/posts/supabase-auth-custom-smtp-comparison/),
+[limites do SMTP do Gmail](https://developer.nylas.com/docs/cookbook/email/gmail-smtp-settings/).
+
+## Passo a passo (Icaro)
+
+Senhas nunca passam pelos Claudes nem pelos agentes: a senha de app vai direto no painel do Supabase.
+
+1. Criar uma conta Gmail só para o Sun (por exemplo, um endereço com "sun" no nome) e ligar a
+   verificação em duas etapas.
+2. Em Conta Google > Segurança > Senhas de app, gerar uma senha de app para "Sun Supabase". O Google
+   mostra a senha uma única vez.
+3. No Supabase, em Authentication > Emails > SMTP Settings, ligar "Enable custom SMTP" e preencher:
+   - Host `smtp.gmail.com`, porta `587`
+   - Usuário: o endereço Gmail completo; senha: a senha de app
+   - Remetente: o mesmo endereço Gmail; nome do remetente: `Sun`
+4. Em Authentication > Rate Limits, conferir que o limite de e-mails ficou em 30 por hora (o painel
+   sobe sozinho de 2 para 30 ao ligar o SMTP próprio).
+5. Em Authentication > Emails > Templates, colar os modelos:
+
+   | Modelo do Supabase | Assunto                       | Arquivo                                |
+   | ------------------ | ----------------------------- | -------------------------------------- |
+   | Confirm signup     | `Confirmá tu cuenta de Sun`   | `supabase/templates/confirmacion.html` |
+   | Reset password     | `Cambiá tu contraseña de Sun` | `supabase/templates/recuperacion.html` |
+
+6. Teste: criar uma conta fictícia com um e-mail de fora da equipe (seguindo `docs/homologacao.md`),
+   conferir que o e-mail chega na caixa de entrada e não no spam, e que o botão abre o app.
+
+## Quando trocar para domínio próprio
+
+Com um domínio, o remetente vira algo como `no-reply@dominio`, com SPF, DKIM e DMARC configurados no
+provedor. Muda só o passo 3 (host, usuário e senha do Resend ou do Brevo); os modelos continuam os
+mesmos.
