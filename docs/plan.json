@@ -1591,6 +1591,10 @@
   {
    "date": "2026-12-17",
    "text": "F3-8 saiu do plano por decisão do Icaro (17/12): o Sun não vai importar dados do protótipo do Qwen; quem quiser usar começa no app novo. O MVP passa de 41 para 40 itens."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "V11-2: no modo escuro, os avisos de sucesso, erro e atenção ganharam fundo escuro tingido e letra clara (antes o fundo pastel do tema claro brilhava nos cartões escuros). Cores decididas pelo Claude seguindo o tom do Solsticio, com contraste testado; Icaro revê."
   }
  ]
 }

@@ -78,6 +78,23 @@
   --cell: #1c1b28;
   --today-bg: #f4efe6;
   --today-ink: #12111b;
+
+  /* Status colours (V11-2). The light pastel backgrounds glared on dark cards,
+     so each tone gets a dim tinted background and a lighter ink, in the same
+     hues as the Solsticio light palette. */
+  --ok: #3fbf8f;
+  --ok-ink: #7fd8b4;
+  --ok-dark: #a8e6cc;
+  --ok-bg: #16342a;
+
+  --bad: #ff6b9a;
+  --bad-ink: #ff85aa;
+  --bad-dark: #ffb3c8;
+  --bad-bg: #3a1b29;
+
+  --amb-bg: #3a2e14;
+  --amb-ink: #ffd27a;
+  --amb-icon: #e0a82e;
   color-scheme: dark;
 }
 
@@ -1087,7 +1104,7 @@ button {
   height: 5px;
   margin: 0 auto 2px;
   border-radius: 3px;
-  background: #c9bfab;
+  background: var(--dashed);
 }
 .sol-month-head {
   display: grid;
@@ -4607,6 +4624,12 @@ button {
     animation: none !important;
     transition: none !important;
   }
+}
+
+[data-theme='dark'] .sol-fin-coverage-badge {
+  border-color: var(--ok-bg);
+  background: var(--ok-bg);
+  color: var(--ok-ink);
 }
 
 /* Institution name tone (see ui/instInk.ts); raw colour reads better on dark cards. */
