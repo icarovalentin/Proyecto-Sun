@@ -1116,10 +1116,10 @@
   {
    "id": "P-3",
    "title": "Conferir os 12 casos da virada do dia",
-   "status": "pausado",
+   "status": "retomado",
    "since": "2026-12-17",
-   "reason": "O PR 139 já programa 13 testes da virada da meia-noite. Falta comparar com os 12 casos que o OpenBot escreveu, que ainda não chegaram.",
-   "unblock": "Flash e Robin mandarem os passos e o resultado esperado de cada caso.",
+   "reason": "O PR 139 programava 17 testes da virada da meia-noite e faltava comparar e cobrir os 12 casos consolidados por Flash e Robin (EX10_12_CASOS_CONSOLIDADOS.md).",
+   "unblock": "Retomado em 17/12: PR #168 corrigiu store.ts:479 (caso 08 em UTC) e o PR #167 incluiu os 16 novos testes do Flash (33 testes em day-rollover-cases.test.tsx) cobrindo todos os 12 casos.",
    "items": ["EX-10"]
   },
   {
@@ -2020,6 +2020,10 @@
   {
    "date": "2026-12-17",
    "text": "EX-10: corrigida em store.ts a consulta do ano do calendário validado (passa a usar o ano de todayIn no fuso do perfil com nowDate(), evitando consultar o ano seguinte antes da meia-noite local em UTC)."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "P-3 (EX-10) retomado: após a correção de store.ts no PR #168, os 16 novos testes do Flash (fe7cf5a) foram incluídos em apps/web/test/day-rollover-cases.test.tsx (33 testes no total cobrindo os 12 casos da virada do dia)."
   }
  ]
 }
