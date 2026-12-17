@@ -93,6 +93,7 @@ trás atenuada por um `iframe` da própria referência.
 | 49 | `49-escritorio-perfil` | Escritorio: Perfil y ajustes |
 | 50 | `50-escritorio-registro` | Escritorio: Nueva guardia (diálogo) |
 | 51 | `51-escritorio-lote` | Escritorio: Lote |
+| 53 | `53-conflicto-cambios` | Conflicto: qué cambió entre las dos versiones (aprovado pelo Claude em nome do Icaro em 17/12; ele revê) |
 | 44 | `44-pdf-informe-institucion` | Informe PDF mensual por institución (A4, 2 páginas) |
 
 Notas:
