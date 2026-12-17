@@ -1097,6 +1097,19 @@
     "EX-9",
     "EX-11"
    ]
+  },
+  {
+   "id": "P-7",
+   "title": "Mesclar na main os PRs já aprovados pelo Robin",
+   "status": "pausado",
+   "since": "2026-12-17",
+   "reason": "Às 12:37 UTC a checagem de segurança do Claude barrou o merge do PR 137, já com CI verde e aprovado pelo Robin. Sem ele, os outros PRs aprovados (138 a 144 e 147 a 150) também esperam.",
+   "unblock": "O Icaro confirmar de novo, numa mensagem dele, que o Claude pode mesclar esses PRs na main.",
+   "items": [
+    "EX-13",
+    "EX-10",
+    "EX-9"
+   ]
   }
  ],
  "log": [
@@ -1775,6 +1788,10 @@
   {
    "date": "2026-12-17",
    "text": "Pausados ganhou P-5 (teste do APK no emulador, F4-1: o APK parou na tela de entrar por falta da configuração de homologação) e P-6 (auditoria de 16/12 sem conclusão). Decisão D-pintar-dias: o botão Pintar días fica no calendário do celular, como jeito de marcar vários dias sem gesto; o Icaro revê no I-6."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Pausado P-7: a checagem de segurança barrou o merge do PR 137 (aprovado pelo Robin, CI verde). Os merges na main esperam o Icaro confirmar de novo."
   }
  ]
 }
