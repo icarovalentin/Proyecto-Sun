@@ -1438,6 +1438,10 @@
   {
    "date": "2026-12-17",
    "text": "F3-4 (fatia offline): a tela de conflito mostra, como na referência 39, se cada versão tinha valor manual ou sugerido e o horário da edição no fuso do país. Sem campo novo no banco; a origem por aparelho (compu/celular) segue fora. Revisão e QA pendentes."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "F3-4 (fatia offline): na Papelera, cada guardia eliminada mostra há quanto tempo foi apagada (hoje, ontem, há N dias), como na referência 39, contando os dias no fuso do país. A lista continua sem janela de 30 dias, porque ainda não existe expurgo."
   }
  ]
 }

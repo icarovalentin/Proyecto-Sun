@@ -848,6 +848,8 @@ export const en: Catalog = {
   'trash.amountSuggested': 'suggested',
   'trash.versionMetaNoTime': '{jornada} · {amountKind} · {source}',
   'trash.deletedHeading': 'DELETED',
+  'trash.deletedAgo':
+    '{jornada} · {days, plural, =0 {deleted today} =1 {deleted yesterday} other {deleted # days ago}}',
   'trash.deletedMeta': '{jornada} · deleted {date}',
   'trash.restoreConflict': 'The shift changed. Reopen the trash to review the current version.',
   'trash.restoreLocked': 'The shift cannot be restored because it is locked by a payment.',

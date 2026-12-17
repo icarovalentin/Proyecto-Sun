@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { GuardiaConflictError, LockedError } from '@sun/data';
-import { COUNTRIES, type Guardia } from '@sun/core';
+import { COUNTRIES, todayIn, type Guardia, type IsoDate } from '@sun/core';
 import { DISPLAY, SolBanner, SolIcon } from '../components/Overlays';
 import { useSun } from '../data/SunContext';
 import { shortName } from '../ui/names';
@@ -41,6 +41,24 @@ function editedTime(iso: string, locale: string, timeZone: string): string | nul
     hourCycle: 'h23',
     timeZone,
   }).format(when);
+}
+
+/**
+ * Whole days between the deletion day and today, both in the country's time zone,
+ * for ref 39's "eliminada hace 2 días". Null when the deletion time can't be read.
+ */
+export function daysSinceDeletion(
+  deletedAt: string,
+  today: IsoDate,
+  timeZone: string,
+): number | null {
+  const when = new Date(deletedAt);
+  if (Number.isNaN(when.getTime())) return null;
+  const day = todayIn(timeZone, when);
+  const diff = Math.round(
+    (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${day}T00:00:00Z`)) / 86_400_000,
+  );
+  return Number.isNaN(diff) ? null : Math.max(0, diff);
 }
 
 function SplitBadge({ jornada, color }: { jornada: Guardia['jornada']; color: string }) {
@@ -369,6 +387,9 @@ export function PapeleraScreen({
           deletedGuardias.map((g, idx) => {
             const inst = instById.get(g.institutionId);
             const delDay = g.deletedAt ? g.deletedAt.slice(0, 10) : g.date;
+            const daysAgo = g.deletedAt
+              ? daysSinceDeletion(g.deletedAt, state.today, timeZone)
+              : null;
             return (
               <div
                 key={g.id}
@@ -387,10 +408,15 @@ export function PapeleraScreen({
                     {shortName(inst?.name ?? g.institutionId)} · {cleanDate(t.date(g.date))}
                   </span>
                   <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
-                    {t.t('trash.deletedMeta', {
-                      jornada: t.t(`jornada.${g.jornada}`),
-                      date: cleanDate(t.date(delDay)),
-                    })}
+                    {daysAgo === null
+                      ? t.t('trash.deletedMeta', {
+                          jornada: t.t(`jornada.${g.jornada}`),
+                          date: cleanDate(t.date(delDay)),
+                        })
+                      : t.t('trash.deletedAgo', {
+                          jornada: t.t(`jornada.${g.jornada}`),
+                          days: daysAgo,
+                        })}
                   </span>
                 </div>
                 <button
