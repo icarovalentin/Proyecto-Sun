@@ -18,6 +18,10 @@
       ]
     }
   ],
+  "redirects": [
+    { "source": "/desenhos", "destination": "/desenhos/html/index.html", "permanent": false },
+    { "source": "/desenhos/", "destination": "/desenhos/html/index.html", "permanent": false }
+  ],
   "rewrites": [
     { "source": "/privacidad", "destination": "/privacidad.html" },
     { "source": "/borrar", "destination": "/borrar.html" },
