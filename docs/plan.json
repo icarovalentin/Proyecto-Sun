@@ -980,6 +980,13 @@
    "status": "decidida",
    "answer": "Claude, em nome do Icaro (17/12/2026, decisão delegada por ele, para rever depois): os decretos de 2026 (traslados de 1/3, 20/6 e 29/9 e feriados extras de 30/6 e 7/12) ficam fora da tabela, porque excluem os serviços médicos de urgência; o usuário marca cada guardia como feriado ou não no Registro. De 2027 em diante o feriado já é manual, e um decreto só entra na tabela, como informação, com número oficial e autorização do Icaro para a escrita. Detalhes em docs/feriados-revisao-anual.md.",
    "suggestion": ""
+  },
+  {
+   "id": "D-pintar-dias",
+   "title": "Botão Pintar días no calendário do celular",
+   "status": "decidida",
+   "answer": "Claude, 17/12/2026, por delegação do Icaro: o botão Pintar días fica na fileira de chips das instituições e no calendário vazio. Ele é o jeito de marcar vários dias sem gesto, o que ajuda quem não consegue arrastar, e o desenho original é de antes do modo de pintar. Diferenças 3 e 4 da auditoria de telas. O Icaro revê no item I-6.",
+   "suggestion": ""
   }
  ],
  "needsIcaro": [
@@ -1035,17 +1042,17 @@
    "unblocks": [
     "EX-11"
    ],
-   "step": "Ver os desenhos em docs/visual-reference/html/: 54 e 54b (Feriados), 55 (Acerca de Sun), 56 (recálculo), 57 e 57b (dados de uma versão anterior), 58 (tipo de guarda no registro), 53 (Lixeira com conflito) e o texto novo do 32 (calendário vazio). Todos seguem o design Solsticio, foram aprovados pelo Claude em seu nome em 17/12 e já estão na main. Dizer o que fica e o que muda."
+   "step": "Ver os desenhos em docs/visual-reference/html/: 54 e 54b (Feriados), 55 (Acerca de Sun), 56 (recálculo), 57 e 57b (dados de uma versão anterior), 58 (tipo de guarda no registro), 53 (Lixeira com conflito) e o texto novo do 32 (calendário vazio). Todos seguem o design Solsticio, foram aprovados pelo Claude em seu nome em 17/12 e já estão na main. Também o botão Pintar días, que ficou na fileira de chips do calendário e no calendário vazio (decisão D-pintar-dias). Dizer o que fica e o que muda."
   },
- {
-  "id": "I-5",
-  "title": "Decretos de feriado de 2026 no app",
-  "status": "resolvido",
-  "unblocks": [
-   "F3-6"
-  ],
-  "step": "Resolvido em 17/12: você delegou a decisão ao Claude. Os decretos de 2026 ficam fora da tabela e o usuário marca cada guardia como feriado ou não no Registro; nada é escrito no Supabase. A decisão está em Decisões (D-feriados-2026) para você rever quando puder."
- }
+  {
+   "id": "I-5",
+   "title": "Decretos de feriado de 2026 no app",
+   "status": "resolvido",
+   "unblocks": [
+    "F3-6"
+   ],
+   "step": "Resolvido em 17/12: você delegou a decisão ao Claude. Os decretos de 2026 ficam fora da tabela e o usuário marca cada guardia como feriado ou não no Registro; nada é escrito no Supabase. A decisão está em Decisões (D-feriados-2026) para você rever quando puder."
+  }
  ],
  "paused": [
   {
@@ -1083,24 +1090,51 @@
    "reason": "A tabela de 2026 e 2027 está conferida, mas o Paraguai costuma mudar feriados por decreto no fim do ano.",
    "unblock": "Nova conferência no fim de dezembro de 2026, depois do PR 138 entrar.",
    "items": ["F3-6"]
+  },
+  {
+   "id": "P-5",
+   "title": "Teste do APK no emulador",
+   "status": "pausado",
+   "since": "2026-12-17",
+   "reason": "O APK de homologação de 16/12 saiu sem a configuração do Supabase de homologação e parou na tela de entrar.",
+   "unblock": "O Ciborgue gerar um APK novo com essa configuração; o OpenBot refaz o teste no emulador.",
+   "items": ["F4-1"]
+  },
+  {
+   "id": "P-6",
+   "title": "Auditoria do emulador de 16/12",
+   "status": "pausado",
+   "since": "2026-12-17",
+   "reason": "A rodada de 16/12 (19h39 a 19h52) no emulador terminou sem conclusão.",
+   "unblock": "Repetir a auditoria no próximo APK, junto com o teste do P-5.",
+   "items": ["EX-9", "EX-11"]
+  },
+  {
+   "id": "P-7",
+   "title": "Mesclar na main os PRs já aprovados pelo Robin",
+   "status": "retomado",
+   "since": "2026-12-17",
+   "reason": "Às 12:37 UTC a checagem de segurança do Claude barrou o merge do PR 137, já com CI verde e aprovado pelo Robin. Sem ele, os outros PRs aprovados (138 a 144 e 147 a 150) também esperam.",
+   "unblock": "O Icaro confirmar de novo, numa mensagem dele, que o Claude pode mesclar esses PRs na main. Retomado às 12:38 UTC: o Icaro confirmou que pode mesclar agora e sempre, e os PRs entraram na main.",
+   "items": ["EX-13", "EX-10", "EX-9"]
   }
  ],
  "log": [
   {
-    "date": "2026-12-17",
-    "text": "F3-4: na Lixeira, cada versão do conflito agora mostra o horário (início e fim), o que é diferente entre as duas fica marcado em âmbar e o aviso de cima diz o que mudou, por exemplo horário e valor (desenho 53). O Icaro pediu para o Claude decidir os desenhos que seguem o design enquanto ele dorme: o 53 foi aprovado pelo Claude em nome dele e ele revê depois. F3-4 segue em andamento: falta o teste de sincronização de verdade em dois aparelhos."
+   "date": "2026-12-17",
+   "text": "F3-4: na Lixeira, cada versão do conflito agora mostra o horário (início e fim), o que é diferente entre as duas fica marcado em âmbar e o aviso de cima diz o que mudou, por exemplo horário e valor (desenho 53). O Icaro pediu para o Claude decidir os desenhos que seguem o design enquanto ele dorme: o 53 foi aprovado pelo Claude em nome dele e ele revê depois. F3-4 segue em andamento: falta o teste de sincronização de verdade em dois aparelhos."
   },
   {
-    "date": "2026-12-17",
-    "text": "EX-10: com o app aberto passando da meia-noite, o dia de hoje se atualiza sozinho (confere a cada minuto e quando o app volta para a tela). Veio de um apontamento da revisão automática no PR da Lixeira."
+   "date": "2026-12-17",
+   "text": "EX-10: com o app aberto passando da meia-noite, o dia de hoje se atualiza sozinho (confere a cada minuto e quando o app volta para a tela). Veio de um apontamento da revisão automática no PR da Lixeira."
   },
   {
-    "date": "2026-12-17",
-    "text": "Calendário no computador: voltam os botões Hoy, mês anterior e mês seguinte ao lado do título (como no AEscritorio), dá para trocar de mês arrastando com o mouse ou deslizando dois dedos no trackpad sobre o calendário, e os cards da direita (próxima guardia, mês cobrado, Por cobrar) ficam fixos enquanto só o calendário rola. Celular sem mudança."
+   "date": "2026-12-17",
+   "text": "Calendário no computador: voltam os botões Hoy, mês anterior e mês seguinte ao lado do título (como no AEscritorio), dá para trocar de mês arrastando com o mouse ou deslizando dois dedos no trackpad sobre o calendário, e os cards da direita (próxima guardia, mês cobrado, Por cobrar) ficam fixos enquanto só o calendário rola. Celular sem mudança."
   },
   {
-    "date": "2026-12-17",
-    "text": "Calendário mobile: removida a caixa fixa que cortava o mês acima da barra inferior e deixava uma faixa de fundo entre a grade e a barra; o calendário volta a rolar com a página por baixo da barra flutuante (como em 07/12), e o padding inferior da tela continua deixando a última semana passar acima dela."
+   "date": "2026-12-17",
+   "text": "Calendário mobile: removida a caixa fixa que cortava o mês acima da barra inferior e deixava uma faixa de fundo entre a grade e a barra; o calendário volta a rolar com a página por baixo da barra flutuante (como em 07/12), e o padding inferior da tela continua deixando a última semana passar acima dela."
   },
   {
    "date": "2026-12-17",
@@ -1549,9 +1583,9 @@
   {
    "date": "2026-12-15",
    "text": "F3-6: candidata local corrige a omissão de 20 de junho na base e no seed 2026–2027, com teste de regressão e rotina de revisão anual. Supabase não alterado; decretos especiais seguem em revisão."
-   },
-   {
-    "date": "2026-12-15",
+  },
+  {
+   "date": "2026-12-15",
    "text": "PRs #82 e #83 mesclados; main 655185d com CI verde. Gate local limpo: lint, formatação, tipos, 713 testes e build aprovados."
   },
   {
@@ -1797,6 +1831,18 @@
   {
    "date": "2026-12-17",
    "text": "EX-11: o fim do onboarding (quando a pessoa pula a primeira guarda) dizia para tocar no + do calendário, botão que já não existe. Agora diz para tocar num dia do calendário, nas três línguas, com teste que impede o + voltar aos textos. Diferença 5 da auditoria de telas do OpenBot."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Pausados ganhou P-5 (teste do APK no emulador, F4-1: o APK parou na tela de entrar por falta da configuração de homologação) e P-6 (auditoria de 16/12 sem conclusão). Decisão D-pintar-dias: o botão Pintar días fica no calendário do celular, como jeito de marcar vários dias sem gesto; o Icaro revê no I-6."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Pausado P-7: a checagem de segurança barrou o merge do PR 137 (aprovado pelo Robin, CI verde). Os merges na main esperam o Icaro confirmar de novo."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "P-7 retomado: o Icaro confirmou que os PRs aprovados pelo Robin podem ser mesclados na main agora e sempre; 137 a 144 já entraram."
   }
  ]
 }
