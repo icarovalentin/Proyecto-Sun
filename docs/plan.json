@@ -1785,6 +1785,10 @@
   {
    "date": "2026-12-17",
    "text": "Gmail do Sun criado pelo Icaro: sunshift.app@gmail.com. D-email e docs/email-smtp.md passam a citar o endereço; em Precisa do Icaro, I-2 fica só com a senha de app no Supabase, e I-4 ganha a troca de um testador por esse e-mail no Play Console."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-9: o calendário do celular passa a medir a altura que está de fato visível (sem a barra do navegador), não a altura total da janela. Diferença 2 da auditoria de telas do OpenBot."
   }
  ]
 }

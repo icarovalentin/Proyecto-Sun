@@ -70,7 +70,8 @@ export function useFitCalendarRows(
     let last = '';
     const measure = () => {
       frame = 0;
-      const viewportHeight = window.innerHeight;
+      // The visible height: on phones the browser bar and the keyboard shrink it below innerHeight.
+      const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
       const styles = getComputedStyle(grid);
       const height = fitCalendarCellHeight({
         viewportHeight,
