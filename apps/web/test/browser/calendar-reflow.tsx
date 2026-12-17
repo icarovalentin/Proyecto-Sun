@@ -126,7 +126,7 @@ async function checkCalendarReflow() {
     }
   }
   const apply = dialog.querySelector<HTMLButtonElement>('button[type="submit"]');
-  const cancel = dialog.querySelector<HTMLButtonElement>('button[type="button"]');
+  const cancel = dialog.querySelector<HTMLButtonElement>('button.sol-month-cancel');
   if (!apply || !cancel) throw new Error('Missing month dialog actions');
   apply.scrollIntoView({ block: 'nearest' });
   const applyRect = apply.getBoundingClientRect();
