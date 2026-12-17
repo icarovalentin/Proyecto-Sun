@@ -47,10 +47,16 @@ Senhas nunca passam pelos Claudes nem pelos agentes: a senha de app vai direto n
    sobe sozinho de 2 para 30 ao ligar o SMTP próprio).
 5. Em Authentication > Emails > Templates, colar os modelos:
 
-   | Modelo do Supabase | Assunto                       | Arquivo                                |
-   | ------------------ | ----------------------------- | -------------------------------------- |
-   | Confirm signup     | `Confirmá tu cuenta de Sun`   | `supabase/templates/confirmacion.html` |
-   | Reset password     | `Cambiá tu contraseña de Sun` | `supabase/templates/recuperacion.html` |
+   | Modelo do Supabase   | Assunto                           | Arquivo                                 |
+   | -------------------- | --------------------------------- | --------------------------------------- |
+   | Confirm signup       | `Confirmá tu cuenta de Sun`       | `supabase/templates/confirmacion.html`  |
+   | Reset password       | `Cambiá tu contraseña de Sun`     | `supabase/templates/recuperacion.html`  |
+   | Change email address | `Confirmá tu nuevo correo en Sun` | `supabase/templates/cambio-correo.html` |
+   | Magic link           | `Tu enlace para entrar a Sun`     | `supabase/templates/enlace-acceso.html` |
+
+   Os modelos seguem o visual do app (Solsticio): logo, faixa escura com o título, botão laranja.
+   Prévia com dados de exemplo em https://sunguardias.vercel.app/desenhos/emails. O logo vem de
+   `https://sunguardias.vercel.app/icon-192.png`, então o site precisa estar no ar.
 
 6. Teste: criar uma conta fictícia com um e-mail de fora da equipe (seguindo `docs/homologacao.md`),
    conferir que o e-mail chega na caixa de entrada e não no spam, e que o botão abre o app.

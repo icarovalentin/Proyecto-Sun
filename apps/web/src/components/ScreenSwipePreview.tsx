@@ -69,21 +69,25 @@ export function ScreenSwipePreview({
           {state.t.money(summary.total)}
         </div>
         <div className="sol-screen-preview-calendar">
-          {cells.map((cell) => (
-            <span key={cell.date} className={cell.isOutsideMonth ? 'is-outside' : undefined}>
-              <small>{cell.dayNumber}</small>
-              {cell.topInstitutions.length > 0 && (
-                <i style={{ background: calendarBandBackground(cell.topInstitutions) }} />
-              )}
-              {cell.bottomInstitutions.length > 0 && (
-                <i
-                  style={{
-                    background: calendarBandBackground(cell.bottomInstitutions, 'nocturna'),
-                  }}
-                />
-              )}
-            </span>
-          ))}
+          {cells.map((cell) =>
+            cell.isOutsideMonth ? (
+              <span key={cell.date} className="is-outside" />
+            ) : (
+              <span key={cell.date}>
+                <small>{cell.dayNumber}</small>
+                {cell.topInstitutions.length > 0 && (
+                  <i style={{ background: calendarBandBackground(cell.topInstitutions) }} />
+                )}
+                {cell.bottomInstitutions.length > 0 && (
+                  <i
+                    style={{
+                      background: calendarBandBackground(cell.bottomInstitutions, 'nocturna'),
+                    }}
+                  />
+                )}
+              </span>
+            ),
+          )}
         </div>
       </div>
     );
