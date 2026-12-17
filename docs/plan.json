@@ -583,7 +583,7 @@
    "phase": "EX",
    "title": "Vercel publica só a main",
    "what": "Os pushes em branches de PR deixaram de gerar prévia na Vercel (git.deploymentEnabled no vercel.json), porque o plano grátis aceita 100 publicações por dia e as prévias esgotavam a cota. Pedido do Icaro em 17/12. Os PRs também passam a juntar mais mudanças.",
-   "doneWhen": "um push numa branch de PR não cria publicação e a main continua publicando sozinha.",
+   "doneWhen": "um push numa branch de PR não cria publicação, a main continua publicando sozinha e a regra de no máximo 50 publicações em 24 h (com aviso ao Icaro antes de passar) está no AGENTS.md.",
    "status": "andamento"
   },
   {
@@ -1656,6 +1656,10 @@
   {
    "date": "2026-12-17",
    "text": "Precisa do Icaro ganhou o item I-6: rever os desenhos de tela decididos pelo Claude em nome dele (Feriados, Acerca de, recálculo, dados anteriores, tipo de guarda e a Lixeira com conflito). Pedido do Icaro."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Regra nova do Icaro para a cota da Vercel: PRs pequenos e organizados, no máximo 50 publicações em 24 h, contando antes de cada merge na main; passar de 50 só com aviso a ele. Escrita no AGENTS.md. Nas últimas 24 h foram 32 publicações da main."
   }
  ]
 }
