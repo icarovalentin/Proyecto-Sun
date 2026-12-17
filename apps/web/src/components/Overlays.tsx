@@ -340,9 +340,8 @@ export function SolField({
         style={{
           height: 52,
           borderRadius: 16,
+          // Ref 17: focus is the 2 px ink border alone, with no second ring around it.
           border,
-          outline: isFocused ? '2px solid var(--ink)' : undefined,
-          outlineOffset: 2,
           background: 'var(--cell)',
           padding: '0px 14px',
           font: '700 15px Manrope, sans-serif',

@@ -253,6 +253,10 @@ export const en: Catalog = {
   'inst.ratesLabel': 'HOURLY RATE',
   'inst.ratesHint':
     'Leave blank to inherit weekday rate of the same shift. E.g. 12 h weekday day = {example}',
+  'inst.inheritDiurna': '= day',
+  'inst.inheritWeekday': '= weekday',
+  'inst.ratesHintNew':
+    'Only the weekday day rate is required. Blank cells use the weekday rate of that shift.',
   'inst.timesDiurna': 'DAY HOURS',
   'inst.timesNocturna': 'NIGHT HOURS',
   'inst.payDay': 'Pay day',
@@ -767,7 +771,7 @@ export const en: Catalog = {
   'cuenta.hidePassword': 'Hide password',
   'cuenta.forgotLink': 'Forgot your password?',
   'cuenta.loginCta': 'Sign in',
-  'cuenta.firstTime': 'First time, create an account',
+  'cuenta.firstTime': 'First time? · Create an account',
   'cuenta.newPasswordTitle': 'Create a new password',
   'cuenta.newPasswordLead': 'Choose a password to get back into your account.',
   'cuenta.newPasswordLabel': 'NEW PASSWORD',
