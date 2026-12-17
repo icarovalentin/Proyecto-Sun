@@ -1434,11 +1434,19 @@ function RegistroForm({
       <section
         style={{ padding: '14px 16px 0px', display: 'flex', flexDirection: 'column', gap: 10 }}
       >
+        {/* Ref 58: same segmented control as FERIADO. */}
         <span style={eyebrow}>{t.t('reg.tipoLabel')}</span>
         <div
           role="group"
           aria-label={t.t('reg.tipoLabel')}
-          style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(3, minmax(0px, 1fr))',
+            padding: 4,
+            gap: 4,
+            borderRadius: 18,
+            background: 'var(--soft)',
+          }}
         >
           {(['regular', 'esporadica', 'cobertura'] as const).map((option) => {
             const active = tipo === option;
@@ -1454,13 +1462,14 @@ function RegistroForm({
                 }}
                 style={{
                   minHeight: 44,
-                  flex: '1 1 96px',
-                  padding: '0px 12px',
-                  borderRadius: 12,
-                  border: active ? '1.5px solid var(--ink)' : '1.5px solid var(--line)',
+                  padding: '0px 6px',
+                  borderRadius: 14,
+                  border: 'none',
                   background: active ? 'var(--ink)' : 'transparent',
                   color: active ? 'var(--bg)' : 'var(--ink)',
-                  font: '700 13px Manrope, sans-serif',
+                  font: `${active ? 800 : 700} 12.5px Manrope, sans-serif`,
+                  overflowWrap: 'anywhere',
+                  touchAction: 'manipulation',
                 }}
               >
                 {option === 'regular' ? t.t('reg.tipoRegular') : t.t(`guardia.tipo.${option}`)}
