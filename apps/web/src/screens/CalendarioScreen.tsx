@@ -5,6 +5,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type DragEvent,
   type KeyboardEvent,
   type PointerEvent,
@@ -158,6 +159,9 @@ export function CalendarioScreen({
   };
   const layoutRef = useRef<HTMLDivElement>(null);
   const [fitsPinnedLayout, setFitsPinnedLayout] = useState(false);
+  // Height of anything the shell renders above the calendar (offline banner, sync alert,
+  // pending drafts). The pinned box must shrink by it, or its bottom slides behind the nav.
+  const [pinnedOffset, setPinnedOffset] = useState(0);
   useLayoutEffect(() => {
     const layout = layoutRef.current;
     if (!layout || isDesktop) return;
@@ -175,12 +179,22 @@ export function CalendarioScreen({
       const style = getComputedStyle(main);
       const railStyle = getComputedStyle(rail);
       const reserved = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+      const offset = Math.max(
+        0,
+        Math.round(
+          layout.getBoundingClientRect().top -
+            main.getBoundingClientRect().top -
+            parseFloat(style.paddingTop),
+        ),
+      );
       const fixed =
         title.getBoundingClientRect().height +
         rail.getBoundingClientRect().height +
         parseFloat(railStyle.marginTop) +
         parseFloat(railStyle.marginBottom);
-      setFitsPinnedLayout(window.innerHeight - reserved - fixed >= 160);
+      const viewport = window.visualViewport?.height ?? window.innerHeight;
+      setPinnedOffset(offset);
+      setFitsPinnedLayout(viewport - reserved - offset - fixed >= 160);
     };
     measure();
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
@@ -190,9 +204,11 @@ export function CalendarioScreen({
     const shell = layout.closest<HTMLElement>('.sol-shell');
     if (shell) observer?.observe(shell);
     window.addEventListener('resize', measure);
+    window.visualViewport?.addEventListener('resize', measure);
     return () => {
       observer?.disconnect();
       window.removeEventListener('resize', measure);
+      window.visualViewport?.removeEventListener('resize', measure);
     };
   });
   const monthSwipe = useMonthSwipe((direction) =>
@@ -783,7 +799,7 @@ export function CalendarioScreen({
     position: 'fixed',
     left: 14,
     right: 14,
-    bottom: 102,
+    bottom: 'calc(116px + env(safe-area-inset-bottom, 0px))',
     maxWidth: 480,
     marginInline: 'auto',
     minHeight: 52,
@@ -1580,6 +1596,11 @@ export function CalendarioScreen({
     <div
       ref={layoutRef}
       className={`sol-cal-layout ${fitsPinnedLayout ? 'sol-cal-layout--pinned' : ''}`}
+      style={
+        fitsPinnedLayout && pinnedOffset > 0
+          ? ({ '--sol-cal-offset': `${pinnedOffset}px` } as CSSProperties)
+          : undefined
+      }
     >
       {/* Title row (row 1 col 1 on desktop; right below Sun/Hoy header on mobile) */}
       <section className="sol-cal-title-wrap">

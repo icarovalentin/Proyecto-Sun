@@ -1,6 +1,6 @@
 {
  "project": "Sun Shift",
- "updated": "2026-12-16",
+ "updated": "2026-12-17",
  "statuses": [
   {
    "id": "backlog",
@@ -845,6 +845,10 @@
   }
  ],
  "log": [
+  {
+   "date": "2026-12-17",
+   "text": "Calendário mobile: a caixa fixa agora desconta o aviso offline, o alerta de sincronização ou os rascunhos mostrados acima dela (e o teclado/zoom via visualViewport), para o fim da lista não ficar atrás da barra inferior; o aviso de Desfazer do Calendário usa a mesma altura segura (116 px + safe-area) das outras telas."
+  },
   {
    "date": "2026-12-16",
    "text": "Preparação do release candidato v5 (versionCode 5 / versionName 1.0) sobre a main 1a49941 após integração de F4-3 (#101), correção da barra inferior (#102) e auditoria CSP sem bloqueios. Testes em aparelho físico adiados por decisão do usuário; validação segue em ambiente virtual/AVD API 37."
