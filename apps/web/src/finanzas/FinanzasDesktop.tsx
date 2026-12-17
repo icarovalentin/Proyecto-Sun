@@ -387,7 +387,7 @@ export function FinanzasDesktop({
                       height: 34,
                       borderRadius: '50%',
                       background: 'var(--bad)',
-                      color: '#FFFFFF',
+                      color: 'var(--on-tone)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -420,7 +420,7 @@ export function FinanzasDesktop({
                           borderRadius: 16,
                           border: 'none',
                           background: 'var(--bad-dark)',
-                          color: '#FFFFFF',
+                          color: 'var(--on-tone)',
                           font: '800 12px Manrope, sans-serif',
                           cursor: 'pointer',
                         }}

@@ -1986,6 +1986,10 @@
   {
    "date": "2026-12-17",
    "text": "P-2 retomado: as 6 diferenças da auditoria de telas já tinham sido tratadas nos PRs 147 a 150; o item saiu de pausado."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "V11-2 modo escuro: texto branco sobre laranja, vermelho, verde e âmbar passa a escuro no tema escuro (token --on-tone), nos avisos, Feriados, Datos, Registro e Finanzas."
   }
  ]
 }

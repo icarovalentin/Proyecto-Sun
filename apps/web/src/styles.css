@@ -38,6 +38,9 @@
   /* Text on the solid orange and red buttons (V11-2). */
   --on-sol: #1d1b2c;
   --on-bad: #ffffff;
+  /* White text on a solid state fill (orange, red, green, amber, ink). Those fills turn light
+     in the dark theme, so the text turns dark there (V11-2). */
+  --on-tone: #ffffff;
 
   --amb-bg: #fff1d2;
   --amb-ink: #6b4400;
@@ -97,6 +100,7 @@
   --bad-dark: #ffb3c8;
   --bad-bg: #3a1b29;
   --on-bad: #12111b;
+  --on-tone: #12111b;
 
   --amb-bg: #3a2e14;
   --amb-ink: #ffd27a;

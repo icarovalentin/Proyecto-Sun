@@ -306,7 +306,7 @@ export function FeriadosScreen({ onBack }: { onBack: () => void }) {
                 style={{
                   ...tileStyle,
                   background: isNext ? 'var(--sol)' : 'var(--soft)',
-                  color: isNext ? '#FFFFFF' : 'var(--ink)',
+                  color: isNext ? 'var(--on-tone)' : 'var(--ink)',
                 }}
               >
                 <span
@@ -314,7 +314,7 @@ export function FeriadosScreen({ onBack }: { onBack: () => void }) {
                     fontSize: 10,
                     fontWeight: 800,
                     letterSpacing: 0.8,
-                    color: isNext ? '#FFFFFF' : 'var(--muted)',
+                    color: isNext ? 'var(--on-tone)' : 'var(--muted)',
                   }}
                 >
                   {monthShort(entry.date)}
