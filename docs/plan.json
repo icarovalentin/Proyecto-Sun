@@ -1102,7 +1102,10 @@
    "since": "2026-12-17",
    "reason": "CI verde nos três, mas a regra pede a revisão do Robin antes de mesclar.",
    "unblock": "Robin aprovar cada PR. O 137 vem primeiro, porque ele faz a Vercel publicar só a main. Retomado em 17/12: os três entraram na main.",
-   "items": ["F3-6", "EX-13"]
+   "items": [
+    "F3-6",
+    "EX-13"
+   ]
   },
   {
    "id": "P-2",
@@ -1111,7 +1114,10 @@
    "since": "2026-12-17",
    "reason": "A auditoria no emulador achou 6 diferenças entre o app e os desenhos, mas a lista com tela, como está e como deveria ficar ainda não chegou do OpenBot.",
    "unblock": "Robin e Lanterna mandarem a lista. Aí cada correção vira um PR pequeno. Retomado em 17/12: a lista chegou e as 6 foram tratadas; 1 já estava na main, 2 no PR 147, 5 no PR 149, 6 no PR 148, e 3 e 4 viraram a decisão de manter o botão Pintar días (PR 150).",
-   "items": ["EX-9", "EX-11"]
+   "items": [
+    "EX-9",
+    "EX-11"
+   ]
   },
   {
    "id": "P-3",
@@ -1120,7 +1126,9 @@
    "since": "2026-12-17",
    "reason": "O PR 139 programava 17 testes da virada da meia-noite e faltava comparar e cobrir os 12 casos consolidados por Flash e Robin (EX10_12_CASOS_CONSOLIDADOS.md).",
    "unblock": "Retomado em 17/12: PR #168 corrigiu store.ts:479 (caso 08 em UTC) e o PR #167 incluiu os 16 novos testes do Flash (33 testes em day-rollover-cases.test.tsx) cobrindo todos os 12 casos.",
-   "items": ["EX-10"]
+   "items": [
+    "EX-10"
+   ]
   },
   {
    "id": "P-4",
@@ -1129,7 +1137,9 @@
    "since": "2026-12-17",
    "reason": "A tabela de 2026 e 2027 está conferida, mas o Paraguai costuma mudar feriados por decreto no fim do ano.",
    "unblock": "Nova conferência no fim de dezembro de 2026, depois do PR 138 entrar.",
-   "items": ["F3-6"]
+   "items": [
+    "F3-6"
+   ]
   },
   {
    "id": "P-5",
@@ -1138,7 +1148,9 @@
    "since": "2026-12-17",
    "reason": "O APK de homologação de 16/12 saiu sem a configuração do Supabase de homologação e parou na tela de entrar.",
    "unblock": "O Ciborgue gerar um APK novo com essa configuração; o OpenBot refaz o teste no emulador. Retomado em 17/12: o APK 8e59549 já tem a configuração e chegou à tela de entrar; o que falta agora está no P-9.",
-   "items": ["F4-1"]
+   "items": [
+    "F4-1"
+   ]
   },
   {
    "id": "P-6",
@@ -1147,7 +1159,10 @@
    "since": "2026-12-17",
    "reason": "A rodada de 16/12 (19h39 a 19h52) no emulador terminou sem conclusão.",
    "unblock": "Repetir a auditoria no próximo APK, junto com o teste do P-5.",
-   "items": ["EX-9", "EX-11"]
+   "items": [
+    "EX-9",
+    "EX-11"
+   ]
   },
   {
    "id": "P-7",
@@ -1156,7 +1171,11 @@
    "since": "2026-12-17",
    "reason": "Às 12:37 UTC a checagem de segurança do Claude barrou o merge do PR 137, já com CI verde e aprovado pelo Robin. Sem ele, os outros PRs aprovados (138 a 144 e 147 a 150) também esperam.",
    "unblock": "O Icaro confirmar de novo, numa mensagem dele, que o Claude pode mesclar esses PRs na main. Retomado às 12:38 UTC: o Icaro confirmou que pode mesclar agora e sempre, e os PRs entraram na main.",
-   "items": ["EX-13", "EX-10", "EX-9"]
+   "items": [
+    "EX-13",
+    "EX-10",
+    "EX-9"
+   ]
   },
   {
    "id": "P-9",
@@ -1165,7 +1184,14 @@
    "since": "2026-12-17",
    "reason": "O APK de homologação 8e59549 chega à tela de entrar no emulador limpo, mas o cofre do OpenBot não consegue preencher a senha dentro do app Android, e os agentes não digitam senhas. A conta não chegou a ser testada; nenhuma senha foi usada nem recusada. As capturas com conta dos PRs 119 a 122 esperam pelo mesmo motivo.",
    "unblock": "Alguém digitar a senha uma vez no emulador (por exemplo o Icaro, pelo PC do OpenBot) ou um jeito seguro de o agente preencher o campo.",
-   "items": ["F0-9", "F3-1", "F3-3", "F3-4", "F3-5", "F4-1"]
+   "items": [
+    "F0-9",
+    "F3-1",
+    "F3-3",
+    "F3-4",
+    "F3-5",
+    "F4-1"
+   ]
   },
   {
    "id": "P-10",
@@ -1174,7 +1200,9 @@
    "since": "2026-12-17",
    "reason": "A instalação do site já passou no emulador Android (Flash). Falta instalar num Android e num iPhone de verdade, e não há aparelhos no OpenBot.",
    "unblock": "Um Android e um iPhone para o teste, ou o Icaro instalar no celular dele e dizer se abre sem conexão.",
-   "items": ["F1-12"]
+   "items": [
+    "F1-12"
+   ]
   },
   {
    "id": "P-11",
@@ -1183,7 +1211,9 @@
    "since": "2026-12-17",
    "reason": "O Icaro assinou o teste grátis do Pro na Vercel e pediu que a publicação volte a ir junto com cada PR. O PR 152 fica aberto, guardado.",
    "unblock": "Fim do teste do Pro: se ele voltar ao plano grátis, o 152 entra com o token da Vercel (I-7).",
-   "items": ["EX-13"]
+   "items": [
+    "EX-13"
+   ]
   },
   {
    "id": "P-12",
@@ -1203,7 +1233,10 @@
    "since": "2026-12-17",
    "reason": "Na rodada do commit e380567 (emulator-5554), a exportação de cópia de segurança não gerou nenhum arquivo observável em /sdcard/Downloads para conferência.",
    "unblock": "Mecanismo de exportação verificável (gerando arquivo JSON observável no dispositivo ou na versão web/APK vigente) sem alterar P0 nem os emuladores 5580/5584.",
-   "items": ["F3-5", "F4-1"]
+   "items": [
+    "F3-5",
+    "F4-1"
+   ]
   },
   {
    "id": "P-14",
@@ -1212,7 +1245,9 @@
    "since": "2026-12-17",
    "reason": "A sessão ativa no emulator-5554 só oferece Cerrar sesión e Borrar cuenta; testar recuperação sem logout exigiria sair da sessão que precisa permanecer preservada (sem pedir senha ou usar conta real).",
    "unblock": "Meio seguro/autorizado para sair e testar recuperação com conta fictícia controlada ou em sessão isolada após o fechamento dos fluxos autenticados.",
-   "items": ["F3-2"]
+   "items": [
+    "F3-2"
+   ]
   },
   {
    "id": "P-15",
@@ -1221,7 +1256,9 @@
    "since": "2026-12-17",
    "reason": "Exige aparelho físico/autorizado para validar a vibração tátil ao pegar e soltar a guardia e o gesto real em tela sensível ao toque.",
    "unblock": "Liberação de aparelho/emulador autorizado para teste tátil com conta fictícia.",
-   "items": ["EX-17"]
+   "items": [
+    "EX-17"
+   ]
   },
   {
    "id": "P-16",
@@ -1230,7 +1267,9 @@
    "since": "2026-12-17",
    "reason": "Os testes web de contraste e tokens passaram em UTC, mas a conferência visual de todas as telas autenticadas no app Android/emulador exige aparelho/emulador autorizado.",
    "unblock": "Liberação de aparelho/emulador autorizado com sessão fictícia para capturar as telas no tema escuro.",
-   "items": ["V11-2"]
+   "items": [
+    "V11-2"
+   ]
   }
  ],
  "log": [
@@ -2078,6 +2117,10 @@
   {
    "date": "2026-12-17",
    "text": "Escolha registrada (Doutor Destino): iniciar V11-4 (v1.1, Estatísticas — % noturnas, instituição top, guardias em feriado) em escopo sem aparelho físico, coordenando Superman (modelo/agregações), Lanterna Verde (UX/referências) e Flash (UI/estado/testes)."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "V11-3: testes complementares de contrato de persistência local, backup JSON e espelho SQLite nativo (monthlyGoal > 0/null) em monthly-goal-contract.test.ts e native-sqlite.test.ts."
   }
  ]
 }
