@@ -811,7 +811,7 @@
    "title": "Provedor de e-mail (SMTP próprio, F3-2)",
    "suggestion": "Sugestão do Claude (17/12): agora, um Gmail só do Sun com senha de app no SMTP do Supabase (grátis, 500 e-mails por dia, sem domínio); antes da produção na Play, domínio próprio com Resend (100/dia) ou Brevo (300/dia). Passo a passo e modelos em espanhol em docs/email-smtp.md. Criar a conta e colar a senha no Supabase fica com o Icaro.",
    "status": "decidida",
-   "answer": "Icaro, 17/12/2026: Gmail só do Sun agora. Ele cria a conta e cola a senha de app direto no Supabase, seguindo docs/email-smtp.md, quando decidir (em 17/12 ele deixou para depois; até lá fica o envio padrão do Supabase). Domínio próprio fica para antes da produção."
+   "answer": "Icaro, 17/12/2026: Gmail só do Sun agora. Ele cria a conta e cola a senha de app direto no Supabase, seguindo docs/email-smtp.md, quando decidir (em 17/12 ele deixou para depois; até lá fica o envio padrão do Supabase). Domínio próprio fica para antes da produção. Em 17/12 ele criou o Gmail do Sun: sunshift.app@gmail.com. Falta só gerar a senha de app e colá-la no Supabase (item I-2)."
   },
   {
    "id": "D-papelera",
@@ -998,7 +998,7 @@
     "F3-2",
     "F2-1b"
    ],
-   "step": "Criar um Gmail só do Sun, ligar a verificação em duas etapas, gerar uma senha de app e colar no Supabase (Authentication > SMTP), seguindo docs/email-smtp.md. Até lá o Supabase manda só 2 e-mails por hora, em inglês."
+   "step": "O Gmail do Sun já existe: sunshift.app@gmail.com. Falta ligar a verificação em duas etapas nele, gerar uma senha de app e colar no Supabase (Authentication > SMTP), seguindo docs/email-smtp.md. A senha vai direto no Supabase, sem passar por nenhum Claude. Até lá o Supabase manda só 2 e-mails por hora, em inglês."
   },
   {
    "id": "I-3",
@@ -1019,7 +1019,7 @@
     "F2-1b",
     "F4-2"
    ],
-   "step": "A trilha Teste fechado - Alpha já existe, com o AAB em revisão e a lista de 12 e-mails vinculada. Falta: quando o Google aprovar, copiar o link de inscrição da trilha e mandar o convite pronto de docs/teste-fechado.md aos 12, e conferir que todos seguem inscritos por 14 dias seguidos. Vale fazer depois do Gmail do Sun, para os e-mails de confirmação de conta chegarem."
+   "step": "A trilha Teste fechado - Alpha já existe, com o AAB em revisão e a lista de 12 e-mails vinculada. Falta: quando o Google aprovar, copiar o link de inscrição da trilha e mandar o convite pronto de docs/teste-fechado.md aos 12, e conferir que todos seguem inscritos por 14 dias seguidos. Vale fazer depois do Gmail do Sun, para os e-mails de confirmação de conta chegarem. Em 17/12 você pediu para incluir sunshift.app@gmail.com entre os testadores, no lugar de um dos 12: a troca se faz na lista de testadores da trilha, no Play Console (por você ou pelo OpenBot)."
   },
   {
    "id": "I-6",
@@ -1733,6 +1733,10 @@
   {
    "date": "2026-12-17",
    "text": "O Icaro liberou a conta de homologação como conta real para os testes de F0-9, F3-1, F3-3, F3-4, F3-5 e F4-1. Esses itens agora esperam só o teste do OpenBot com ela; se a senha for recusada de novo, vão para Pausados com esse motivo."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Gmail do Sun criado pelo Icaro: sunshift.app@gmail.com. D-email e docs/email-smtp.md passam a citar o endereço; em Precisa do Icaro, I-2 fica só com a senha de app no Supabase, e I-4 ganha a troca de um testador por esse e-mail no Play Console."
   }
  ]
 }
