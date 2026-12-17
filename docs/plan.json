@@ -1107,10 +1107,10 @@
   {
    "id": "P-2",
    "title": "Corrigir as 6 diferenças da auditoria de telas",
-   "status": "pausado",
+   "status": "retomado",
    "since": "2026-12-17",
    "reason": "A auditoria no emulador achou 6 diferenças entre o app e os desenhos, mas a lista com tela, como está e como deveria ficar ainda não chegou do OpenBot.",
-   "unblock": "Robin e Lanterna mandarem a lista. Aí cada correção vira um PR pequeno.",
+   "unblock": "Robin e Lanterna mandarem a lista. Aí cada correção vira um PR pequeno. Retomado em 17/12: a lista chegou e as 6 foram tratadas; 1 já estava na main, 2 no PR 147, 5 no PR 149, 6 no PR 148, e 3 e 4 viraram a decisão de manter o botão Pintar días (PR 150).",
    "items": ["EX-9", "EX-11"]
   },
   {
@@ -1982,6 +1982,10 @@
   {
    "date": "2026-12-17",
    "text": "EX-17: ao arrastar uma guardia no calendário, uma cópia do dia segue o dedo ou o mouse e o dia de destino fica destacado."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "P-2 retomado: as 6 diferenças da auditoria de telas já tinham sido tratadas nos PRs 147 a 150; o item saiu de pausado."
   }
  ]
 }
