@@ -30,7 +30,27 @@ function contrast(a: string, b: string): number {
 }
 
 describe('modo escuro: cores de estado legíveis (V11-2)', () => {
-  const dark = { ...tokens(':root'), ...tokens("[data-theme='dark']") };
+  const light = tokens(':root');
+  const dark = { ...light, ...tokens("[data-theme='dark']") };
+
+  it.each([
+    ['claro', light],
+    ['escuro', dark],
+  ])('mantém o valor de salvar e o badge de 24h legíveis no tema %s', (_name, theme) => {
+    expect(contrast(theme['sol-on-ink']!, theme['ink']!)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(theme['sol-ink']!, theme['card']!)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(theme['sol-ink']!, theme['bg']!)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('aplica os tokens no valor de salvar e nos estados do badge de 24h do Registro', () => {
+    const registro = readFileSync(resolve(__dirname, '../src/screens/RegistroScreen.tsx'), 'utf8');
+    expect(
+      registro.match(/color: 'var\(--sol-on-ink\)'[^>]*>\s*\{formattedAmount\}/g),
+    ).toHaveLength(2);
+    expect(styles).toMatch(/\.sol-reg-save-fee\s*\{[^}]*color:\s*var\(--sol-on-ink\)/);
+    expect(styles).toMatch(/\.sol-reg-24h-badge\s*\{[^}]*color:\s*var\(--sol-ink\)/);
+    expect(styles).toMatch(/\.is-active \.sol-reg-24h-badge\s*\{[^}]*color:\s*var\(--sol-on-ink\)/);
+  });
 
   it.each([
     ['ok-ink', 'ok-bg'],
