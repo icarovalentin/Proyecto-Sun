@@ -866,6 +866,8 @@ export const esPY = {
   'trash.amountSuggested': 'sugerido',
   'trash.versionMetaNoTime': '{jornada} · {amountKind} · {source}',
   'trash.deletedHeading': 'ELIMINADAS',
+  'trash.deletedAgo':
+    '{jornada} · {days, plural, =0 {eliminada hoy} =1 {eliminada ayer} other {eliminada hace # días}}',
   'trash.deletedMeta': '{jornada} · eliminada el {date}',
   'trash.restoreConflict':
     'La guardia cambió. Volvé a abrir la papelera para revisar la versión actual.',

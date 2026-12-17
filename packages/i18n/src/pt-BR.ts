@@ -858,6 +858,8 @@ export const ptBR: Catalog = {
   'trash.amountSuggested': 'sugerido',
   'trash.versionMetaNoTime': '{jornada} · {amountKind} · {source}',
   'trash.deletedHeading': 'EXCLUÍDOS',
+  'trash.deletedAgo':
+    '{jornada} · {days, plural, =0 {excluído hoje} =1 {excluído ontem} other {excluído há # dias}}',
   'trash.deletedMeta': '{jornada} · excluído em {date}',
   'trash.restoreConflict':
     'O plantão mudou. Abra a lixeira novamente para conferir a versão atual.',

@@ -1465,6 +1465,10 @@
   },
   {
    "date": "2026-12-17",
+   "text": "F3-4 (fatia offline): na Papelera, cada guardia eliminada mostra há quanto tempo foi apagada (hoje, ontem, há N dias), como na referência 39, contando os dias no fuso do país. A lista continua sem janela de 30 dias, porque ainda não existe expurgo."
+  },
+  {
+   "date": "2026-12-17",
    "text": "EX-8: na troca de tela deslizando na barra de baixo, a marca da aba ativa agora anda no sentido da tela que está chegando e para em cima da aba nova (antes andava para o lado oposto)."
   },
   {
