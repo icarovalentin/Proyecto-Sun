@@ -579,6 +579,14 @@
    "status": "concluido"
   },
   {
+   "id": "EX-13",
+   "phase": "EX",
+   "title": "Vercel publica só a main",
+   "what": "Os pushes em branches de PR deixaram de gerar prévia na Vercel (git.deploymentEnabled no vercel.json), porque o plano grátis aceita 100 publicações por dia e as prévias esgotavam a cota. Pedido do Icaro em 17/12. Os PRs também passam a juntar mais mudanças.",
+   "doneWhen": "um push numa branch de PR não cria publicação e a main continua publicando sozinha.",
+   "status": "andamento"
+  },
+  {
    "id": "V11-1",
    "phase": "V11",
    "title": "Lembretes push 2 h antes",
@@ -1631,6 +1639,10 @@
   {
    "date": "2026-12-17",
    "text": "Painel ganhou a seção \"Precisa do Icaro\", com tudo que trava num passo dele (senha da homologação, Gmail do Sun, teste no celular, teste fechado na Play). Pedido do Icaro: juntar numa lista só para ele resolver pelo PC; o resto segue sem parar."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-13: a Vercel passa a publicar só a main; as branches de PR não geram mais prévia. Motivo: o limite grátis de 100 publicações por dia acabou de novo hoje por causa das prévias. Pedido do Icaro: PRs maiores para gastar menos cota."
   }
  ]
 }
