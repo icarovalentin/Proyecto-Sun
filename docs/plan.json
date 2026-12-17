@@ -2003,6 +2003,10 @@
   },
   {
    "date": "2026-12-17",
+   "text": "EX-17: refinado o arrasto na grade com destaque apenas no destino, limite superior da cópia, contraste no escuro, Escape e preferência por movimento reduzido."
+  },
+  {
+   "date": "2026-12-17",
    "text": "P-2 retomado: as 6 diferenças da auditoria de telas já tinham sido tratadas nos PRs 147 a 150; o item saiu de pausado."
   },
   {

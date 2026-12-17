@@ -1572,6 +1572,11 @@ button {
   box-shadow: 0 0 0 3px var(--ok);
 }
 
+.sol-cal-mouse-dragging,
+.sol-cal-mouse-dragging [data-date] {
+  cursor: grabbing;
+}
+
 .sol-cal-drag-ghost {
   position: fixed;
   top: 0;
@@ -1582,8 +1587,20 @@ button {
   will-change: transform;
   transition: none;
   scale: 1.06;
+  transform-origin: top center;
   filter: drop-shadow(0 10px 18px rgba(29, 27, 44, 0.28));
   opacity: 0.94;
+}
+
+[data-theme='dark'] .sol-cal-drag-ghost {
+  box-shadow: 0 0 0 1px rgba(244, 239, 230, 0.18);
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.65));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sol-cal-drag-ghost {
+    scale: 1;
+  }
 }
 
 /* Mobile compact institution pills (Main.dc.html lines 104-108) */

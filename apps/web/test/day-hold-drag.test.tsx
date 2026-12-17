@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import 'fake-indexeddb/auto';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { DEFAULT_TIMES, type Clock } from '@sun/core';
@@ -107,8 +109,9 @@ describe('hold a day and drag its guardia to another day (touch)', () => {
 
     fire(source, 'touchstart', [touch(source, 100)], [touch(source, 100)]);
     await wait(320);
-    // Holding highlights the day being carried and buzzes once.
-    expect(source).toHaveClass('is-drop-target');
+    // Holding fades the source without marking it as a drop target.
+    expect(source).toHaveClass('is-drag-source');
+    expect(source).not.toHaveClass('is-drop-target');
     expect(vibrate).toHaveBeenCalledTimes(1);
     expect(vibrate).toHaveBeenLastCalledWith(15);
 
@@ -268,6 +271,13 @@ describe('hold a day and drag its guardia to another day (touch)', () => {
     expect(ghost()!.style.transform).toBe('translate3d(250px, 84px, 0px)');
     expect(target).toHaveClass('is-drop-target');
 
+    pointTarget = source;
+    fire(source, 'touchmove', [touch(source, 100, 105)], [touch(source, 100, 105)]);
+    expect(ghost()!.style.transform).toBe('translate3d(50px, 8px, 0px)');
+    expect(source).not.toHaveClass('is-drop-target');
+    expect(target).not.toHaveClass('is-drop-target');
+
+    pointTarget = target;
     fire(source, 'touchend', [], [touch(source, 300)]);
     expect(ghost()).toBeNull();
     expect(source).not.toHaveClass('is-drag-source');
@@ -300,7 +310,7 @@ describe('hold a day and drag its guardia to another day (mouse)', () => {
       clientX: 300,
       clientY: 200,
     });
-    expect(ghost()!.style.transform).toBe('translate3d(200px, 0px, 0px)');
+    expect(ghost()!.style.transform).toBe('translate3d(200px, 8px, 0px)');
     expect(target).toHaveClass('is-drop-target');
     const releaseDay = day('2026-12-06');
     pointTarget = releaseDay;
@@ -319,6 +329,47 @@ describe('hold a day and drag its guardia to another day (mouse)', () => {
     expect(store.getSnapshot().guardias[0]!.date).toBe('2026-12-03');
     fireEvent.click(screen.getByRole('button', { name: 'Guardar fecha' }));
     await waitFor(() => expect(store.getSnapshot().guardias[0]!.date).toBe('2026-12-06'));
+  });
+
+  it('Escape cancels an active mouse drag and ignores the click after release', async () => {
+    const { day } = await renderCalendar();
+    const source = day('2026-12-03');
+    const target = day('2026-12-05');
+    const grid = screen.getByRole('grid');
+
+    fireEvent.pointerDown(source, {
+      pointerId: 1,
+      pointerType: 'mouse',
+      button: 0,
+      clientX: 100,
+      clientY: 200,
+    });
+    await wait(320);
+    expect(grid).toHaveClass('sol-cal-mouse-dragging');
+    expect(source).toHaveClass('is-drag-source');
+    expect(source).not.toHaveClass('is-drop-target');
+
+    pointTarget = target;
+    fireEvent.pointerMove(window, {
+      pointerId: 1,
+      pointerType: 'mouse',
+      clientX: 300,
+      clientY: 200,
+    });
+    expect(target).toHaveClass('is-drop-target');
+
+    expect(fireEvent.keyDown(window, { key: 'Escape' })).toBe(false);
+    expect(grid).not.toHaveClass('sol-cal-mouse-dragging');
+    expect(source).not.toHaveClass('is-drag-source');
+    expect(target).not.toHaveClass('is-drop-target');
+    expect(document.querySelector('.sol-cal-drag-ghost')).not.toBeInTheDocument();
+
+    fireEvent.pointerUp(target, { pointerId: 1, pointerType: 'mouse', clientX: 300, clientY: 200 });
+    expect(fireEvent.click(target, { detail: 1 })).toBe(false);
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(target).toBeInTheDocument();
+    expect(vibrate).toHaveBeenCalledTimes(1);
   });
 
   it('a quick mouse drag without holding still changes month', async () => {
@@ -347,4 +398,12 @@ describe('hold a day and drag its guardia to another day (mouse)', () => {
       expect(view.container.querySelector('button[data-date="2027-01-15"]')).toBeInTheDocument(),
     );
   });
+});
+
+it('gives the ghost a visible edge in dark mode and disables its scale with reduced motion', () => {
+  const styles = readFileSync(resolve(__dirname, '../src/styles.css'), 'utf8');
+  expect(styles).toMatch(/\[data-theme='dark'\] \.sol-cal-drag-ghost\s*\{[^}]*box-shadow:/);
+  expect(styles).toMatch(
+    /@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.sol-cal-drag-ghost\s*\{\s*scale: 1;/,
+  );
 });
