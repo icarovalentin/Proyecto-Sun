@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { useSun } from '../data/SunContext';
 import { ValidationException, type RecalculatePreviewSnapshot } from '../data/store';
 import type { AppRoute } from '../routes';
 import type { Period, Amount } from '@sun/core';
-import { SolEmptyState } from '../components/Overlays';
+import type { Translator } from '@sun/i18n';
+import { SolBtn, SolEmptyState, SolIcon, SolLink, SolNote } from '../components/Overlays';
 import { DISPLAY, eyebrow, PATH, Svg, circleBtn } from '../ui/sol';
 
 export interface RecalculacaoScreenProps {
@@ -31,66 +32,82 @@ function money(n: Amount): string {
   return `${formatNumber(n)} ₲`;
 }
 
-function sum(arr: readonly { newAmount: Amount }[]): Amount {
-  return arr.reduce((s, p) => s + p.newAmount, 0) as Amount;
+function total(values: readonly Amount[]): Amount {
+  return values.reduce((s, value) => s + value, 0) as Amount;
 }
 
+function errorText(t: Translator, err: unknown): string {
+  if (!(err instanceof ValidationException)) return t.t('recal.error');
+  return err.errors
+    .map((key) => {
+      // Pre-formatted error with the period: "error.recalculate.cobroExists: 2026-12".
+      if (key.startsWith('error.recalculate.cobroExists:')) {
+        return t.t('error.recalculate.cobroExists', { period: key.split(': ')[1] ?? '' });
+      }
+      return t.t(key);
+    })
+    .join(' ');
+}
+
+/**
+ * Ref 56 (`56-recalcular.html`): the preview is worked out on opening (nothing is saved), with the
+ * month total now and with the current rates, one row per shift that changes, and the apply button.
+ */
 export function RecalculacaoScreen({ institutionId, period, onNavigate }: RecalculacaoScreenProps) {
   const { store, state } = useSun();
   const { t } = state;
 
   const [preview, setPreview] = useState<PreviewChange[] | null>(null);
   const [previewSnapshot, setPreviewSnapshot] = useState<RecalculatePreviewSnapshot | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [applying, setApplying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
   const inst = state.institutions.find((i) => i.id === institutionId);
+  const hasInst = inst !== undefined;
+
+  useEffect(() => {
+    if (!hasInst) return;
+    let active = true;
+    setLoading(true);
+    setError(null);
+    store
+      .recalculateGuardiasWithCurrentRates({ institutionId, period, previewOnly: true })
+      .then(
+        (res) => {
+          if (!active) return;
+          setPreview(res.preview);
+          setPreviewSnapshot(res.previewSnapshot ?? null);
+        },
+        (err: unknown) => {
+          if (active) setError(errorText(t, err));
+        },
+      )
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+    // Worked out once per institution and month: a store update (or saving) must not redo it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [store, institutionId, period, hasInst]);
+
   if (!inst) {
     onNavigate('finanzas');
     return null;
   }
 
-  const loadPreview = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await store.recalculateGuardiasWithCurrentRates({
-        institutionId,
-        period,
-        previewOnly: true,
-      });
-      setPreview(res.preview);
-      setPreviewSnapshot(res.previewSnapshot ?? null);
-    } catch (err) {
-      if (err instanceof ValidationException) {
-        setError(
-          err.errors
-            .map((k) => {
-              // Handle pre-formatted error with period: "error.recalculate.cobroExists: 2026-12"
-              if (k.startsWith('error.recalculate.cobroExists:')) {
-                const periodStr = k.split(': ')[1] ?? '';
-                return t.t('error.recalculate.cobroExists', { period: periodStr });
-              }
-              // Handle concurrent edit error - prompt to reload
-              if (k === 'error.recalculate.concurrentEdit') {
-                return t.t(k);
-              }
-              return t.t(k);
-            })
-            .join(' '),
-        );
-      } else {
-        setError(t.t('recal.error'));
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
+  const changes = preview ?? [];
+  const totalOld = total(changes.map((p) => p.oldAmount));
+  const totalNew = total(changes.map((p) => p.newAmount));
+  const periodLabel = `${t.t(`mes.${period.slice(5)}`)} ${period.slice(0, 4)}`;
+  const monthShort = (iso: string) =>
+    t.date(iso, { month: 'short' }).replace(/\./g, '').toLocaleUpperCase();
 
   const handleApply = async () => {
-    if (!preview || preview.length === 0) return;
+    if (changes.length === 0) return;
     setApplying(true);
     setError(null);
     try {
@@ -103,284 +120,340 @@ export function RecalculacaoScreen({ institutionId, period, onNavigate }: Recalc
       setSuccess(
         t.t('recal.applied', {
           count: res.applied ?? 0,
-          oldTotal: money(sum(preview.map((p) => ({ newAmount: p.oldAmount })))),
-          newTotal: money(sum(preview.map((p) => ({ newAmount: p.newAmount })))),
+          oldTotal: money(totalOld),
+          newTotal: money(totalNew),
         }),
       );
       setPreview([]);
       setPreviewSnapshot(null);
       setTimeout(() => onNavigate('finanzas'), 1500);
     } catch (err) {
-      if (err instanceof ValidationException) {
-        setError(
-          err.errors
-            .map((k) => {
-              if (k.startsWith('error.recalculate.cobroExists:')) {
-                const periodStr = k.split(': ')[1] ?? '';
-                return t.t('error.recalculate.cobroExists', { period: periodStr });
-              }
-              // Handle concurrent edit error - prompt to reload
-              if (k === 'error.recalculate.concurrentEdit') {
-                return t.t(k);
-              }
-              // Handle rates changed error - prompt to reload
-              if (k === 'error.recalculate.ratesChanged') {
-                return t.t(k);
-              }
-              // Handle institution not found error - prompt to reload
-              if (k === 'error.recalculate.institutionNotFound') {
-                return t.t(k);
-              }
-              // Handle calculation inputs changed error - prompt to reload
-              if (k === 'error.recalculate.calculationInputsChanged') {
-                return t.t(k);
-              }
-              return t.t(k);
-            })
-            .join(' '),
-        );
-      } else {
-        setError(t.t('recal.error'));
-      }
+      setError(errorText(t, err));
     } finally {
       setApplying(false);
     }
   };
 
-  const totalOld = preview ? sum(preview.map((p) => ({ newAmount: p.oldAmount }))) : 0;
-  const totalNew = preview ? sum(preview.map((p) => ({ newAmount: p.newAmount }))) : 0;
-
-  const periodLabel = `${t.t(`mes.${period.slice(5)}`)} ${period.slice(0, 4)}`;
-
-  const changesText =
-    preview && preview.length > 0
-      ? preview
-          .slice(0, 3)
-          .map(
-            (p) =>
-              `${t.t(`tipoDia.${p.tipoDia}`)} ${p.date.slice(8)}: ${money(p.oldAmount)} → ${money(p.newAmount)}`,
-          )
-          .join(', ') + (preview.length > 3 ? ` +${preview.length - 3} more` : '')
-      : '';
+  const showList = !loading && !success && changes.length > 0;
+  const showEmpty = !loading && !success && !error && preview !== null && changes.length === 0;
 
   return (
     <div
       style={{
-        position: 'relative',
         minHeight: '100dvh',
         boxSizing: 'border-box',
         background: 'var(--bg)',
         color: 'var(--ink)',
         fontFamily: 'Manrope, system-ui, sans-serif',
+        display: 'flex',
+        flexDirection: 'column',
       }}
     >
-      <header style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 16px 0px' }}>
+      <header
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          padding: '16px 16px 0px',
+        }}
+      >
         <button
           type="button"
           aria-label={t.t('nav.back')}
           onClick={() => onNavigate('finanzas')}
           style={circleBtn}
         >
-          <Svg size={20} sw={2.2}>
-            {PATH.back}
-          </Svg>
+          <Svg size={20}>{PATH.back}</Svg>
         </button>
-        <h1
-          style={{
-            margin: 0,
-            fontFamily: DISPLAY,
-            fontSize: 26,
-            fontWeight: 800,
-            letterSpacing: -0.6,
-          }}
-        >
-          {t.t('recal.title')}
+        <h1 style={{ margin: 0, fontFamily: DISPLAY, fontSize: 20, fontWeight: 800 }}>
+          {t.t('recal.shortTitle')}
         </h1>
+        <span style={{ width: 44 }} />
       </header>
 
-      <main style={{ padding: '16px 16px 100px', maxWidth: 520, margin: '0 auto' }}>
+      <div
+        style={{
+          width: '100%',
+          maxWidth: 520,
+          margin: '0 auto',
+          flex: 1,
+          display: 'flex',
+          flexDirection: 'column',
+        }}
+      >
+        <section
+          aria-label={t.t('recal.title')}
+          style={{
+            margin: '14px 16px 0px',
+            padding: 16,
+            borderRadius: 22,
+            background: 'var(--cell)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 12,
+          }}
+        >
+          <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <span style={{ fontSize: 15, fontWeight: 800, overflowWrap: 'anywhere' }}>
+              {inst.name}
+            </span>
+            <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--muted)' }}>
+              {periodLabel}
+              {showList && ` · ${t.t('recal.changesCount', { count: changes.length })}`}
+            </span>
+          </span>
+          {showList && (
+            <span style={{ display: 'flex', alignItems: 'flex-end', gap: 10, flexWrap: 'wrap' }}>
+              <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <span style={eyebrow}>{t.t('recal.nowLabel')}</span>
+                <s style={{ fontSize: 16, fontWeight: 800, color: 'var(--muted)' }}>
+                  {money(totalOld)}
+                </s>
+              </span>
+              <SolIcon
+                name="fwd"
+                size={18}
+                sw={2.4}
+                color="var(--muted)"
+                style={{ marginBottom: 4 }}
+              />
+              <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <span style={{ ...eyebrow, color: 'var(--sol-ink)' }}>{t.t('recal.newLabel')}</span>
+                <span
+                  style={{
+                    fontFamily: DISPLAY,
+                    fontSize: 30,
+                    fontWeight: 800,
+                    letterSpacing: -0.8,
+                    lineHeight: 1,
+                  }}
+                >
+                  {money(totalNew)}
+                </span>
+              </span>
+            </span>
+          )}
+        </section>
+
         {error && (
-          <div
+          <p
             role="alert"
             style={{
+              margin: '12px 16px 0px',
               padding: '12px 14px',
               borderRadius: 18,
               background: 'var(--bad-bg)',
               color: 'var(--bad-ink)',
               fontSize: 12.5,
               fontWeight: 700,
-              marginBottom: 16,
             }}
           >
             {error}
-          </div>
+          </p>
         )}
 
         {success && (
-          <div
+          <p
             role="status"
             style={{
+              margin: '12px 16px 0px',
               padding: '12px 14px',
               borderRadius: 18,
               background: 'var(--ok-bg)',
               color: 'var(--ok-ink)',
               fontSize: 12.5,
               fontWeight: 700,
-              marginBottom: 16,
             }}
           >
             {success}
-          </div>
+          </p>
         )}
 
-        <section
-          style={{
-            padding: '16px',
-            borderRadius: 22,
-            background: 'var(--cell)',
-            marginBottom: 16,
-          }}
-        >
-          <div style={{ ...eyebrow, marginBottom: 8 }}>{t.t('recal.previewTitle')}</div>
-          <div style={{ fontSize: 14.5, fontWeight: 800, marginBottom: 4 }}>
-            {inst.name} · {periodLabel}
-          </div>
-          <div style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 12 }}>
-            {preview && preview.length > 0
-              ? t.t('recal.previewText', {
-                  count: preview.length,
-                  details: changesText,
-                  oldTotal: money(totalOld),
-                  newTotal: money(totalNew),
-                })
-              : t.t('recal.noChanges')}
-          </div>
+        {loading && (
+          <p
+            role="status"
+            style={{
+              margin: '28px 16px 0px',
+              textAlign: 'center',
+              fontSize: 13.5,
+              fontWeight: 700,
+              color: 'var(--muted)',
+            }}
+          >
+            {t.t('recal.loading')}
+          </p>
+        )}
 
-          {preview && preview.length > 0 && (
-            <details style={{ marginTop: 12 }}>
-              <summary
-                style={{ cursor: 'pointer', fontWeight: 700, fontSize: 13, color: 'var(--ink)' }}
-              >
-                {t.t('recal.previewTitle')} ({preview.length})
-              </summary>
-              <ul
-                style={{
-                  marginTop: 8,
-                  paddingLeft: 18,
-                  fontSize: 12.5,
-                  lineHeight: 1.6,
-                  color: 'var(--muted)',
-                }}
-              >
-                {preview.map((p) => (
-                  <li key={p.guardiaId}>
-                    {p.date.slice(8)} {t.t(`jornada.${p.jornada}`)} ({t.t(`tipoDia.${p.tipoDia}`)}):{' '}
-                    <s>{money(p.oldAmount)}</s> → <b>{money(p.newAmount)}</b>
-                    <span style={{ color: 'var(--muted)' }}>
-                      {' '}
-                      · {money(p.oldRate)} → {money(p.newRate)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
-        </section>
-
-        <section
-          style={{
-            padding: '16px',
-            borderRadius: 22,
-            background: 'var(--cell)',
-            marginBottom: 16,
-          }}
-        >
-          <div style={{ ...eyebrow, marginBottom: 8 }}>{t.t('recal.title')}</div>
-          <div style={{ fontSize: 12.5, color: 'var(--muted)', marginBottom: 16, lineHeight: 1.5 }}>
-            {t.t('recal.confirmText', { count: preview?.length ?? 0 })}
-          </div>
-
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button
-              type="button"
-              onClick={() => onNavigate('finanzas')}
-              disabled={loading || applying}
-              style={{
-                flex: 1,
-                height: 54,
-                borderRadius: 22,
-                border: '1.5px solid var(--line)',
-                background: 'transparent',
-                font: '800 16px Manrope, sans-serif',
-                color: 'var(--ink)',
-              }}
-            >
-              {t.t('recal.cancel')}
-            </button>
-            <button
-              type="button"
-              onClick={handleApply}
-              disabled={!preview || preview.length === 0 || loading || applying}
-              style={{
-                flex: 1,
-                height: 54,
-                borderRadius: 22,
-                border: 'none',
-                background: 'var(--ink)',
-                font: '800 16px Manrope, sans-serif',
-                color: 'var(--bg)',
-              }}
-            >
-              {applying ? t.t('recal.apply') + '…' : t.t('recal.apply')}
-            </button>
-          </div>
-        </section>
-
-        {!preview && !loading && (
+        {showEmpty && (
           <SolEmptyState
+            paddingTop={28}
             art={
               <svg width="150" height="150" viewBox="0 0 150 150" aria-hidden="true">
                 <circle cx="75" cy="75" r="56" fill="none" stroke="var(--soft)" strokeWidth="22" />
                 <path
-                  d="M75 35v40M55 55l20 20 20-20"
+                  d="M52 77l15 15 31-33"
+                  fill="none"
                   stroke="var(--ink)"
-                  strokeWidth="3"
+                  strokeWidth="5"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
               </svg>
             }
             title={t.t('recal.noChanges')}
-            body={t.t('recal.previewText', {
-              count: 0,
-              details: '',
-              oldTotal: money(0),
-              newTotal: money(0),
-            })}
-            action={t.t('recal.preview')}
-            onAction={loadPreview}
+            body={t.t('recal.noChangesBody')}
+            action={t.t('recal.back')}
+            onAction={() => onNavigate('finanzas')}
           />
         )}
 
-        {loading && (
-          <div style={{ textAlign: 'center', padding: 32, color: 'var(--muted)' }}>
-            <span style={{ display: 'inline-block', animation: 'spin 1s linear infinite' }}>
-              <svg
-                width="28"
-                height="28"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
+        {showList && (
+          <>
+            <SolNote icon="info" margin="12px 16px 0px">
+              {t.t('recal.note')}
+            </SolNote>
+            <h2 style={{ ...eyebrow, margin: '16px 20px 8px' }}>{t.t('recal.changesLabel')}</h2>
+            <ul
+              style={{
+                listStyle: 'none',
+                margin: '0px 16px',
+                padding: 0,
+                borderRadius: 22,
+                background: 'var(--cell)',
+                overflow: 'hidden',
+              }}
+            >
+              {changes.map((p, index) => (
+                <li
+                  key={p.guardiaId}
+                  style={{
+                    ...rowStyle,
+                    borderBottom:
+                      index === changes.length - 1 ? 'none' : '1px solid var(--line-soft)',
+                  }}
+                >
+                  <span aria-hidden="true" style={tileStyle}>
+                    <span
+                      style={{
+                        fontSize: 10,
+                        fontWeight: 800,
+                        letterSpacing: 0.8,
+                        color: 'var(--muted)',
+                      }}
+                    >
+                      {monthShort(p.date)}
+                    </span>
+                    <span
+                      style={{ fontFamily: DISPLAY, fontSize: 19, fontWeight: 800, lineHeight: 1 }}
+                    >
+                      {Number(p.date.slice(8, 10))}
+                    </span>
+                  </span>
+                  <span
+                    style={{
+                      flex: '1 1 0%',
+                      minWidth: 0,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 2,
+                    }}
+                  >
+                    <span style={{ fontSize: 14.5, fontWeight: 800 }}>
+                      <span style={srOnly}>
+                        {t.date(p.date, { day: 'numeric', month: 'long' })} ·{' '}
+                      </span>
+                      {t.t(`jornada.${p.jornada}`)} · {t.t(`tipoDia.${p.tipoDia}`)}
+                    </span>
+                    <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
+                      {t.t('recal.rateLine', { old: money(p.oldRate), new: money(p.newRate) })}
+                    </span>
+                  </span>
+                  <span
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'flex-end',
+                      gap: 2,
+                      flexShrink: 0,
+                    }}
+                  >
+                    <s style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)' }}>
+                      {money(p.oldAmount)}
+                    </s>
+                    <span style={{ fontSize: 14.5, fontWeight: 800 }}>{money(p.newAmount)}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+
+            <div
+              style={{
+                position: 'sticky',
+                bottom: 0,
+                marginTop: 'auto',
+                padding: '18px 16px calc(22px + env(safe-area-inset-bottom, 0px))',
+                background: 'linear-gradient(to bottom, transparent, var(--bg) 28%)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 8,
+              }}
+            >
+              <p
+                style={{
+                  margin: 0,
+                  textAlign: 'center',
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  color: 'var(--muted)',
+                }}
               >
-                <circle cx="12" cy="12" r="10" strokeOpacity="0.25" />
-                <path d="M12 2a10 10 0 0 1 10 10" strokeLinecap="round" />
-              </svg>
-            </span>
-            <p style={{ marginTop: 12, fontWeight: 700 }}>{t.t('recal.preview')}…</p>
-          </div>
+                {t.t('recal.applyNote', { count: changes.length })}
+              </p>
+              <SolBtn
+                kind="ink"
+                icon="check"
+                h={56}
+                disabled={applying}
+                onClick={() => void handleApply()}
+              >
+                {applying ? `${t.t('recal.apply')}…` : t.t('recal.apply')}
+              </SolBtn>
+              <SolLink onClick={() => onNavigate('finanzas')}>{t.t('recal.cancel')}</SolLink>
+            </div>
+          </>
         )}
-      </main>
+      </div>
     </div>
   );
 }
+
+const rowStyle: CSSProperties = {
+  position: 'relative',
+  minHeight: 64,
+  padding: '8px 14px',
+  display: 'flex',
+  alignItems: 'center',
+  gap: 12,
+  boxSizing: 'border-box',
+};
+
+const tileStyle: CSSProperties = {
+  width: 46,
+  height: 48,
+  borderRadius: 14,
+  background: 'var(--soft)',
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  justifyContent: 'center',
+  flexShrink: 0,
+};
+
+const srOnly: CSSProperties = {
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  overflow: 'hidden',
+  clip: 'rect(0 0 0 0)',
+  whiteSpace: 'nowrap',
+};
