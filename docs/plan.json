@@ -1822,6 +1822,18 @@
   },
   {
    "date": "2026-12-17",
+   "text": "EX-9: o calendário do celular passa a medir a altura que está de fato visível (sem a barra do navegador), não a altura total da janela. Diferença 2 da auditoria de telas do OpenBot."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-11: no Lote em inglês, a contagem de guardas deixou de dizer \"2 day\" e \"2 night\"; agora diz \"1 day shift\" e \"2 night shifts\". Diferença 6 da auditoria de telas do OpenBot."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-11: o fim do onboarding (quando a pessoa pula a primeira guarda) dizia para tocar no + do calendário, botão que já não existe. Agora diz para tocar num dia do calendário, nas três línguas, com teste que impede o + voltar aos textos. Diferença 5 da auditoria de telas do OpenBot."
+  },
+  {
+   "date": "2026-12-17",
    "text": "Pausados ganhou P-5 (teste do APK no emulador, F4-1: o APK parou na tela de entrar por falta da configuração de homologação) e P-6 (auditoria de 16/12 sem conclusão). Decisão D-pintar-dias: o botão Pintar días fica no calendário do celular, como jeito de marcar vários dias sem gesto; o Icaro revê no I-6."
   },
   {
