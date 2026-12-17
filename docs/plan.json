@@ -1540,6 +1540,10 @@
   {
    "date": "2026-12-17",
    "text": "F3-2: e-mails de confirmação e de recuperação de senha em espanhol (supabase/templates/) e guia do SMTP próprio em docs/email-smtp.md, com a recomendação de provedor no painel (decisão aberta para o Icaro). Nada foi configurado no Supabase; a F3-2 segue em andamento."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "F2-1b e F4-2: kit do teste fechado em docs/teste-fechado.md, com convite e lembrete em espanhol, o que pedir para testar, perguntas de retorno, controle dos 14 dias e rascunho do pedido de acesso à produção da Play. Nada foi mexido no Play Console; os dois itens seguem como estavam."
   }
  ]
 }
