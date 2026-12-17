@@ -8,8 +8,9 @@ function tokens(selector: string): Record<string, string> {
   const start = styles.indexOf(`${selector} {`);
   const block = styles.slice(start, styles.indexOf('}', start));
   const out: Record<string, string> = {};
-  for (const [, name, value] of block.matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6});/g)) {
-    out[name] = value.toLowerCase();
+  for (const match of block.matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6});/g)) {
+    const [, name, value] = match;
+    if (name && value) out[name] = value.toLowerCase();
   }
   return out;
 }
