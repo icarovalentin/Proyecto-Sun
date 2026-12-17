@@ -1552,6 +1552,10 @@
   {
    "date": "2026-12-17",
    "text": "EX-11: \"Recalcular\" ganhou o visual Solsticio (desenho novo 56, feito pelo Claude em 17/12; Icaro revê). A prévia agora sai sozinha ao abrir, sem gravar nada: o cartão mostra a instituição, o mês, quantas guardias mudam e o total de agora riscado ao lado do total com as tarifas atuais; embaixo vem uma linha por guardia (dia, jornada, tarifa antiga e nova, valor antigo riscado e o novo) e o botão \"Aplicar recálculo\". Quando nada muda, a tela diz isso e oferece voltar a Finanças."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-11: o texto do calendário vazio já não fala do botão +, que saiu do app; agora diz só para tocar um dia (app nas três línguas e desenho 32). O painel do dia com arrastar e os botões Expandir/Reducir ficou como está, porque é o trabalho dos gestos que o Icaro vai testar no celular; o título e as células já seguem o desenho 01 atualizado no PR 116."
   }
  ]
 }

@@ -225,7 +225,7 @@ S["32-vacio-calendario"] = (
         + empty(
             "cal",
             "Tu mes está libre",
-            "Tocá un día del calendario o el botón + para cargar tu primera guardia. Sun calcula cuánto vas a cobrar.",
+            "Tocá un día del calendario para cargar tu primera guardia. Sun calcula cuánto vas a cobrar.",
             "Cargar guardia",
             "03-registro-guardia.html",
             40,

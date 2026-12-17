@@ -808,8 +808,7 @@ export const en: Catalog = {
   'logout.confirm': 'Sign out',
   'empty.calSub': 'No shifts this month',
   'empty.calTitle': 'Your month is free',
-  'empty.calBody':
-    'Tap a calendar day or the + button to log your first shift. Sun calculates what you will earn.',
+  'empty.calBody': 'Tap a calendar day to log your first shift. Sun calculates what you will earn.',
   'empty.loadGuardia': 'Log shift',
   'empty.finTitle': 'Nothing to collect yet',
   'empty.finBody':

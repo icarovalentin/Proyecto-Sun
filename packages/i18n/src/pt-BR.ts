@@ -816,7 +816,7 @@ export const ptBR: Catalog = {
   'empty.calSub': 'Sem plantões neste mês',
   'empty.calTitle': 'Seu mês está livre',
   'empty.calBody':
-    'Toque um dia do calendário ou o botão + para registrar seu primeiro plantão. O Sun calcula quanto você vai receber.',
+    'Toque um dia do calendário para registrar seu primeiro plantão. O Sun calcula quanto você vai receber.',
   'empty.loadGuardia': 'Registrar plantão',
   'empty.finTitle': 'Ainda não há nada a receber',
   'empty.finBody':

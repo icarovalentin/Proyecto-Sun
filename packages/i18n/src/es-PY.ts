@@ -823,7 +823,7 @@ export const esPY = {
   'empty.calSub': 'Sin guardias este mes',
   'empty.calTitle': 'Tu mes está libre',
   'empty.calBody':
-    'Tocá un día del calendario o el botón + para cargar tu primera guardia. Sun calcula cuánto vas a cobrar.',
+    'Tocá un día del calendario para cargar tu primera guardia. Sun calcula cuánto vas a cobrar.',
   'empty.loadGuardia': 'Cargar guardia',
   'empty.finTitle': 'Todavía no hay nada que cobrar',
   'empty.finBody':
