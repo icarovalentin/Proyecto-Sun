@@ -600,7 +600,7 @@
    "title": "Calendário sem os dias de outros meses",
    "what": "No calendário do mês, os dias do mês anterior e do seguinte (por exemplo 29 e 30 de novembro e 1 e 2 de janeiro em dezembro) não aparecem mais apagados: o quadradinho fica vazio, sem número e sem toque, no celular e no computador. Pedido do Icaro em 17/12.",
    "doneWhen": "nenhum dia de outro mês aparece na grade e o teclado continua passando de mês.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "EX-17",
@@ -1990,6 +1990,10 @@
   {
    "date": "2026-12-17",
    "text": "V11-2 modo escuro: texto branco sobre laranja, vermelho, verde e âmbar passa a escuro no tema escuro (token --on-tone), nos avisos, Feriados, Datos, Registro e Finanzas."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Passagem do trabalho para o Doutor Destino e a equipe do OpenBot em docs/handoff-doutor.md (PRs abertos, ordem de merge, itens que faltam, Pausados, Precisa do Icaro e regras do Icaro) e conclusão do EX-16 (PR 161 na main e publicado em produção)."
   }
  ]
 }
