@@ -390,7 +390,7 @@
    "id": "F3-2",
    "phase": "F3",
    "title": "Criar conta e entrar",
-   "what": "Cadastro no app, entrada e recuperação por e-mail e senha. Após confirmar o cadastro, editar perfil e registrar a primeira guardia. O modo sem conta continua disponível. Confirmação, recuperação e sincronização validadas no Supabase local. Icaro confirmou receber o e-mail de produção. Falta validar entrega para endereços fora da equipe (SMTP próprio). Login com Google adiado.",
+   "what": "Cadastro no app, entrada e recuperação por e-mail e senha. Após confirmar o cadastro, editar perfil e registrar a primeira guardia. A conta é obrigatória (decisão do Icaro, 15/12): sem conta, só dá para ver, exportar e migrar os dados locais. Confirmação, recuperação e sincronização validadas no Supabase local. Icaro confirmou receber o e-mail de produção. Falta validar entrega para endereços fora da equipe (SMTP próprio). Login com Google adiado.",
    "doneWhen": "cadastro, confirmação, entrada por e-mail e recuperação funcionam na web, no Android e no iPhone pelo Safari.",
    "status": "andamento"
   },
@@ -790,6 +790,12 @@
   }
  ],
  "decisions": [
+  {
+   "id": "D-email",
+   "title": "Provedor de e-mail (SMTP próprio, F3-2)",
+   "suggestion": "Sugestão do Claude (17/12): agora, um Gmail só do Sun com senha de app no SMTP do Supabase (grátis, 500 e-mails por dia, sem domínio); antes da produção na Play, domínio próprio com Resend (100/dia) ou Brevo (300/dia). Passo a passo e modelos em espanhol em docs/email-smtp.md. Criar a conta e colar a senha no Supabase fica com o Icaro.",
+   "status": "aguardando"
+  },
   {
    "id": "D1",
    "title": "Stack do app",
@@ -1518,6 +1524,30 @@
   {
    "date": "2026-12-17",
    "text": "EX-11 (telas no design): os campos de data e hora do Registro (OUTRA DATA, Início e Fim) e a data de \"Marcar cobrado\" no Lote agora usam a caixa Solsticio de 52 px com o texto \"hoje, 17 dez\" ou \"19:00\", como nas referências 22 e 27; o seletor do celular continua abrindo ao tocar. A lista \"Instituição da tarifa\" ganhou a mesma caixa com a seta do desenho. Decidi por ele: manter o seletor nativo do aparelho por baixo, só trocar o visual."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-11 (telas no design): Finanças e Resumo. O aviso de tarifa muito acima da base usava cores sem definição e agora é o aviso âmbar do desenho (refs 25, 28 e 39: fundo #FFF1D2, círculo mostarda de 34 px). Os menus de período fecham ao tocar fora ou com Esc. No celular, o botão longo \"Recalcular guardias con tarifas actuales\" virou um botão redondo com ícone, para caber ao lado do período, como no cabeçalho da ref 04. Decidi por ele: rótulos \"Noviembre\" e \"Año\" ficam como estão, porque as refs 04 e 07 usam esses mesmos textos."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-11 (telas no design): Ajustes e Perfil. A lista de feriados aparecia no topo de Ajustes com campos sem estilo; agora fica depois de \"País y moneda\", fechada num cartão como as outras linhas, e ao abrir mostra o ano com setas, os feriados em campos do design e os botões \"Agregar feriado\" e \"Guardar lista\" no padrão. O Perfil e a linha \"Copia en la nube\" de Ajustes mostram \"Sincronizado\" quando a conta está sincronizada (como na ref 08), e não mais sempre \"En este dispositivo\". Decidi por ele: a lista de feriados não tem referência própria, então segue o padrão das linhas de Ajustes (ref 10)."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "F1-12 (Android, emulador limpo): o Flash, do OpenBot, conferiu que o site instala com atalho na tela inicial e abre sem internet e sem login até \"Empezar\". Faltam o Android físico e o iPhone (Safari, \"Adicionar à Tela de Início\"); a F1-12 segue em andamento."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "F3-2: e-mails de confirmação e de recuperação de senha em espanhol (supabase/templates/) e guia do SMTP próprio em docs/email-smtp.md, com a recomendação de provedor no painel (decisão aberta para o Icaro). Nada foi configurado no Supabase; a F3-2 segue em andamento."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "F2-1b e F4-2: kit do teste fechado em docs/teste-fechado.md, com convite e lembrete em espanhol, o que pedir para testar, perguntas de retorno, controle dos 14 dias e rascunho do pedido de acesso à produção da Play. Nada foi mexido no Play Console; os dois itens seguem como estavam."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Painel: o texto da F3-2 ainda dizia que o modo sem conta continua disponível. Corrigido para a decisão de 15/12 (conta obrigatória). O app já segue essa decisão: depois do \"Empezar\" vai para a tela de entrar."
   },
   {
    "date": "2026-12-17",

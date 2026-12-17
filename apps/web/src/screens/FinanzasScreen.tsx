@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useCallback, useMemo, useRef, useState } from 'react';
 import { SolEmptyState } from '../components/Overlays';
 import {
   countByTipo,
@@ -33,6 +33,8 @@ import { DISPLAY, eyebrow, PATH, Svg } from '../ui/sol';
 import { SolBtn, SolDialog } from '../components/Overlays';
 import { MiniSplit, StatusChip } from '../ui/parts';
 import { useDesktop } from '../ui/useDesktop';
+import { SolAmberNotice } from '../ui/amberNotice';
+import { useDismiss } from '../ui/useDismiss';
 
 export interface FinanzasScreenProps {
   activeLens: 'finanzas' | 'guardias';
@@ -86,6 +88,10 @@ export function FinanzasScreen({
   const periodFilter: PeriodFilter =
     periodChoice ?? defaultFinancePeriod(batches, today, activeLens);
   const [periodMenuOpen, setPeriodMenuOpen] = useState(false);
+  const periodMenuRef = useRef<HTMLDivElement>(null);
+  const periodMenuButton = useRef<HTMLButtonElement>(null);
+  const closePeriodMenu = useCallback(() => setPeriodMenuOpen(false), []);
+  useDismiss(periodMenuOpen, closePeriodMenu, periodMenuRef, periodMenuButton);
   const [filterInstitutionId, setFilterInstitutionId] = useState<string | null>(
     initialInstitutionId,
   );
@@ -223,23 +229,28 @@ export function FinanzasScreen({
       return (
         <button
           type="button"
+          aria-label={t.t('recal.title')}
+          title={t.t('recal.title')}
           onClick={() => setShowRecalcInstSelector(true)}
           style={{
-            height: 36,
-            padding: '0 14px',
-            borderRadius: 18,
+            width: 40,
+            height: 40,
+            padding: 0,
+            borderRadius: 20,
             border: '1.5px solid var(--line)',
             background: 'var(--cell)',
             font: '700 12.5px Manrope, sans-serif',
             color: 'var(--ink)',
             display: 'flex',
             alignItems: 'center',
-            gap: 6,
+            justifyContent: 'center',
+            whiteSpace: 'nowrap',
+            flexShrink: 0,
           }}
         >
           <svg
-            width="16"
-            height="16"
+            width="18"
+            height="18"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -252,7 +263,6 @@ export function FinanzasScreen({
             <path d="M1 20v-6h6" />
             <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
           </svg>
-          {t.t('recal.title')}
         </button>
       );
     }
@@ -261,25 +271,30 @@ export function FinanzasScreen({
     return (
       <button
         type="button"
+        aria-label={t.t('recal.title')}
+        title={t.t('recal.title')}
         onClick={() =>
           onNavigate('recalculacao', { institutionId: instIds[0], period: periodFilter })
         }
         style={{
-          height: 36,
-          padding: '0 14px',
-          borderRadius: 18,
+          width: 40,
+          height: 40,
+          padding: 0,
+          borderRadius: 20,
           border: '1.5px solid var(--line)',
           background: 'var(--cell)',
           font: '700 12.5px Manrope, sans-serif',
           color: 'var(--ink)',
           display: 'flex',
           alignItems: 'center',
-          gap: 6,
+          justifyContent: 'center',
+          whiteSpace: 'nowrap',
+          flexShrink: 0,
         }}
       >
         <svg
-          width="16"
-          height="16"
+          width="18"
+          height="18"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -292,7 +307,6 @@ export function FinanzasScreen({
           <path d="M1 20v-6h6" />
           <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
         </svg>
-        {t.t('recal.title')}
       </button>
     );
   }, [activeLens, periodFilter, batches, t, onNavigate]);
@@ -374,8 +388,9 @@ export function FinanzasScreen({
     }) as const;
 
   const periodMenuEl = (
-    <div style={{ position: 'relative' }}>
+    <div ref={periodMenuRef} style={{ position: 'relative' }}>
       <button
+        ref={periodMenuButton}
         type="button"
         aria-haspopup="listbox"
         aria-expanded={periodMenuOpen}
@@ -959,46 +974,14 @@ export function FinanzasScreen({
             </section>
 
             {kpi.rateWarning && kpi.rateWarning.hasWarning && (
-              <div
-                role="alert"
-                aria-live="polite"
-                style={{
-                  margin: '12px 16px 0px',
-                  padding: '10px 12px',
-                  borderRadius: 12,
-                  background: 'var(--warn-bg)',
-                  border: '1.5px solid var(--warn-line)',
-                  color: 'var(--warn-ink)',
-                  fontSize: 12.5,
-                  fontWeight: 700,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                }}
-              >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <circle cx="12" cy="12" r="10" />
-                  <path d="M12 8v4M12 16h.01" />
-                </svg>
-                <span>
-                  {t.t('fin.rateWarning', {
-                    tipoDia: t.t(`tipoDia.${kpi.rateWarning.tipoDia}`),
-                    rate: t.money(kpi.rateWarning.rate),
-                    baseRate: t.money(kpi.rateWarning.baseRate),
-                    ratio: kpi.rateWarning.maxRatio.toFixed(1),
-                  })}
-                </span>
-              </div>
+              <SolAmberNotice style={{ margin: '12px 16px 0px' }}>
+                {t.t('fin.rateWarning', {
+                  tipoDia: t.t(`tipoDia.${kpi.rateWarning.tipoDia}`),
+                  rate: t.money(kpi.rateWarning.rate),
+                  baseRate: t.money(kpi.rateWarning.baseRate),
+                  ratio: kpi.rateWarning.maxRatio.toFixed(1),
+                })}
+              </SolAmberNotice>
             )}
 
             {overdue.count > 0 && overdue.firstBatch && (

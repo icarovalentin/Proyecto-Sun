@@ -32,10 +32,19 @@ const GEAR =
  * Tapping the name block opens the full Editar Perfil screen (ref 40).
  */
 export function PerfilScreen({ onNavigate, onOpenGestureDemo }: PerfilScreenProps) {
-  const { state, store, auth } = useSun();
+  const { state, store, auth, sync } = useSun();
   const { t, country, profile, prefs, institutions, guardias, today, pendingChanges } = state;
   const desktop = useDesktop();
   const cfg = COUNTRIES[country];
+  // Ref 08 shows "Sincronizado" for a synced account; without an account the data lives only here.
+  const syncLabel =
+    sync.status === 'syncing'
+      ? t.t('sync.syncing')
+      : pendingChanges > 0
+        ? t.t('sync.pending', { count: pendingChanges })
+        : auth.user && sync.status === 'synced'
+          ? t.t('perfil.syncCloud')
+          : t.t('perfil.syncLocal');
 
   const currentYear = today.slice(0, 4);
   const yearGuardiasCount = guardias.filter((g) => g.date.startsWith(currentYear)).length;
@@ -221,8 +230,7 @@ export function PerfilScreen({ onNavigate, onOpenGestureDemo }: PerfilScreenProp
             >
               <path d="M5 12.5l4.5 4.5L19 7.5" />
             </svg>
-            {/* No cloud account yet (sync is F2): the honest state is "on this device". */}
-            {t.t('perfil.syncLocal')}
+            {syncLabel}
           </span>
         </div>
 
