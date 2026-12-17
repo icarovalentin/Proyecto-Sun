@@ -1052,6 +1052,13 @@
     "F3-6"
    ],
    "step": "Resolvido em 17/12: você delegou a decisão ao Claude. Os decretos de 2026 ficam fora da tabela e o usuário marca cada guardia como feriado ou não no Registro; nada é escrito no Supabase. A decisão está em Decisões (D-feriados-2026) para você rever quando puder."
+  },
+  {
+   "id": "I-8",
+   "title": "Teste grátis do Pro na Vercel: decidir antes de virar cobrança",
+   "status": "aberto",
+   "unblocks": [],
+   "step": "Você assinou o teste grátis do plano Pro da Vercel em 17/12. A data em que o teste acaba não aparece pelas ferramentas que eu tenho: ela fica em Settings > Billing na Vercel. Confira lá e decida antes dessa data se continua no Pro (pago) ou volta ao Hobby. A regra de publicar 3 vezes ao dia e quando você pedir segue igual nos dois planos."
   }
  ],
  "paused": [
@@ -1894,6 +1901,10 @@
   {
    "date": "2026-12-17",
    "text": "V11-2 (modo escuro), passo 3: o verde de \"cobrado\" e de \"tudo certo\" sai das cores fixas e passa a seguir o tema (token novo --ok-icon), nos avisos, diálogos, gráficos de Finanças e no resumo do calendário. No escuro fica legível; no claro não muda."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Precisa do Icaro: I-8, teste grátis do Pro na Vercel assinado em 17/12; ele confere a data de fim em Settings > Billing e decide antes se continua pagando."
   }
  ]
 }
