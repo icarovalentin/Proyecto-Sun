@@ -55,10 +55,10 @@ export type BtnKind = 'ink' | 'sun' | 'ghost' | 'outline' | 'bad' | 'badsoft' | 
 
 const BTN: Record<BtnKind, CSSProperties> = {
   ink: { background: 'var(--ink)', color: 'var(--bg)', border: 'none' },
-  sun: { background: 'var(--sol)', color: 'var(--ink)', border: 'none' },
+  sun: { background: 'var(--sol)', color: 'var(--on-sol)', border: 'none' },
   ghost: { background: 'transparent', color: 'var(--ink)', border: '1.5px solid var(--line)' },
   outline: { background: 'transparent', color: 'var(--ink)', border: '1.5px solid var(--ink)' },
-  bad: { background: 'var(--bad-dark)', color: '#FFFFFF', border: 'none' },
+  bad: { background: 'var(--bad-dark)', color: 'var(--on-bad)', border: 'none' },
   badsoft: { background: 'var(--bad-bg)', color: 'var(--bad-ink)', border: 'none' },
   soft: { background: 'var(--soft)', color: 'var(--ink)', border: 'none' },
 };
