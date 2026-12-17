@@ -11,6 +11,8 @@ export const ptBR: Catalog = {
   'holidays.help':
     'Revise sua lista e adicione ou altere feriados quando necessário. Plantões salvos mantêm seus valores.',
   'holidays.year': 'Ano',
+  'holidays.prevYear': 'Ano anterior',
+  'holidays.nextYear': 'Próximo ano',
   'holidays.date': 'Data',
   'holidays.name': 'Nome',
   'holidays.add': 'Adicionar feriado',
@@ -242,6 +244,7 @@ export const ptBR: Catalog = {
   'perfil.settingsRow': 'Ajustes e cópia de segurança',
   'perfil.settingsAria': 'Ajustes',
   'perfil.syncLocal': 'Neste aparelho',
+  'perfil.syncCloud': 'Sincronizado',
 
   'inst.titleNew': 'Nova instituição',
   'inst.titleEdit': 'Editar instituição',
