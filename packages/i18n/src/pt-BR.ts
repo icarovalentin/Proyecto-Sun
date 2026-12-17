@@ -668,7 +668,7 @@ export const ptBR: Catalog = {
   'onb.doneLeadWithShift':
     'Seu primeiro plantão já está no calendário. Quando {inst} pagar, marque o lote como recebido.',
   'onb.doneLeadSkip':
-    'Você já criou {inst}. Toque em + no calendário quando quiser registrar seu primeiro plantão.',
+    'Você já criou {inst}. Toque em um dia do calendário quando quiser registrar seu primeiro plantão.',
   'onb.doneReadyInst': 'pronta para seus plantões',
   'onb.goCalendar': 'Ir para o calendário',
   'pdf.title': 'Relatório de plantões',
