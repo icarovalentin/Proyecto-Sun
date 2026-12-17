@@ -20,7 +20,17 @@
   ],
   "redirects": [
     { "source": "/desenhos", "destination": "/desenhos/html/index.html", "permanent": false },
-    { "source": "/desenhos/", "destination": "/desenhos/html/index.html", "permanent": false }
+    { "source": "/desenhos/", "destination": "/desenhos/html/index.html", "permanent": false },
+    {
+      "source": "/desenhos/emails",
+      "destination": "/desenhos/emails/index.html",
+      "permanent": false
+    },
+    {
+      "source": "/desenhos/emails/",
+      "destination": "/desenhos/emails/index.html",
+      "permanent": false
+    }
   ],
   "rewrites": [
     { "source": "/privacidad", "destination": "/privacidad.html" },

@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="es-PY">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light only" />
+    <title>Confirmá tu nuevo correo en Sun</title>
+  </head>
+  <body style="margin: 0; padding: 0; background: #f6f1e7">
+    <!-- Modelo de e-mail do Supabase Auth com o visual do app (Solsticio). HTML de e-mail: tabelas e estilos inline. -->
+    <table
+      role="presentation"
+      width="100%"
+      cellpadding="0"
+      cellspacing="0"
+      style="background: #f6f1e7"
+    >
+      <tr>
+        <td align="center" style="padding: 28px 16px 32px 16px">
+          <table
+            role="presentation"
+            width="100%"
+            cellpadding="0"
+            cellspacing="0"
+            style="max-width: 480px"
+          >
+            <tr>
+              <td style="padding: 0 4px 18px 4px">
+                <table role="presentation" cellpadding="0" cellspacing="0">
+                  <tr>
+                    <td style="padding: 0 10px 0 0">
+                      <img
+                        src="https://sunguardias.vercel.app/icon-192.png"
+                        width="40"
+                        height="40"
+                        alt="Sun"
+                        style="display: block; border: 0; border-radius: 12px"
+                      />
+                    </td>
+                    <td
+                      style="
+                        font-family: 'Bricolage Grotesque', 'Trebuchet MS', Arial, sans-serif;
+                        font-size: 22px;
+                        font-weight: 800;
+                        letter-spacing: -0.5px;
+                        color: #1d1b2c;
+                      "
+                    >
+                      Sun<span style="color: #ff7a1a">.</span>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td
+                style="
+                  background: #1d1b2c;
+                  border-radius: 28px 28px 0 0;
+                  padding: 28px 28px 26px 28px;
+                "
+              >
+                <p
+                  style="
+                    margin: 0 0 10px 0;
+                    font-family: Manrope, 'Segoe UI', Arial, sans-serif;
+                    font-size: 12px;
+                    font-weight: 800;
+                    letter-spacing: 1.2px;
+                    text-transform: uppercase;
+                    color: #ffb27a;
+                  "
+                >
+                  Tu correo
+                </p>
+                <h1
+                  style="
+                    margin: 0;
+                    font-family: 'Bricolage Grotesque', 'Trebuchet MS', Arial, sans-serif;
+                    font-size: 30px;
+                    line-height: 34px;
+                    font-weight: 800;
+                    letter-spacing: -1px;
+                    color: #f6f1e7;
+                  "
+                >
+                  Confirmá el cambio de correo<span style="color: #ff7a1a">.</span>
+                </h1>
+              </td>
+            </tr>
+            <tr>
+              <td
+                style="
+                  background: #ffffff;
+                  border-radius: 0 0 28px 28px;
+                  padding: 24px 28px 28px 28px;
+                "
+              >
+                <p
+                  style="
+                    margin: 0;
+                    font-family: Manrope, 'Segoe UI', Arial, sans-serif;
+                    font-size: 15px;
+                    line-height: 23px;
+                    font-weight: 600;
+                    color: #3e3a4d;
+                  "
+                >
+                  Pediste cambiar el correo de tu cuenta de
+                  <b style="color: #1d1b2c">{{ .Email }}</b> a
+                  <b style="color: #1d1b2c">{{ .NewEmail }}</b>. Tocá el botón para confirmarlo.
+                </p>
+                <table
+                  role="presentation"
+                  cellpadding="0"
+                  cellspacing="0"
+                  style="margin: 24px 0 0 0"
+                >
+                  <tr>
+                    <td style="border-radius: 22px; background: #ff7a1a">
+                      <a
+                        href="{{ .ConfirmationURL }}"
+                        style="
+                          display: inline-block;
+                          padding: 16px 26px;
+                          border-radius: 22px;
+                          font-family: Manrope, 'Segoe UI', Arial, sans-serif;
+                          font-size: 16px;
+                          font-weight: 800;
+                          color: #1d1b2c;
+                          text-decoration: none;
+                        "
+                        >Confirmar el cambio</a
+                      >
+                    </td>
+                  </tr>
+                </table>
+                <p
+                  style="
+                    margin: 22px 0 0 0;
+                    font-family: Manrope, 'Segoe UI', Arial, sans-serif;
+                    font-size: 13px;
+                    line-height: 19px;
+                    color: #665f73;
+                  "
+                >
+                  Si el botón no abre, copiá este enlace en tu navegador:<br /><a
+                    href="{{ .ConfirmationURL }}"
+                    style="color: #b54a00; word-break: break-all"
+                    >{{ .ConfirmationURL }}</a
+                  >
+                </p>
+                <p
+                  style="
+                    margin: 18px 0 0 0;
+                    padding: 14px 16px;
+                    border-radius: 16px;
+                    background: #f6f1e7;
+                    font-family: Manrope, 'Segoe UI', Arial, sans-serif;
+                    font-size: 13px;
+                    line-height: 19px;
+                    color: #665f73;
+                  "
+                >
+                  Si no pediste este cambio, ignorá este correo y tu cuenta sigue con el correo de
+                  siempre.
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td
+                align="center"
+                style="
+                  padding: 18px 8px 0 8px;
+                  font-family: Manrope, 'Segoe UI', Arial, sans-serif;
+                  font-size: 12px;
+                  line-height: 18px;
+                  color: #665f73;
+                "
+              >
+                Sun · Gestor de guardias<br />Te escribimos porque se pidió esta acción con tu
+                correo.
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>
