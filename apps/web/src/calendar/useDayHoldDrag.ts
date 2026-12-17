@@ -41,6 +41,8 @@ type Hold = {
 };
 
 const GHOST_CLASS = 'sol-cal-drag-ghost';
+/** On a phone the copy floats this far above the finger, so the finger does not hide it. */
+const TOUCH_LIFT_PX = 16;
 
 /** A copy of the held day, fixed to the screen, that ignores the pointer and screen readers. */
 function makeGhost(cell: HTMLElement): HTMLElement {
@@ -138,8 +140,10 @@ export function useDayHoldDrag(options: DayHoldDragOptions): { claimed: () => bo
         active: false,
         over: null,
         ghost: null,
-        grabX: x - box.left,
-        grabY: y - box.top,
+        // A mouse pointer is thin, so the copy keeps the spot it pressed. A finger would cover
+        // the copy, so on touch it sits centred just above the fingertip.
+        grabX: kind === 'touch' ? box.width / 2 : x - box.left,
+        grabY: kind === 'touch' ? box.height + TOUCH_LIFT_PX : y - box.top,
       };
       next.timer = setTimeout(() => {
         if (hold.current !== next) return;

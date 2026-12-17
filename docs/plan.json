@@ -590,7 +590,7 @@
    "id": "EX-17",
    "phase": "EX",
    "title": "Guardia acompanha o dedo ao arrastar no calendário",
-   "what": "Ao segurar um dia e arrastar a guardia para outro dia, uma cópia do quadradinho pintado segue o dedo (ou o mouse), o dia de origem fica mais claro e o dia embaixo fica destacado; soltar leva a guardia para lá. A vibração ao pegar e ao soltar continua. No computador, segurar o botão do mouse num dia faz o mesmo. Pedido do Icaro em 17/12.",
+   "what": "Ao segurar um dia e arrastar a guardia para outro dia, uma cópia do quadradinho pintado segue o dedo (logo acima da ponta do dedo, para o dedo não cobrir a cópia) ou o mouse, o dia de origem fica mais claro e o dia embaixo fica destacado; soltar leva a guardia para lá. A vibração ao pegar e ao soltar continua. No computador, segurar o botão do mouse num dia faz o mesmo. Pedido do Icaro em 17/12.",
    "doneWhen": "a cópia acompanha o dedo e o mouse, some ao soltar e a pergunta de mover aparece para o dia certo.",
    "status": "andamento"
   },

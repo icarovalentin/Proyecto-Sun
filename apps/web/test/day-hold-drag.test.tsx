@@ -229,6 +229,7 @@ describe('hold a day and drag its guardia to another day (touch)', () => {
     const source = day('2026-12-03');
     const target = day('2026-12-05');
     const ghost = () => document.querySelector<HTMLElement>('.sol-cal-drag-ghost');
+    vi.spyOn(source, 'getBoundingClientRect').mockReturnValue(new DOMRect(60, 150, 100, 100));
 
     fire(source, 'touchstart', [touch(source, 100)], [touch(source, 100)]);
     expect(ghost()).toBeNull();
@@ -241,8 +242,9 @@ describe('hold a day and drag its guardia to another day (touch)', () => {
 
     pointTarget = target;
     fire(source, 'touchmove', [touch(source, 300)], [touch(source, 300)]);
-    // The copy keeps the spot the finger pressed: 200px to the right, same height.
-    expect(ghost()!.style.transform).toBe('translate3d(200px, 0px, 0px)');
+    // The copy sits centred above the fingertip so the finger does not hide it:
+    // left = 300 - 100/2, top = 200 - (100 + 16).
+    expect(ghost()!.style.transform).toBe('translate3d(250px, 84px, 0px)');
     expect(target).toHaveClass('is-drop-target');
 
     fire(source, 'touchend', [], [touch(source, 300)]);
