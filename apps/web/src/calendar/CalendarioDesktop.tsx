@@ -119,6 +119,7 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <h1
+              className="sol-cal-desktop-title"
               style={{
                 margin: 0,
                 fontFamily: DISPLAY,

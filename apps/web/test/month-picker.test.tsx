@@ -34,18 +34,54 @@ it('selects any month and year and cancels without changing the calendar', async
   }
   render(<Fixture />);
   fireEvent.click(screen.getByRole('button', { name: /2026.*cambiar mes/i }));
-  fireEvent.change(screen.getByLabelText(/mes \(01/i), { target: { value: '07' } });
+  fireEvent.click(screen.getByRole('button', { name: /^julio$/i }));
   fireEvent.change(screen.getByLabelText(/^año$/i), { target: { value: '2035' } });
   fireEvent.click(screen.getByRole('button', { name: /cancelar/i }));
   await waitFor(() =>
     expect(screen.getByRole('button', { name: /2026.*cambiar mes/i })).toHaveFocus(),
   );
   fireEvent.click(screen.getByRole('button', { name: /2026.*cambiar mes/i }));
-  fireEvent.change(screen.getByLabelText(/mes \(01/i), { target: { value: '07' } });
+  fireEvent.click(screen.getByRole('button', { name: /^julio$/i }));
   fireEvent.change(screen.getByLabelText(/^año$/i), { target: { value: '2035' } });
   fireEvent.click(screen.getByRole('button', { name: /ver mes/i }));
   expect(screen.getByRole('button', { name: /2035.*cambiar mes/i })).toBeInTheDocument();
   expect(screen.getByRole('status')).toHaveTextContent(/2035/);
+});
+it('uses month names, steps the year with the arrows and marks the chosen month', () => {
+  const t = createTranslator('PY');
+  function Fixture() {
+    const [period, setPeriod] = useState<Period>('2026-12');
+    return (
+      <MonthPicker
+        month={t.date(`${period}-01`, { month: 'long' })}
+        period={period}
+        year={period.slice(0, 4)}
+        t={t}
+        onSelect={setPeriod}
+      />
+    );
+  }
+  render(<Fixture />);
+  fireEvent.click(screen.getByRole('button', { name: /2026.*cambiar mes/i }));
+  expect(screen.queryByRole('combobox')).toBeNull();
+  expect(screen.queryByRole('spinbutton')).toBeNull();
+  expect(screen.getByRole('button', { name: /^diciembre$/i })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  fireEvent.click(screen.getByRole('button', { name: /año siguiente/i }));
+  expect(screen.getByLabelText(/^año$/i)).toHaveValue('2027');
+  fireEvent.click(screen.getByRole('button', { name: /año anterior/i }));
+  fireEvent.click(screen.getByRole('button', { name: /año anterior/i }));
+  expect(screen.getByLabelText(/^año$/i)).toHaveValue('2025');
+  fireEvent.click(screen.getByRole('button', { name: /^marzo$/i }));
+  expect(screen.getByRole('button', { name: /^marzo$/i })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('button', { name: /^diciembre$/i })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+  fireEvent.click(screen.getByRole('button', { name: /ver mes/i }));
+  expect(screen.getByRole('button', { name: /2025.*cambiar mes/i })).toBeInTheDocument();
 });
 it('restores focus when selecting a month changes empty view to grid', async () => {
   const db = new SunDatabase(`calendar-picker-${crypto.randomUUID()}`);
@@ -62,7 +98,7 @@ it('restores focus when selecting a month changes empty view to grid', async () 
       </SunProvider>,
     );
     fireEvent.click(screen.getByRole('button', { name: /2026.*cambiar mes/i }));
-    fireEvent.change(screen.getByLabelText(/mes \(01/i), { target: { value: '01' } });
+    fireEvent.click(screen.getByRole('button', { name: /^enero$/i }));
     fireEvent.change(screen.getByLabelText(/^año$/i), { target: { value: '2027' } });
     fireEvent.click(screen.getByRole('button', { name: /ver mes/i }));
     expect(screen.getByRole('button', { name: /2027.*cambiar mes/i })).toHaveFocus();
