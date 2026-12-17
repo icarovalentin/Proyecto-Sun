@@ -1333,6 +1333,8 @@ export function CalendarioScreen({
           filterInstitutionId={filterInstitutionId}
           onFilter={setFilterInstitutionId}
           onToday={goToToday}
+          onPrevMonth={() => setPeriod(prevPeriod(period))}
+          onNextMonth={() => setPeriod(nextPeriod(period))}
           onSelectPeriod={choosePeriod}
           onCell={onCellClick}
           cellProps={cellProps}

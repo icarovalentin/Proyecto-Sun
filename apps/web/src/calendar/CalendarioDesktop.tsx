@@ -53,6 +53,8 @@ export interface CalendarioDesktopProps {
   filterInstitutionId: string | null;
   onFilter: (id: string | null) => void;
   onToday: () => void;
+  onPrevMonth: () => void;
+  onNextMonth: () => void;
   onSelectPeriod: (period: Period) => void;
   period: Period;
   onCell: (cell: CalendarCell) => void;
@@ -182,6 +184,65 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
                 </span>
               </div>
             )}
+          </div>
+          <div
+            className="sol-cal-desktop-nav"
+            style={{ display: 'flex', gap: 8, alignItems: 'center' }}
+          >
+            <button
+              type="button"
+              onClick={p.onToday}
+              style={{
+                height: 40,
+                padding: '0 16px',
+                borderRadius: 20,
+                border: '1.5px solid var(--line)',
+                background: 'transparent',
+                font: '700 13px var(--font-body)',
+                color: 'var(--ink)',
+              }}
+            >
+              {t.t('cal.hoy')}
+            </button>
+            {(
+              [
+                ['prev', t.t('cal.prevMonth'), p.onPrevMonth, 'M15 6l-6 6 6 6'],
+                ['next', t.t('cal.nextMonth'), p.onNextMonth, 'M9 6l6 6-6 6'],
+              ] as const
+            ).map(([key, label, onClick, path]) => (
+              <button
+                key={key}
+                type="button"
+                aria-label={label}
+                title={label}
+                onClick={onClick}
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: '50%',
+                  border: 'none',
+                  background: 'var(--soft)',
+                  color: 'var(--ink)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d={path} />
+                </svg>
+              </button>
+            ))}
           </div>
         </div>
 
@@ -487,6 +548,7 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
       </section>
 
       <section
+        className="sol-cal-desktop-rail"
         style={{
           flex: '1 1 300px',
           minWidth: 0,

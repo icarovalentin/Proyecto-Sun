@@ -909,6 +909,10 @@
  "log": [
   {
     "date": "2026-12-17",
+    "text": "Calendário no computador: voltam os botões Hoy, mês anterior e mês seguinte ao lado do título (como no AEscritorio), dá para trocar de mês arrastando com o mouse ou deslizando dois dedos no trackpad sobre o calendário, e os cards da direita (próxima guardia, mês cobrado, Por cobrar) ficam fixos enquanto só o calendário rola. Celular sem mudança."
+  },
+  {
+    "date": "2026-12-17",
     "text": "Calendário mobile: removida a caixa fixa que cortava o mês acima da barra inferior e deixava uma faixa de fundo entre a grade e a barra; o calendário volta a rolar com a página por baixo da barra flutuante (como em 07/12), e o padding inferior da tela continua deixando a última semana passar acima dela."
   },
   {
@@ -1418,6 +1422,10 @@
   {
    "date": "2026-12-16",
    "text": "Android v4: atualiza versionCode para 4 mantendo versionName 1.0 em apps/web/android/app/build.gradle para preparar a geração local assinada autorizada pelo Icaro (sem publicação na loja). Limites mantidos: commit no harness QA e tela Sobre pós-login no app completo ainda não verificados."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "F4-1 (fatia offline): teste automatizado dos fluxos principais no SunStore com dois aparelhos da mesma conta e servidor em memória (registrar sem sinal, sincronizar, mover, cobrar, editar e mover bloqueados, desmarcar, cobrar de novo, exportar e conferir o segundo aparelho). Revisão pendente; web publicada e Android real continuam pendentes."
   },
   {
    "date": "2026-12-17",
