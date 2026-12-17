@@ -422,7 +422,7 @@
    "id": "F3-6",
    "phase": "F3",
    "title": "Feriados remotos e revisão anual",
-   "what": "Base legal de 2026 e 2027 corrigida na main (PR #84 com 20 de junho e rotina em docs/feriados-revisao-anual.md) e feriado manual para plantões a partir de 01/01/2027 integrado com proteção de snapshots (PR #91, 605c1c6). O Supabase remoto segue com as 24 linhas anteriores e não foi alterado; atualização remota e decretos especiais continuam pendentes.",
+   "what": "Base legal de 2026 e 2027 corrigida na main (PR #84 com 20 de junho e rotina em docs/feriados-revisao-anual.md) e feriado manual para plantões a partir de 01/01/2027 integrado com proteção de snapshots (PR #91, 605c1c6). Em 17/12 o Supabase remoto recebeu as duas datas que faltavam (20/06/2026 e 20/06/2027) e ficou com 26 linhas do Paraguai, iguais ao arquivo da main; decretos especiais continuam pendentes.",
    "doneWhen": "feriados do próximo ano revisados antes de janeiro.",
    "status": "andamento"
   },
@@ -1430,6 +1430,10 @@
   {
    "date": "2026-12-17",
    "text": "Painel: nova seção \"Fora do plano original\" (EX, fora do MVP) registra o trabalho feito além dos 41 itens planejados (EX-1 a EX-7, incluindo o incidente de 16/12). A porcentagem do MVP não muda (25 de 41). Regra: todo PR atualiza o painel."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "F3-6: o Supabase remoto recebeu as duas datas de 20 de junho que faltavam (2026 e 2027), com a autorização do Icaro; agora tem as mesmas 26 linhas do Paraguai que o arquivo da main. Nenhuma outra linha mudou."
   }
  ]
 }
