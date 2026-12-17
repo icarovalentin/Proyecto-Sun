@@ -13,6 +13,7 @@ describe('bottom navigation layout contract', () => {
       /\.sol-main\s*\{[^}]*padding-bottom:\s*calc\(128px \+ env\(safe-area-inset-bottom/,
     );
     expect(styles).toMatch(/\.sol-cal-layout--pinned\s*\{[^}]*height:\s*calc\(100dvh - 128px/);
+    expect(styles).toMatch(/\.sol-cal-layout--pinned\s*\{[^}]*var\(--sol-cal-offset, 0px\)/);
     expect(styles).toMatch(
       /\.sol-cal-layout--pinned \.sol-cal-body\s*\{[^}]*padding-bottom:\s*calc\(24px \+ env\(safe-area-inset-bottom/,
     );
