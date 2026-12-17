@@ -222,7 +222,7 @@
    "id": "F0-9",
    "phase": "F0",
    "title": "Incluir segurança nas verificações de release",
-   "what": "Auditar dependências no CI, revisar permissões de dados e validar proteções web e Android antes do release. Auditoria, testes de acesso e CSP já estão no CI (PR #93); o roteiro de homologação de conta, sincronização e cópia de segurança com dados fictícios está em docs/homologacao.md e falta ser rodado.",
+   "what": "Auditar dependências no CI, revisar permissões de dados e validar proteções web e Android antes do release. Auditoria, testes de acesso e CSP já estão no CI (PR #93); o roteiro de homologação de conta, sincronização e cópia de segurança com dados fictícios está em docs/homologacao.md e falta ser rodado. Em 17/12 o Icaro liberou a conta de homologação como conta real para estes testes; falta o OpenBot rodar o teste com ela no APK novo.",
    "doneWhen": "a auditoria e os testes de acesso passam no CI; os fluxos de conta, sincronização e backup passam em homologação com dados de teste.",
    "status": "andamento"
   },
@@ -382,7 +382,7 @@
    "id": "F3-1",
    "phase": "F3",
    "title": "Supabase: banco, RLS e Auth",
-   "what": "Banco do Sun em produção com migrações de perfil e sincronização aplicadas. A suíte de regras de acesso (RLS) passou com dados sintéticos em transação revertida. URL e chave pública conferidas na Vercel; falta validar autenticação real.",
+   "what": "Banco do Sun em produção com migrações de perfil e sincronização aplicadas. A suíte de regras de acesso (RLS) passou com dados sintéticos em transação revertida. URL e chave pública conferidas na Vercel; falta validar autenticação real. Em 17/12 o Icaro liberou a conta de homologação como conta real para estes testes; falta o OpenBot rodar o teste com ela no APK novo.",
    "doneWhen": "um usuário nunca lê dados de outro.",
    "status": "andamento"
   },
@@ -398,7 +398,7 @@
    "id": "F3-3",
    "phase": "F3",
    "title": "Sincronização automática com o Supabase",
-   "what": "Cache, perfil e fila separados por conta. A releitura paginada recupera transações confirmadas fora de ordem. A função de conciliação de cobranças passou no banco de produção com dados sintéticos revertidos. Falta validar offline e online entre dois clientes autenticados no ambiente publicado.",
+   "what": "Cache, perfil e fila separados por conta. A releitura paginada recupera transações confirmadas fora de ordem. A função de conciliação de cobranças passou no banco de produção com dados sintéticos revertidos. Falta validar offline e online entre dois clientes autenticados no ambiente publicado. Em 17/12 o Icaro liberou a conta de homologação como conta real para estes testes; falta o OpenBot rodar o teste com ela no APK novo.",
    "doneWhen": "registrar sem sinal e sincronizar depois não perde nada; mesma conta vê os mesmos dados em todo lugar.",
    "status": "andamento"
   },
@@ -406,7 +406,7 @@
    "id": "F3-4",
    "phase": "F3",
    "title": "Conflitos e lixeira",
-   "what": "Empate mantém a versão do servidor. Somente uma edição local divergente confirmada como perdida entra na lixeira. As cobranças offline do mesmo lote convergem para um único pagamento ativo.",
+   "what": "Empate mantém a versão do servidor. Somente uma edição local divergente confirmada como perdida entra na lixeira. As cobranças offline do mesmo lote convergem para um único pagamento ativo. Em 17/12 o Icaro liberou a conta de homologação como conta real para estes testes; falta o OpenBot rodar o teste com ela no APK novo.",
    "doneWhen": "editar em dois aparelhos avisa o que mudou.",
    "status": "andamento"
   },
@@ -414,7 +414,7 @@
    "id": "F3-5",
    "phase": "F3",
    "title": "Backup e exportação",
-   "what": "Importação local atômica preserva versões anteriores e sincroniza exclusões dos registros conhecidos no modo substituir. A recuperação apresenta dados sem conta para adoção explícita; backup JSON preserva a origem. Faltam provas com serviços e aparelho reais.",
+   "what": "Importação local atômica preserva versões anteriores e sincroniza exclusões dos registros conhecidos no modo substituir. A recuperação apresenta dados sem conta para adoção explícita; backup JSON preserva a origem. Faltam provas com serviços e aparelho reais. Em 17/12 o Icaro liberou a conta de homologação como conta real para estes testes; falta o OpenBot rodar o teste com ela no APK novo.",
    "doneWhen": "restaurar um backup deixa o app idêntico.",
    "status": "andamento"
   },
@@ -446,7 +446,7 @@
    "id": "F4-1",
    "phase": "F4",
    "title": "QA dos fluxos principais",
-   "what": "Registrar, mover, cobrar, desmarcar, editar bloqueado, exportar, sincronizar.",
+   "what": "Registrar, mover, cobrar, desmarcar, editar bloqueado, exportar, sincronizar. Em 17/12 o Icaro liberou a conta de homologação como conta real para estes testes; falta o OpenBot rodar o teste com ela no APK novo.",
    "doneWhen": "os fluxos passam na web e no Android.",
    "status": "andamento"
   },
@@ -560,6 +560,30 @@
    "title": "Telas alinhadas ao design Solsticio",
    "what": "Revisão de todas as telas (celular e computador) contra docs/visual-reference e correção do que estava fora do padrão, em PRs pequenos. Pedido do Icaro em 17/12; desenhos decididos por Claude seguindo o Solsticio, para o Icaro rever e reaprovar. Primeira parte: seletor de mês do calendário (folha no celular, cartão no computador, meses por nome, ano com setas) e o ano ao lado do mês no calendário do computador.",
    "doneWhen": "todas as diferenças da revisão corrigidas ou aceitas pelo Icaro, conferidas por print.",
+   "status": "andamento"
+  },
+  {
+   "id": "EX-12",
+   "phase": "EX",
+   "title": "Lista \"Precisa do Icaro\" no painel",
+   "what": "Seção no topo do painel com tudo que depende de um passo do Icaro, o passo exato e os itens que cada um destrava (campo needsIcaro no plan.json). Pedido do Icaro em 17/12: juntar os bloqueios para ele resolver de uma vez pelo PC.",
+   "doneWhen": "a seção aparece no painel publicado e cada bloqueio novo entra nela no mesmo PR que o descobre.",
+   "status": "concluido"
+  },
+  {
+   "id": "EX-13",
+   "phase": "EX",
+   "title": "Vercel publica uma vez por leva",
+   "what": "Nenhum push gera publicação sozinho na Vercel, nem em branch de PR nem na main (git.deploymentEnabled: false no vercel.json), porque o plano grátis aceita 100 publicações por dia. Os PRs seguem pequenos e separados no GitHub e são mesclados na main sem publicar; a produção é publicada de uma vez só por leva, no fim do dia ou quando o Icaro pedir, com aviso a ele antes. Pedido do Icaro em 17/12.",
+   "doneWhen": "um merge na main não cria publicação, a leva é publicada numa só publicação de produção (Redeploy da main no painel da Vercel ou criação pela API) e o AGENTS.md traz a regra.",
+   "status": "andamento"
+  },
+  {
+   "id": "EX-14",
+   "phase": "EX",
+   "title": "Seção de itens pausados no painel",
+   "what": "O que não dá para fazer na hora (espera revisão, CI, OpenBot, aparelho ou uma data) fica numa seção Pausados, com o motivo e o que destrava, e o trabalho segue em outro item. Regra do Icaro em 17/12.",
+   "doneWhen": "a seção Pausados aparece no painel e cada PR mantém a lista em dia.",
    "status": "andamento"
   },
   {
@@ -949,6 +973,109 @@
    "status": "decidida",
    "answer": "Icaro, 15/12/2026: ele revisa os PRs e mescla na main. A outra IA não faz commit direto na main.",
    "suggestion": ""
+  }
+ ],
+ "needsIcaro": [
+  {
+   "id": "I-1",
+   "title": "Senha da conta de homologação",
+   "status": "aberto",
+   "unblocks": [
+    "F0-9",
+    "F3-1",
+    "F3-3",
+    "F3-5",
+    "F3-7",
+    "F4-1"
+   ],
+   "step": "Em 17/12 você liberou a conta de homologação como conta real para os testes, e o OpenBot vai tentar entrar com ela no APK novo. Se a senha for recusada de novo, abra o OpenBot no PC, entre no formulário do Doutor Destino e digite a senha outra vez. Ela não passa por nenhum Claude."
+  },
+  {
+   "id": "I-2",
+   "title": "Gmail do Sun para os e-mails do app",
+   "status": "aberto",
+   "unblocks": [
+    "F3-2",
+    "F2-1b"
+   ],
+   "step": "Criar um Gmail só do Sun, ligar a verificação em duas etapas, gerar uma senha de app e colar no Supabase (Authentication > SMTP), seguindo docs/email-smtp.md. Até lá o Supabase manda só 2 e-mails por hora, em inglês."
+  },
+  {
+   "id": "I-3",
+   "title": "Abrir o app no seu celular",
+   "status": "aberto",
+   "unblocks": [
+    "F2-1",
+    "F2-4",
+    "F1-12"
+   ],
+   "step": "Quando sair o próximo APK de teste, instalar no seu Android e conferir que o app abre, que o ícone aparece certo e que os gestos e a barra de status ficam bem. Se tiver um iPhone por perto, abrir o site no Safari e usar Adicionar à Tela de Início."
+  },
+  {
+   "id": "I-4",
+   "title": "Teste fechado na Play com 12 testadores",
+   "status": "aberto",
+   "unblocks": [
+    "F2-1b",
+    "F4-2"
+   ],
+   "step": "A trilha Teste fechado - Alpha já existe, com o AAB em revisão e a lista de 12 e-mails vinculada. Falta: quando o Google aprovar, copiar o link de inscrição da trilha e mandar o convite pronto de docs/teste-fechado.md aos 12, e conferir que todos seguem inscritos por 14 dias seguidos. Vale fazer depois do Gmail do Sun, para os e-mails de confirmação de conta chegarem."
+  },
+  {
+   "id": "I-6",
+   "title": "Rever os desenhos de tela que o Claude decidiu por você",
+   "status": "aberto",
+   "unblocks": [
+    "EX-11"
+   ],
+   "step": "Ver os desenhos em docs/visual-reference/html/: 54 e 54b (Feriados), 55 (Acerca de Sun), 56 (recálculo), 57 e 57b (dados de uma versão anterior), 58 (tipo de guarda no registro), 53 (Lixeira com conflito) e o texto novo do 32 (calendário vazio). Todos seguem o design Solsticio, foram aprovados pelo Claude em seu nome em 17/12 e já estão na main. Dizer o que fica e o que muda."
+  },
+ {
+  "id": "I-5",
+  "title": "Decretos de feriado de 2026 no app",
+  "status": "aberto",
+  "unblocks": [
+   "F3-6"
+  ],
+  "step": "Cinco datas de 2026 mudaram por decreto (traslados de 1/3, 20/6 e 29/9 e feriados extras em 30/6 e 7/12) e ainda não estão no app. Os decretos tiram do feriado os serviços médicos de urgência. Decidir se o Registro sugere feriado nesses dias ou deixa a escolha com o usuário, e autorizar a escrita na tabela publicada. Detalhes em docs/feriados-revisao-anual.md."
+ }
+ ],
+ "paused": [
+  {
+   "id": "P-1",
+   "title": "Mesclar os PRs 136, 137 e 138",
+   "status": "pausado",
+   "since": "2026-12-17",
+   "reason": "CI verde nos três, mas a regra pede a revisão do Robin antes de mesclar.",
+   "unblock": "Robin aprovar cada PR. O 137 vem primeiro, porque ele faz a Vercel publicar só a main.",
+   "items": ["F3-6", "EX-13"]
+  },
+  {
+   "id": "P-2",
+   "title": "Corrigir as 6 diferenças da auditoria de telas",
+   "status": "pausado",
+   "since": "2026-12-17",
+   "reason": "A auditoria no emulador achou 6 diferenças entre o app e os desenhos, mas a lista com tela, como está e como deveria ficar ainda não chegou do OpenBot.",
+   "unblock": "Robin e Lanterna mandarem a lista. Aí cada correção vira um PR pequeno.",
+   "items": ["EX-9", "EX-11"]
+  },
+  {
+   "id": "P-3",
+   "title": "Conferir os 12 casos da virada do dia",
+   "status": "pausado",
+   "since": "2026-12-17",
+   "reason": "O PR 139 já programa 13 testes da virada da meia-noite. Falta comparar com os 12 casos que o OpenBot escreveu, que ainda não chegaram.",
+   "unblock": "Flash e Robin mandarem os passos e o resultado esperado de cada caso.",
+   "items": ["EX-10"]
+  },
+  {
+   "id": "P-4",
+   "title": "Fechar a revisão dos feriados",
+   "status": "pausado",
+   "since": "2026-12-17",
+   "reason": "A tabela de 2026 e 2027 está conferida, mas o Paraguai costuma mudar feriados por decreto no fim do ano.",
+   "unblock": "Nova conferência no fim de dezembro de 2026, depois do PR 138 entrar.",
+   "items": ["F3-6"]
   }
  ],
  "log": [
@@ -1591,6 +1718,54 @@
   {
    "date": "2026-12-17",
    "text": "F3-8 saiu do plano por decisão do Icaro (17/12): o Sun não vai importar dados do protótipo do Qwen; quem quiser usar começa no app novo. O MVP passa de 41 para 40 itens."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Painel ganhou a seção \"Precisa do Icaro\", com tudo que trava num passo dele (senha da homologação, Gmail do Sun, teste no celular, teste fechado na Play). Pedido do Icaro: juntar numa lista só para ele resolver pelo PC; o resto segue sem parar."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-13: a Vercel passa a publicar só a main; as branches de PR não geram mais prévia. Motivo: o limite grátis de 100 publicações por dia acabou de novo hoje por causa das prévias. Pedido do Icaro: PRs maiores para gastar menos cota."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Precisa do Icaro ganhou o item I-6: rever os desenhos de tela decididos pelo Claude em nome dele (Feriados, Acerca de, recálculo, dados anteriores, tipo de guarda e a Lixeira com conflito). Pedido do Icaro."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Regra nova do Icaro para a cota da Vercel: PRs pequenos e organizados, contar as publicações antes de cada merge na main e avisá-lo ao chegar a 50 em 24 h, sem bloquear. Escrita no AGENTS.md. Nas últimas 24 h foram 32 publicações da main."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-13 corrigida a pedido do Icaro: a main também deixa de publicar sozinha. Os PRs seguem pequenos e separados no GitHub; a Vercel publica uma vez só por leva, no fim do dia ou quando ele pedir, com aviso antes."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "F3-6: revisão de 17/12 dos feriados. 2027 segue sem decreto de traslado ou feriado extra; a base do app bate com a lei. Achados cinco decretos de 2026 que ainda não estão no app (traslados de 1/3, 20/6 e 29/9 e feriados extras em 30/6 e 7/12); como eles excluem os serviços médicos de urgência, aplicar depende de decisão do Icaro (item I-5 em Precisa do Icaro). F3-6 fecha depois da última consulta no fim de dezembro."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Regra nova do Icaro para a cota da Vercel: PRs pequenos e organizados, no máximo 50 publicações em 24 h, contando antes de cada merge na main; passar de 50 só com aviso a ele. Escrita no AGENTS.md. Nas últimas 24 h foram 32 publicações da main."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Regra nova do Icaro: o que não pode ser feito na hora fica pausado numa seção própria do painel, com o motivo e o que destrava, e o trabalho segue em outra tarefa. Seção Pausados criada com 4 itens."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "O Icaro liberou a conta de homologação como conta real para os testes de F0-9, F3-1, F3-3, F3-4, F3-5 e F4-1. Esses itens agora esperam só o teste do OpenBot com ela; se a senha for recusada de novo, vão para Pausados com esse motivo."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-10: 13 testes novos do dia de hoje com o app aberto: antes de carregar, 23:59 local, meia-noite local e não a de UTC, vários dias dormindo, data do celular voltando, virada do ano, 29 de fevereiro, aviso às telas, sem checar em segundo plano, checar ao voltar para a tela, a cada minuto, falha de recarga sem quebrar e troca de store. Segue em andamento até o teste no aparelho passando da meia-noite."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-10: entraram os casos da lista do OpenBot que faltavam: virada do dia no Brasil, o fuso de Asunción em anos com e sem horário de verão, a Lixeira dizendo hoje e ontem na virada e o tipo de dia passando de semana para feriado na meia-noite de 7 para 8/12."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "F3-2 e F3-5: 20 testes novos dos fluxos das telas de conta (entrar, criar conta, recuperar, confirmar correo, nova senha e enlace inválido) com um login falso, cobrindo o que cada botão chama, as validações e as mensagens de erro. As telas de nova senha e de enlace inválido não tinham teste nenhum."
   },
   {
    "date": "2026-12-17",
