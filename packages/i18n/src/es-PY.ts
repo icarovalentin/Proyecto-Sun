@@ -670,7 +670,7 @@ export const esPY = {
   'onb.doneLeadWithShift':
     'Tu primera guardia ya está en el calendario. Cuando {inst} te pague, marcá el lote como cobrado.',
   'onb.doneLeadSkip':
-    'Ya creaste {inst}. Tocá + en el calendario cuando quieras cargar tu primera guardia.',
+    'Ya creaste {inst}. Tocá un día del calendario cuando quieras cargar tu primera guardia.',
   'onb.doneReadyInst': 'lista para tus guardias',
   'onb.goCalendar': 'Ir al calendario',
   'pdf.title': 'Informe de guardias',

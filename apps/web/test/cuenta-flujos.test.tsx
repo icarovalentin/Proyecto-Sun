@@ -1,0 +1,410 @@
+// @vitest-environment jsdom
+import '@testing-library/jest-dom/vitest';
+import 'fake-indexeddb/auto';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { SunDatabase, type SupabaseClient } from '@sun/data';
+import { SunProvider } from '../src/data/SunContext';
+import type { AuthController, AuthResult, AuthUser } from '../src/data/auth';
+import {
+  CuentaConfirmarScreen,
+  CuentaEntrarScreen,
+  CuentaErrorEnlaceScreen,
+  CuentaNuevaClaveScreen,
+  CuentaRecuperarScreen,
+} from '../src/screens/CuentaScreens';
+
+/**
+ * F3-2 / F3-5: fluxos das telas de conta (refs 16, 17, 18, nova senha e link inválido)
+ * com um AuthController falso. Cobre o que os testes estáticos de cuenta.test.tsx
+ * não cobrem: o que cada botão chama, as validações e as mensagens de erro.
+ */
+
+const ok: AuthResult = { ok: true };
+const fail: AuthResult = { ok: false, message: 'recusado no teste' };
+const needsConfirmation: AuthResult = { ok: true, needsConfirmation: true };
+
+function createAuth(overrides: Partial<AuthController> = {}, configured = true) {
+  let user: AuthUser | null = null;
+  const controller: AuthController = {
+    configured,
+    client: configured ? ({} as SupabaseClient) : null,
+    getUser: vi.fn(async () => user),
+    subscribe: () => () => {},
+    watchCallbacks: () => () => {},
+    isRecovering: () => false,
+    updatePassword: vi.fn(async () => ok),
+    cancelRecovery: vi.fn(async () => ok),
+    signInWithGoogle: vi.fn(async () => ok),
+    signUpWithEmail: vi.fn(async () => ok),
+    signInWithEmail: vi.fn(async () => ok),
+    resetPassword: vi.fn(async () => ok),
+    resendConfirmation: vi.fn(async () => ok),
+    signOut: vi.fn(async () => ok),
+    deleteAccount: vi.fn(async () => ok),
+    ...overrides,
+  };
+  return {
+    controller,
+    setUser(next: AuthUser | null) {
+      user = next;
+    },
+  };
+}
+
+function renderWith(controller: AuthController, ui: ReactNode) {
+  return render(<SunProvider auth={controller}>{ui}</SunProvider>);
+}
+
+function typeInto(input: Element | null, value: string) {
+  if (!input) throw new Error('campo não encontrado');
+  fireEvent.change(input, { target: { value } });
+}
+
+afterEach(async () => {
+  cleanup();
+  vi.useRealTimers();
+  await new SunDatabase('sun:guest').delete();
+});
+
+describe('CuentaEntrarScreen (ref 16)', () => {
+  it('entra com o correo sem espaços e a senha digitada', async () => {
+    const auth = createAuth();
+    const { container } = renderWith(
+      auth.controller,
+      <CuentaEntrarScreen onBack={vi.fn()} onForgot={vi.fn()} onConfirmationRequired={vi.fn()} />,
+    );
+    typeInto(container.querySelector('input[type=email]'), '  ana@ejemplo.com ');
+    typeInto(container.querySelector('input[autocomplete=current-password]'), 'clave-1234');
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+    await waitFor(() =>
+      expect(auth.controller.signInWithEmail).toHaveBeenCalledWith('ana@ejemplo.com', 'clave-1234'),
+    );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('não chama o Supabase com correo inválido e avisa', async () => {
+    const auth = createAuth();
+    const { container } = renderWith(
+      auth.controller,
+      <CuentaEntrarScreen onBack={vi.fn()} onForgot={vi.fn()} onConfirmationRequired={vi.fn()} />,
+    );
+    typeInto(container.querySelector('input[type=email]'), 'ana-sin-arroba');
+    typeInto(container.querySelector('input[autocomplete=current-password]'), 'clave-1234');
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Escribí un correo válido.');
+    expect(auth.controller.signInWithEmail).not.toHaveBeenCalled();
+  });
+
+  it('mostra o erro de login quando o Supabase recusa', async () => {
+    const auth = createAuth({ signInWithEmail: vi.fn(async () => fail) });
+    const { container } = renderWith(
+      auth.controller,
+      <CuentaEntrarScreen onBack={vi.fn()} onForgot={vi.fn()} onConfirmationRequired={vi.fn()} />,
+    );
+    typeInto(container.querySelector('input[type=email]'), 'ana@ejemplo.com');
+    typeInto(container.querySelector('input[autocomplete=current-password]'), 'errada-123');
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'No pudimos iniciar sesión. Revisá tu correo y contraseña.',
+    );
+  });
+
+  it('ao criar conta exige 8 caracteres e leva à confirmação do correo', async () => {
+    const onConfirmationRequired = vi.fn();
+    const auth = createAuth({
+      signUpWithEmail: vi.fn(async () => needsConfirmation),
+    });
+    const { container } = renderWith(
+      auth.controller,
+      <CuentaEntrarScreen
+        initialCreateAccount
+        onBack={vi.fn()}
+        onForgot={vi.fn()}
+        onConfirmationRequired={onConfirmationRequired}
+      />,
+    );
+    typeInto(container.querySelector('input[type=email]'), 'ana@ejemplo.com');
+    typeInto(container.querySelector('input[type=password]'), 'corta');
+    fireEvent.click(screen.getByRole('button', { name: 'Crear cuenta' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'La contraseña debe tener al menos 8 caracteres.',
+    );
+    expect(auth.controller.signUpWithEmail).not.toHaveBeenCalled();
+
+    typeInto(container.querySelector('input[type=password]'), 'larga-12345');
+    fireEvent.click(screen.getByRole('button', { name: 'Crear cuenta' }));
+    await waitFor(() => expect(onConfirmationRequired).toHaveBeenCalledWith('ana@ejemplo.com'));
+    expect(auth.controller.signUpWithEmail).toHaveBeenCalledWith('ana@ejemplo.com', 'larga-12345');
+  });
+
+  it('sem Supabase configurado avisa e não tenta entrar', async () => {
+    const auth = createAuth({}, false);
+    const { container } = renderWith(
+      auth.controller,
+      <CuentaEntrarScreen onBack={vi.fn()} onForgot={vi.fn()} onConfirmationRequired={vi.fn()} />,
+    );
+    typeInto(container.querySelector('input[type=email]'), 'ana@ejemplo.com');
+    typeInto(container.querySelector('input[autocomplete=current-password]'), 'clave-1234');
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+    expect(await screen.findByText(/El acceso por correo requiere conexión/)).toBeInTheDocument();
+    expect(auth.controller.signInWithEmail).not.toHaveBeenCalled();
+  });
+});
+
+describe('CuentaRecuperarScreen (ref 17)', () => {
+  it('pede o enlace e segue para a confirmação com o correo limpo', async () => {
+    const onSent = vi.fn();
+    const auth = createAuth();
+    const { container } = renderWith(
+      auth.controller,
+      <CuentaRecuperarScreen onBack={vi.fn()} onSent={onSent} />,
+    );
+    typeInto(container.querySelector('input[type=email]'), ' ana@ejemplo.com ');
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar enlace' }));
+    await waitFor(() => expect(onSent).toHaveBeenCalledWith('ana@ejemplo.com'));
+    expect(auth.controller.resetPassword).toHaveBeenCalledWith('ana@ejemplo.com');
+  });
+
+  it('mostra erro quando o envio falha e não avança', async () => {
+    const onSent = vi.fn();
+    const auth = createAuth({ resetPassword: vi.fn(async () => fail) });
+    const { container } = renderWith(
+      auth.controller,
+      <CuentaRecuperarScreen onBack={vi.fn()} onSent={onSent} />,
+    );
+    typeInto(container.querySelector('input[type=email]'), 'ana@ejemplo.com');
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar enlace' }));
+    expect(
+      await screen.findByText('No pudimos enviar el enlace. Probá de nuevo.'),
+    ).toBeInTheDocument();
+    expect(onSent).not.toHaveBeenCalled();
+  });
+
+  it('não envia com correo inválido', async () => {
+    const auth = createAuth();
+    const { container } = renderWith(
+      auth.controller,
+      <CuentaRecuperarScreen onBack={vi.fn()} onSent={vi.fn()} />,
+    );
+    typeInto(container.querySelector('input[type=email]'), 'ana@');
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar enlace' }));
+    expect(await screen.findByText('Escribí un correo válido.')).toBeInTheDocument();
+    expect(auth.controller.resetPassword).not.toHaveBeenCalled();
+  });
+});
+
+describe('CuentaConfirmarScreen (ref 18)', () => {
+  it('só deixa reenviar depois de 42 segundos e reenvia a confirmação', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    const auth = createAuth();
+    renderWith(
+      auth.controller,
+      <CuentaConfirmarScreen email="ana@ejemplo.com" onBack={vi.fn()} onChangeEmail={vi.fn()} />,
+    );
+    const resend = screen.getByRole('button', { name: /Reenviar el enlace/ });
+    expect(resend).toBeDisabled();
+    for (let i = 0; i < 42; i += 1) {
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+    }
+    expect(resend).toBeEnabled();
+    expect(resend).toHaveTextContent('Tocá para enviarlo otra vez');
+    fireEvent.click(resend);
+    await waitFor(() =>
+      expect(auth.controller.resendConfirmation).toHaveBeenCalledWith('ana@ejemplo.com'),
+    );
+    expect(auth.controller.resetPassword).not.toHaveBeenCalled();
+    expect(resend).toBeDisabled();
+  });
+
+  it('na recuperação, reenviar pede outro enlace de senha', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    const auth = createAuth();
+    renderWith(
+      auth.controller,
+      <CuentaConfirmarScreen
+        email="ana@ejemplo.com"
+        recovery
+        onBack={vi.fn()}
+        onChangeEmail={vi.fn()}
+      />,
+    );
+    for (let i = 0; i < 42; i += 1) {
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+    }
+    fireEvent.click(screen.getByRole('button', { name: /Reenviar el enlace/ }));
+    await waitFor(() =>
+      expect(auth.controller.resetPassword).toHaveBeenCalledWith('ana@ejemplo.com'),
+    );
+    expect(auth.controller.resendConfirmation).not.toHaveBeenCalled();
+  });
+
+  it('"Ya lo confirmé" avisa quando a conta ainda não foi confirmada', async () => {
+    const onBack = vi.fn();
+    const auth = createAuth();
+    renderWith(
+      auth.controller,
+      <CuentaConfirmarScreen email="ana@ejemplo.com" onBack={onBack} onChangeEmail={vi.fn()} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Ya lo confirmé' }));
+    expect(
+      await screen.findByText('Todavía no recibimos la confirmación. Abrí el enlace en tu correo.'),
+    ).toBeInTheDocument();
+    expect(onBack).not.toHaveBeenCalled();
+  });
+
+  it('"Ya lo confirmé" volta quando o Supabase já mostra o usuário', async () => {
+    const onBack = vi.fn();
+    const auth = createAuth();
+    renderWith(
+      auth.controller,
+      <CuentaConfirmarScreen email="ana@ejemplo.com" onBack={onBack} onChangeEmail={vi.fn()} />,
+    );
+    await waitFor(() => expect(auth.controller.getUser).toHaveBeenCalled());
+    auth.setUser({
+      id: 'cccccccc-0000-4000-8000-000000000003',
+      email: 'ana@ejemplo.com',
+      name: null,
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Ya lo confirmé' }));
+    await waitFor(() => expect(onBack).toHaveBeenCalled());
+  });
+
+  it('na recuperação, "Ya abrí el enlace" explica onde abrir o enlace', async () => {
+    const auth = createAuth();
+    renderWith(
+      auth.controller,
+      <CuentaConfirmarScreen
+        email="ana@ejemplo.com"
+        recovery
+        onBack={vi.fn()}
+        onChangeEmail={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Ya abrí el enlace' }));
+    expect(
+      await screen.findByText('Abrí el enlace del correo en este dispositivo para continuar.'),
+    ).toBeInTheDocument();
+  });
+
+  it('"Cambiar el correo" chama a troca de correo', () => {
+    const onChangeEmail = vi.fn();
+    renderWith(
+      createAuth().controller,
+      <CuentaConfirmarScreen
+        email="ana@ejemplo.com"
+        onBack={vi.fn()}
+        onChangeEmail={onChangeEmail}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar el correo' }));
+    expect(onChangeEmail).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('CuentaNuevaClaveScreen (nova senha depois do enlace)', () => {
+  function passwords(container: HTMLElement) {
+    const [first, second] = Array.from(container.querySelectorAll('input[type=password]'));
+    return { first: first ?? null, second: second ?? null };
+  }
+
+  it('recusa senha curta e senhas diferentes sem chamar o Supabase', async () => {
+    const auth = createAuth();
+    const { container } = renderWith(
+      auth.controller,
+      <CuentaNuevaClaveScreen onSaved={vi.fn()} onCanceled={vi.fn()} />,
+    );
+    const { first, second } = passwords(container);
+    typeInto(first, 'corta');
+    typeInto(second, 'corta');
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar contraseña' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'La contraseña debe tener al menos 8 caracteres.',
+    );
+    typeInto(first, 'larga-12345');
+    typeInto(second, 'larga-54321');
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar contraseña' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Las contraseñas deben ser iguales.',
+    );
+    expect(auth.controller.updatePassword).not.toHaveBeenCalled();
+  });
+
+  it('salva a senha nova e avisa a tela', async () => {
+    const onSaved = vi.fn();
+    const auth = createAuth();
+    const { container } = renderWith(
+      auth.controller,
+      <CuentaNuevaClaveScreen onSaved={onSaved} onCanceled={vi.fn()} />,
+    );
+    const { first, second } = passwords(container);
+    typeInto(first, 'larga-12345');
+    typeInto(second, 'larga-12345');
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar contraseña' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    expect(auth.controller.updatePassword).toHaveBeenCalledWith('larga-12345');
+  });
+
+  it('mostra erro quando o Supabase não salva', async () => {
+    const onSaved = vi.fn();
+    const auth = createAuth({ updatePassword: vi.fn(async () => fail) });
+    const { container } = renderWith(
+      auth.controller,
+      <CuentaNuevaClaveScreen onSaved={onSaved} onCanceled={vi.fn()} />,
+    );
+    const { first, second } = passwords(container);
+    typeInto(first, 'larga-12345');
+    typeInto(second, 'larga-12345');
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar contraseña' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos guardar la contraseña.');
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it('voltar cancela a recuperação', async () => {
+    const onCanceled = vi.fn();
+    const auth = createAuth();
+    renderWith(
+      auth.controller,
+      <CuentaNuevaClaveScreen onSaved={vi.fn()} onCanceled={onCanceled} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Volver' }));
+    await waitFor(() => expect(onCanceled).toHaveBeenCalledTimes(1));
+    expect(auth.controller.cancelRecovery).toHaveBeenCalledTimes(1);
+  });
+
+  it('avisa quando não consegue sair da recuperação', async () => {
+    const onCanceled = vi.fn();
+    const auth = createAuth({ cancelRecovery: vi.fn(async () => fail) });
+    renderWith(
+      auth.controller,
+      <CuentaNuevaClaveScreen onSaved={vi.fn()} onCanceled={onCanceled} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Volver' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'No pudimos salir de la recuperación. Probá de nuevo.',
+    );
+    expect(onCanceled).not.toHaveBeenCalled();
+  });
+});
+
+describe('CuentaErrorEnlaceScreen (enlace inválido)', () => {
+  it('mostra o aviso e oferece pedir outro enlace ou voltar', () => {
+    const onBack = vi.fn();
+    const onRecover = vi.fn();
+    renderWith(
+      createAuth().controller,
+      <CuentaErrorEnlaceScreen onBack={onBack} onRecover={onRecover} />,
+    );
+    expect(screen.getByText('Revisá el enlace')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Pedir otro enlace de recuperación' }));
+    expect(onRecover).toHaveBeenCalledTimes(1);
+    const back = screen.getAllByRole('button', { name: 'Volver' });
+    fireEvent.click(back[back.length - 1]!);
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+});

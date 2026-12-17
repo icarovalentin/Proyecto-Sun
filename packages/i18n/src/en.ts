@@ -527,8 +527,8 @@ export const en: Catalog = {
   'lote.paidTodayNote': 'paid on {date}',
   'lote.paidToday': 'paid today, {date}',
   'lote.counts': '{count, plural, one {# shift} other {# shifts}} · {hours} h ·',
-  'lote.diurnasCount': '{count} day · {amount}',
-  'lote.nocturnasCount': '{count} night · {amount}',
+  'lote.diurnasCount': '{count, plural, one {# day shift} other {# day shifts}} · {amount}',
+  'lote.nocturnasCount': '{count, plural, one {# night shift} other {# night shifts}} · {amount}',
   'lote.lockedBanner': 'Batch locked. Unmark payment first to edit a shift.',
   'lote.guardiasHeading': 'BATCH SHIFTS',
   'lote.pdf': 'PDF',
@@ -663,7 +663,7 @@ export const en: Catalog = {
   'onb.doneLeadWithShift':
     'Your first shift is now on the calendar. When {inst} pays you, mark the batch as paid.',
   'onb.doneLeadSkip':
-    'You created {inst}. Tap + on the calendar whenever you want to log your first shift.',
+    'You created {inst}. Tap a day on the calendar whenever you want to log your first shift.',
   'onb.doneReadyInst': 'ready for your shifts',
   'onb.goCalendar': 'Go to calendar',
   'pdf.title': 'Shift report',
