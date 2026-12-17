@@ -909,6 +909,10 @@
  "log": [
   {
     "date": "2026-12-17",
+    "text": "F3-4 (proposta de desenho 53, ainda sem código): na Lixeira, cada versão do conflito mostra o horário (início e fim) e o que é diferente entre as duas fica marcado em âmbar; o aviso de cima diz o que mudou, por exemplo horário e valor. Falta o Icaro aprovar o desenho antes de virar código. F3-4 segue em andamento."
+  },
+  {
+    "date": "2026-12-17",
     "text": "Calendário no computador: voltam os botões Hoy, mês anterior e mês seguinte ao lado do título (como no AEscritorio), dá para trocar de mês arrastando com o mouse ou deslizando dois dedos no trackpad sobre o calendário, e os cards da direita (próxima guardia, mês cobrado, Por cobrar) ficam fixos enquanto só o calendário rola. Celular sem mudança."
   },
   {
