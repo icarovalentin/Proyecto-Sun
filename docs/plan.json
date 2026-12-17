@@ -1789,6 +1789,10 @@
   {
    "date": "2026-12-17",
    "text": "EX-9: o calendário do celular passa a medir a altura que está de fato visível (sem a barra do navegador), não a altura total da janela. Diferença 2 da auditoria de telas do OpenBot."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-11: no Lote em inglês, a contagem de guardas deixou de dizer \"2 day\" e \"2 night\"; agora diz \"1 day shift\" e \"2 night shifts\". Diferença 6 da auditoria de telas do OpenBot."
   }
  ]
 }
