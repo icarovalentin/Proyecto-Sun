@@ -1793,6 +1793,10 @@
   {
    "date": "2026-12-17",
    "text": "EX-11: no Lote em inglês, a contagem de guardas deixou de dizer \"2 day\" e \"2 night\"; agora diz \"1 day shift\" e \"2 night shifts\". Diferença 6 da auditoria de telas do OpenBot."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-11: o fim do onboarding (quando a pessoa pula a primeira guarda) dizia para tocar no + do calendário, botão que já não existe. Agora diz para tocar num dia do calendário, nas três línguas, com teste que impede o + voltar aos textos. Diferença 5 da auditoria de telas do OpenBot."
   }
  ]
 }

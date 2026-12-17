@@ -107,3 +107,11 @@ describe('plurals', () => {
     expect(en.t('lote.nocturnasCount', { count: 2, amount: 'x' })).toBe('2 night shifts · x');
   });
 });
+
+it('no text sends the user to the "+" button, which the calendar no longer has', () => {
+  for (const catalog of [esPY, ptBR, en]) {
+    for (const [key, text] of Object.entries(catalog)) {
+      expect(`${key}: ${text}`).not.toMatch(/\b(Tocá|Toque em|Tap) \+/);
+    }
+  }
+});

@@ -663,7 +663,7 @@ export const en: Catalog = {
   'onb.doneLeadWithShift':
     'Your first shift is now on the calendar. When {inst} pays you, mark the batch as paid.',
   'onb.doneLeadSkip':
-    'You created {inst}. Tap + on the calendar whenever you want to log your first shift.',
+    'You created {inst}. Tap a day on the calendar whenever you want to log your first shift.',
   'onb.doneReadyInst': 'ready for your shifts',
   'onb.goCalendar': 'Go to calendar',
   'pdf.title': 'Shift report',
