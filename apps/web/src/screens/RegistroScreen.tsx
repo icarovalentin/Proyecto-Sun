@@ -2025,7 +2025,9 @@ function RegistroForm({
                   ? t.t('conflict.overlap.action')
                   : t.t('reg.save')}
             </span>
-            <span style={{ fontFamily: DISPLAY, color: '#FFB27A' }}>{formattedAmount}</span>
+            <span style={{ fontFamily: DISPLAY, color: 'var(--sol-on-ink)' }}>
+              {formattedAmount}
+            </span>
           </button>
         </div>
       )}
@@ -2383,7 +2385,9 @@ function RegistroForm({
                   ? t.t('conflict.overlap.action')
                   : t.t('reg.save')}
             </span>
-            <span style={{ fontFamily: DISPLAY, color: '#FFB27A' }}>{formattedAmount}</span>
+            <span style={{ fontFamily: DISPLAY, color: 'var(--sol-on-ink)' }}>
+              {formattedAmount}
+            </span>
           </button>
         </div>
       )}

@@ -17,6 +17,7 @@
   --sol-ink-badge: #8a3a00;
   --sol-bg: #ffe6d2;
   --sol-soft: #ffb27a;
+  --sol-on-ink: #ffb27a;
 
   --hero-bg: #1d1b2c;
   --nav-bg: #1d1b2c;
@@ -75,6 +76,7 @@
   --sol: #ffa057;
   --sol-ink: #ffa057;
   --sol-ink-badge: #ffb27a;
+  --sol-on-ink: #b54a00;
   --sol-bg: #352417;
 
   --bad-text-on-bg: #ff85aa;
@@ -2577,7 +2579,11 @@ button {
 
 .sol-reg-24h-badge {
   font-size: 11.5px;
-  color: var(--sol-soft);
+  color: var(--sol-ink);
+}
+
+.sol-reg-24h-btn.is-active .sol-reg-24h-badge {
+  color: var(--sol-on-ink);
 }
 
 .sol-reg-rate-meta {
@@ -2684,7 +2690,7 @@ button {
 
 .sol-reg-save-fee {
   font-family: var(--font-display);
-  color: var(--sol-soft);
+  color: var(--sol-on-ink);
 }
 
 /* ---------------------------------------------------------------- Perfil (APerfil.dc.html) */

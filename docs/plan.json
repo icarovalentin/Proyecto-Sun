@@ -2011,6 +2011,10 @@
   },
   {
    "date": "2026-12-17",
+   "text": "V11-2: ajustado o contraste do valor de salvar e do estilo de badge 24 h no Registro, com testes em ambos os temas."
+  },
+  {
+   "date": "2026-12-17",
    "text": "Passagem do trabalho para o Doutor Destino e a equipe do OpenBot em docs/handoff-doutor.md (PRs abertos, ordem de merge, itens que faltam, Pausados, Precisa do Icaro e regras do Icaro) e conclusão do EX-16 (PR 161 na main e publicado em produção)."
   },
   {
