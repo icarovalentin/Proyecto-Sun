@@ -1525,6 +1525,10 @@
   },
   {
    "date": "2026-12-17",
+   "text": "EX-11 (telas no design): Ajustes e Perfil. A lista de feriados aparecia no topo de Ajustes com campos sem estilo; agora fica depois de \"País y moneda\", fechada num cartão como as outras linhas, e ao abrir mostra o ano com setas, os feriados em campos do design e os botões \"Agregar feriado\" e \"Guardar lista\" no padrão. O Perfil e a linha \"Copia en la nube\" de Ajustes mostram \"Sincronizado\" quando a conta está sincronizada (como na ref 08), e não mais sempre \"En este dispositivo\". Decidi por ele: a lista de feriados não tem referência própria, então segue o padrão das linhas de Ajustes (ref 10)."
+  },
+  {
+   "date": "2026-12-17",
    "text": "F2-1b e F4-2: kit do teste fechado em docs/teste-fechado.md, com convite e lembrete em espanhol, o que pedir para testar, perguntas de retorno, controle dos 14 dias e rascunho do pedido de acesso à produção da Play. Nada foi mexido no Play Console; os dois itens seguem como estavam."
   }
  ]
