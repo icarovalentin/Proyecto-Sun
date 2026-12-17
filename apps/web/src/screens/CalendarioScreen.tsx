@@ -1684,7 +1684,7 @@ export function CalendarioScreen({
               trackColor="rgba(255, 255, 255, 0.12)"
               innerBg="var(--hero-bg)"
             >
-              <span className="sol-hero-hours">12 h</span>
+              <span className="sol-hero-hours">{t.t('guardia.hours', { hours: 12 })}</span>
             </ClockDial>
             <span className="sol-hero-body">
               <span className="sol-hero-eyebrow">{t.t('cal.noUpcoming')}</span>

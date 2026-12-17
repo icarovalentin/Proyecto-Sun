@@ -586,7 +586,9 @@ export function InformePdf({
           <View style={{ flexDirection: 'column', gap: px(14) }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: px(8) }}>
               <Logo size={26} bg={C.paper} />
-              <Text style={{ ...display, fontSize: px(20), letterSpacing: px(-0.4) }}>Sun</Text>
+              <Text style={{ ...display, fontSize: px(20), letterSpacing: px(-0.4) }}>
+                {t.t('app.name')}
+              </Text>
             </View>
             <View style={{ flexDirection: 'column', gap: px(4) }}>
               <Eb color={C.sunSoft}>{t.t('pdf.eyebrow')}</Eb>

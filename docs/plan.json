@@ -466,7 +466,7 @@
    "title": "Textos finais",
    "what": "Espanhol paraguaio com voseo, onboarding, estados vazios.",
    "doneWhen": "nenhum texto estranho.",
-   "status": "backlog"
+   "status": "concluido"
   },
   {
    "id": "F4-4",
@@ -845,6 +845,10 @@
   }
  ],
  "log": [
+  {
+   "date": "2026-12-16",
+   "text": "F4-3 concluída: auditoria de strings web, correção de voseo no catálogo es-PY, substituição de literais seguros por chaves i18n e teste contra resíduos PT-BR/formais."
+  },
   {
    "date": "2026-12-06",
    "text": "Onboarding de demonstração isolado em 6 etapas (com replay no Perfil e dados fictícios em memória) e gestos reais confirmados (duplo toque para pré-preencher registro sem auto-salvar, pintura de seleção múltipla e mover plantão com confirmação e desfazer). Toque físico, hápticos e TalkBack seguem pendentes de aparelho."

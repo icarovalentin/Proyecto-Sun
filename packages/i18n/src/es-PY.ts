@@ -743,7 +743,7 @@ export const esPY = {
   'cobro.confirm': 'Marcar cobrado',
   'cobro.unmarkTitle': '¿Desmarcar el cobro?',
   'cobro.unmarkText':
-    'El lote de <b>{inst} · {month}</b> vuelve a pendiente y {count, plural, one {su guardia se puede editar otra vez} other {sus # guardias se pueden editar otra vez}}. Se borra el registro del cobro del {date}.',
+    'El lote de <b>{inst} · {month}</b> vuelve a pendiente y {count, plural, one {tu guardia se puede editar otra vez} other {tus # guardias se pueden editar otra vez}}. Se borra el registro del cobro del {date}.',
   'cobro.unmarkConfirm': 'Desmarcar cobro',
   'cobro.keepPaid': 'Mantener cobrado',
   'guardia.deleteTitle': '¿Eliminar esta guardia?',
@@ -755,7 +755,8 @@ export const esPY = {
   'inst.deleteTitle': '¿Eliminar {name}?',
   'inst.deleteText':
     'Tiene <b>{count, plural, one {# guardia} other {# guardias}}</b> registradas ({amount}). Si la eliminás, esas guardias también se borran de tu calendario, tus lotes y tu resumen.',
-  'inst.deleteTextEmpty': 'No tiene guardias registradas. Podés volver a crearla cuando quieras.',
+  'inst.deleteTextEmpty':
+    'Esta institución no tiene guardias registradas. Podés volver a crearla cuando quieras.',
   'inst.deleteConfirm':
     '{count, plural, =0 {Eliminar institución} one {Eliminar con su guardia} other {Eliminar con sus # guardias}}',
   'inst.deleteBackup': 'Antes, guardá una copia de seguridad',
@@ -1037,7 +1038,7 @@ export const esPY = {
   'recal.error': 'Error al recalcular. Intentá de nuevo.',
   'recal.selectInstTitle': 'Elegir institución',
   'recal.selectInstText':
-    'Hay varias instituciones con guardias en este período. Seleccione una para recalcular:',
+    'Hay varias instituciones con guardias en este período. Seleccioná una para recalcular:',
 
   'perfil.gestureDemo': 'Ver demostración de gestos',
   'perfil.gestureDemoSub': 'Practicá sin cambiar tus datos',

@@ -310,7 +310,7 @@ export function OnboardingScreen({
               <svg
                 viewBox="0 0 30 30"
                 role="img"
-                aria-label="Sun"
+                aria-label={t.t('app.name')}
                 style={{ position: 'relative', width: '37%', height: '37%' }}
               >
                 <circle cx="15" cy="15" r="14" fill="#F6F1E7" />
@@ -336,7 +336,7 @@ export function OnboardingScreen({
                   lineHeight: '1.05',
                 }}
               >
-                Sun
+                {t.t('app.name')}
               </span>
               <span
                 style={{
