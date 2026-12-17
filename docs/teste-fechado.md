@@ -8,6 +8,11 @@ Fonte: [Google Play Console · requisitos de teste](https://support.google.com/g
 Este kit deixa pronto o que dá para preparar sem aparelho e sem mexer no Play Console. Criar a
 lista de testadores, gerar o link de inscrição e mandar os convites fica com o Icaro.
 
+A conta é obrigatória no Sun, então cada testador recebe um e-mail de confirmação. Com o envio
+padrão do Supabase saem só 2 e-mails por hora, o que não dá para 12 testadores no mesmo dia. Vale
+ligar o SMTP próprio antes dos convites (decisão "Provedor de e-mail" no painel e
+[docs/email-smtp.md](email-smtp.md)).
+
 ## 1. Convite (WhatsApp, es-PY)
 
 Troque `[enlace]` pelo link de inscrição da trilha "Teste fechado - Alpha" (Play Console > Testes >
@@ -19,7 +24,8 @@ internos Sun".
 >
 > 1. Entrá a este enlace con la misma cuenta de Google de tu celular: [enlace]
 > 2. Tocá **Convertirse en verificador** y después **Descargar en Google Play**.
-> 3. Dejala instalada los 14 días, aunque no la uses todos los días. Si la desinstalás o salís
+> 3. Abrí Sun y creá tu cuenta con tu correo. Te llega un correo para confirmarla.
+> 4. Dejala instalada los 14 días, aunque no la uses todos los días. Si la desinstalás o salís
 >    del programa, el conteo de Google vuelve a cero.
 >
 > Cualquier cosa rara que veas, mandame un mensaje o una captura. ¡Gracias!
@@ -33,12 +39,12 @@ internos Sun".
 
 Uma lista curta, que cobre todas as funções (o Google pergunta se os testadores usaram tudo):
 
-| Semana | Pedido ao testador                                                         |
-| ------ | -------------------------------------------------------------------------- |
-| 1      | Abrir sem conta, registrar 2 ou 3 guardias reais da semana, ver o mês      |
-| 1      | Criar conta, confirmar o e-mail e ver as guardias no site                  |
-| 2      | Mover uma guardia, marcar um cobro, exportar o backup                      |
-| 2      | Abrir sem internet, registrar uma guardia e conferir que sincroniza depois |
+| Semana | Pedido ao testador                                                          |
+| ------ | --------------------------------------------------------------------------- |
+| 1      | Criar conta, confirmar o e-mail, registrar 2 ou 3 guardias reais, ver o mês |
+| 1      | Entrar com a mesma conta no site e ver as mesmas guardias                   |
+| 2      | Mover uma guardia, marcar um cobro, exportar o backup                       |
+| 2      | Abrir sem internet, registrar uma guardia e conferir que sincroniza depois  |
 
 ## 4. Perguntas de retorno (es-PY)
 
