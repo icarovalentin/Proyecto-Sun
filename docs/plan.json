@@ -2024,6 +2024,10 @@
   {
    "date": "2026-12-17",
    "text": "P-3 (EX-10) retomado: após a correção de store.ts no PR #168, os 16 novos testes do Flash (fe7cf5a) foram incluídos em apps/web/test/day-rollover-cases.test.tsx (33 testes no total cobrindo os 12 casos da virada do dia)."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Escolha registrada (decisão do Icaro via Claude Duet): iniciar em paralelo V11-2 (v1.1, modo escuro) e EX-17 (guardia acompanha o dedo/mouse ao arrastar no calendário), somente em escopo sem exigir aparelho físico, com Flash e Lanterna Verde."
   }
  ]
 }
