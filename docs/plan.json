@@ -1117,6 +1117,15 @@
    "reason": "Às 12:37 UTC a checagem de segurança do Claude barrou o merge do PR 137, já com CI verde e aprovado pelo Robin. Sem ele, os outros PRs aprovados (138 a 144 e 147 a 150) também esperam.",
    "unblock": "O Icaro confirmar de novo, numa mensagem dele, que o Claude pode mesclar esses PRs na main. Retomado às 12:38 UTC: o Icaro confirmou que pode mesclar agora e sempre, e os PRs entraram na main.",
    "items": ["EX-13", "EX-10", "EX-9"]
+  },
+  {
+   "id": "P-11",
+   "title": "Publicação agendada 3 vezes ao dia (PR 152)",
+   "status": "pausado",
+   "since": "2026-12-17",
+   "reason": "O Icaro assinou o teste grátis do Pro na Vercel e pediu que a publicação volte a ir junto com cada PR. O PR 152 fica aberto, guardado.",
+   "unblock": "Fim do teste do Pro: se ele voltar ao plano grátis, o 152 entra com o token da Vercel (I-7).",
+   "items": ["EX-13"]
   }
  ],
  "log": [
@@ -1851,6 +1860,10 @@
   {
    "date": "2026-12-17",
    "text": "V11-2: no modo escuro, os avisos de sucesso, erro e atenção ganharam fundo escuro tingido e letra clara (antes o fundo pastel do tema claro brilhava nos cartões escuros). Cores decididas pelo Claude seguindo o tom do Solsticio, com contraste testado; Icaro revê."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Publicação junto com cada PR de novo, a pedido do Icaro, enquanto durar o teste do Pro na Vercel: o vercel.json volta a publicar prévias e a produção a cada merge na main (desfaz o PR 137). A publicação agendada do PR 152 fica guardada (P-11). AGENTS.md ganha a regra de mesclar sem perguntar."
   },
   {
    "date": "2026-12-17",
