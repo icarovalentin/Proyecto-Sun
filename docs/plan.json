@@ -2032,6 +2032,10 @@
   {
    "date": "2026-12-17",
    "text": "EX-17: soltar fora da grade cancela o arrasto. Testes web verificam o cancelamento por toque e o destino real ao soltar com o mouse."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "V11-2: teste de contraste do tema escuro normaliza quebras de linha para a mesma verificação no Windows e no CI."
   }
  ]
 }

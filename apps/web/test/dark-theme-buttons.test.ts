@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const src = (path: string) => readFileSync(resolve(__dirname, '../src', path), 'utf8');
+const src = (path: string) =>
+  readFileSync(resolve(__dirname, '../src', path), 'utf8').replace(/\r\n/g, '\n');
 const styles = src('styles.css');
 
 function tokens(selector: string): Record<string, string> {
