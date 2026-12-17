@@ -598,9 +598,9 @@
    "id": "V11-2",
    "phase": "V11",
    "title": "Modo escuro",
-   "what": "Tema noturno completo.",
+   "what": "Tema noturno completo. O app já tinha o seletor Claro, Oscuro e Auto em Ajustes e as cores escuras do desenho 02; falta o resto das telas.",
    "doneWhen": "todas as telas legíveis no escuro.",
-   "status": "backlog"
+   "status": "andamento"
   },
   {
    "id": "V11-3",
@@ -1843,6 +1843,10 @@
   {
    "date": "2026-12-17",
    "text": "P-7 retomado: o Icaro confirmou que os PRs aprovados pelo Robin podem ser mesclados na main agora e sempre; 137 a 144 já entraram."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "V11-2 (modo escuro) começou. Primeiro passo: no modo Auto o app acompanha o celular enquanto está aberto (antes só lia ao abrir), e a barra do navegador fica escura junto com a página."
   }
  ]
 }
