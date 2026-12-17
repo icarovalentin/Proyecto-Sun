@@ -38,6 +38,10 @@
   --amb-bg: #fff1d2;
   --amb-ink: #6b4400;
   --amb-icon: #c98a00;
+  /* Older warning banners use these names; they are the soft amber of the design. */
+  --warn-bg: var(--amb-bg);
+  --warn-line: var(--amb-bg);
+  --warn-ink: var(--amb-ink);
 
   --cell: #ffffff;
   --today-bg: #1d1b2c;
@@ -1053,49 +1057,185 @@ button {
   }
 }
 
+/* Month chooser (MonthPicker): Solsticio bottom sheet on the phone (refs 24/27), dialog card
+   on the desktop. Month tiles follow the filter chips; the year uses the calendar title arrows. */
 .sol-month-dialog {
   box-sizing: border-box;
-  width: min(360px, calc(100% - 24px));
-  max-width: calc(100% - 24px);
-  max-height: calc(100% - 24px);
+  width: 100%;
+  max-width: 100%;
+  max-height: calc(100dvh - 24px);
+  margin: auto 0 0;
   overflow: auto;
   overscroll-behavior: contain;
   border: 0;
-  border-radius: 20px;
-  padding: 8px;
+  border-radius: 30px 30px 0 0;
+  padding: 10px 20px calc(28px + env(safe-area-inset-bottom, 0px));
   color: var(--ink);
   background: var(--bg);
+  font-family: Manrope, sans-serif;
 }
 .sol-month-dialog::backdrop {
-  background: rgb(0 0 0 / 0.5);
+  background: rgba(29, 27, 44, 0.42);
 }
 .sol-month-dialog form {
   display: grid;
   min-width: 0;
-  gap: 16px;
+  gap: 14px;
+}
+.sol-month-grip {
+  width: 40px;
+  height: 5px;
+  margin: 0 auto 2px;
+  border-radius: 3px;
+  background: #c9bfab;
+}
+.sol-month-head {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.sol-month-eyebrow {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 .sol-month-dialog h2 {
   margin: 0;
-  font-size: 22px;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+  line-height: 1.05;
   overflow-wrap: anywhere;
 }
-.sol-month-dialog input,
-.sol-month-dialog select {
+.sol-month-year {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 10px;
+}
+.sol-month-arrow {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.sol-month-year-input {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  font-size: 16px;
-  padding: 10px;
-}
-.sol-month-dialog form > div {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 12px;
-}
-.sol-month-dialog button {
-  min-height: 44px;
+  height: 52px;
   padding: 0 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 16px;
+  background: var(--cell);
+  color: var(--ink);
+  font:
+    800 22px 'Bricolage Grotesque',
+    sans-serif;
+  letter-spacing: -0.4px;
+  text-align: center;
+}
+.sol-month-year-input:focus {
+  outline: none;
+  border: 2px solid var(--ink);
+}
+.sol-month-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.sol-month-tile {
+  box-sizing: border-box;
+  min-width: 0;
+  height: 48px;
+  padding: 0 4px;
+  border: 1.5px solid var(--line);
+  border-radius: 16px;
+  background: var(--cell);
+  color: var(--ink);
+  font:
+    800 14px Manrope,
+    sans-serif;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.sol-month-tile.is-current {
+  border: 2px solid var(--ink);
+}
+.sol-month-tile[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+.sol-month-actions {
+  display: grid;
+  gap: 4px;
+  margin-top: 4px;
+}
+.sol-month-apply {
+  height: 58px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--ink);
+  color: var(--bg);
+  font:
+    800 16px Manrope,
+    sans-serif;
+  cursor: pointer;
+}
+.sol-month-cancel {
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font:
+    700 14px Manrope,
+    sans-serif;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.sol-month-dialog button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+@media (min-width: 960px) {
+  .sol-month-dialog {
+    width: min(420px, calc(100% - 48px));
+    margin: auto;
+    border-radius: 28px;
+    padding: 24px 20px 20px;
+    box-shadow: 0 18px 50px rgba(29, 27, 44, 0.28);
+  }
+  .sol-month-grip {
+    display: none;
+  }
+}
+
+/* Desktop calendar title (ref 15): month and year on one line, year same size, weight 400, muted. */
+.sol-cal-desktop-title .sol-cal-month-picker {
+  display: inline;
+  min-height: 0;
+}
+.sol-cal-desktop-title .sol-cal-year {
+  display: inline;
+  font-size: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
 }
 
 .sol-cal-shift-pill svg {

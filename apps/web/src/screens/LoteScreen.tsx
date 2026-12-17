@@ -7,6 +7,7 @@ import { LoteDesktop, summarizeBatchRates, type BatchComparison } from '../finan
 import { useInforme } from '../pdf/useInforme';
 import type { AppRoute } from '../routes';
 import { MiniSplit } from '../ui/parts';
+import { pickerDateLabel, SolDateField } from '../ui/pickerFields';
 import { circleBtn, DISPLAY, eyebrow, PATH, Svg } from '../ui/sol';
 import { useDesktop } from '../ui/useDesktop';
 import {
@@ -328,12 +329,12 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
           </h2>
           <div style={{ display: 'flex', gap: 10 }}>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <SolField
+              <SolDateField
                 label={t.t('cobro.date')}
                 inputRef={dateInput}
                 error={paySheet.dateError ? t.t('error.guardia.dateInvalid') : undefined}
-                type="date"
                 value={paySheet.date}
+                display={pickerDateLabel(t, paySheet.date, today)}
                 onChange={(v) => setPaySheet({ ...paySheet, date: v, dateError: false })}
               />
             </div>
