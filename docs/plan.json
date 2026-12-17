@@ -1356,6 +1356,10 @@
   {
    "date": "2026-12-16",
    "text": "Android v4: atualiza versionCode para 4 mantendo versionName 1.0 em apps/web/android/app/build.gradle para preparar a geração local assinada autorizada pelo Icaro (sem publicação na loja). Limites mantidos: commit no harness QA e tela Sobre pós-login no app completo ainda não verificados."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "F3-4 (fatia offline): a tela de conflito mostra, como na referência 39, se cada versão tinha valor manual ou sugerido e o horário da edição no fuso do país. Sem campo novo no banco; a origem por aparelho (compu/celular) segue fora. Revisão e QA pendentes."
   }
  ]
 }

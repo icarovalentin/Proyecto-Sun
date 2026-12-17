@@ -853,6 +853,10 @@ export const ptBR: Catalog = {
   'trash.lostHeading': 'VERSÃO SALVA NA LIXEIRA',
   'trash.useVersion': 'Usar esta versão',
   'trash.discard': 'Descartar',
+  'trash.versionMeta': '{jornada} · {amountKind} · {source}, {time}',
+  'trash.amountManual': 'valor manual',
+  'trash.amountSuggested': 'sugerido',
+  'trash.versionMetaNoTime': '{jornada} · {amountKind} · {source}',
   'trash.deletedHeading': 'EXCLUÍDOS',
   'trash.deletedMeta': '{jornada} · excluído em {date}',
   'trash.restoreConflict':

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { GuardiaConflictError, LockedError } from '@sun/data';
-import type { Guardia } from '@sun/core';
+import { COUNTRIES, type Guardia } from '@sun/core';
 import { DISPLAY, SolBanner, SolIcon } from '../components/Overlays';
 import { useSun } from '../data/SunContext';
 import { shortName } from '../ui/names';
@@ -29,6 +29,18 @@ const pageStyle: CSSProperties = {
 
 function cleanDate(text: string): string {
   return text.replace(/[.,]/g, '').trim();
+}
+
+/** "22:41" in the country's time zone, as ref 39 shows the moment of each version. */
+function editedTime(iso: string, locale: string, timeZone: string): string | null {
+  const when = new Date(iso);
+  if (Number.isNaN(when.getTime())) return null;
+  return new Intl.DateTimeFormat(locale, {
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZone,
+  }).format(when);
 }
 
 function SplitBadge({ jornada, color }: { jornada: Guardia['jornada']; color: string }) {
@@ -107,6 +119,20 @@ export function PapeleraScreen({
   }, [restoreError, refreshFailed]);
 
   const instById = useMemo(() => new Map(institutions.map((i) => [i.id, i])), [institutions]);
+  const timeZone = COUNTRIES[t.country].timeZone;
+
+  /** Ref 39 meta line: what each version carried (manual or suggested value) and when it was edited. */
+  const versionMeta = (g: Guardia, source: string): string => {
+    const params = {
+      jornada: t.t(`jornada.${g.jornada}`),
+      amountKind: t.t(g.amountIsManual ? 'trash.amountManual' : 'trash.amountSuggested'),
+      source,
+    };
+    const time = editedTime(g.updatedAt, t.locale, timeZone);
+    return time === null
+      ? t.t('trash.versionMetaNoTime', params)
+      : t.t('trash.versionMeta', { ...params, time });
+  };
 
   const storedConflict = useMemo(() => {
     const first = conflicts.find((c) => c.entity === 'guardias');
@@ -225,7 +251,7 @@ export function PapeleraScreen({
                   · {cleanDate(t.date(conflict.kept.date))}
                 </span>
                 <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
-                  {`${t.t(`jornada.${conflict.kept.jornada}`)} · ${conflict.keptSource}`}
+                  {versionMeta(conflict.kept, conflict.keptSource)}
                 </span>
               </div>
               <b style={{ ...DISPLAY, fontSize: 15 }}>{t.money(conflict.kept.amount)}</b>
@@ -262,7 +288,7 @@ export function PapeleraScreen({
                   · {cleanDate(t.date(conflict.lost.date))}
                 </span>
                 <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
-                  {`${t.t(`jornada.${conflict.lost.jornada}`)} · ${conflict.lostSource}`}
+                  {versionMeta(conflict.lost, conflict.lostSource)}
                 </span>
               </div>
               <b style={{ ...DISPLAY, fontSize: 15, color: 'var(--muted)' }}>

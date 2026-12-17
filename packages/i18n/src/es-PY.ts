@@ -861,6 +861,10 @@ export const esPY = {
   'trash.lostHeading': 'VERSIÓN GUARDADA EN LA PAPELERA',
   'trash.useVersion': 'Usar esta versión',
   'trash.discard': 'Descartar',
+  'trash.versionMeta': '{jornada} · {amountKind} · {source}, {time}',
+  'trash.amountManual': 'valor manual',
+  'trash.amountSuggested': 'sugerido',
+  'trash.versionMetaNoTime': '{jornada} · {amountKind} · {source}',
   'trash.deletedHeading': 'ELIMINADAS',
   'trash.deletedMeta': '{jornada} · eliminada el {date}',
   'trash.restoreConflict':
