@@ -6,6 +6,7 @@ import { abbrevName, compactMoney } from '../ui/names';
 import { StatusChip } from '../ui/parts';
 import { DISPLAY, eyebrow, PATH, Svg } from '../ui/sol';
 import type { FinancePeriodSummary, OverdueSummary, PeriodFilter } from './finanzasModel';
+import { SolAmberNotice } from '../ui/amberNotice';
 
 export interface FinanzasDesktopProps {
   t: Translator;
@@ -356,46 +357,14 @@ export function FinanzasDesktop({
               </div>
 
               {kpi.rateWarning && kpi.rateWarning.hasWarning && (
-                <div
-                  role="alert"
-                  aria-live="polite"
-                  style={{
-                    margin: 12,
-                    padding: '10px 12px',
-                    borderRadius: 12,
-                    background: 'var(--warn-bg)',
-                    border: '1.5px solid var(--warn-line)',
-                    color: 'var(--warn-ink)',
-                    fontSize: 12.5,
-                    fontWeight: 700,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 8,
-                  }}
-                >
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <circle cx="12" cy="12" r="10" />
-                    <path d="M12 8v4M12 16h.01" />
-                  </svg>
-                  <span>
-                    {t.t('fin.rateWarning', {
-                      tipoDia: t.t(`tipoDia.${kpi.rateWarning.tipoDia}`),
-                      rate: t.money(kpi.rateWarning.rate),
-                      baseRate: t.money(kpi.rateWarning.baseRate),
-                      ratio: kpi.rateWarning.maxRatio.toFixed(1),
-                    })}
-                  </span>
-                </div>
+                <SolAmberNotice style={{ margin: 12 }}>
+                  {t.t('fin.rateWarning', {
+                    tipoDia: t.t(`tipoDia.${kpi.rateWarning.tipoDia}`),
+                    rate: t.money(kpi.rateWarning.rate),
+                    baseRate: t.money(kpi.rateWarning.baseRate),
+                    ratio: kpi.rateWarning.maxRatio.toFixed(1),
+                  })}
+                </SolAmberNotice>
               )}
 
               {overdue.count > 0 && overdue.firstBatch && (

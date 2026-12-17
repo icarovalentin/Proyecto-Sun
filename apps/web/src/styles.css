@@ -38,6 +38,10 @@
   --amb-bg: #fff1d2;
   --amb-ink: #6b4400;
   --amb-icon: #c98a00;
+  /* Older warning banners use these names; they are the soft amber of the design. */
+  --warn-bg: var(--amb-bg);
+  --warn-line: var(--amb-bg);
+  --warn-ink: var(--amb-ink);
 
   --cell: #ffffff;
   --today-bg: #1d1b2c;

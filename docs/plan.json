@@ -1518,6 +1518,10 @@
   {
    "date": "2026-12-17",
    "text": "EX-11 (telas no design): os campos de data e hora do Registro (OUTRA DATA, Início e Fim) e a data de \"Marcar cobrado\" no Lote agora usam a caixa Solsticio de 52 px com o texto \"hoje, 17 dez\" ou \"19:00\", como nas referências 22 e 27; o seletor do celular continua abrindo ao tocar. A lista \"Instituição da tarifa\" ganhou a mesma caixa com a seta do desenho. Decidi por ele: manter o seletor nativo do aparelho por baixo, só trocar o visual."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-11 (telas no design): Finanças e Resumo. O aviso de tarifa muito acima da base usava cores sem definição e agora é o aviso âmbar do desenho (refs 25, 28 e 39: fundo #FFF1D2, círculo mostarda de 34 px). Os menus de período fecham ao tocar fora ou com Esc. No celular, o botão longo \"Recalcular guardias con tarifas actuales\" virou um botão redondo com ícone, para caber ao lado do período, como no cabeçalho da ref 04. Decidi por ele: rótulos \"Noviembre\" e \"Año\" ficam como estão, porque as refs 04 e 07 usam esses mesmos textos."
   }
  ]
 }
