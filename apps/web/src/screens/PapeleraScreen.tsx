@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { GuardiaConflictError, LockedError } from '@sun/data';
 import { COUNTRIES, type Guardia } from '@sun/core';
 import { DISPLAY, SolBanner, SolIcon } from '../components/Overlays';
 import { useSun } from '../data/SunContext';
 import { shortName } from '../ui/names';
 import { circleBtn, eyebrow } from '../ui/sol';
+import { conflictChanges, type ConflictField } from './conflictDiff';
 
 export interface ConflictVersionPair {
   kept: Guardia;
@@ -76,7 +77,7 @@ function SplitBadge({ jornada, color }: { jornada: Guardia['jornada']; color: st
 }
 
 /**
- * Ref 39 (`39-conflicto-papelera.html`): Trash & sync-conflict versions.
+ * Ref 39 (`39-conflicto-papelera.html`), with ref 53 for what changed: Trash & sync-conflict versions.
  * Lists soft-deleted guardias from local DB (`deletedGuardias`) with working Restore.
  */
 export function PapeleraScreen({
@@ -121,17 +122,48 @@ export function PapeleraScreen({
   const instById = useMemo(() => new Map(institutions.map((i) => [i.id, i])), [institutions]);
   const timeZone = COUNTRIES[t.country].timeZone;
 
-  /** Ref 39 meta line: what each version carried (manual or suggested value) and when it was edited. */
-  const versionMeta = (g: Guardia, source: string): string => {
-    const params = {
-      jornada: t.t(`jornada.${g.jornada}`),
-      amountKind: t.t(g.amountIsManual ? 'trash.amountManual' : 'trash.amountSuggested'),
-      source,
-    };
+  /** Ref 53: the field that differs between the two versions, on a soft amber background. */
+  const mark = (text: string, changed: boolean): ReactNode =>
+    changed ? (
+      <span
+        data-changed="true"
+        style={{
+          padding: '1px 6px',
+          borderRadius: 7,
+          background: 'var(--amb-bg)',
+          color: 'var(--amb-ink)',
+          fontWeight: 800,
+        }}
+      >
+        {text}
+      </span>
+    ) : (
+      text
+    );
+
+  /** Ref 53 meta lines: jornada and hours, then the kind of value and where and when it was edited. */
+  const versionMeta = (g: Guardia, source: string, changed: ConflictField[]): ReactNode => {
+    const amountKind = t.t(g.amountIsManual ? 'trash.amountManual' : 'trash.amountSuggested');
     const time = editedTime(g.updatedAt, t.locale, timeZone);
-    return time === null
-      ? t.t('trash.versionMetaNoTime', params)
-      : t.t('trash.versionMeta', { ...params, time });
+    const where =
+      time === null
+        ? t.t('trash.versionSourceNoTime', { source })
+        : t.t('trash.versionSource', { source, time });
+    const lineStyle: CSSProperties = { fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' };
+    return (
+      <>
+        <span style={lineStyle}>
+          {mark(t.t(`jornada.${g.jornada}`), changed.includes('jornada'))} ·{' '}
+          {mark(
+            t.t('trash.versionHours', { start: g.start, end: g.end }),
+            changed.includes('horario'),
+          )}
+        </span>
+        <span style={lineStyle}>
+          {mark(amountKind, changed.includes('valor'))} · {where}
+        </span>
+      </>
+    );
   };
 
   const storedConflict = useMemo(() => {
@@ -151,6 +183,15 @@ export function PapeleraScreen({
   }, [conflicts, guardias, t]);
 
   const conflict = manualConflict ?? storedConflict?.pair ?? null;
+  const changed = conflict ? conflictChanges(conflict.kept, conflict.lost) : [];
+  const changedSummary =
+    changed.length === 0
+      ? ''
+      : t.t(changed.length === 1 ? 'trash.changedOne' : 'trash.changedMany', {
+          fields: new Intl.ListFormat(t.locale, { type: 'conjunction' }).format(
+            changed.map((field) => t.t(`trash.field.${field}`)),
+          ),
+        });
 
   const handleRestoreDeleted = async (shown: Guardia) => {
     if (restoreBusy.current || refreshing) return;
@@ -226,6 +267,7 @@ export function PapeleraScreen({
       {conflict && (
         <>
           <SolBanner kind="amb" icon="refresh" title={t.t('trash.conflictTitle')}>
+            {changedSummary ? `${changedSummary} ` : ''}
             {t.t('trash.conflictBody')}
           </SolBanner>
 
@@ -243,16 +285,14 @@ export function PapeleraScreen({
                 jornada={conflict.kept.jornada}
                 color={instById.get(conflict.kept.institutionId)?.color ?? '#3E3A4D'}
               />
-              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3 }}>
                 <span style={{ fontSize: 14.5, fontWeight: 800 }}>
                   {shortName(
                     instById.get(conflict.kept.institutionId)?.name ?? conflict.kept.institutionId,
                   )}{' '}
                   · {cleanDate(t.date(conflict.kept.date))}
                 </span>
-                <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
-                  {versionMeta(conflict.kept, conflict.keptSource)}
-                </span>
+                {versionMeta(conflict.kept, conflict.keptSource, changed)}
               </div>
               <b style={{ ...DISPLAY, fontSize: 15 }}>{t.money(conflict.kept.amount)}</b>
             </div>
@@ -280,16 +320,14 @@ export function PapeleraScreen({
                 jornada={conflict.lost.jornada}
                 color={instById.get(conflict.lost.institutionId)?.color ?? '#3E3A4D'}
               />
-              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3 }}>
                 <span style={{ fontSize: 14.5, fontWeight: 800 }}>
                   {shortName(
                     instById.get(conflict.lost.institutionId)?.name ?? conflict.lost.institutionId,
                   )}{' '}
                   · {cleanDate(t.date(conflict.lost.date))}
                 </span>
-                <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
-                  {versionMeta(conflict.lost, conflict.lostSource)}
-                </span>
+                {versionMeta(conflict.lost, conflict.lostSource, changed)}
               </div>
               <b style={{ ...DISPLAY, fontSize: 15, color: 'var(--muted)' }}>
                 {t.money(conflict.lost.amount)}
@@ -328,6 +366,18 @@ export function PapeleraScreen({
               </button>
             </div>
           </div>
+          {changed.length > 0 && (
+            <p
+              style={{
+                margin: '10px 24px 0px',
+                fontSize: 12,
+                fontWeight: 600,
+                color: 'var(--muted)',
+              }}
+            >
+              {t.t('trash.diffHint')}
+            </p>
+          )}
         </>
       )}
 
@@ -382,7 +432,7 @@ export function PapeleraScreen({
                 }}
               >
                 <SplitBadge jornada={g.jornada} color={inst?.color ?? '#3E3A4D'} />
-                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3 }}>
                   <span style={{ fontSize: 14.5, fontWeight: 800 }}>
                     {shortName(inst?.name ?? g.institutionId)} · {cleanDate(t.date(g.date))}
                   </span>
