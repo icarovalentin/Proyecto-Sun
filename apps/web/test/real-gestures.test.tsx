@@ -429,14 +429,22 @@ describe('Confirmed real gestures on CalendarioScreen & RegistroScreen', () => {
       view.container.querySelector('button[data-date="2026-12-08"]')!.getAttribute('aria-label'),
     ).toContain('Mover guardia a otro día');
 
-    // Picking an outside-month date belonging to paid November blocks before opening confirm dialog
+    // Days of other months are blank cells now, so go back to paid November first, then pick a day:
+    // the move is blocked before the confirm dialog opens
+    expect(view.container.querySelector('button[data-date="2026-11-30"]')).toBeNull();
+    fireEvent.keyDown(view.container.querySelector('button[data-date="2026-12-01"]')!, {
+      key: 'ArrowLeft',
+    });
     fireEvent.click(view.container.querySelector('button[data-date="2026-11-30"]')!);
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(screen.getByRole('alert')).toBeInTheDocument();
     expect(store.getSnapshot().guardias.find((g) => g.id === decShift.id)!.date).toBe('2026-12-03');
     expect(novShift.date).toBe('2026-11-10');
 
-    // Reopen Dec 3 and tap shift card -> navigates on the very first tap
+    // Back to December, reopen Dec 3 and tap shift card -> navigates on the very first tap
+    fireEvent.keyDown(view.container.querySelector('button[data-date="2026-11-30"]')!, {
+      key: 'ArrowRight',
+    });
     fireEvent.click(view.container.querySelector('button[data-date="2026-12-03"]')!);
     fireEvent.click(screen.getByRole('button', { name: /IPS Ingavi.*Diurna/ }));
     expect(onNavigate).toHaveBeenCalledWith('guardia', {
