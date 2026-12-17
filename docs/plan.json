@@ -1890,6 +1890,10 @@
   {
    "date": "2026-12-17",
    "text": "F2-4 concluída: o reteste no APK de homologação 8e59549, em emulador limpo, passou (ícone adaptativo, tela de abertura, área segura e barra de status). P-9 novo: a entrada com a conta de teste espera alguém digitar a senha no emulador, porque o cofre do OpenBot não preenche campos dentro do app; F0-9, F3-1, F3-3, F3-4, F3-5 e F4-1 ficam pausados por isso. P-10 novo: PWA em aparelho físico. P-1 e P-5 retomados."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "V11-2 (modo escuro), passo 3: o verde de \"cobrado\" e de \"tudo certo\" sai das cores fixas e passa a seguir o tema (token novo --ok-icon), nos avisos, diálogos, gráficos de Finanças e no resumo do calendário. No escuro fica legível; no claro não muda."
   }
  ]
 }

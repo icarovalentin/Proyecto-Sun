@@ -46,6 +46,14 @@ describe('modo escuro: cores de estado legíveis (V11-2)', () => {
     expect(contrast(dark[ink]!, dark[bg]!)).toBeGreaterThanOrEqual(4.5);
   });
 
+  it.each([
+    ['ok-icon', 'ok-bg'],
+    ['amb-icon', 'amb-bg'],
+    ['bad', 'bad-bg'],
+  ])('ícone %s sobre %s tem contraste de pelo menos 3:1', (icon, bg) => {
+    expect(contrast(dark[icon]!, dark[bg]!)).toBeGreaterThanOrEqual(3);
+  });
+
   it('nenhum fundo de estado fica claro no escuro', () => {
     for (const bg of ['ok-bg', 'bad-bg', 'amb-bg', 'sol-bg']) {
       expect(luminance(dark[bg]!)).toBeLessThan(0.05);
