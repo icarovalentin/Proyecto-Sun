@@ -43,9 +43,11 @@ export const ptBR: Catalog = {
   'nav.close': 'Fechar',
   'cal.chooseMonth': 'Alterar mês',
   'cal.monthYear': 'Mês e ano',
-  'cal.monthNumber': 'Mês (01–12)',
   'cal.yearNumber': 'Ano',
   'cal.applyMonth': 'Ver mês',
+  'cal.monthLabel': 'Mês',
+  'cal.prevYear': 'Ano anterior',
+  'cal.nextYear': 'Próximo ano',
   'reg.draftPending': 'Você tem um registro não salvo.',
   'reg.resumeDraft': 'Continuar registro',
   'reg.discardDraft': 'Descartar rascunho',
@@ -730,6 +732,7 @@ export const ptBR: Catalog = {
   'pdf.updateRequired':
     'Há uma atualização. Salve seu rascunho e recarregue para gerar o PDF; esta tela não fecha sozinha.',
   'common.cancel': 'Cancelar',
+  'common.todayDate': 'hoje, {date}',
   'reg.sameDayTitle': 'Você já tem um plantão nesse dia',
   'reg.sameDayText':
     '{jornada} em <b>{inst}</b> em {date}, das {start} às {end}. Não se sobrepõem: se emendar 24 h, tudo bem.',
