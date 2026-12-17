@@ -29,11 +29,19 @@ const emails = readdirSync(templatesDir)
   .filter((f) => f.endsWith('.html'))
   .sort();
 for (const file of emails) {
-  let html = readFileSync(resolve(templatesDir, file), 'utf8');
+  const source = readFileSync(resolve(templatesDir, file), 'utf8');
+  // Plain-text copy of the real template, ready to paste into Supabase > Authentication > Emails.
+  writeFileSync(resolve(emailsOut, file.replace('.html', '.txt')), source);
+  let html = source;
   for (const [from, to] of Object.entries(sample)) html = html.split(from).join(to);
   writeFileSync(resolve(emailsOut, file), html);
 }
-const links = emails.map((f) => `<li><a href="${f}">${f.replace('.html', '')}</a></li>`).join('');
+const links = emails
+  .map((f) => {
+    const name = f.replace('.html', '');
+    return `<li><a href="${f}">${name}</a> · <a href="${name}.txt">código para pegar</a></li>`;
+  })
+  .join('');
 writeFileSync(
   resolve(emailsOut, 'index.html'),
   `<!doctype html><html lang="es"><head><meta charset="utf-8" /><title>Sun · Correos</title></head>` +

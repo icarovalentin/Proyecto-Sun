@@ -1075,7 +1075,7 @@
    "unblocks": [
     "EX-15"
    ],
-   "step": "Depois que o PR 160 entrar na main: no Supabase, em Authentication > Emails > Templates, colar cada modelo com o seu assunto (Confirm signup, Reset password, Change email address e Magic link; tabela no passo 5 de docs/email-smtp.md). A prévia está em https://sunguardias.vercel.app/desenhos/emails. Até lá os e-mails saem pelo Gmail do Sun, mas com o modelo antigo."
+   "step": "Você pediu que o Claude aplicasse, mas as ferramentas dele não mudam os e-mails da autenticação do Supabase (só a sua conta, no painel, ou um token de acesso que não deve passar pelo chat). Por isso o passo fica com você, uns 5 minutos, depois que o PR 160 entrar na main. Abra https://sunguardias.vercel.app/desenhos/emails. No Supabase do Sun, vá em Authentication > Emails > Templates e, para cada modelo: escolha o modelo, troque o Subject, apague o corpo, cole o 'código para pegar' do mesmo nome e salve. Confirm signup: confirmacion, assunto 'Confirmá tu cuenta de Sun'. Reset password: recuperacion, 'Cambiá tu contraseña de Sun'. Change email address: cambio-correo, 'Confirmá tu nuevo correo en Sun'. Magic link: enlace-acceso, 'Tu enlace para entrar a Sun'. Não mexa em SMTP Settings. Depois avise aqui que o Claude pede ao OpenBot o teste de envio."
   }
  ],
  "paused": [
@@ -1168,6 +1168,17 @@
    "reason": "O Icaro assinou o teste grátis do Pro na Vercel e pediu que a publicação volte a ir junto com cada PR. O PR 152 fica aberto, guardado.",
    "unblock": "Fim do teste do Pro: se ele voltar ao plano grátis, o 152 entra com o token da Vercel (I-7).",
    "items": ["EX-13"]
+  },
+  {
+   "id": "P-12",
+   "title": "Aplicar os modelos de e-mail no Supabase pelo Claude",
+   "status": "pausado",
+   "since": "2026-12-17",
+   "reason": "O Icaro pediu que o Claude aplicasse os quatro modelos. As ferramentas do Claude para o Supabase leem e escrevem no banco, mas não mudam os modelos nem os assuntos dos e-mails da autenticação, e não há token de acesso da conta neste ambiente (nem deve haver pelo chat).",
+   "unblock": "O Icaro colar os modelos no painel do Supabase (I-9), ou um jeito de o Claude chegar à configuração de autenticação sem receber o token pelo chat.",
+   "items": [
+    "EX-15"
+   ]
   }
  ],
  "log": [
@@ -1942,6 +1953,11 @@
   {
    "date": "2026-12-17",
    "text": "I-2 resolvido: o Icaro ligou o SMTP do Supabase com o Gmail do Sun. Novo I-9: colar os quatro modelos de e-mail no Supabase depois do merge do PR 160."
+  },
+  {
+   "date": "2026-12-17",
+   "pr": 160,
+   "text": "Prévia dos e-mails ganhou o código de cada modelo pronto para colar. Aplicar no Supabase pelo Claude ficou pausado (P-12): as ferramentas não alcançam os modelos da autenticação; o passo a passo está em I-9."
   }
  ]
 }
