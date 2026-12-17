@@ -569,6 +569,7 @@ export const ptBR: Catalog = {
   'res.goalSave': 'Salvar meta',
   'res.goalRemove': 'Remover meta',
   'res.goalInvalid': 'Informe um valor maior que zero.',
+  'res.goalSaveError': 'Não foi possível atualizar a meta. Tente novamente.',
 
   'error.institution.nameRequired': 'Informe um nome para a instituição.',
   'error.institution.colorInvalid': 'Escolha uma cor válida.',

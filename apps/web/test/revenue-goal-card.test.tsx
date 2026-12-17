@@ -1,9 +1,13 @@
+// @vitest-environment jsdom
+import '@testing-library/jest-dom/vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTranslator } from '@sun/i18n';
 import { RevenueGoalCard } from '../src/resumen/RevenueGoalCard';
 
 const t = createTranslator('PY');
+afterEach(cleanup);
 
 describe('RevenueGoalCard', () => {
   it('renders an unconfigured goal with a set action', () => {
@@ -52,7 +56,47 @@ describe('RevenueGoalCard', () => {
     expect(html).toContain('/ ₲ 10.000.000');
     expect(html).toContain('aria-valuenow="64"');
     expect(html).toContain('Te faltan ₲ 3.600.000');
-    expect(html).toContain('width:64%');
+    expect(html).toContain('transform:scaleX(0.64)');
+  });
+
+  it('announces an invalid amount and keeps the editor open to retry a failed save', async () => {
+    const onSave = vi.fn().mockRejectedValueOnce(new Error('storage unavailable'));
+    const onRemove = vi.fn();
+    render(
+      <RevenueGoalCard
+        t={t}
+        avgPerMonth={0}
+        snapshot={{
+          period: '2026-12',
+          generated: 0,
+          goal: null,
+          percent: 0,
+          barPercent: 0,
+          status: 'empty',
+        }}
+        onSave={onSave}
+        onRemove={onRemove}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Definir meta' }));
+    const save = screen.getByRole('button', { name: 'Guardar meta' });
+    fireEvent.click(save);
+    expect(screen.getByRole('alert')).toHaveTextContent('Ingresá un monto mayor a cero.');
+    expect(onSave).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Meta mensual' }), {
+      target: { value: '10.000.000' },
+    });
+    fireEvent.click(save);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Volvé a intentar.');
+    expect(onSave).toHaveBeenCalledWith(10_000_000);
+    expect(screen.getByRole('textbox')).toHaveValue('10.000.000');
+    expect(onRemove).not.toHaveBeenCalled();
+
+    fireEvent.click(save);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(onSave).toHaveBeenCalledTimes(2);
   });
 
   it('renders the reached state with the real percentage and exceeded amount', () => {
@@ -76,6 +120,7 @@ describe('RevenueGoalCard', () => {
     expect(html).toContain('112%');
     expect(html).toContain('Meta superada por ₲ 1.200.000');
     expect(html).toContain('aria-valuenow="100"');
-    expect(html).toContain('width:100%');
+    expect(html).toContain('transform:scaleX(1)');
+    expect(html).toContain('aria-valuetext="112%"');
   });
 });

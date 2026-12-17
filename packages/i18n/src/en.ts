@@ -565,6 +565,7 @@ export const en: Catalog = {
   'res.goalSave': 'Save goal',
   'res.goalRemove': 'Remove goal',
   'res.goalInvalid': 'Enter an amount greater than zero.',
+  'res.goalSaveError': 'Your goal could not be updated. Try again.',
 
   'error.institution.nameRequired': 'Enter a name for the institution.',
   'error.institution.colorInvalid': 'Pick a valid color.',

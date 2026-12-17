@@ -74,6 +74,16 @@ describe('modo escuro: cores de estado legíveis (V11-2)', () => {
     expect(contrast(dark[icon]!, dark[bg]!)).toBeGreaterThanOrEqual(3);
   });
 
+  it.each([
+    ['claro', light],
+    ['escuro', dark],
+  ])('garante contraste da barra e do selo da meta de receita no tema %s', (_name, theme) => {
+    expect(contrast(theme['sol-ink-badge']!, theme['track']!)).toBeGreaterThanOrEqual(3);
+    expect(contrast(theme['ok']!, theme['track']!)).toBeGreaterThanOrEqual(3);
+    expect(contrast(theme['sol-ink-badge']!, theme['sol-bg']!)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(theme['ok-ink']!, theme['ok-bg']!)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('nenhum fundo de estado fica claro no escuro', () => {
     for (const bg of ['ok-bg', 'bad-bg', 'amb-bg', 'sol-bg']) {
       expect(luminance(dark[bg]!)).toBeLessThan(0.05);

@@ -10,6 +10,7 @@ export interface RevenueGoalCardProps {
   t: Translator;
   snapshot: RevenueGoalSnapshot;
   avgPerMonth: Amount;
+  desktop?: boolean;
   onSave: (goal: Amount) => Promise<void> | void;
   onRemove: () => Promise<void> | void;
 }
@@ -24,12 +25,13 @@ export function RevenueGoalCard({
   t,
   snapshot,
   avgPerMonth,
+  desktop = false,
   onSave,
   onRemove,
 }: RevenueGoalCardProps) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [input, setInput] = useState('');
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'invalid' | 'save' | null>(null);
   const [busy, setBusy] = useState(false);
   const currency = COUNTRIES[t.country].currency;
   const prefix = currency.symbol;
@@ -46,30 +48,36 @@ export function RevenueGoalCard({
 
   const openSheet = () => {
     setInput(snapshot.goal ? formatNumber(snapshot.goal, currency) : '');
-    setError(false);
+    setError(null);
     setSheetOpen(true);
   };
 
   const save = async () => {
     const goal = parseMoney(input, currency);
     if (goal === null || goal <= 0) {
-      setError(true);
+      setError('invalid');
       return;
     }
+    setError(null);
     setBusy(true);
     try {
       await onSave(goal);
       setSheetOpen(false);
+    } catch {
+      setError('save');
     } finally {
       setBusy(false);
     }
   };
 
   const remove = async () => {
+    setError(null);
     setBusy(true);
     try {
       await onRemove();
       setSheetOpen(false);
+    } catch {
+      setError('save');
     } finally {
       setBusy(false);
     }
@@ -79,18 +87,19 @@ export function RevenueGoalCard({
     <section
       aria-label={eyebrowText}
       style={{
-        padding: 14,
-        borderRadius: 22,
+        margin: desktop ? undefined : '8px 16px 0',
+        padding: desktop ? 18 : 14,
+        borderRadius: desktop ? 24 : 22,
         background: 'var(--cell)',
         display: 'flex',
         flexDirection: 'column',
-        gap: 10,
+        gap: desktop ? 12 : 10,
       }}
     >
       {snapshot.status === 'empty' ? (
         <>
           <span style={eyebrow}>{eyebrowText}</span>
-          <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
+          <span style={{ fontSize: desktop ? 13 : 12.5, fontWeight: 600, color: 'var(--muted)' }}>
             {t.t('res.goalEmptyBody')}
           </span>
           <button
@@ -136,6 +145,7 @@ export function RevenueGoalCard({
                 border: '1px solid var(--line)',
                 background: 'transparent',
                 color: 'var(--ink-2)',
+                WebkitTapHighlightColor: 'transparent',
                 font: '700 12px Manrope, sans-serif',
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -158,7 +168,7 @@ export function RevenueGoalCard({
             <span
               style={{
                 fontFamily: DISPLAY,
-                fontSize: 22,
+                fontSize: desktop ? 24 : 22,
                 fontWeight: 800,
                 letterSpacing: -0.6,
                 fontVariantNumeric: 'tabular-nums',
@@ -194,14 +204,17 @@ export function RevenueGoalCard({
             role="progressbar"
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-valuenow={Math.min(100, snapshot.percent)}
-            aria-label={`${eyebrowText}: ${snapshot.percent}%`}
+            aria-valuenow={Math.max(0, Math.min(100, snapshot.percent))}
+            aria-label={eyebrowText}
+            aria-valuetext={`${snapshot.percent}%`}
             style={{
               height: 12,
               borderRadius: 6,
               background: 'var(--track)',
               boxShadow: 'inset 0 0 0 1px var(--line)',
               overflow: 'hidden',
+              outline: '1px solid transparent',
+              outlineOffset: -1,
             }}
           >
             <span
@@ -209,10 +222,8 @@ export function RevenueGoalCard({
               style={{
                 display: 'block',
                 height: '100%',
-                width: `${snapshot.barPercent}%`,
-                background: snapshot.status === 'reached' ? 'var(--ok)' : 'var(--sol)',
-                borderRadius: 6,
-                transition: 'width 260ms ease',
+                transform: `scaleX(${snapshot.barPercent / 100})`,
+                background: snapshot.status === 'reached' ? 'var(--ok)' : 'var(--sol-ink-badge)',
               }}
             />
           </div>
@@ -259,19 +270,27 @@ export function RevenueGoalCard({
             value={input}
             onChange={(value) => {
               setInput(value);
-              setError(false);
+              setError(null);
             }}
             prefix={prefix}
             inputMode="numeric"
-            error={error ? t.t('res.goalInvalid') : undefined}
+            error={error === 'invalid' ? t.t('res.goalInvalid') : undefined}
           />
+          {error === 'save' && (
+            <p role="alert" style={{ margin: 0, color: 'var(--bad-text-on-bg)' }}>
+              {t.t('res.goalSaveError')}
+            </p>
+          )}
           {suggestions.length > 0 && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {suggestions.map((amount) => (
                 <button
                   key={amount}
                   type="button"
-                  onClick={() => setInput(formatNumber(amount, currency))}
+                  onClick={() => {
+                    setInput(formatNumber(amount, currency));
+                    setError(null);
+                  }}
                   style={{
                     height: 36,
                     padding: '0 12px',

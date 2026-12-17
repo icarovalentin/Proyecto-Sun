@@ -571,6 +571,7 @@ export const esPY = {
   'res.goalSave': 'Guardar meta',
   'res.goalRemove': 'Quitar meta',
   'res.goalInvalid': 'Ingresá un monto mayor a cero.',
+  'res.goalSaveError': 'No se pudo actualizar la meta. Volvé a intentar.',
 
   'error.institution.nameRequired': 'Poné un nombre para la institución.',
   'error.institution.colorInvalid': 'Elegí un color válido.',

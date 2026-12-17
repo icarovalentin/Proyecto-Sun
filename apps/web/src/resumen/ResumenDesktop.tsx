@@ -280,6 +280,7 @@ export function ResumenDesktop({
             t={t}
             snapshot={revenueGoal}
             avgPerMonth={avgPerMonth}
+            desktop
             onSave={onSaveGoal}
             onRemove={onRemoveGoal}
           />
