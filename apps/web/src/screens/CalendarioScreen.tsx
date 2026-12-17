@@ -66,6 +66,7 @@ import { useDesktop } from '../ui/useDesktop';
 import { takeUndoDelete, type UndoDeleteOffer } from '../ui/undo';
 import { CalendarioDesktop } from '../calendar/CalendarioDesktop';
 import { useMonthSwipe } from '../calendar/useMonthSwipe';
+import { useDayHoldDrag, type DayHalf } from '../calendar/useDayHoldDrag';
 import { MonthPicker } from '../calendar/MonthPicker';
 import type { CalendarCell } from '../calendar/calendarModel';
 
@@ -156,8 +157,10 @@ export function CalendarioScreen({
     restoreMonthFocus.current = true;
     setPeriod(next);
   };
-  const monthSwipe = useMonthSwipe((direction) =>
-    setPeriod(direction === 1 ? nextPeriod(period) : prevPeriod(period)),
+  const dayHoldClaimed = useRef<() => boolean>(() => false);
+  const monthSwipe = useMonthSwipe(
+    (direction) => setPeriod(direction === 1 ? nextPeriod(period) : prevPeriod(period)),
+    () => dayHoldClaimed.current(),
   );
   const [selectedDate, setSelectedDateValue] = useState<IsoDate | null>(
     () => initialSelectedDate ?? null,
@@ -383,6 +386,34 @@ export function CalendarioScreen({
     setSelectedDate(null);
     setPendingMove({ guardia: g, targetDate });
   };
+
+  /** Touch: hold a day, drag its guardia to another day and let go (then confirm as usual). */
+  const pickHeldGuardia = (date: IsoDate, half: DayHalf): string | null => {
+    if (paintMode || movingGuardiaId || pendingMove) return null;
+    const cell = cells.find((candidate) => candidate.date === date);
+    if (!cell) return null;
+    const byStart = (list: readonly Guardia[]) =>
+      [...list].sort((a, b) => a.start.localeCompare(b.start));
+    const pressed = byStart(half === 'top' ? cell.diurnas : cell.nocturnas);
+    const other = byStart(half === 'top' ? cell.nocturnas : cell.diurnas);
+    const movable = (list: Guardia[]) => list.find((g) => !isGuardiaLocked(g, cobros));
+    // A locked guardia is still carried, so letting go explains why it can't move.
+    return (movable(pressed) ?? movable(other) ?? pressed[0] ?? other[0])?.id ?? null;
+  };
+  const dayHold = useDayHoldDrag({
+    gridRef,
+    enabled: !paintMode,
+    longPressMs: thresholds.longPressMs,
+    tolerancePx: thresholds.longPressMoveTolerancePx,
+    rebindKey: `${period}:${isDesktop}:${guardias.length === 0}`,
+    pickGuardia: pickHeldGuardia,
+    onHover: (guardiaId, date) => {
+      setDraggingId(guardiaId);
+      setDragTargetDate(date);
+    },
+    onDrop: (guardiaId, date) => requestMove(guardiaId, date),
+  });
+  dayHoldClaimed.current = dayHold.claimed;
 
   const confirmPendingMove = async () => {
     const move = pendingMove;

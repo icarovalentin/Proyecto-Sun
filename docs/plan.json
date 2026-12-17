@@ -1438,6 +1438,10 @@
   {
    "date": "2026-12-17",
    "text": "F3-4 (fatia offline): a tela de conflito mostra, como na referência 39, se cada versão tinha valor manual ou sugerido e o horário da edição no fuso do país. Sem campo novo no banco; a origem por aparelho (compu/celular) segue fora. Revisão e QA pendentes."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-8: no calendário do celular, segurar um dia com plantão por um instante e arrastar leva o plantão para outro dia; ao soltar, abre a confirmação de sempre. Metade de cima do dia pega a guardia diurna, a de baixo a noturna. Deslizar rápido sem segurar continua trocando de mês."
   }
  ]
 }
