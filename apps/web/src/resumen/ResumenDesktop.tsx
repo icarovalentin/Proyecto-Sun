@@ -4,7 +4,8 @@ import type { Translator } from '@sun/i18n';
 import { SolEmptyState } from '../components/Overlays';
 import { compactMoney } from '../ui/names';
 import { DISPLAY, eyebrow } from '../ui/sol';
-import type { ResumenSnapshot } from './resumenModel';
+import { RevenueGoalCard } from './RevenueGoalCard';
+import type { RevenueGoalSnapshot, ResumenSnapshot } from './resumenModel';
 
 export interface ResumenDesktopProps {
   t: Translator;
@@ -21,6 +22,9 @@ export interface ResumenDesktopProps {
   barDayWidth: number;
   bestMonth: { name: string; count: number; total: Amount } | null;
   aging: { onTime: Amount; days1to30: Amount; over30: Amount };
+  revenueGoal?: RevenueGoalSnapshot;
+  onSaveGoal?: (goal: Amount) => Promise<void> | void;
+  onRemoveGoal?: () => Promise<void> | void;
   onEmptyAction: () => void;
 }
 
@@ -40,6 +44,9 @@ export function ResumenDesktop({
   barDayWidth,
   bestMonth,
   aging,
+  revenueGoal,
+  onSaveGoal,
+  onRemoveGoal,
   onEmptyAction,
 }: ResumenDesktopProps) {
   const nf = new Intl.NumberFormat(t.locale);
@@ -268,6 +275,15 @@ export function ResumenDesktop({
       </section>
 
       <aside style={{ flex: '0 0 320px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+        {hasGuardias && revenueGoal && onSaveGoal && onRemoveGoal && (
+          <RevenueGoalCard
+            t={t}
+            snapshot={revenueGoal}
+            avgPerMonth={avgPerMonth}
+            onSave={onSaveGoal}
+            onRemove={onRemoveGoal}
+          />
+        )}
         <div
           style={{
             padding: 18,

@@ -247,6 +247,11 @@ const DEFAULT_PREFS: DevicePrefs = {
   gestureDemoDone: false,
 };
 
+/** Keeps the persisted monthly goal inside the Amount contract after JSON round-trips. */
+export function normalizeMonthlyGoal(value: unknown): Amount | null {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : null;
+}
+
 const PREFS_KEY = 'device:prefs';
 const SIGNUP_PROGRESS_KEY = 'device:signup-progress';
 type SignupProgress = 'guardia' | 'done';
@@ -495,6 +500,7 @@ export class SunStore {
       }
     }
     const prefs: DevicePrefs = { ...DEFAULT_PREFS, ...parsedPrefs };
+    prefs.monthlyGoal = normalizeMonthlyGoal(prefs.monthlyGoal);
 
     const locale = profile?.locale ?? cfg.locale;
     const userCalendars = calendars
@@ -1544,7 +1550,11 @@ export class SunStore {
   }
 
   async savePrefs(changes: Partial<DevicePrefs>): Promise<DevicePrefs> {
-    const next = { ...this.state.prefs, ...changes };
+    const normalizedChanges = { ...changes };
+    if ('monthlyGoal' in normalizedChanges && normalizedChanges.monthlyGoal !== undefined) {
+      normalizedChanges.monthlyGoal = normalizeMonthlyGoal(normalizedChanges.monthlyGoal);
+    }
+    const next = { ...this.state.prefs, ...normalizedChanges };
     await this.db.meta.put({ key: PREFS_KEY, value: JSON.stringify(next) });
 
     const profilePatch: Partial<SyncedProfile> = {};
@@ -1572,8 +1582,8 @@ export class SunStore {
       await this.repo.save('profiles', nextProfile);
     }
 
-    if (changes.institutionInfo) {
-      for (const [instId, info] of Object.entries(changes.institutionInfo)) {
+    if (normalizedChanges.institutionInfo) {
+      for (const [instId, info] of Object.entries(normalizedChanges.institutionInfo)) {
         const inst = this.state.institutions.find((i) => i.id === instId) as
           SyncedInstitution | undefined;
         if (!inst) continue;
@@ -1765,6 +1775,7 @@ export class SunStore {
         }
         if (backup.prefs) {
           const merged = { ...this.state.prefs, ...backup.prefs };
+          merged.monthlyGoal = normalizeMonthlyGoal(merged.monthlyGoal);
           await this.db.meta.put({ key: PREFS_KEY, value: JSON.stringify(merged) });
         }
       }),

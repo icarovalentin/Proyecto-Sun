@@ -1,0 +1,326 @@
+import { useMemo, useState } from 'react';
+import { COUNTRIES, formatNumber, parseMoney, type Amount } from '@sun/core';
+import type { Translator } from '@sun/i18n';
+import { SolField, SolIcon, SolSheet } from '../components/Overlays';
+import { compactMoney } from '../ui/names';
+import { DISPLAY, eyebrow } from '../ui/sol';
+import type { RevenueGoalSnapshot } from './resumenModel';
+
+export interface RevenueGoalCardProps {
+  t: Translator;
+  snapshot: RevenueGoalSnapshot;
+  avgPerMonth: Amount;
+  onSave: (goal: Amount) => Promise<void> | void;
+  onRemove: () => Promise<void> | void;
+}
+
+function monthEyebrow(t: Translator, period: string): string {
+  return t
+    .date(`${period}-01`, { month: 'long' })
+    .replace(/^[a-záéíóúñ]/u, (letter) => letter.toUpperCase());
+}
+
+export function RevenueGoalCard({
+  t,
+  snapshot,
+  avgPerMonth,
+  onSave,
+  onRemove,
+}: RevenueGoalCardProps) {
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [input, setInput] = useState('');
+  const [error, setError] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const currency = COUNTRIES[t.country].currency;
+  const prefix = currency.symbol;
+  const month = monthEyebrow(t, snapshot.period);
+  const eyebrowText =
+    snapshot.status === 'empty'
+      ? t.t('res.goalEyebrow')
+      : t.t('res.goalMonthEyebrow', { month: month.toUpperCase() });
+  const suggestions = useMemo(() => {
+    if (avgPerMonth <= 0) return [] as Amount[];
+    const rounded = Math.ceil(avgPerMonth / 500_000) * 500_000;
+    return [...new Set([avgPerMonth, rounded, rounded + 500_000])].filter((amount) => amount > 0);
+  }, [avgPerMonth]);
+
+  const openSheet = () => {
+    setInput(snapshot.goal ? formatNumber(snapshot.goal, currency) : '');
+    setError(false);
+    setSheetOpen(true);
+  };
+
+  const save = async () => {
+    const goal = parseMoney(input, currency);
+    if (goal === null || goal <= 0) {
+      setError(true);
+      return;
+    }
+    setBusy(true);
+    try {
+      await onSave(goal);
+      setSheetOpen(false);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async () => {
+    setBusy(true);
+    try {
+      await onRemove();
+      setSheetOpen(false);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const card = (
+    <section
+      aria-label={eyebrowText}
+      style={{
+        padding: 14,
+        borderRadius: 22,
+        background: 'var(--cell)',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 10,
+      }}
+    >
+      {snapshot.status === 'empty' ? (
+        <>
+          <span style={eyebrow}>{eyebrowText}</span>
+          <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
+            {t.t('res.goalEmptyBody')}
+          </span>
+          <button
+            type="button"
+            onClick={openSheet}
+            style={{
+              alignSelf: 'flex-start',
+              minHeight: 40,
+              padding: '0 14px 0 12px',
+              borderRadius: 20,
+              border: '1.5px solid var(--line)',
+              background: 'transparent',
+              color: 'var(--ink)',
+              font: '800 13px Manrope, sans-serif',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 7,
+              WebkitTapHighlightColor: 'transparent',
+            }}
+          >
+            <SolIcon name="plus" size={15} sw={2.2} />
+            {t.t('res.goalSetAction')}
+          </button>
+        </>
+      ) : (
+        <>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8,
+            }}
+          >
+            <span style={eyebrow}>{eyebrowText}</span>
+            <button
+              type="button"
+              onClick={openSheet}
+              style={{
+                minHeight: 36,
+                padding: '0 10px 0 8px',
+                borderRadius: 14,
+                border: '1px solid var(--line)',
+                background: 'transparent',
+                color: 'var(--ink-2)',
+                font: '700 12px Manrope, sans-serif',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+              }}
+            >
+              <SolIcon name="edit" size={14} sw={2.1} />
+              {t.t('res.goalEditAction')}
+            </button>
+          </div>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'baseline',
+              justifyContent: 'space-between',
+              gap: 8,
+              flexWrap: 'wrap',
+            }}
+          >
+            <span
+              style={{
+                fontFamily: DISPLAY,
+                fontSize: 22,
+                fontWeight: 800,
+                letterSpacing: -0.6,
+                fontVariantNumeric: 'tabular-nums',
+              }}
+            >
+              {t.money(snapshot.generated)}
+              <span
+                style={{ fontSize: 13, fontWeight: 700, color: 'var(--muted)', letterSpacing: 0 }}
+              >
+                {' / '}
+                {t.money(snapshot.goal ?? 0)}
+              </span>
+            </span>
+            <span
+              style={{
+                background: snapshot.status === 'reached' ? 'var(--ok-bg)' : 'var(--sol-bg)',
+                color: snapshot.status === 'reached' ? 'var(--ok-ink)' : 'var(--sol-ink-badge)',
+                borderRadius: 999,
+                padding: '3px 10px',
+                fontSize: 12,
+                fontWeight: 800,
+                fontVariantNumeric: 'tabular-nums',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 3,
+              }}
+            >
+              {snapshot.status === 'reached' && <SolIcon name="check" size={12} sw={2.4} />}
+              {snapshot.percent}%
+            </span>
+          </div>
+          <div
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.min(100, snapshot.percent)}
+            aria-label={`${eyebrowText}: ${snapshot.percent}%`}
+            style={{
+              height: 12,
+              borderRadius: 6,
+              background: 'var(--track)',
+              boxShadow: 'inset 0 0 0 1px var(--line)',
+              overflow: 'hidden',
+            }}
+          >
+            <span
+              className="sol-revenue-goal-progress"
+              style={{
+                display: 'block',
+                height: '100%',
+                width: `${snapshot.barPercent}%`,
+                background: snapshot.status === 'reached' ? 'var(--ok)' : 'var(--sol)',
+                borderRadius: 6,
+                transition: 'width 260ms ease',
+              }}
+            />
+          </div>
+          <span
+            style={{
+              fontSize: 12.5,
+              fontWeight: 700,
+              color: snapshot.status === 'reached' ? 'var(--ok-ink)' : 'var(--muted)',
+            }}
+          >
+            {snapshot.status === 'reached'
+              ? snapshot.generated === snapshot.goal
+                ? t.t('res.goalReached')
+                : t.t('res.goalExceeded', {
+                    amount: t.money(snapshot.generated - (snapshot.goal ?? 0)),
+                  })
+              : t.t('res.goalRemaining', {
+                  amount: t.money((snapshot.goal ?? 0) - snapshot.generated),
+                })}
+          </span>
+        </>
+      )}
+    </section>
+  );
+
+  return (
+    <>
+      {card}
+      {sheetOpen && (
+        <SolSheet
+          manageFocus
+          gap={12}
+          onClose={busy ? undefined : () => setSheetOpen(false)}
+          label={t.t('res.goalSheetTitle')}
+        >
+          <h2 style={{ fontFamily: DISPLAY, margin: 0, fontSize: 24, lineHeight: 1.05 }}>
+            {t.t('res.goalSheetTitle')}
+          </h2>
+          <p style={{ margin: 0, color: 'var(--muted)', fontSize: 13, fontWeight: 600 }}>
+            {t.t('res.goalSheetSub')}
+          </p>
+          <SolField
+            label={t.t('res.goalSheetTitle')}
+            value={input}
+            onChange={(value) => {
+              setInput(value);
+              setError(false);
+            }}
+            prefix={prefix}
+            inputMode="numeric"
+            error={error ? t.t('res.goalInvalid') : undefined}
+          />
+          {suggestions.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {suggestions.map((amount) => (
+                <button
+                  key={amount}
+                  type="button"
+                  onClick={() => setInput(formatNumber(amount, currency))}
+                  style={{
+                    height: 36,
+                    padding: '0 12px',
+                    borderRadius: 18,
+                    border: 'none',
+                    background: 'var(--soft)',
+                    color: 'var(--ink)',
+                    font: '700 12px Manrope, sans-serif',
+                  }}
+                >
+                  {compactMoney(t, amount)}
+                </button>
+              ))}
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => void save()}
+            disabled={busy}
+            style={{
+              minHeight: 52,
+              borderRadius: 22,
+              border: 'none',
+              background: 'var(--ink)',
+              color: 'var(--bg)',
+              font: '800 15px Manrope, sans-serif',
+              opacity: busy ? 0.6 : 1,
+            }}
+          >
+            {t.t('res.goalSave')}
+          </button>
+          {snapshot.goal !== null && (
+            <button
+              type="button"
+              onClick={() => void remove()}
+              disabled={busy}
+              style={{
+                minHeight: 42,
+                border: 'none',
+                background: 'transparent',
+                color: 'var(--bad-text-on-bg)',
+                font: '700 13px Manrope, sans-serif',
+              }}
+            >
+              {t.t('res.goalRemove')}
+            </button>
+          )}
+        </SolSheet>
+      )}
+    </>
+  );
+}
