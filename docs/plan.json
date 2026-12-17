@@ -1851,6 +1851,10 @@
   {
    "date": "2026-12-17",
    "text": "V11-2: no modo escuro, os avisos de sucesso, erro e atenção ganharam fundo escuro tingido e letra clara (antes o fundo pastel do tema claro brilhava nos cartões escuros). Cores decididas pelo Claude seguindo o tom do Solsticio, com contraste testado; Icaro revê."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "V11-2: no modo escuro, os botões laranja e vermelho tinham texto claro sobre fundo claro (contraste 1,7:1) e os avisos de sincronização viravam faixas claras com ícone verde-claro. Agora o texto desses botões usa os tokens --on-sol e --on-bad, e os avisos usam o fundo do cartão de destaque. Teste de contraste novo."
   }
  ]
 }
