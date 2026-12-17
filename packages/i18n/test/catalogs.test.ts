@@ -99,6 +99,13 @@ describe('plurals', () => {
       '2 shifts · x',
     );
   });
+  it('en Lote counts read "1 day shift" and "2 night shifts", not "2 night"', () => {
+    const en = createTranslator('PY', 'en');
+    expect(en.t('lote.diurnasCount', { count: 1, amount: 'x' })).toBe('1 day shift · x');
+    expect(en.t('lote.diurnasCount', { count: 2, amount: 'x' })).toBe('2 day shifts · x');
+    expect(en.t('lote.nocturnasCount', { count: 1, amount: 'x' })).toBe('1 night shift · x');
+    expect(en.t('lote.nocturnasCount', { count: 2, amount: 'x' })).toBe('2 night shifts · x');
+  });
 });
 
 it('no text sends the user to the "+" button, which the calendar no longer has', () => {
