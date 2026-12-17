@@ -1576,6 +1576,10 @@
   {
    "date": "2026-12-17",
    "text": "EX-11: no registro, o TIPO DE GUARDIA (Regular, Esporádica, Cobertura) virou o mesmo controle segmentado do FERIADO, como no novo desenho 58. Antes eram botões retangulares que não existiam no design. Desenho decidido pelo Claude por Icaro em 17/12; ele revê e reaprova."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "F3-5 e F3-7: 8 testes novos das telas Copia de seguridad e Borrar cuenta: baixar a cópia, recusar arquivo errado, importar somando ou substituindo, liberar o botão só com BORRAR, apagar os dados do aparelho e baixar a cópia antes de apagar. Antes essas telas só tinham teste de desenho parado."
   }
  ]
 }
