@@ -1556,6 +1556,10 @@
   {
    "date": "2026-12-17",
    "text": "EX-11: o texto do calendário vazio já não fala do botão +, que saiu do app; agora diz só para tocar um dia (app nas três línguas e desenho 32). O painel do dia com arrastar e os botões Expandir/Reducir ficou como está, porque é o trabalho dos gestos que o Icaro vai testar no celular; o título e as células já seguem o desenho 01 atualizado no PR 116."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-11: a folha 'Dados de uma versão anterior' ganhou desenho próprio (57: lista das cópias com Revisar e Baixar; 57b: revisão com contagens e Confirmar importação) e o app foi refeito nesse visual. Desenho decidido pelo Claude por Icaro em 17/12; ele revê e reaprova."
   }
  ]
 }

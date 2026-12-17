@@ -1015,6 +1015,8 @@ export const ptBR: Catalog = {
   'legacy.android': 'Cópia do Android',
   'legacy.choose': 'Revisar esta cópia',
   'legacy.download': 'Baixar cópia completa',
+  'legacy.downloadShort': 'Baixar',
+  'legacy.other': 'Escolher outra cópia',
   'legacy.confirm':
     'Ao confirmar, os registros serão combinados. IDs repetidos substituirão os registros atuais. Alterações pendentes e conflitos antigos permanecem no armazenamento anterior e na cópia, se você baixá-la.',
   'legacy.restore': 'Confirmar importação',

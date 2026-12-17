@@ -1023,6 +1023,8 @@ export const esPY = {
   'legacy.android': 'Copia de Android',
   'legacy.choose': 'Revisar esta copia',
   'legacy.download': 'Descargar copia completa',
+  'legacy.downloadShort': 'Descargar',
+  'legacy.other': 'Elegir otra copia',
   'legacy.confirm':
     'Al confirmar, se combinan los registros. Si hay IDs repetidos, se reemplazan los registros actuales. Los cambios pendientes y conflictos anteriores permanecen en el almacenamiento anterior y en la copia si la descargás.',
   'legacy.restore': 'Confirmar importación',
