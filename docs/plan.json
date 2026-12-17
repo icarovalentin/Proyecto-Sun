@@ -1201,8 +1201,8 @@
    "title": "Exportação verificável no emulador Android",
    "status": "pausado",
    "since": "2026-12-17",
-   "reason": "Na rodada do commit e380567 (emulator-5554), a exportação de cópia de segurança não gerou arquivo observável no dispositivo para conferência.",
-   "unblock": "Investigar e validar o fluxo de exportação com arquivo JSON observável no emulator-5554 (ou na versão web/APK vigente) sem alterar P0 nem os emuladores 5580/5584.",
+   "reason": "Na rodada do commit e380567 (emulator-5554), a exportação de cópia de segurança não gerou nenhum arquivo observável em /sdcard/Downloads para conferência.",
+   "unblock": "Mecanismo de exportação verificável (gerando arquivo JSON observável no dispositivo ou na versão web/APK vigente) sem alterar P0 nem os emuladores 5580/5584.",
    "items": ["F3-5", "F4-1"]
   },
   {
@@ -1210,8 +1210,8 @@
    "title": "Recuperação de senha sem logout da sessão ativa",
    "status": "pausado",
    "since": "2026-12-17",
-   "reason": "Testar recuperação de senha no app exigiria encerrar a sessão autenticada no emulator-5554, que deve permanecer preservada até o fechamento dos fluxos autenticados (e sem pedir senha ou usar conta real).",
-   "unblock": "Concluir ou liberar a bateria autenticada no emulator-5554 para executar o fluxo de recuperação com conta fictícia controlada ou em sessão isolada autorizada.",
+   "reason": "A sessão ativa no emulator-5554 só oferece Cerrar sesión e Borrar cuenta; testar recuperação sem logout exigiria sair da sessão que precisa permanecer preservada (sem pedir senha ou usar conta real).",
+   "unblock": "Meio seguro/autorizado para sair e testar recuperação com conta fictícia controlada ou em sessão isolada após o fechamento dos fluxos autenticados.",
    "items": ["F3-2"]
   }
  ],
