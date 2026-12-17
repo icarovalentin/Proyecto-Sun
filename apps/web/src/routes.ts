@@ -13,6 +13,7 @@ export type ScreenRoute =
   | 'copia'
   | 'borrar-cuenta'
   | 'ajustes'
+  | 'feriados'
   | 'papelera'
   | 'entrar'
   | 'recuperar'
@@ -54,6 +55,7 @@ const PARENT_TAB: Record<AppRoute, TabRoute> = {
   copia: 'perfil',
   'borrar-cuenta': 'perfil',
   ajustes: 'perfil',
+  feriados: 'perfil',
   papelera: 'perfil',
   entrar: 'perfil',
   recuperar: 'perfil',
@@ -72,6 +74,7 @@ const FULLSCREEN_ROUTES = new Set<AppRoute>([
   'copia',
   'borrar-cuenta',
   'ajustes',
+  'feriados',
   'papelera',
   'entrar',
   'recuperar',

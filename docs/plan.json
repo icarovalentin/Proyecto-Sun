@@ -1564,6 +1564,10 @@
   {
    "date": "2026-12-17",
    "text": "EX-11: telas de conta e instituição no padrão Solsticio. Entrar: \"¿Primera vez? · Crear cuenta\" virou link, como no desenho 16, em vez de botão com contorno. Campos de texto: ao focar mostram só a borda escura de 2 px (desenho 17), sem o segundo anel em volta. Nova institución (desenho 41): sem as linhas de horário (vale o padrão 07–19 e 19–07, editável depois na tela de editar), texto de ajuda do desenho 41 e células vazias mostram \"= diurna\" / \"= hábil\". Decidido pelo Claude por Icaro: a linha \"Datos para el informe PDF\" continua só depois de salvar, porque os dados ficam presos a uma instituição que ainda não existe."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-11: feriados ganharam tela própria (desenhos novos 54 e 54b, feitos pelo Claude a pedido do Icaro em 17/12; ele revê). Em Ajustes, a lista que ficava aberta no meio da tela virou a linha \"Feriados\" em PAÍS Y MONEDA. A tela mostra o ano grande com setas, quantos feriados há, a lista do ano em ordem de data (o próximo feriado em laranja) e \"Agregar feriado\"; tocar num feriado abre uma folha para mudar data e nome ou quitar. Nada muda até tocar em \"Guardar feriados\", e as guardias já salvas mantêm o valor."
   }
  ]
 }

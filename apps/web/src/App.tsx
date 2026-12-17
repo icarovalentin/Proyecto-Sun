@@ -68,6 +68,7 @@ import {
 import { EquiposScreen } from './screens/EquiposScreen';
 import { FinanzasScreen } from './screens/FinanzasScreen';
 import { GuardiaDetalleScreen } from './screens/GuardiaDetalleScreen';
+import { FeriadosScreen } from './screens/FeriadosScreen';
 import { InstitucionScreen } from './screens/InstitucionScreen';
 import { LoteScreen } from './screens/LoteScreen';
 import { OnboardingScreen } from './screens/OnboardingScreen';
@@ -893,6 +894,7 @@ function SunShellRouter({
       )}
       {route === 'ajustes' && <AjustesScreen onNavigate={(next) => navigate(next)} />}
       {route === 'sobre' && <SobreScreen onBack={() => navigate('ajustes')} />}
+      {route === 'feriados' && <FeriadosScreen onBack={() => navigate('ajustes')} />}
       {route === 'papelera' && (
         <PapeleraScreen
           onBack={() => navigate(navOpts.returnTo === 'calendario' ? 'calendario' : 'ajustes')}

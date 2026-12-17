@@ -243,6 +243,24 @@
   "full": false
  },
  {
+  "slug": "54-ajustes-feriados",
+  "title": "Ajustes · Feriados",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
+  "slug": "54b-feriado-editar",
+  "title": "Ajustes · Editar feriado",
+  "size": [
+   390,
+   844
+  ],
+  "full": false
+ },
+ {
   "slug": "40-editar-perfil",
   "title": "Perfil · Editar",
   "size": [

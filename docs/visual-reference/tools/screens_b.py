@@ -457,3 +457,74 @@ S["53-conflicto-cambios"] = (
         + f'<p style="margin: 10px 24px 0px; font-size: 12px; font-weight: 600; color: {MUTED};">Marcado en ámbar: lo que es distinto entre las dos versiones.</p>',
     ),
 )
+
+
+# 54 Feriados -----------------------------------------------------------------------------
+# Tela propia, desde Ajustes (fila "Feriados" en PAÍS Y MONEDA). La lista del año marca
+# las guardias nuevas como Feriado; las ya guardadas no cambian. Tocar una fila abre 54b.
+def _hol_row(day: str, mon: str, name: str, kind: str, nxt: bool = False, last: bool = False) -> str:
+    tile_bg, tile_fg, mon_fg = (SUN, "#FFFFFF", "#FFFFFF") if nxt else (SOFT, INK, MUTED)
+    sub = f'<b style="color: {SOL_INK};">Próximo</b> · {kind}' if nxt else kind
+    border = "" if last else f"border-bottom: 1px solid {LINE_SOFT};"
+    return (
+        f'<div style="min-height: 64px; padding: 8px 14px; display: flex; align-items: center; gap: 12px; {border} box-sizing: border-box;">'
+        f'<span style="width: 46px; height: 48px; border-radius: 14px; background: {tile_bg}; color: {tile_fg}; display: flex; '
+        f'flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0;">'
+        f'<span style="font-size: 10px; font-weight: 800; letter-spacing: 0.8px; color: {mon_fg};">{mon}</span>'
+        f'<span style="{DISPLAY} font-size: 19px; font-weight: 800; line-height: 1;">{day}</span></span>'
+        f'<span style="flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0px;">'
+        f'<span style="font-size: 14.5px; font-weight: 800;">{name}</span>'
+        f'<span style="font-size: 12.5px; font-weight: 600; color: {MUTED};">{sub}</span></span>'
+        f'{svg("fwd", 18, 2, MUTED, "flex-shrink: 0;")}</div>'
+    )
+
+
+S["54-ajustes-feriados"] = (
+    "Ajustes · Feriados",
+    phone(
+        header("Feriados", "10-ajustes.html")
+        + card(
+            f'<div style="padding: 12px; display: flex; align-items: center; gap: 10px;">'
+            + round_btn("back", "Año anterior")
+            + f'<div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;">'
+            f'<span style="{DISPLAY} font-size: 38px; font-weight: 800; letter-spacing: -1.2px; line-height: 1;">2026</span>'
+            f'<span style="font-size: 12.5px; font-weight: 700; color: {MUTED};">Paraguay · 12 feriados</span></div>'
+            + round_btn("fwd", "Año siguiente")
+            + "</div>",
+            margin="14px 16px 0px",
+        )
+        + note(
+            "Las guardias nuevas en estos días se pagan como <b>Feriado</b>. Las que ya guardaste mantienen su importe.",
+            icon="info",
+            margin="12px 16px 0px",
+        )
+        + eyebrow("LISTA DEL AÑO")
+        + card(
+            _hol_row("12", "JUN", "Paz del Chaco", "Fijo")
+            + _hol_row("15", "AGO", "Fundación de Asunción", "Fijo")
+            + _hol_row("29", "SEP", "Victoria de Boquerón", "Fijo")
+            + _hol_row("8", "DIC", "Virgen de Caacupé", "Fijo")
+            + _hol_row("25", "DIC", "Navidad", "Fijo", nxt=True, last=True),
+        )
+        + f'<button style="margin: 10px 16px 0px; width: calc(100% - 32px); height: 52px; border-radius: 18px; border: 2px dashed {DOT}; '
+        f'background: transparent; color: {INK}; font: 800 14px Manrope, sans-serif; display: flex; align-items: center; justify-content: center; gap: 8px;">'
+        f'{svg("plus", 18, 2.4)}Agregar feriado</button>'
+        + bottom(btn("Guardar feriados", icon="check", h=56), 26),
+    ),
+)
+
+# 54b Editar un feriado: hoja sobre 54. "Listo" cambia la lista; se guarda con el botón de 54.
+S["54b-feriado-editar"] = (
+    "Ajustes · Editar feriado",
+    phone(
+        behind("54-ajustes-feriados.html")
+        + sheet(
+            f'<h2 style="margin: 0px; {DISPLAY} font-size: 28px; font-weight: 800; letter-spacing: -0.8px; line-height: 1.1;">Editar feriado</h2>'
+            + field("FECHA", "mar 8 dic")
+            + field("NOMBRE", "Virgen de Caacupé", focus=True)
+            + btn("Listo", icon="check", h=56)
+            + link("Quitar feriado", color=BAD_INK),
+            gap=12,
+        ),
+    ),
+)
