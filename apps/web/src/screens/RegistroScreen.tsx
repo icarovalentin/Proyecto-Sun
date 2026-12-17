@@ -671,13 +671,11 @@ function RegistroForm({
         registroSubmissionClaim(submission),
       );
     } catch (err) {
-      if (
-        !(
-          err instanceof LockedError ||
-          err instanceof ValidationException ||
-          err instanceof TariffBlockedError
-        )
-      )
+      if (!(
+        err instanceof LockedError ||
+        err instanceof ValidationException ||
+        err instanceof TariffBlockedError
+      ))
         throw err;
       const reasons =
         err instanceof LockedError
