@@ -1116,10 +1116,10 @@
   {
    "id": "P-3",
    "title": "Conferir os 12 casos da virada do dia",
-   "status": "pausado",
+   "status": "retomado",
    "since": "2026-12-17",
-   "reason": "Flash implementou os 16 novos testes em branch local test/ex10-rollover-flash (fe7cf5a): 33/33 passaram em America/Sao_Paulo e 32/33 em UTC, com ESLint, Prettier e tipos verdes. O caso 08 expôs bug base em apps/web/src/data/store.ts:479 (consulta ano 2027 às 01:00Z de 01/01/2027 quando ainda é 31/12/2026 em Assunção), o que quebra o CI em UTC.",
-   "unblock": "Corrigir a consulta de ano pelo fuso do perfil em apps/web/src/data/store.ts:479 em PR pequeno dedicado e então publicar test/ex10-rollover-flash com CI verde.",
+   "reason": "O PR 139 programava 17 testes da virada da meia-noite e faltava comparar e cobrir os 12 casos consolidados por Flash e Robin (EX10_12_CASOS_CONSOLIDADOS.md).",
+   "unblock": "Retomado em 17/12: PR #168 corrigiu store.ts:479 (caso 08 em UTC) e o PR #167 incluiu os 16 novos testes do Flash (33 testes em day-rollover-cases.test.tsx) cobrindo todos os 12 casos.",
    "items": ["EX-10"]
   },
   {
@@ -1195,6 +1195,24 @@
    "items": [
     "EX-15"
    ]
+  },
+  {
+   "id": "P-13",
+   "title": "Exportação verificável no emulador Android",
+   "status": "pausado",
+   "since": "2026-12-17",
+   "reason": "Na rodada do commit e380567 (emulator-5554), a exportação de cópia de segurança não gerou nenhum arquivo observável em /sdcard/Downloads para conferência.",
+   "unblock": "Mecanismo de exportação verificável (gerando arquivo JSON observável no dispositivo ou na versão web/APK vigente) sem alterar P0 nem os emuladores 5580/5584.",
+   "items": ["F3-5", "F4-1"]
+  },
+  {
+   "id": "P-14",
+   "title": "Recuperação de senha sem logout da sessão ativa",
+   "status": "pausado",
+   "since": "2026-12-17",
+   "reason": "A sessão ativa no emulator-5554 só oferece Cerrar sesión e Borrar cuenta; testar recuperação sem logout exigiria sair da sessão que precisa permanecer preservada (sem pedir senha ou usar conta real).",
+   "unblock": "Meio seguro/autorizado para sair e testar recuperação com conta fictícia controlada ou em sessão isolada após o fechamento dos fluxos autenticados.",
+   "items": ["F3-2"]
   }
  ],
  "log": [
@@ -1997,7 +2015,15 @@
   },
   {
    "date": "2026-12-17",
-   "text": "P-3 (EX-10): Flash implementou 16 novos testes na branch local test/ex10-rollover-flash (fe7cf5a) cobrindo os 12 casos consolidados (33/33 em São Paulo, 32/33 em UTC; ESLint, Prettier e tipos verdes). Caso 08 expôs bug base em apps/web/src/data/store.ts:479 (consulta ano 2027 enquanto ainda é 31/12/2026 em Assunção), registrado como bloqueio documentado antes do push/CI."
+   "text": "Painel e handoff atualizados: registrados P-13 (exportação verificável sem arquivo observável no e380567) e P-14 (recuperação de senha sem logout da sessão ativa no emulator-5554) em Pausados."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-10: corrigida em store.ts a consulta do ano do calendário validado (passa a usar o ano de todayIn no fuso do perfil com nowDate(), evitando consultar o ano seguinte antes da meia-noite local em UTC)."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "P-3 (EX-10) retomado: após a correção de store.ts no PR #168, os 16 novos testes do Flash (fe7cf5a) foram incluídos em apps/web/test/day-rollover-cases.test.tsx (33 testes no total cobrindo os 12 casos da virada do dia)."
   }
  ]
 }
