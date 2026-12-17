@@ -222,7 +222,7 @@
    "id": "F0-9",
    "phase": "F0",
    "title": "Incluir segurança nas verificações de release",
-   "what": "Auditar dependências no CI, revisar permissões de dados e validar proteções web e Android antes do release. Auditoria, testes de acesso e CSP já estão no CI (PR #93); o roteiro de homologação de conta, sincronização e cópia de segurança com dados fictícios está em docs/homologacao.md e falta ser rodado.",
+   "what": "Auditar dependências no CI, revisar permissões de dados e validar proteções web e Android antes do release. Auditoria, testes de acesso e CSP já estão no CI (PR #93); o roteiro de homologação de conta, sincronização e cópia de segurança com dados fictícios está em docs/homologacao.md e falta ser rodado. Em 17/12 o Icaro liberou a conta de homologação como conta real para estes testes; falta o OpenBot rodar o teste com ela no APK novo.",
    "doneWhen": "a auditoria e os testes de acesso passam no CI; os fluxos de conta, sincronização e backup passam em homologação com dados de teste.",
    "status": "andamento"
   },
@@ -382,7 +382,7 @@
    "id": "F3-1",
    "phase": "F3",
    "title": "Supabase: banco, RLS e Auth",
-   "what": "Banco do Sun em produção com migrações de perfil e sincronização aplicadas. A suíte de regras de acesso (RLS) passou com dados sintéticos em transação revertida. URL e chave pública conferidas na Vercel; falta validar autenticação real.",
+   "what": "Banco do Sun em produção com migrações de perfil e sincronização aplicadas. A suíte de regras de acesso (RLS) passou com dados sintéticos em transação revertida. URL e chave pública conferidas na Vercel; falta validar autenticação real. Em 17/12 o Icaro liberou a conta de homologação como conta real para estes testes; falta o OpenBot rodar o teste com ela no APK novo.",
    "doneWhen": "um usuário nunca lê dados de outro.",
    "status": "andamento"
   },
@@ -398,7 +398,7 @@
    "id": "F3-3",
    "phase": "F3",
    "title": "Sincronização automática com o Supabase",
-   "what": "Cache, perfil e fila separados por conta. A releitura paginada recupera transações confirmadas fora de ordem. A função de conciliação de cobranças passou no banco de produção com dados sintéticos revertidos. Falta validar offline e online entre dois clientes autenticados no ambiente publicado.",
+   "what": "Cache, perfil e fila separados por conta. A releitura paginada recupera transações confirmadas fora de ordem. A função de conciliação de cobranças passou no banco de produção com dados sintéticos revertidos. Falta validar offline e online entre dois clientes autenticados no ambiente publicado. Em 17/12 o Icaro liberou a conta de homologação como conta real para estes testes; falta o OpenBot rodar o teste com ela no APK novo.",
    "doneWhen": "registrar sem sinal e sincronizar depois não perde nada; mesma conta vê os mesmos dados em todo lugar.",
    "status": "andamento"
   },
@@ -406,7 +406,7 @@
    "id": "F3-4",
    "phase": "F3",
    "title": "Conflitos e lixeira",
-   "what": "Empate mantém a versão do servidor. Somente uma edição local divergente confirmada como perdida entra na lixeira. As cobranças offline do mesmo lote convergem para um único pagamento ativo.",
+   "what": "Empate mantém a versão do servidor. Somente uma edição local divergente confirmada como perdida entra na lixeira. As cobranças offline do mesmo lote convergem para um único pagamento ativo. Em 17/12 o Icaro liberou a conta de homologação como conta real para estes testes; falta o OpenBot rodar o teste com ela no APK novo.",
    "doneWhen": "editar em dois aparelhos avisa o que mudou.",
    "status": "andamento"
   },
@@ -414,7 +414,7 @@
    "id": "F3-5",
    "phase": "F3",
    "title": "Backup e exportação",
-   "what": "Importação local atômica preserva versões anteriores e sincroniza exclusões dos registros conhecidos no modo substituir. A recuperação apresenta dados sem conta para adoção explícita; backup JSON preserva a origem. Faltam provas com serviços e aparelho reais.",
+   "what": "Importação local atômica preserva versões anteriores e sincroniza exclusões dos registros conhecidos no modo substituir. A recuperação apresenta dados sem conta para adoção explícita; backup JSON preserva a origem. Faltam provas com serviços e aparelho reais. Em 17/12 o Icaro liberou a conta de homologação como conta real para estes testes; falta o OpenBot rodar o teste com ela no APK novo.",
    "doneWhen": "restaurar um backup deixa o app idêntico.",
    "status": "andamento"
   },
@@ -454,7 +454,7 @@
    "id": "F4-1",
    "phase": "F4",
    "title": "QA dos fluxos principais",
-   "what": "Registrar, mover, cobrar, desmarcar, editar bloqueado, exportar, sincronizar.",
+   "what": "Registrar, mover, cobrar, desmarcar, editar bloqueado, exportar, sincronizar. Em 17/12 o Icaro liberou a conta de homologação como conta real para estes testes; falta o OpenBot rodar o teste com ela no APK novo.",
    "doneWhen": "os fluxos passam na web e no Android.",
    "status": "andamento"
   },
@@ -981,7 +981,7 @@
     "F3-7",
     "F4-1"
    ],
-   "step": "A senha enviada às 2:53 de 17/12 foi recusada. No PC, abra o OpenBot, entre no formulário do Doutor Destino e digite de novo a senha da conta de homologação. Ela não passa por nenhum Claude. Depois é só avisar o Doutor para o Questão rodar o roteiro de docs/homologacao.md."
+   "step": "Em 17/12 você liberou a conta de homologação como conta real para os testes, e o OpenBot vai tentar entrar com ela no APK novo. Se a senha for recusada de novo, abra o OpenBot no PC, entre no formulário do Doutor Destino e digite a senha outra vez. Ela não passa por nenhum Claude."
   },
   {
    "id": "I-2",
@@ -1714,6 +1714,10 @@
   {
    "date": "2026-12-17",
    "text": "Regra nova do Icaro: o que não pode ser feito na hora fica pausado numa seção própria do painel, com o motivo e o que destrava, e o trabalho segue em outra tarefa. Seção Pausados criada com 4 itens."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "O Icaro liberou a conta de homologação como conta real para os testes de F0-9, F3-1, F3-3, F3-4, F3-5 e F4-1. Esses itens agora esperam só o teste do OpenBot com ela; se a senha for recusada de novo, vão para Pausados com esse motivo."
   }
  ]
 }
