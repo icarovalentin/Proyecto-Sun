@@ -573,9 +573,9 @@
   {
    "id": "EX-13",
    "phase": "EX",
-   "title": "Vercel publica só a main",
-   "what": "Os pushes em branches de PR deixaram de gerar prévia na Vercel (git.deploymentEnabled no vercel.json), porque o plano grátis aceita 100 publicações por dia e as prévias esgotavam a cota. Pedido do Icaro em 17/12. Os PRs também passam a juntar mais mudanças.",
-   "doneWhen": "um push numa branch de PR não cria publicação, a main continua publicando sozinha e o AGENTS.md traz a regra de avisar o Icaro ao chegar a 50 publicações em 24 h, sem bloquear o trabalho.",
+   "title": "Vercel publica uma vez por leva",
+   "what": "Nenhum push gera publicação sozinho na Vercel, nem em branch de PR nem na main (git.deploymentEnabled: false no vercel.json), porque o plano grátis aceita 100 publicações por dia. Os PRs seguem pequenos e separados no GitHub e são mesclados na main sem publicar; a produção é publicada de uma vez só por leva, no fim do dia ou quando o Icaro pedir, com aviso a ele antes. Pedido do Icaro em 17/12.",
+   "doneWhen": "um merge na main não cria publicação, a leva é publicada numa só publicação de produção (Redeploy da main no painel da Vercel ou criação pela API) e o AGENTS.md traz a regra.",
    "status": "andamento"
   },
   {
@@ -1679,6 +1679,10 @@
   {
    "date": "2026-12-17",
    "text": "Regra nova do Icaro para a cota da Vercel: PRs pequenos e organizados, contar as publicações antes de cada merge na main e avisá-lo ao chegar a 50 em 24 h, sem bloquear. Escrita no AGENTS.md. Nas últimas 24 h foram 32 publicações da main."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-13 corrigida a pedido do Icaro: a main também deixa de publicar sozinha. Os PRs seguem pequenos e separados no GitHub; a Vercel publica uma vez só por leva, no fim do dia ou quando ele pedir, com aviso antes."
   }
  ]
 }
