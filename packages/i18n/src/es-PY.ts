@@ -875,6 +875,8 @@ export const esPY = {
   'trash.field.valor': 'el valor',
   'trash.diffHint': 'Marcado en ámbar: lo que es distinto entre las dos versiones.',
   'trash.deletedHeading': 'ELIMINADAS',
+  'trash.deletedAgo':
+    '{jornada} · {days, plural, =0 {eliminada hoy} =1 {eliminada ayer} other {eliminada hace # días}}',
   'trash.deletedMeta': '{jornada} · eliminada el {date}',
   'trash.restoreConflict':
     'La guardia cambió. Volvé a abrir la papelera para revisar la versión actual.',

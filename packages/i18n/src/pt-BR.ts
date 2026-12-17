@@ -867,6 +867,8 @@ export const ptBR: Catalog = {
   'trash.field.valor': 'o valor',
   'trash.diffHint': 'Marcado em âmbar: o que é diferente entre as duas versões.',
   'trash.deletedHeading': 'EXCLUÍDOS',
+  'trash.deletedAgo':
+    '{jornada} · {days, plural, =0 {excluído hoje} =1 {excluído ontem} other {excluído há # dias}}',
   'trash.deletedMeta': '{jornada} · excluído em {date}',
   'trash.restoreConflict':
     'O plantão mudou. Abra a lixeira novamente para conferir a versão atual.',

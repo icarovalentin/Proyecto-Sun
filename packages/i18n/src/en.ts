@@ -857,6 +857,8 @@ export const en: Catalog = {
   'trash.field.valor': 'amount',
   'trash.diffHint': 'Marked in amber: what differs between the two versions.',
   'trash.deletedHeading': 'DELETED',
+  'trash.deletedAgo':
+    '{jornada} · {days, plural, =0 {deleted today} =1 {deleted yesterday} other {deleted # days ago}}',
   'trash.deletedMeta': '{jornada} · deleted {date}',
   'trash.restoreConflict': 'The shift changed. Reopen the trash to review the current version.',
   'trash.restoreLocked': 'The shift cannot be restored because it is locked by a payment.',
