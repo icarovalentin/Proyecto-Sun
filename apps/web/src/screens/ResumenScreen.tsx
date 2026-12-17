@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { IsoDate } from '@sun/core';
 import { capitalize } from '../calendar/calendarModel';
@@ -12,6 +12,8 @@ import { instInkStyle } from '../ui/instInk';
 import { shortName } from '../ui/names';
 import { DISPLAY, PATH, Svg, eyebrow } from '../ui/sol';
 import { useDesktop } from '../ui/useDesktop';
+import { SolAmberNotice } from '../ui/amberNotice';
+import { useDismiss } from '../ui/useDismiss';
 
 const EMPTY_RAY_ANGLES = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330];
 
@@ -39,6 +41,10 @@ export function ResumenScreen({
 
   const [scope, setScope] = useState<ResumenScope>({ kind: 'year', year: currentYear });
   const [menuOpen, setMenuOpen] = useState(false);
+  const scopeMenuRef = useRef<HTMLDivElement>(null);
+  const scopeMenuButton = useRef<HTMLButtonElement>(null);
+  const closeScopeMenu = useCallback(() => setMenuOpen(false), []);
+  useDismiss(menuOpen, closeScopeMenu, scopeMenuRef, scopeMenuButton);
 
   const snap = useMemo(
     () =>
@@ -163,8 +169,9 @@ export function ResumenScreen({
   }, [guardias, scope, snap, batches, t]);
 
   const scopeMenuEl = (
-    <div style={{ position: 'relative' }}>
+    <div ref={scopeMenuRef} style={{ position: 'relative' }}>
       <button
+        ref={scopeMenuButton}
         type="button"
         aria-haspopup="listbox"
         aria-expanded={menuOpen}
@@ -442,47 +449,15 @@ export function ResumenScreen({
               style={{ padding: '8px 20px 0px', display: 'flex', flexDirection: 'column', gap: 6 }}
             >
               {snap.monthRateWarnings.map((w, idx) => (
-                <div
-                  key={`${w.institutionId}-${w.period}-${idx}`}
-                  role="alert"
-                  aria-live="polite"
-                  style={{
-                    padding: '10px 12px',
-                    borderRadius: 12,
-                    background: 'var(--warn-bg)',
-                    border: '1.5px solid var(--warn-line)',
-                    color: 'var(--warn-ink)',
-                    fontSize: 12.5,
-                    fontWeight: 700,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 8,
-                  }}
-                >
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <circle cx="12" cy="12" r="10" />
-                    <path d="M12 8v4M12 16h.01" />
-                  </svg>
-                  <span>
-                    {t.t('res.rateWarning', {
-                      institution: w.institutionName,
-                      tipoDia: t.t(`tipoDia.${w.tipoDia}`),
-                      rate: t.money(w.rate),
-                      baseRate: t.money(w.baseRate),
-                      ratio: w.maxRatio.toFixed(1),
-                    })}
-                  </span>
-                </div>
+                <SolAmberNotice key={`${w.institutionId}-${w.period}-${idx}`}>
+                  {t.t('res.rateWarning', {
+                    institution: w.institutionName,
+                    tipoDia: t.t(`tipoDia.${w.tipoDia}`),
+                    rate: t.money(w.rate),
+                    baseRate: t.money(w.baseRate),
+                    ratio: w.maxRatio.toFixed(1),
+                  })}
+                </SolAmberNotice>
               ))}
             </div>
           )}
