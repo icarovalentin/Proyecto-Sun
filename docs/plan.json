@@ -961,9 +961,9 @@
   },
   {
    "id": "D-revisao",
-   "title": "Revisão e merge pelo Icaro",
+   "title": "Revisão pelo Robin e merge sem perguntar",
    "status": "decidida",
-   "answer": "Icaro, 15/12/2026: ele revisa os PRs e mescla na main. A outra IA não faz commit direto na main.",
+   "answer": "Icaro, 17/12/2026: PRs do Sun aprovados pelo Robin e com CI verde são mesclados na main sem perguntar a ele, agora e sempre que necessário. Vale para os Claudes e os agentes do OpenBot. Ninguém faz commit direto na main (antes, 15/12/2026: ele mesmo revisava e mesclava).",
    "suggestion": ""
   }
  ],
@@ -1696,6 +1696,10 @@
   {
    "date": "2026-12-17",
    "text": "EX-13: publicação de produção 3 vezes ao dia (7h, 15h e 23h de Brasília), só quando a main mudou, pelo workflow Publicar na Vercel, e na hora quando o Icaro pedir. Falta o token da Vercel como secret do GitHub (item I-7 em Precisa do Icaro)."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Regra fixa do Icaro: PRs do Sun aprovados pelo Robin e com CI verde são mesclados na main sem perguntar, agora e sempre. Registrada no AGENTS.md e na decisão D-revisao do painel; vale para os Claudes e os agentes do OpenBot."
   }
  ]
 }
