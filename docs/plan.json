@@ -1005,6 +1005,15 @@
     "F4-2"
    ],
    "step": "A trilha Teste fechado - Alpha já existe, com o AAB em revisão e a lista de 12 e-mails vinculada. Falta: quando o Google aprovar, copiar o link de inscrição da trilha e mandar o convite pronto de docs/teste-fechado.md aos 12, e conferir que todos seguem inscritos por 14 dias seguidos. Vale fazer depois do Gmail do Sun, para os e-mails de confirmação de conta chegarem."
+  },
+  {
+   "id": "I-6",
+   "title": "Rever os desenhos de tela que o Claude decidiu por você",
+   "status": "aberto",
+   "unblocks": [
+    "EX-11"
+   ],
+   "step": "Abrir no app as telas de Feriados, Acerca de, recálculo, dados anteriores e tipo de guarda (PRs 129 a 135), e a Lixeira com o conflito (desenho 53). Elas seguem o design Solsticio e foram aprovadas pelo Claude em seu nome em 17/12. Dizer o que fica e o que muda."
   }
  ],
  "log": [
@@ -1643,6 +1652,10 @@
   {
    "date": "2026-12-17",
    "text": "EX-13: a Vercel passa a publicar só a main; as branches de PR não geram mais prévia. Motivo: o limite grátis de 100 publicações por dia acabou de novo hoje por causa das prévias. Pedido do Icaro: PRs maiores para gastar menos cota."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Precisa do Icaro ganhou o item I-6: rever os desenhos de tela decididos pelo Claude em nome dele (Feriados, Acerca de, recálculo, dados anteriores, tipo de guarda e a Lixeira com conflito). Pedido do Icaro."
   }
  ]
 }
