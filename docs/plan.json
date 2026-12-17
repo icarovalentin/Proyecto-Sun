@@ -1002,7 +1002,7 @@
     "F3-7",
     "F4-1"
    ],
-   "step": "O APK de homologação chega à tela de entrar, mas o cofre do OpenBot não consegue preencher a senha dentro do app Android, e os agentes não digitam senhas. Quando puder, entre uma vez com a conta de teste no emulador pelo PC do OpenBot; aí os testes com a conta seguem (item P-9 em Pausados). A senha não passa por nenhum Claude."
+   "step": "O APK de homologação chega à tela de entrar, mas o cofre do OpenBot não preenche a senha dentro do app Android, e os agentes não digitam senhas. Falta você entrar uma vez com a conta de teste no emulador do OpenBot, digitando a senha você mesmo pelo PC do OpenBot. Isso destrava o P-9 em Pausados, e os testes com a conta seguem. A senha não passa por nenhum Claude."
   },
   {
    "id": "I-2",
@@ -1033,7 +1033,7 @@
     "F2-1b",
     "F4-2"
    ],
-   "step": "A trilha Teste fechado - Alpha já existe, com o AAB em revisão e a lista de 12 e-mails vinculada. Falta: quando o Google aprovar, copiar o link de inscrição da trilha e mandar o convite pronto de docs/teste-fechado.md aos 12, e conferir que todos seguem inscritos por 14 dias seguidos. Vale fazer depois do Gmail do Sun, para os e-mails de confirmação de conta chegarem. Em 17/12 você pediu para incluir sunshift.app@gmail.com entre os testadores, no lugar de um dos 12: a troca se faz na lista de testadores da trilha, no Play Console (por você ou pelo OpenBot)."
+   "step": "A trilha Teste fechado - Alpha já existe, com o AAB em revisão e a lista de 12 e-mails vinculada; sunshift.app@gmail.com já está entre os testadores (conferido pelo OpenBot em 17/12). Falta: quando o Google aprovar, copiar o link de inscrição da trilha e mandar o convite pronto de docs/teste-fechado.md aos 12, e conferir que todos seguem inscritos por 14 dias seguidos. Vale fazer depois do Gmail do Sun, para os e-mails de confirmação de conta chegarem."
   },
   {
    "id": "I-6",
@@ -1913,6 +1913,10 @@
   {
    "date": "2026-12-17",
    "text": "Desenhos de tela publicados no site em /desenhos (cópia de docs/visual-reference no build), para o Icaro rever os do I-6 sem abrir o repositório."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Precisa do Icaro: I-4 sem o passo de trocar um testador (sunshift.app@gmail.com já estava na lista); I-1 diz que ele digita a senha da conta de teste uma vez no emulador do OpenBot, o que destrava o P-9."
   }
  ]
 }
