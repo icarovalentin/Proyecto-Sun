@@ -1766,6 +1766,10 @@
   {
    "date": "2026-12-17",
    "text": "F3-2 e F3-5: 20 testes novos dos fluxos das telas de conta (entrar, criar conta, recuperar, confirmar correo, nova senha e enlace inválido) com um login falso, cobrindo o que cada botão chama, as validações e as mensagens de erro. As telas de nova senha e de enlace inválido não tinham teste nenhum."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "F3-5 e F3-7: 10 testes novos das telas Copia de seguridad, Datos del informe e Borrar cuenta: guardar os dados do informe PDF por instituição, baixar a cópia, recusar arquivo errado, importar somando ou substituindo, liberar o botão só com BORRAR, apagar os dados do aparelho e baixar a cópia antes de apagar. Antes essas telas só tinham teste de desenho parado."
   }
  ]
 }
