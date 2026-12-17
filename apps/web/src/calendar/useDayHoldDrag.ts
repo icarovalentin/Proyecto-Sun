@@ -1,5 +1,6 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import type { IsoDate } from '@sun/core';
+import { HAPTIC, vibrate } from '../ui/haptics';
 
 /** Which half of the split day cell the finger pressed: top = diurna, bottom = nocturna. */
 export type DayHalf = 'top' | 'bottom';
@@ -46,6 +47,7 @@ function dayAt(grid: HTMLElement, x: number, y: number): IsoDate | null {
  * Moving before the hold completes leaves the touch alone, so a quick swipe still changes month.
  * Once the hold starts, the page stops scrolling and the month stays put until the finger lifts.
  * `claimed()` stays true from the hold until the next touch, so the month swipe can ignore it.
+ * The phone vibrates briefly when the guardia is picked up and when it is let go on another day.
  */
 export function useDayHoldDrag(options: DayHoldDragOptions): { claimed: () => boolean } {
   const latest = useRef(options);
@@ -96,6 +98,7 @@ export function useDayHoldDrag(options: DayHoldDragOptions): { claimed: () => bo
         next.active = true;
         next.over = date;
         claimed.current = true;
+        vibrate(HAPTIC.pickUp);
         latest.current.onHover(guardiaId, date);
       }, latest.current.longPressMs);
       hold.current = next;
@@ -135,7 +138,10 @@ export function useDayHoldDrag(options: DayHoldDragOptions): { claimed: () => bo
       if (event.cancelable) event.preventDefault();
       const target = dayAt(grid, touch.clientX, touch.clientY) ?? current.over;
       clear();
-      if (target && target !== current.sourceDate) latest.current.onDrop(current.guardiaId, target);
+      if (target && target !== current.sourceDate) {
+        vibrate(HAPTIC.drop);
+        latest.current.onDrop(current.guardiaId, target);
+      }
     };
 
     const onCancel = () => clear();
