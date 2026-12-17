@@ -945,52 +945,52 @@
   }
  ],
  "needsIcaro": [
-   {
-    "id": "I-1",
-    "title": "Senha da conta de homologação",
-    "status": "aberto",
-    "unblocks": [
-     "F0-9",
-     "F3-1",
-     "F3-3",
-     "F3-5",
-     "F3-7",
-     "F4-1"
-    ],
-    "step": "A senha enviada às 2:53 de 17/12 foi recusada. No PC, abra o OpenBot, entre no formulário do Doutor Destino e digite de novo a senha da conta de homologação. Ela não passa por nenhum Claude. Depois é só avisar o Doutor para o Questão rodar o roteiro de docs/homologacao.md."
-   },
-   {
-    "id": "I-2",
-    "title": "Gmail do Sun para os e-mails do app",
-    "status": "aberto",
-    "unblocks": [
-     "F3-2",
-     "F2-1b"
-    ],
-    "step": "Criar um Gmail só do Sun, ligar a verificação em duas etapas, gerar uma senha de app e colar no Supabase (Authentication > SMTP), seguindo docs/email-smtp.md. Até lá o Supabase manda só 2 e-mails por hora, em inglês."
-   },
-   {
-    "id": "I-3",
-    "title": "Abrir o app no seu celular",
-    "status": "aberto",
-    "unblocks": [
-     "F2-1",
-     "F2-4",
-     "F1-12"
-    ],
-    "step": "Quando sair o próximo APK de teste, instalar no seu Android e conferir que o app abre, que o ícone aparece certo e que os gestos e a barra de status ficam bem. Se tiver um iPhone por perto, abrir o site no Safari e usar Adicionar à Tela de Início."
-   },
-   {
-    "id": "I-4",
-    "title": "Teste fechado na Play com 12 testadores",
-    "status": "aberto",
-    "unblocks": [
-     "F2-1b",
-     "F4-2"
-    ],
-    "step": "No Play Console, criar a trilha de teste fechado, montar a lista com os e-mails de 12 pessoas, copiar o link de inscrição e mandar o convite pronto de docs/teste-fechado.md. O OpenBot gera o pacote e você autoriza o envio. Vale fazer depois do Gmail do Sun, para os e-mails de confirmação chegarem."
-   }
-  ],
+  {
+   "id": "I-1",
+   "title": "Senha da conta de homologação",
+   "status": "aberto",
+   "unblocks": [
+    "F0-9",
+    "F3-1",
+    "F3-3",
+    "F3-5",
+    "F3-7",
+    "F4-1"
+   ],
+   "step": "A senha enviada às 2:53 de 17/12 foi recusada. No PC, abra o OpenBot, entre no formulário do Doutor Destino e digite de novo a senha da conta de homologação. Ela não passa por nenhum Claude. Depois é só avisar o Doutor para o Questão rodar o roteiro de docs/homologacao.md."
+  },
+  {
+   "id": "I-2",
+   "title": "Gmail do Sun para os e-mails do app",
+   "status": "aberto",
+   "unblocks": [
+    "F3-2",
+    "F2-1b"
+   ],
+   "step": "Criar um Gmail só do Sun, ligar a verificação em duas etapas, gerar uma senha de app e colar no Supabase (Authentication > SMTP), seguindo docs/email-smtp.md. Até lá o Supabase manda só 2 e-mails por hora, em inglês."
+  },
+  {
+   "id": "I-3",
+   "title": "Abrir o app no seu celular",
+   "status": "aberto",
+   "unblocks": [
+    "F2-1",
+    "F2-4",
+    "F1-12"
+   ],
+   "step": "Quando sair o próximo APK de teste, instalar no seu Android e conferir que o app abre, que o ícone aparece certo e que os gestos e a barra de status ficam bem. Se tiver um iPhone por perto, abrir o site no Safari e usar Adicionar à Tela de Início."
+  },
+  {
+   "id": "I-4",
+   "title": "Teste fechado na Play com 12 testadores",
+   "status": "aberto",
+   "unblocks": [
+    "F2-1b",
+    "F4-2"
+   ],
+   "step": "No Play Console, criar a trilha de teste fechado, montar a lista com os e-mails de 12 pessoas, copiar o link de inscrição e mandar o convite pronto de docs/teste-fechado.md. O OpenBot gera o pacote e você autoriza o envio. Vale fazer depois do Gmail do Sun, para os e-mails de confirmação chegarem."
+  }
+ ],
  "log": [
   {
     "date": "2026-12-17",
