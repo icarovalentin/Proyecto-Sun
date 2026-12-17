@@ -62,6 +62,26 @@ export function daysSinceDeletion(
   return Number.isNaN(diff) ? null : Math.max(0, diff);
 }
 
+/** Ref 39: the deleted list keeps guardias for 30 days ("ELIMINADAS (30 DÍAS)"). */
+export const DELETED_WINDOW_DAYS = 30;
+
+/**
+ * Deleted guardias still inside the 30-day window. Older ones stay in the database as
+ * synced deletions; they are only left out of the list. A deletion time that can't be read
+ * keeps the guardia visible.
+ */
+export function deletedWithinWindow(
+  deleted: readonly Guardia[],
+  today: IsoDate,
+  timeZone: string,
+): Guardia[] {
+  return deleted.filter((g) => {
+    if (!g.deletedAt) return true;
+    const days = daysSinceDeletion(g.deletedAt, today, timeZone);
+    return days === null || days <= DELETED_WINDOW_DAYS;
+  });
+}
+
 function SplitBadge({ jornada, color }: { jornada: Guardia['jornada']; color: string }) {
   return (
     <span
@@ -139,6 +159,7 @@ export function PapeleraScreen({
 
   const instById = useMemo(() => new Map(institutions.map((i) => [i.id, i])), [institutions]);
   const timeZone = COUNTRIES[t.country].timeZone;
+  const visibleDeleted = deletedWithinWindow(deletedGuardias, state.today, timeZone);
 
   /** Ref 53: the field that differs between the two versions, on a soft amber background. */
   const mark = (text: string, changed: boolean): ReactNode =>
@@ -426,7 +447,7 @@ export function PapeleraScreen({
           overflow: 'hidden',
         }}
       >
-        {deletedGuardias.length === 0 ? (
+        {visibleDeleted.length === 0 ? (
           <div
             style={{
               padding: 16,
@@ -439,7 +460,7 @@ export function PapeleraScreen({
             {t.t('trash.empty')}
           </div>
         ) : (
-          deletedGuardias.map((g, idx) => {
+          visibleDeleted.map((g, idx) => {
             const inst = instById.get(g.institutionId);
             const delDay = g.deletedAt ? g.deletedAt.slice(0, 10) : g.date;
             const daysAgo = g.deletedAt
@@ -454,7 +475,7 @@ export function PapeleraScreen({
                   gap: 12,
                   alignItems: 'center',
                   borderBottom:
-                    idx === deletedGuardias.length - 1 ? 'none' : '1px solid var(--line-soft)',
+                    idx === visibleDeleted.length - 1 ? 'none' : '1px solid var(--line-soft)',
                 }}
               >
                 <SplitBadge jornada={g.jornada} color={inst?.color ?? '#3E3A4D'} />

@@ -1502,6 +1502,10 @@
   {
    "date": "2026-12-17",
    "text": "F3-4: Icaro aprovou o desenho 52. O calendário (celular e computador) mostra uma vez o aviso quando a mesma guardia foi editada em dois aparelhos: diz qual guardia, que ficou a versão mais nova e que a outra está na Papelera; Ver abre a Papelera e o voltar retorna ao calendário. Sem campo novo no banco. Falta a prova em dois aparelhos reais (OpenBot)."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "F3-4 (desenho 39): a lista de excluídas da Papelera agora mostra só as dos últimos 30 dias, com o título \"ELIMINADAS (30 DÍAS)\" como no desenho. As mais antigas somem da lista, mas não são apagadas do banco. A F3-4 segue em andamento até a prova em dois aparelhos."
   }
  ]
 }

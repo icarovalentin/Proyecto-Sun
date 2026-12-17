@@ -1,11 +1,16 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { DEFAULT_TIMES, type Clock } from '@sun/core';
+import { DEFAULT_TIMES, type Clock, type Guardia } from '@sun/core';
 import { SunDatabase } from '@sun/data';
 import { SunProvider } from '../src/data/SunContext';
 import { SunStore } from '../src/data/store';
-import { PapeleraScreen, daysSinceDeletion } from '../src/screens/PapeleraScreen';
+import {
+  DELETED_WINDOW_DAYS,
+  PapeleraScreen,
+  daysSinceDeletion,
+  deletedWithinWindow,
+} from '../src/screens/PapeleraScreen';
 
 const dbs: SunDatabase[] = [];
 
@@ -68,5 +73,39 @@ describe('Papelera deleted list shows how long ago each guardia was deleted', ()
     const html = render();
     expect(html).toContain('Diurna · eliminada hace 2 días');
     expect(html).not.toContain('eliminada el');
+
+    // Ref 39: "ELIMINADAS (30 DÍAS)". Day 30 still shows it; day 31 drops it from the list.
+    now = '2027-01-14T15:00:00Z';
+    await store.refresh();
+    expect(render()).toContain('Diurna · eliminada hace 30 días');
+    now = '2027-01-15T15:00:00Z';
+    await store.refresh();
+    expect(render()).not.toContain('Diurna · eliminada');
+  });
+});
+
+describe('deletedWithinWindow (ref 39: "ELIMINADAS (30 DÍAS)")', () => {
+  const tz = 'America/Asuncion';
+  const deleted = (id: string, deletedAt: string | undefined) => ({ id, deletedAt }) as Guardia;
+
+  it('keeps guardias deleted up to 30 days ago and hides older ones', () => {
+    expect(DELETED_WINDOW_DAYS).toBe(30);
+    const list = [
+      deleted('hoy', '2026-12-17T13:00:00Z'),
+      deleted('treinta', '2026-11-17T13:00:00Z'),
+      deleted('treinta-y-uno', '2026-11-16T13:00:00Z'),
+    ];
+    expect(deletedWithinWindow(list, '2026-12-17', tz).map((g) => g.id)).toEqual([
+      'hoy',
+      'treinta',
+    ]);
+  });
+
+  it('keeps a guardia whose deletion time is missing or unreadable', () => {
+    const list = [deleted('sin-fecha', undefined), deleted('ilegible', 'not a date')];
+    expect(deletedWithinWindow(list, '2026-12-17', tz).map((g) => g.id)).toEqual([
+      'sin-fecha',
+      'ilegible',
+    ]);
   });
 });

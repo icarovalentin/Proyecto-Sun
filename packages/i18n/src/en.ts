@@ -859,7 +859,7 @@ export const en: Catalog = {
   'trash.field.horario': 'hours',
   'trash.field.valor': 'amount',
   'trash.diffHint': 'Marked in amber: what differs between the two versions.',
-  'trash.deletedHeading': 'DELETED',
+  'trash.deletedHeading': 'DELETED (30 DAYS)',
   'trash.deletedAgo':
     '{jornada} · {days, plural, =0 {deleted today} =1 {deleted yesterday} other {deleted # days ago}}',
   'trash.deletedMeta': '{jornada} · deleted {date}',

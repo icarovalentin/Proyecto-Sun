@@ -877,7 +877,7 @@ export const esPY = {
   'trash.field.horario': 'el horario',
   'trash.field.valor': 'el valor',
   'trash.diffHint': 'Marcado en ámbar: lo que es distinto entre las dos versiones.',
-  'trash.deletedHeading': 'ELIMINADAS',
+  'trash.deletedHeading': 'ELIMINADAS (30 DÍAS)',
   'trash.deletedAgo':
     '{jornada} · {days, plural, =0 {eliminada hoy} =1 {eliminada ayer} other {eliminada hace # días}}',
   'trash.deletedMeta': '{jornada} · eliminada el {date}',
