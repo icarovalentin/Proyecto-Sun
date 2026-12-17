@@ -48,6 +48,23 @@ export interface DayTypeSummary {
   amount: Amount;
 }
 
+export interface TopInstitution {
+  institutionId: string;
+  name: string;
+  count: number;
+  amount: Amount;
+}
+
+/** Small, scope-aware statistics used by the Resumen cards. */
+export interface ResumenStatistics {
+  /** Rounded percentage of scoped guardias whose jornada is nocturna. */
+  nocturnaPct: number;
+  /** Most frequent institution, or null when the scope has no live guardias. */
+  topInstitution: TopInstitution | null;
+  /** Number of scoped guardias whose stored tipoDia is feriado. */
+  holidayGuardias: number;
+}
+
 export interface MonthRateWarning {
   institutionId: string;
   institutionName: string;
@@ -71,6 +88,7 @@ export interface ResumenSnapshot {
   rays: SunRay[];
   byInstitution: InstitutionShare[];
   byDayType: DayTypeSummary[];
+  statistics: ResumenStatistics;
   monthRateWarnings: MonthRateWarning[];
 }
 
@@ -275,6 +293,36 @@ export function computeResumen({
     })
     .sort((a, b) => b.amount - a.amount || a.name.localeCompare(b.name));
 
+  const topInstitution =
+    byInstitution
+      .slice()
+      .sort(
+        (a, b) =>
+          b.count - a.count ||
+          b.amount - a.amount ||
+          a.name.localeCompare(b.name, 'en-US') ||
+          a.institutionId.localeCompare(b.institutionId, 'en-US'),
+      )[0] ?? null;
+  const statistics: ResumenStatistics = {
+    nocturnaPct:
+      scopedGuardias.length > 0
+        ? Math.round(
+            (scopedGuardias.filter((g) => g.jornada === 'nocturna').length /
+              scopedGuardias.length) *
+              100,
+          )
+        : 0,
+    topInstitution: topInstitution
+      ? {
+          institutionId: topInstitution.institutionId,
+          name: topInstitution.name,
+          count: topInstitution.count,
+          amount: topInstitution.amount,
+        }
+      : null,
+    holidayGuardias: scopedGuardias.filter((g) => g.tipoDia === 'feriado').length,
+  };
+
   // Day-type reconciliation helper
   const tipos: readonly TipoDia[] = ['semana', 'finde', 'feriado'];
   const byDayType: DayTypeSummary[] = tipos.map((tipoDia) => {
@@ -323,6 +371,7 @@ export function computeResumen({
     rays,
     byInstitution,
     byDayType,
+    statistics,
     monthRateWarnings,
   };
 }
