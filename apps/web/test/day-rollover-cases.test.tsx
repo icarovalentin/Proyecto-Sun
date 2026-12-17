@@ -2,10 +2,11 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import type { Clock } from '@sun/core';
+import { calculateTipoDia, paraguayHolidays, todayIn, type Clock } from '@sun/core';
 import { SunDatabase } from '@sun/data';
 import { SunStore } from '../src/data/store';
 import { DAY_ROLLOVER_CHECK_MS, useDayRollover } from '../src/data/useDayRollover';
+import { daysSinceDeletion } from '../src/screens/PapeleraScreen';
 
 // EX-10: more cases for "today" when the app stays open across days.
 // Asunción is UTC-3 all year, so local midnight is 03:00Z.
@@ -169,5 +170,53 @@ describe('useDayRollover: when the app checks', () => {
     window.dispatchEvent(new Event('focus'));
     expect(first.refreshIfDayChanged).not.toHaveBeenCalled();
     expect(second.refreshIfDayChanged).toHaveBeenCalledTimes(2);
+  });
+});
+
+// The OpenBot's list of EX-10 cases (17/12/2026): what else depends on "today" at midnight.
+describe('EX-10: other countries, past clocks and what follows today', () => {
+  it('in Brazil the day also turns at São Paulo midnight (UTC-3, no summer time since 2019)', async () => {
+    const { store, setNow } = makeStore('2026-12-02T15:00:00Z');
+    await store.refresh();
+    await store.saveProfile({ countryCode: 'BR' });
+    expect(store.getSnapshot().country).toBe('BR');
+    setNow('2026-12-03T02:59:00Z');
+    expect(store.refreshIfDayChanged()).toBeNull();
+    expect(store.getSnapshot().today).toBe('2026-12-02');
+    setNow('2026-12-03T03:00:00Z');
+    await store.refreshIfDayChanged();
+    expect(store.getSnapshot().today).toBe('2026-12-03');
+  });
+
+  it('reads Asunción with the clock of each year: UTC-4 in the 2024 winter, UTC-3 since 2024', () => {
+    expect(todayIn('America/Asuncion', new Date('2024-07-01T03:30:00Z'))).toBe('2024-06-30');
+    expect(todayIn('America/Asuncion', new Date('2026-07-01T03:30:00Z'))).toBe('2026-07-01');
+  });
+
+  it('a guardia deleted at 23:30 reads "today" before midnight and "yesterday" after it', async () => {
+    const { store, setNow } = makeStore('2026-12-03T02:40:00Z');
+    await store.refresh();
+    const deletedAt = '2026-12-03T02:30:00Z'; // 23:30 on 2 December in Asunción
+    expect(daysSinceDeletion(deletedAt, store.getSnapshot().today, 'America/Asuncion')).toBe(0);
+    setNow('2026-12-03T03:01:00Z');
+    await store.refreshIfDayChanged();
+    expect(daysSinceDeletion(deletedAt, store.getSnapshot().today, 'America/Asuncion')).toBe(1);
+  });
+
+  it('the day type follows the new today: Monday 7/12 is a weekday, Tuesday 8/12 a holiday', async () => {
+    const table = paraguayHolidays(2026).map((h) => ({
+      countryCode: 'PY' as const,
+      date: h.date,
+      name: h.name,
+      kind: h.kind,
+    }));
+    const { store, setNow } = makeStore('2026-12-08T02:59:00Z');
+    await store.refresh();
+    const tipo = () => calculateTipoDia('PY', 2026, table, store.getSnapshot().today);
+    expect(store.getSnapshot().today).toBe('2026-12-07');
+    expect(tipo()).toBe('semana');
+    setNow('2026-12-08T03:00:00Z');
+    await store.refreshIfDayChanged();
+    expect(tipo()).toBe('feriado');
   });
 });
