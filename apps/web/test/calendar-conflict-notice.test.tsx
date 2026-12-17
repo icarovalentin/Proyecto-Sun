@@ -50,6 +50,13 @@ async function addConflict(db: SunDatabase, lost: Guardia) {
   await db.trash.add({ entity: 'guardias', record: lost, lostAt: '2026-12-02T11:00:00Z' });
 }
 
+/** The notice's status region; its text is split across Rich fragments. */
+function conflictStatus(): HTMLElement | undefined {
+  return screen
+    .queryAllByRole('status')
+    .find((el) => /en dos dispositivos/.test(el.textContent ?? ''));
+}
+
 async function renderCalendar(store: SunStore, onNavigate = vi.fn()) {
   await store.refresh();
   render(
@@ -68,13 +75,14 @@ describe('conflict notice on the calendar (ref 52)', () => {
 
     const onNavigate = await renderCalendar(store);
 
-    const notice = screen.getByText(/en dos dispositivos/);
+    const notice = conflictStatus();
+    expect(notice).toBeDefined();
     expect(notice).toHaveTextContent(/Editaste la nocturna de Migone del/);
     expect(notice).toHaveTextContent(/Quedó la más nueva; la otra está en la Papelera\./);
 
     fireEvent.click(screen.getByRole('button', { name: 'Ver' }));
     expect(onNavigate).toHaveBeenCalledWith('papelera', { returnTo: 'calendario' });
-    expect(screen.queryByText(/en dos dispositivos/)).not.toBeInTheDocument();
+    expect(conflictStatus()).toBeUndefined();
   });
 
   it('shows each conflict once, and again only for a newer one', async () => {
@@ -82,22 +90,22 @@ describe('conflict notice on the calendar (ref 52)', () => {
     await addConflict(db, guardia);
 
     await renderCalendar(store);
-    expect(screen.getByText(/en dos dispositivos/)).toBeInTheDocument();
+    expect(conflictStatus()).toBeDefined();
     cleanup();
 
     await renderCalendar(store);
-    expect(screen.queryByText(/en dos dispositivos/)).not.toBeInTheDocument();
+    expect(conflictStatus()).toBeUndefined();
     cleanup();
 
     await addConflict(db, { ...guardia, amount: 500_000 });
     await renderCalendar(store);
-    expect(screen.getByText(/en dos dispositivos/)).toBeInTheDocument();
+    expect(conflictStatus()).toBeDefined();
   });
 
   it('shows nothing when there is no conflict', async () => {
     const { store } = await setup();
     await renderCalendar(store);
-    expect(screen.queryByText(/en dos dispositivos/)).not.toBeInTheDocument();
+    expect(conflictStatus()).toBeUndefined();
   });
 });
 
