@@ -893,7 +893,11 @@ function SunShellRouter({
       )}
       {route === 'ajustes' && <AjustesScreen onNavigate={(next) => navigate(next)} />}
       {route === 'sobre' && <SobreScreen onBack={() => navigate('ajustes')} />}
-      {route === 'papelera' && <PapeleraScreen onBack={() => navigate('ajustes')} />}
+      {route === 'papelera' && (
+        <PapeleraScreen
+          onBack={() => navigate(navOpts.returnTo === 'calendario' ? 'calendario' : 'ajustes')}
+        />
+      )}
       {route === 'recalculacao' && (
         <RecalculacaoScreen
           institutionId={navOpts.institutionId as string}

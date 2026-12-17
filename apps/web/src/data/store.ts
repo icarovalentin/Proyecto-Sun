@@ -1734,7 +1734,7 @@ export class SunStore {
               const updatedAt = new Date(
                 Math.max(Date.parse(now), Date.parse(previous.updatedAt) + 1),
               ).toISOString();
-              await this.db.trash.add({ entity, record: previous, lostAt: now });
+              await this.db.trash.add({ entity, record: previous, lostAt: now, source: 'import' });
               await this.repo.save(entity, {
                 ...previous,
                 updatedAt,
@@ -1748,7 +1748,7 @@ export class SunStore {
             let next = record;
             if (previous && JSON.stringify(previous) !== JSON.stringify(record)) {
               const now = this.clock.now();
-              await this.db.trash.add({ entity, record: previous, lostAt: now });
+              await this.db.trash.add({ entity, record: previous, lostAt: now, source: 'import' });
               next = {
                 ...record,
                 updatedAt: new Date(

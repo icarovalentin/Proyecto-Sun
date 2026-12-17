@@ -62,7 +62,7 @@ async function runSync(db: SunDatabase, remote: RemoteStore, clock: Clock): Prom
 
   async function archive<E extends Entity>(entity: E, local: EntityMap[E], row: EntityMap[E]) {
     if (sameRecord(content(local), content(row))) return;
-    await db.trash.add({ entity, record: local, lostAt: clock.now() });
+    await db.trash.add({ entity, record: local, lostAt: clock.now(), source: 'sync' });
     report.lost++;
   }
 

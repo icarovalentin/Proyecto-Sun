@@ -547,7 +547,6 @@
    "status": "andamento"
   },
   {
-
    "id": "EX-9",
    "phase": "EX",
    "title": "Calendário inteiro na tela do celular",
@@ -1494,8 +1493,15 @@
   },
   {
    "date": "2026-12-17",
-
    "text": "EX-9: no celular o calendário ajusta a altura dos quadros para o mês inteiro caber acima da barra inferior, sem rolar. Saiu o estilo morto do botão + (o app já não o mostrava) e as referências 01 e 02 passaram a mostrar o app atual: sem o +, ano à direita do mês. Falta conferir em emulador."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "F3-4: proposta de desenho Solsticio 52 (aviso no calendário quando a mesma guarda foi editada em dois aparelhos, com botão Ver que abre a Papelera). Só a referência; o app muda depois da aprovação do Icaro."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "F3-4: Icaro aprovou o desenho 52. O calendário (celular e computador) mostra uma vez o aviso quando a mesma guardia foi editada em dois aparelhos: diz qual guardia, que ficou a versão mais nova e que a outra está na Papelera; Ver abre a Papelera e o voltar retorna ao calendário. Sem campo novo no banco. Falta a prova em dois aparelhos reais (OpenBot)."
   }
  ]
 }

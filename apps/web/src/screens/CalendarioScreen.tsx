@@ -65,6 +65,7 @@ import type { AppRoute } from '../routes';
 import { abbrevName, shortName } from '../ui/names';
 import { useDesktop } from '../ui/useDesktop';
 import { takeUndoDelete, type UndoDeleteOffer } from '../ui/undo';
+import { markConflictSeen, unseenGuardiaConflict, type ConflictNotice } from '../ui/conflictNotice';
 import { CalendarioDesktop } from '../calendar/CalendarioDesktop';
 import { useMonthSwipe } from '../calendar/useMonthSwipe';
 import { useDayHoldDrag, type DayHalf } from '../calendar/useDayHoldDrag';
@@ -72,6 +73,8 @@ import { MonthPicker } from '../calendar/MonthPicker';
 import type { CalendarCell } from '../calendar/calendarModel';
 
 const WEEKDAY_DATES = weekStripFor('2026-12-01');
+/** How long the ref 52 conflict notice stays on screen. */
+const CONFLICT_NOTICE_MS = 10_000;
 
 export interface CalendarioScreenProps {
   isSessionCurrent?: () => boolean;
@@ -124,7 +127,8 @@ export function CalendarioScreen({
 }: CalendarioScreenProps) {
   const { store, state, auth } = useSun();
   const undoOwner = `${store.db.name}:${auth.user?.id ?? 'guest'}`;
-  const { t, today, prefs, institutions, guardias, cobros, batches, ratingContext } = state;
+  const { t, today, prefs, institutions, guardias, cobros, batches, ratingContext, conflicts } =
+    state;
   const thresholds = resolveGestureThresholds({
     longPressMs: prefs.gestureLongPressMs,
     ...gestureThresholds,
@@ -246,6 +250,23 @@ export function CalendarioScreen({
     const offer = takeUndoDelete(undoOwner);
     if (offer) offerDeleted(offer);
   }, [undoOwner, offerDeleted]);
+  const [conflictNotice, setConflictNotice] = useState<ConflictNotice | null>(null);
+  useEffect(() => {
+    const next = unseenGuardiaConflict(conflicts, undoOwner);
+    if (!next) return;
+    setConflictNotice((current) => (current?.seq === next.seq ? current : next));
+  }, [conflicts, undoOwner]);
+  // The undo toasts take the same spot; the notice waits for them and only then counts as seen.
+  const conflictVisible = Boolean(conflictNotice && !undoState && !deletedUndo);
+  useEffect(() => {
+    if (!conflictNotice || !conflictVisible) return;
+    markConflictSeen(undoOwner, conflictNotice.seq);
+    const id = setTimeout(
+      () => setConflictNotice((current) => (current === conflictNotice ? null : current)),
+      CONFLICT_NOTICE_MS,
+    );
+    return () => clearTimeout(id);
+  }, [conflictNotice, conflictVisible, undoOwner]);
   useEffect(() => {
     if (!deletedUndo || undoSession) return;
     const id = setTimeout(
@@ -1294,6 +1315,35 @@ export function CalendarioScreen({
             onClick={() => void handleUndo()}
           >
             {t.t('cal.undo')}
+          </button>
+        </div>
+      )}
+
+      {/* Conflict between devices: the newest stayed, the other is in the Papelera (ref 52) */}
+      {conflictVisible && conflictNotice && (
+        <div role="status" aria-live="polite" style={toastStyle}>
+          <SolIcon name="refresh" size={18} sw={2.4} color="#7FD8B4" style={{ flexShrink: 0 }} />
+          <span style={{ flex: '1 1 0%', fontSize: 13, fontWeight: 700, lineHeight: 1.35 }}>
+            <Rich
+              text={t.t('cal.conflictToastRich', {
+                jornada: t.t(`jornada.${conflictNotice.lost.jornada}`).toLowerCase(),
+                inst: shortName(
+                  institutionsById.get(conflictNotice.lost.institutionId)?.name ??
+                    conflictNotice.lost.institutionId,
+                ),
+                date: t.date(conflictNotice.lost.date).replace(/\./g, ''),
+              })}
+            />
+          </span>
+          <button
+            type="button"
+            style={toastBtnStyle}
+            onClick={() => {
+              setConflictNotice(null);
+              onNavigate('papelera', { returnTo: 'calendario' });
+            }}
+          >
+            {t.t('cal.conflictView')}
           </button>
         </div>
       )}
