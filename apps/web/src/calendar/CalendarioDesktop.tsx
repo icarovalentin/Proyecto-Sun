@@ -338,6 +338,7 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
           ref={p.gridRef}
           {...p.monthSwipe}
           {...p.paintGridProps}
+          className="sol-cal-desktop-grid"
           role="grid"
           tabIndex={-1}
           data-guest-migration-focus="calendario"

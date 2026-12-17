@@ -2,7 +2,7 @@
 import '@testing-library/jest-dom/vitest';
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { DEFAULT_TIMES, type Clock } from '@sun/core';
 import { SunDatabase } from '@sun/data';
 import { SunProvider } from '../src/data/SunContext';
@@ -222,5 +222,96 @@ describe('hold a day and drag its guardia to another day (touch)', () => {
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(store.getSnapshot().guardias.every((g) => g.date === '2026-12-03')).toBe(true);
+  });
+
+  it('a copy of the day follows the finger while the source day fades', async () => {
+    const { day } = await renderCalendar();
+    const source = day('2026-12-03');
+    const target = day('2026-12-05');
+    const ghost = () => document.querySelector<HTMLElement>('.sol-cal-drag-ghost');
+
+    fire(source, 'touchstart', [touch(source, 100)], [touch(source, 100)]);
+    expect(ghost()).toBeNull();
+    await wait(320);
+    expect(ghost()).not.toBeNull();
+    expect(ghost()).toHaveAttribute('aria-hidden', 'true');
+    expect(ghost()!.hasAttribute('data-date')).toBe(false);
+    expect(ghost()!.querySelector('[data-date]')).toBeNull();
+    expect(source).toHaveClass('is-drag-source');
+
+    pointTarget = target;
+    fire(source, 'touchmove', [touch(source, 300)], [touch(source, 300)]);
+    // The copy keeps the spot the finger pressed: 200px to the right, same height.
+    expect(ghost()!.style.transform).toBe('translate3d(200px, 0px, 0)');
+    expect(target).toHaveClass('is-drop-target');
+
+    fire(source, 'touchend', [], [touch(source, 300)]);
+    expect(ghost()).toBeNull();
+    expect(source).not.toHaveClass('is-drag-source');
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+  });
+});
+
+describe('hold a day and drag its guardia to another day (mouse)', () => {
+  it('holding the button, dragging and letting go asks to move, without changing month', async () => {
+    const { store, day } = await renderCalendar();
+    const source = day('2026-12-03');
+    const target = day('2026-12-05');
+    const ghost = () => document.querySelector<HTMLElement>('.sol-cal-drag-ghost');
+
+    fireEvent.pointerDown(source, {
+      pointerId: 1,
+      pointerType: 'mouse',
+      button: 0,
+      clientX: 100,
+      clientY: 200,
+    });
+    await wait(320);
+    expect(ghost()).not.toBeNull();
+    expect(vibrate).toHaveBeenCalledTimes(1);
+
+    pointTarget = target;
+    fireEvent.pointerMove(window, {
+      pointerId: 1,
+      pointerType: 'mouse',
+      clientX: 300,
+      clientY: 200,
+    });
+    expect(ghost()!.style.transform).toBe('translate3d(200px, 0px, 0)');
+    expect(target).toHaveClass('is-drop-target');
+    fireEvent.pointerUp(target, { pointerId: 1, pointerType: 'mouse', clientX: 300, clientY: 200 });
+
+    expect(ghost()).toBeNull();
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent('¿Mover esta guardia?');
+    // 200px sideways with the mouse would change month, but a carried guardia keeps December.
+    expect(day('2026-12-05')).toBeInTheDocument();
+    expect(store.getSnapshot().guardias[0]!.date).toBe('2026-12-03');
+  });
+
+  it('a quick mouse drag without holding still changes month', async () => {
+    const { view, day } = await renderCalendar();
+    const source = day('2026-12-03');
+
+    fireEvent.pointerDown(source, {
+      pointerId: 1,
+      pointerType: 'mouse',
+      button: 0,
+      clientX: 300,
+      clientY: 200,
+    });
+    fireEvent.pointerMove(window, {
+      pointerId: 1,
+      pointerType: 'mouse',
+      clientX: 120,
+      clientY: 200,
+    });
+    fireEvent.pointerUp(source, { pointerId: 1, pointerType: 'mouse', clientX: 120, clientY: 200 });
+    await wait(320);
+
+    expect(document.querySelector('.sol-cal-drag-ghost')).toBeNull();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(view.container.querySelector('button[data-date="2027-01-15"]')).toBeInTheDocument(),
+    );
   });
 });
