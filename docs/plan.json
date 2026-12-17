@@ -595,6 +595,14 @@
    "status": "andamento"
   },
   {
+   "id": "EX-16",
+   "phase": "EX",
+   "title": "Calendário sem os dias de outros meses",
+   "what": "No calendário do mês, os dias do mês anterior e do seguinte (por exemplo 29 e 30 de novembro e 1 e 2 de janeiro em dezembro) não aparecem mais apagados: o quadradinho fica vazio, sem número e sem toque, no celular e no computador. Pedido do Icaro em 17/12.",
+   "doneWhen": "nenhum dia de outro mês aparece na grade e o teclado continua passando de mês.",
+   "status": "andamento"
+  },
+  {
    "id": "V11-1",
    "phase": "V11",
    "title": "Lembretes push 2 h antes",
@@ -1945,6 +1953,10 @@
   {
    "date": "2026-12-17",
    "text": "Precisa do Icaro: I-4 sem o passo de trocar um testador (sunshift.app@gmail.com já estava na lista); I-1 diz que ele digita a senha da conta de teste uma vez no emulador do OpenBot, o que destrava o P-9."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-16: os dias de outros meses saem do calendário; no lugar fica o quadradinho vazio, sem número e sem toque."
   },
   {
    "date": "2026-12-17",
