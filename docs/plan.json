@@ -640,7 +640,7 @@
    "title": "Estatísticas",
    "what": "% noturnas, instituição top, guardias em feriado.",
    "doneWhen": "os números conferem com as guardias.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "V11-5",
@@ -2121,6 +2121,10 @@
   {
    "date": "2026-12-17",
    "text": "V11-3: testes complementares de contrato de persistência local, backup JSON e espelho SQLite nativo (monthlyGoal > 0/null) em monthly-goal-contract.test.ts e native-sqlite.test.ts."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "V11-4: estatísticas no Resumen web para celular e desktop, com porcentagem de guardias noturnas, instituição mais frequente e guardias em feriado. Testes cobrem filtros, estados vazios e contraste."
   }
  ]
 }

@@ -6,6 +6,7 @@ import { SunDatabase } from '@sun/data';
 import { SunApp } from '../src/App';
 import { type AuthController, type AuthUser } from '../src/data/auth';
 import { SunStore } from '../src/data/store';
+import { ResumenStatisticsCard } from '../src/resumen/ResumenStatisticsCard';
 import { availableYears, computeResumen } from '../src/resumen/resumenModel';
 
 let seq = 0;
@@ -168,10 +169,82 @@ describe('ResumenScreen rendering (F1-5)', () => {
     expect(html).toContain('₲ 3.660.000 por cobrar');
     expect(html).toContain('60% de día');
     expect(html).toContain('POR INSTITUCIÓN');
+    expect(html).toContain('aria-label="ESTADÍSTICAS"');
+    expect(html.indexOf('POR INSTITUCIÓN')).toBeLessThan(html.indexOf('ESTADÍSTICAS'));
     expect(html).toContain('IPS Ingavi');
     expect(html).toContain('Migone');
     expect(html).toContain('cobrado');
     expect(html).toContain('por cobrar');
     expect(html).toContain('previsto');
+  });
+});
+
+describe('V11-4 Resumen statistics card', () => {
+  it('keeps the global empty state without a statistics card', async () => {
+    const { store } = createStore();
+    await store.refresh();
+    const html = renderToStaticMarkup(
+      <SunApp initialRoute="resumen" store={store} auth={createFakeAuthController(authUser)} />,
+    );
+    expect(html).not.toContain('sol-res-stats');
+  });
+
+  it('shows month, year and all-time metrics from the selected snapshot in both layouts', async () => {
+    const { store } = createStore();
+    const { mig } = await seedResumenData(store);
+    await store.saveGuardia(mig.id, { date: '2025-11-06', start: '19:00', end: '07:00' });
+    const { guardias, batches, institutions, today, t } = store.getSnapshot();
+    const cases = [
+      {
+        scope: { kind: 'month', period: '2026-12' },
+        desktop: false,
+        percent: '50%',
+        holidays: '2',
+        top: 'IPS Ingavi',
+      },
+      {
+        scope: { kind: 'year', year: '2026' },
+        desktop: true,
+        percent: '40%',
+        holidays: '2',
+        top: 'IPS Ingavi',
+      },
+      { scope: { kind: 'all' }, desktop: false, percent: '50%', holidays: '2', top: 'IPS Ingavi' },
+    ] as const;
+    for (const { scope, desktop, percent, holidays, top } of cases) {
+      const snap = computeResumen({
+        scope,
+        guardias,
+        batches,
+        institutions,
+        today,
+        locale: t.locale,
+      });
+      const html = renderToStaticMarkup(
+        <ResumenStatisticsCard t={t} snap={snap} desktop={desktop} />,
+      );
+      expect(html).toContain('aria-label="ESTADÍSTICAS"');
+      expect(html).toContain('>' + percent + '</dd>');
+      expect(html).toContain('>' + holidays + '</dd>');
+      expect(html).toContain('>' + top + '</dd>');
+      expect(html.includes('sol-res-stats-desktop')).toBe(desktop);
+    }
+  });
+
+  it('keeps neutral values for an empty period and distinguishes a day-only month', async () => {
+    const { store } = createStore();
+    await seedResumenData(store);
+    const { guardias, batches, institutions, today, t } = store.getSnapshot();
+    const base = { guardias, batches, institutions, today, locale: t.locale };
+    const empty = computeResumen({ ...base, scope: { kind: 'month', period: '2026-01' } });
+    const emptyHtml = renderToStaticMarkup(<ResumenStatisticsCard t={t} snap={empty} />);
+    expect(emptyHtml.match(/Sin datos/g)).toHaveLength(3);
+    expect(emptyHtml).toContain('>0%</dd>');
+    expect(emptyHtml).toContain('>0</dd>');
+    expect(emptyHtml).toContain('>—</dd>');
+    const day = computeResumen({ ...base, scope: { kind: 'month', period: '2026-10' } });
+    const dayHtml = renderToStaticMarkup(<ResumenStatisticsCard t={t} snap={day} />);
+    expect(dayHtml).toContain('Sin nocturnas');
+    expect(dayHtml).toContain('Sin feriados');
   });
 });

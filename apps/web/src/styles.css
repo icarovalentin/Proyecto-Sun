@@ -5607,3 +5607,104 @@ button {
     transform: none;
   }
 }
+
+.sol-res-stats {
+  margin: 8px 16px 0;
+  padding: 14px;
+  border-radius: 22px;
+  background: var(--cell);
+  display: grid;
+  gap: 10px;
+}
+.sol-res-stats-desktop {
+  margin: 0;
+  padding: 18px;
+  border-radius: 24px;
+  gap: 12px;
+}
+.sol-res-stats-grid {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.sol-res-stats-desktop .sol-res-stats-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.sol-res-stats-item {
+  background: var(--soft);
+  color: var(--muted);
+  border-radius: 16px;
+  padding: 12px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.sol-res-stats-desktop .sol-res-stats-item {
+  padding: 14px;
+}
+.sol-res-stats-item dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.sol-res-stats-item dd {
+  margin: 0;
+}
+.sol-res-stats-value {
+  font-family: var(--font-display);
+  color: var(--ink);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.6px;
+}
+.sol-res-stats-desktop .sol-res-stats-value {
+  font-size: 26px;
+}
+.sol-res-stats-top {
+  grid-column: 1 / -1;
+}
+.sol-res-stats-desktop .sol-res-stats-top {
+  grid-column: auto;
+}
+.sol-res-stats:not(.sol-res-stats-desktop) .sol-res-stats-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+}
+.sol-res-stats:not(.sol-res-stats-desktop) .sol-res-stats-top dd {
+  grid-column: 1 / -1;
+}
+.sol-res-stats:not(.sol-res-stats-desktop) .sol-res-stats-top .sol-res-stats-share {
+  grid-column: 2;
+  grid-row: 1;
+}
+.sol-res-stats-name {
+  font-size: 18px;
+  letter-spacing: -0.4px;
+  overflow-wrap: anywhere;
+}
+.sol-res-stats-desktop .sol-res-stats-name {
+  font-size: 20px;
+}
+.sol-res-stats-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--muted);
+}
+.sol-res-stats-share {
+  width: fit-content;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--sol-bg);
+  color: var(--sol-ink-badge);
+}

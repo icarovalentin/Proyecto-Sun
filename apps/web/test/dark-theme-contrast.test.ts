@@ -90,3 +90,24 @@ describe('modo escuro: cores de estado legíveis (V11-2)', () => {
     }
   });
 });
+
+describe('V11-4 statistics contrast', () => {
+  const light = tokens(':root');
+  const dark = { ...light, ...tokens("[data-theme='dark']") };
+
+  it.each([
+    ['light', light],
+    ['dark', dark],
+  ])('meets text contrast in %s mode', (_name, theme) => {
+    expect(contrast(theme['ink']!, theme['soft']!)).toBeGreaterThanOrEqual(7);
+    expect(contrast(theme['muted']!, theme['soft']!)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(theme['sol-ink-badge']!, theme['sol-bg']!)).toBeGreaterThanOrEqual(4.5);
+    expect(styles).toMatch(
+      /\.sol-res-stats-item\s*\{[^}]*background: var\(--soft\);[^}]*color: var\(--muted\)/,
+    );
+    expect(styles).toMatch(/\.sol-res-stats-value\s*\{[^}]*color: var\(--ink\)/);
+    expect(styles).toMatch(
+      /\.sol-res-stats-share\s*\{[^}]*background: var\(--sol-bg\);[^}]*color: var\(--sol-ink-badge\)/,
+    );
+  });
+});
