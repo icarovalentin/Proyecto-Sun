@@ -1438,6 +1438,10 @@
   {
    "date": "2026-12-17",
    "text": "F3-4 (fatia offline): a tela de conflito mostra, como na referência 39, se cada versão tinha valor manual ou sugerido e o horário da edição no fuso do país. Sem campo novo no banco; a origem por aparelho (compu/celular) segue fora. Revisão e QA pendentes."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "F3-4: proposta de desenho Solsticio 52 (aviso no calendário quando a mesma guarda foi editada em dois aparelhos, com botão Ver que abre a Papelera). Só a referência; o app muda depois da aprovação do Icaro."
   }
  ]
 }

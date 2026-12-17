@@ -41,7 +41,7 @@ Giménez, dezembro de 2026 (hoje = 2 de dezembro, feriados em 8 e 25), com as in
 O tema escuro só foi desenhado para o calendário (02). Pelo plano, o modo escuro entra na v1.1. As outras telas no escuro
 usam os mesmos tokens da tabela abaixo.
 
-## Telas extra (16–51)
+## Telas extra (16–52)
 
 Desenhadas em 02/12/2026 com os mesmos tokens, fontes e peças das telas 00–15. São geradas por
 `tools/gen_extra.py` (blocos em `tools/sol.py`, telas em `tools/screens_*.py`) e capturadas por `tools/render.cjs`:
@@ -93,6 +93,7 @@ trás atenuada por um `iframe` da própria referência.
 | 49 | `49-escritorio-perfil` | Escritorio: Perfil y ajustes |
 | 50 | `50-escritorio-registro` | Escritorio: Nueva guardia (diálogo) |
 | 51 | `51-escritorio-lote` | Escritorio: Lote |
+| 52 | `52-calendario-aviso-conflicto` | Aviso de conflicto entre dispositivos (propuesta, falta aprobar) |
 | 44 | `44-pdf-informe-institucion` | Informe PDF mensual por institución (A4, 2 páginas) |
 
 Notas:

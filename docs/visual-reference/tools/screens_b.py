@@ -400,3 +400,19 @@ S["39-conflicto-papelera"] = (
         ),
     ),
 )
+
+# 52 Aviso de conflicto -----------------------------------------------------------------
+# Cuando la sincronización guarda una versión en la Papelera, el calendario lo avisa con
+# el mismo toast de 26/36; "Ver" abre la Papelera (39).
+S["52-calendario-aviso-conflicto"] = (
+    "Conexión · Aviso de conflicto",
+    phone(
+        '<iframe src="01-calendario.html" title="" aria-hidden="true" tabindex="-1" scrolling="no" style="position: absolute; left: 0px; top: -24px; width: 390px; height: 900px; border: 0px; pointer-events: none;"></iframe>'
+        + toast(
+            "Editaste la nocturna de Migone del <b>jue 3 dic</b> en dos dispositivos. Quedó la más nueva; la otra está en la Papelera.",
+            "Ver",
+            168,
+            "refresh",
+        ),
+    ),
+)
