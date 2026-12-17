@@ -141,6 +141,17 @@ export function PapeleraScreen({
       text
     );
 
+  /** Institution and date of a version, each marked when it differs from the other version. */
+  const versionTitle = (g: Guardia, changed: ConflictField[]): ReactNode => (
+    <>
+      {mark(
+        shortName(instById.get(g.institutionId)?.name ?? g.institutionId),
+        changed.includes('institution'),
+      )}{' '}
+      · {mark(cleanDate(t.date(g.date)), changed.includes('date'))}
+    </>
+  );
+
   /** Ref 53 meta lines: jornada and hours, then the kind of value and where and when it was edited. */
   const versionMeta = (g: Guardia, source: string, changed: ConflictField[]): ReactNode => {
     const amountKind = t.t(g.amountIsManual ? 'trash.amountManual' : 'trash.amountSuggested');
@@ -287,10 +298,7 @@ export function PapeleraScreen({
               />
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3 }}>
                 <span style={{ fontSize: 14.5, fontWeight: 800 }}>
-                  {shortName(
-                    instById.get(conflict.kept.institutionId)?.name ?? conflict.kept.institutionId,
-                  )}{' '}
-                  · {cleanDate(t.date(conflict.kept.date))}
+                  {versionTitle(conflict.kept, changed)}
                 </span>
                 {versionMeta(conflict.kept, conflict.keptSource, changed)}
               </div>
@@ -322,10 +330,7 @@ export function PapeleraScreen({
               />
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3 }}>
                 <span style={{ fontSize: 14.5, fontWeight: 800 }}>
-                  {shortName(
-                    instById.get(conflict.lost.institutionId)?.name ?? conflict.lost.institutionId,
-                  )}{' '}
-                  · {cleanDate(t.date(conflict.lost.date))}
+                  {versionTitle(conflict.lost, changed)}
                 </span>
                 {versionMeta(conflict.lost, conflict.lostSource, changed)}
               </div>

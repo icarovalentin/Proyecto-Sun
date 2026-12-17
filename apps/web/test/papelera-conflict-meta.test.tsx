@@ -156,6 +156,33 @@ describe('Papelera conflict (ref 39): what changed between the two versions', ()
       'sugerido',
     ]);
   });
+
+  it('marks the date when only the date changed, so the amber note is never empty', async () => {
+    const store = createStore();
+    await store.refresh();
+    const base = await makeGuardia(store);
+    const lost = { ...base, date: '2026-12-04' };
+
+    const html = renderToStaticMarkup(
+      <SunProvider store={store}>
+        <PapeleraScreen
+          onBack={() => {}}
+          conflict={{
+            kept: base,
+            keptSource: 'En la nube',
+            lost,
+            lostSource: 'Tu versión anterior',
+          }}
+        />
+      </SunProvider>,
+    );
+
+    expect(textOf(html)).toContain('Cambió la fecha.');
+    expect(textOf(html)).toContain('Marcado en ámbar');
+    expect(changedMarks(html)).toHaveLength(2);
+    expect(changedMarks(html)[0]).toMatch(/3 dic/);
+    expect(changedMarks(html)[1]).toMatch(/4 dic/);
+  });
 });
 
 describe('conflictChanges', () => {
