@@ -1438,6 +1438,10 @@
   {
    "date": "2026-12-17",
    "text": "F3-4 (fatia offline): a tela de conflito mostra, como na referência 39, se cada versão tinha valor manual ou sugerido e o horário da edição no fuso do país. Sem campo novo no banco; a origem por aparelho (compu/celular) segue fora. Revisão e QA pendentes."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-8: o painel do dia (o que sobe ao tocar num dia do calendário) agora sobe e desce com o dedo em qualquer parte, não só no tracinho: para cima expande, para baixo fecha. Com o painel expandido o conteúdo continua rolando, e ele só desce depois de voltar ao topo."
   }
  ]
 }

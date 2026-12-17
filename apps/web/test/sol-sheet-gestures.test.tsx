@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it, beforeEach, vi } from 'vitest';
-import { render, fireEvent, cleanup, screen, waitFor } from '@testing-library/react';
+import { act, render, fireEvent, cleanup, screen, waitFor } from '@testing-library/react';
 import { SolSheet } from '../src/components/Overlays';
 
 beforeEach(() => {
@@ -295,5 +295,122 @@ describe('calendar bottom sheet gestures (PR #40)', () => {
     // Each instance saved the overflow it found at mount; the second saved 'hidden', so the
     // body is left blocked after both sheets are gone.
     expect(document.body.style.overflow).toBe('');
+  });
+});
+
+class FakeTouch {
+  identifier: number;
+  clientX: number;
+  clientY: number;
+  constructor(identifier: number, clientX: number, clientY: number) {
+    this.identifier = identifier;
+    this.clientX = clientX;
+    this.clientY = clientY;
+  }
+}
+
+function touchEvent(type: string, touches: FakeTouch[], changed: FakeTouch[], time: number) {
+  const event = new Event(type, { bubbles: true, cancelable: true });
+  Object.defineProperties(event, {
+    touches: { value: touches },
+    changedTouches: { value: changed },
+    timeStamp: { value: time },
+  });
+  return event;
+}
+
+/** One finger from fromY to toY over the given element; returns whether the moves were claimed. */
+function touchDrag(target: Element, fromY: number, toY: number, fromX = 100, toX = 100) {
+  const start = new FakeTouch(1, fromX, fromY);
+  const middle = new FakeTouch(1, (fromX + toX) / 2, (fromY + toY) / 2);
+  const end = new FakeTouch(1, toX, toY);
+  target.dispatchEvent(touchEvent('touchstart', [start], [start], 0));
+  const firstMove = touchEvent('touchmove', [middle], [middle], 40);
+  target.dispatchEvent(firstMove);
+  const lastMove = touchEvent('touchmove', [end], [end], 80);
+  target.dispatchEvent(lastMove);
+  const lift = touchEvent('touchend', [], [end], 120);
+  act(() => {
+    target.dispatchEvent(lift);
+  });
+  return {
+    claimed: firstMove.defaultPrevented && lastMove.defaultPrevented,
+    liftPrevented: lift.defaultPrevented,
+  };
+}
+
+describe('whole-sheet touch gesture', () => {
+  const expandedState = (dialog: HTMLElement) =>
+    dialog.querySelector('button[aria-expanded]')!.getAttribute('aria-expanded');
+
+  it('flicking the content up expands the sheet', () => {
+    const { dialog } = openSheet();
+    const { claimed, liftPrevented } = touchDrag(screen.getByText('Guardia del día'), 400, 280);
+    expect(claimed).toBe(true);
+    expect(liftPrevented).toBe(true);
+    expect(expandedState(dialog)).toBe('true');
+  });
+
+  it('flicking the content down closes the sheet', () => {
+    let closeCalls = 0;
+    openSheet(() => closeCalls++);
+    touchDrag(screen.getByText('Guardia del día'), 300, 400);
+    expect(closeCalls).toBe(1);
+  });
+
+  it('flicking down closes an expanded sheet too', () => {
+    let closeCalls = 0;
+    const { dialog } = openSheet(() => closeCalls++);
+    const content = screen.getByText('Guardia del día');
+    touchDrag(content, 400, 280);
+    expect(expandedState(dialog)).toBe('true');
+    touchDrag(content, 280, 400);
+    expect(closeCalls).toBe(1);
+  });
+
+  it('follows the finger while it drags the content down', () => {
+    const { dialog } = openSheet();
+    const content = screen.getByText('Guardia del día');
+    const start = new FakeTouch(1, 100, 300);
+    const moved = new FakeTouch(1, 100, 360);
+    content.dispatchEvent(touchEvent('touchstart', [start], [start], 0));
+    content.dispatchEvent(touchEvent('touchmove', [moved], [moved], 30));
+    expect(dialog.style.transform).toBe('translateY(60px)');
+  });
+
+  it('lets scrolled content scroll back up before the sheet moves down', () => {
+    let closeCalls = 0;
+    const { dialog } = openSheet(() => closeCalls++);
+    dialog.scrollTop = 120;
+    const { claimed } = touchDrag(screen.getByText('Guardia del día'), 300, 420);
+    expect(claimed).toBe(false);
+    expect(closeCalls).toBe(0);
+  });
+
+  it('lets an expanded sheet scroll its content up instead of moving', () => {
+    const { dialog } = openSheet();
+    const content = screen.getByText('Guardia del día');
+    touchDrag(content, 400, 280);
+    const { claimed } = touchDrag(content, 400, 280);
+    expect(claimed).toBe(false);
+    expect(expandedState(dialog)).toBe('true');
+  });
+
+  it('ignores a sideways drag', () => {
+    let closeCalls = 0;
+    const { dialog } = openSheet(() => closeCalls++);
+    const { claimed } = touchDrag(screen.getByText('Guardia del día'), 300, 320, 40, 200);
+    expect(claimed).toBe(false);
+    expect(closeCalls).toBe(0);
+    expect(expandedState(dialog)).toBe('false');
+  });
+
+  it('a tap without movement is left alone', () => {
+    let closeCalls = 0;
+    openSheet(() => closeCalls++);
+    const { claimed, liftPrevented } = touchDrag(screen.getByText('Guardia del día'), 300, 303);
+    expect(claimed).toBe(false);
+    expect(liftPrevented).toBe(false);
+    expect(closeCalls).toBe(0);
   });
 });
