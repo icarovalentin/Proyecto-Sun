@@ -79,6 +79,7 @@ import { RecalculacaoScreen } from './screens/RecalculacaoScreen';
 import { ResumenScreen } from './screens/ResumenScreen';
 import { SolDialog } from './components/Overlays';
 import { GestureDemoOverlay } from './demo/GestureDemoOverlay';
+import { applyThemeMode } from './theme';
 
 interface NavOpts {
   date?: IsoDate;
@@ -373,19 +374,7 @@ function SunShellRouter({
     };
   }, [inviteIntent]);
 
-  useEffect(() => {
-    const root = document.documentElement;
-    const mode = state.prefs.theme;
-    if (mode === 'oscuro') {
-      root.dataset.theme = 'dark';
-    } else if (mode === 'claro') {
-      root.dataset.theme = 'light';
-    } else if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-      root.dataset.theme = window.matchMedia('(prefers-color-scheme: dark)').matches
-        ? 'dark'
-        : 'light';
-    }
-  }, [state.prefs.theme]);
+  useEffect(() => applyThemeMode(state.prefs.theme), [state.prefs.theme]);
 
   const navigate = (next: AppRoute, opts: NavOpts = {}) => {
     const plan = planNavigation(
