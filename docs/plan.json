@@ -1529,6 +1529,10 @@
   },
   {
    "date": "2026-12-17",
+   "text": "F1-12 (Android, emulador limpo): o Flash, do OpenBot, conferiu que o site instala com atalho na tela inicial e abre sem internet e sem login até \"Empezar\". Faltam o Android físico e o iPhone (Safari, \"Adicionar à Tela de Início\"); a F1-12 segue em andamento."
+  },
+  {
+   "date": "2026-12-17",
    "text": "F2-1b e F4-2: kit do teste fechado em docs/teste-fechado.md, com convite e lembrete em espanhol, o que pedir para testar, perguntas de retorno, controle dos 14 dias e rascunho do pedido de acesso à produção da Play. Nada foi mexido no Play Console; os dois itens seguem como estavam."
   }
  ]
