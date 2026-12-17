@@ -1013,7 +1013,7 @@
    "unblocks": [
     "EX-11"
    ],
-   "step": "Abrir no app as telas de Feriados, Acerca de, recálculo, dados anteriores e tipo de guarda (PRs 129 a 135), e a Lixeira com o conflito (desenho 53). Elas seguem o design Solsticio e foram aprovadas pelo Claude em seu nome em 17/12. Dizer o que fica e o que muda."
+   "step": "Ver os desenhos em docs/visual-reference/html/: 54 e 54b (Feriados), 55 (Acerca de Sun), 56 (recálculo), 57 e 57b (dados de uma versão anterior), 58 (tipo de guarda no registro), 53 (Lixeira com conflito) e o texto novo do 32 (calendário vazio). Todos seguem o design Solsticio, foram aprovados pelo Claude em seu nome em 17/12 e já estão na main. Dizer o que fica e o que muda."
   }
  ],
  "log": [
