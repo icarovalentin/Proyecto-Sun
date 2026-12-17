@@ -678,7 +678,7 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
                 borderRadius: '50%',
                 background:
                   p.finance.total > 0
-                    ? `conic-gradient(#12805C 0deg ${deg}deg, #FF7A1A ${deg}deg 360deg)`
+                    ? `conic-gradient(var(--ok) 0deg ${deg}deg, #FF7A1A ${deg}deg 360deg)`
                     : 'conic-gradient(var(--track) 0deg 360deg)',
               }}
             />
@@ -710,7 +710,7 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
             </span>
             {(
               [
-                ['#12805C', t.t('cal.cobrado'), p.finance.collected],
+                ['var(--ok)', t.t('cal.cobrado'), p.finance.collected],
                 ['#FF7A1A', t.t('cal.pendiente'), p.finance.pending],
               ] as const
             ).map(([color, label, amount]) => (

@@ -480,7 +480,7 @@ export function EquiposScreen({
               width: '100%',
               height: 56,
               borderRadius: 22,
-              border: notified ? '2px solid #12805C' : 'none',
+              border: notified ? '2px solid var(--ok)' : 'none',
               background: notified ? 'transparent' : 'rgb(255, 122, 26)',
               color: notified ? 'var(--ok-ink)' : '#1D1B2C',
               font: '800 15px Manrope, sans-serif',
