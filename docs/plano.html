@@ -110,6 +110,12 @@ ol.steps b{display:block}
 ol.steps span{font-size:13.5px;color:var(--ink2)}
 .who{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;margin-left:6px}
 .who.you{color:var(--sun)}.who.me{color:var(--night)}
+/* needs Icaro */
+.need{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--sun);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+.need b{display:block;margin-bottom:4px}
+.need p{font-size:13.5px;color:var(--ink);margin:0 0 6px}
+.need .unb{font-size:12.5px;color:var(--ink2)}
+.need.resolvido{opacity:.55;border-left-color:var(--ok)}
 /* open decisions */
 .open{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .q{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--sun);border-radius:12px;padding:14px 16px;min-width:0}
@@ -179,10 +185,16 @@ footer{padding-block:40px 60px;color:var(--ink3);font-size:13px}
 </header>
 
 <nav class="bar" aria-label="Seções"><div class="wrap">
-  <a href="#andamento">Andamento</a><a href="#rota">Rota</a><a href="#plano">Plano</a><a href="#arquitetura">Arquitetura</a><a href="#regras">Regras</a><a href="#custos">Custos</a><a href="#lancamento">Lançamento</a><a href="#decisoes">Decisões abertas</a>
+  <a href="#precisa">Precisa do Icaro</a><a href="#andamento">Andamento</a><a href="#rota">Rota</a><a href="#plano">Plano</a><a href="#arquitetura">Arquitetura</a><a href="#regras">Regras</a><a href="#custos">Custos</a><a href="#lancamento">Lançamento</a><a href="#decisoes">Decisões abertas</a>
 </div></nav>
 
 <main class="wrap">
+
+<section id="precisa">
+  <h2>Precisa do Icaro</h2>
+  <p class="sub">Tudo que trava num passo seu, num lugar só, para resolver de uma vez pelo PC. Nenhum item pede para mandar senha a um Claude. O resto do plano segue enquanto isso.</p>
+  <div id="needs"></div>
+</section>
 
 <section id="andamento">
   <h2>Andamento</h2>
@@ -379,8 +391,9 @@ function stats(ts){const c={backlog:0,preparacao:0,andamento:0,concluido:0};ts.f
 function render(){
   const inMvp=new Set(D.phases.filter(p=>p.inMvp!==false).map(p=>p.id)),mvp=D.tasks.filter(t=>inMvp.has(t.phase)),c=stats(mvp),p=pct(c.concluido,mvp.length);
   const openDec=D.decisions.filter(d=>d.status!=='decidida').length;
+  const openNeeds=(D.needsIcaro||[]).filter(n=>n.status!=='resolvido').length;
   const plan=D.tasks.filter(t=>t.phase==='P'),pc=stats(plan);
-  $('metaPills').innerHTML='<span class="pill ok">MVP '+p+'% concluído</span><span class="pill night">'+c.andamento+' em andamento</span><span class="pill sun">Planejamento '+pct(pc.concluido,plan.length)+'%</span><span class="pill warn">'+openDec+' decisões abertas</span>';
+  $('metaPills').innerHTML='<span class="pill ok">MVP '+p+'% concluído</span><span class="pill night">'+c.andamento+' em andamento</span><span class="pill sun">Planejamento '+pct(pc.concluido,plan.length)+'%</span><span class="pill warn">'+openDec+' decisões abertas</span>'+(openNeeds?'<a class="pill sun" href="#precisa">'+openNeeds+(openNeeds===1?' coisa espera':' coisas esperam')+' você</a>':'');
   $('updatedLine').innerHTML='Atualizado em '+fmtD(D.updated)+'. '+mvp.length+' tarefas no MVP, '+D.rules.length+' regras, '+D.decisions.length+' decisões.';
   $('mvpPct').textContent=p+'%';$('mvpBar').style.width=p+'%';
   $('mvpCounts').textContent=c.concluido+' de '+mvp.length+' tarefas concluídas · '+c.andamento+' em andamento · '+c.preparacao+' em preparação';
@@ -393,6 +406,8 @@ function render(){
     return '<details class="phase"'+(ts.some(t=>t.status!=='concluido')&&!D.phases.slice(0,i).some(q=>D.tasks.some(t=>t.phase===q.id&&t.status!=='concluido'))?' open':'')+'><summary><span class="ph-n">'+esc(ph.id)+'</span><span class="ph-t"><b>'+esc(ph.name)+'</b><span>'+esc(ph.goal)+'</span></span><span class="st '+(s.concluido===ts.length?'concluido':'backlog')+'">'+pct(s.concluido,ts.length)+'%</span><span class="chev">▸</span></summary><div class="ph-body">'
       +ts.map(t=>'<div class="task"><div><div class="tt"><b>'+esc(t.title)+'</b><span class="st '+t.status+'">'+esc(ST[t.status])+'</span></div><div class="what">'+esc(t.what)+'</div></div><div class="done">'+esc(t.doneWhen)+'</div></div>').join('')+'</div></details>';}).join('');
   $('rules').innerHTML=D.rules.map(r=>'<div class="rule"><span class="rn">'+esc(r.id)+'</span><div><div class="tt" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:2px"><b style="margin:0">'+esc(r.title)+'</b><span class="st '+r.status+'">'+esc(RS[r.status]||r.status)+'</span></div><p>'+esc(r.desc)+'</p>'+(r.example?'<span class="ex">'+esc(r.example)+'</span>':'')+(r.ask?'<p class="ask" style="margin-top:6px">'+esc(r.ask)+'</p>':'')+'</div></div>').join('');
+  const NS={aberto:'Esperando você',resolvido:'Resolvido'},needs=D.needsIcaro||[],tt=id=>{const t=D.tasks.find(x=>x.id===id);return t?id+' '+t.title:id;};
+  $('needs').innerHTML=needs.length?[...needs.filter(n=>n.status!=='resolvido'),...needs.filter(n=>n.status==='resolvido')].map(n=>'<div class="need '+esc(n.status)+'"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:4px"><b style="margin:0">'+esc(n.title)+'</b><span class="st '+(n.status==='resolvido'?'concluido':'aguardando')+'">'+esc(NS[n.status]||n.status)+'</span></div><p>'+esc(n.step)+'</p><div class="unb">Destrava: '+n.unblocks.map(id=>esc(tt(id))).join(' · ')+'</div></div>').join(''):'<p class="sub">Nada esperando você agora.</p>';
   $('decisions').innerHTML=D.decisions.map(d=>'<div class="q '+d.status+'"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:4px"><b style="margin:0">'+esc(d.title)+'</b><span class="st '+d.status+'">'+esc(DS[d.status]||d.status)+'</span></div>'+(d.answer?'<div class="ans">'+esc(d.answer)+'</div>':'<div class="rec">'+esc(d.suggestion)+'</div>')+'</div>').join('');
 }
 function renderBoard(){
