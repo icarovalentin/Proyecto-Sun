@@ -1001,6 +1001,8 @@ export const en: Catalog = {
   'legacy.android': 'Android copy',
   'legacy.choose': 'Review this copy',
   'legacy.download': 'Download full copy',
+  'legacy.downloadShort': 'Download',
+  'legacy.other': 'Choose another copy',
   'legacy.confirm':
     'Confirmation merges records. Matching IDs replace current records. Previous pending changes and conflicts remain in the earlier storage and in the copy if you download it.',
   'legacy.restore': 'Confirm import',

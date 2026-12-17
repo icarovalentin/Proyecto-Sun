@@ -633,3 +633,72 @@ S["56-recalcular"] = (
         ),
     ),
 )
+
+
+def _legacy_copy(icon: str, name: str, last: bool = False) -> str:
+    border = "" if last else f"border-bottom: 1px solid {LINE_SOFT};"
+    small = (
+        "flex: 1; height: 44px; border-radius: 16px; font: 800 13px Manrope, sans-serif; display: flex; "
+        "align-items: center; justify-content: center; gap: 6px;"
+    )
+    return (
+        f'<div style="padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; {border}">'
+        f'<span style="display: flex; align-items: center; gap: 12px;">'
+        f'<span style="width: 40px; height: 40px; border-radius: 14px; background: {SOFT}; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">'
+        f'{svg(icon, 20, 2)}</span><span style="font-size: 14.5px; font-weight: 800;">{name}</span></span>'
+        f'<span style="display: flex; gap: 8px;">'
+        f'<button style="{small} border: none; background: {INK}; color: {BG};">{svg("eye", 16, 2.2)}Revisar esta copia</button>'
+        f'<button style="{small} border: 1.5px solid {LINE}; background: transparent; color: {INK};">{svg("download", 16, 2.2)}Descargar</button>'
+        "</span></div>"
+    )
+
+
+_LEGACY_HEAD = (
+    f'<h2 style="margin: 0px; {DISPLAY} font-size: 28px; font-weight: 800; letter-spacing: -0.8px; line-height: 1.1;">Datos de una versión anterior</h2>'
+    f'<p style="margin: 0px; font-size: 13.5px; font-weight: 600; line-height: 1.5; color: {INK2};">Encontramos datos anteriores sin un titular identificado. '
+    "Elegí la copia que te pertenece. Descargala para guardar todos sus registros, incluidos cambios pendientes y conflictos.</p>"
+)
+
+# 57 Datos de una versión anterior: hoja sobre el calendario con las copias encontradas.
+S["57-datos-anteriores"] = (
+    "Datos de una versión anterior",
+    phone(
+        behind("01-calendario.html")
+        + sheet(
+            _LEGACY_HEAD
+            + note("Se importará a la cuenta <b>ana@correo.com</b>.", icon="user", margin="0px")
+            + card(
+                _legacy_copy("cloud", "Copia del navegador") + _legacy_copy("phone", "Copia de Android", last=True),
+                margin="0px",
+            )
+            + link("Más tarde"),
+            gap=12,
+        ),
+    ),
+)
+
+# 57b La copia elegida: lo que trae y el botón para importarla.
+S["57b-datos-anteriores-revisar"] = (
+    "Datos de una versión anterior · Revisar copia",
+    phone(
+        behind("01-calendario.html")
+        + sheet(
+            _LEGACY_HEAD
+            + card(
+                f'<div style="padding: 14px; display: flex; flex-direction: column; gap: 6px;">'
+                f'<span style="font-size: 11px; font-weight: 800; letter-spacing: 1.2px; color: {MUTED};">COPIA DEL NAVEGADOR</span>'
+                f'<span style="font-size: 15px; font-weight: 800;">Ana · Sanatorio Migone, IPS</span>'
+                f'<span style="font-size: 12.5px; font-weight: 700; color: {MUTED};">2 instituciones · 38 guardias · 6 cobros</span></div>',
+                margin="0px",
+            )
+            + note(
+                "Al confirmar, se combinan los registros. Si hay IDs repetidos, se reemplazan los registros actuales.",
+                icon="info",
+                margin="0px",
+            )
+            + btn("Confirmar importación", icon="check", h=56)
+            + link("Más tarde"),
+            gap=12,
+        ),
+    ),
+)
