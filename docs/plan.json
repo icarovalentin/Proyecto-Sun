@@ -989,7 +989,16 @@
     "F4-2"
    ],
    "step": "No Play Console, criar a trilha de teste fechado, montar a lista com os e-mails de 12 pessoas, copiar o link de inscrição e mandar o convite pronto de docs/teste-fechado.md. O OpenBot gera o pacote e você autoriza o envio. Vale fazer depois do Gmail do Sun, para os e-mails de confirmação chegarem."
-  }
+  },
+ {
+  "id": "I-5",
+  "title": "Decretos de feriado de 2026 no app",
+  "status": "aberto",
+  "unblocks": [
+   "F3-6"
+  ],
+  "step": "Cinco datas de 2026 mudaram por decreto (traslados de 1/3, 20/6 e 29/9 e feriados extras em 30/6 e 7/12) e ainda não estão no app. Os decretos tiram do feriado os serviços médicos de urgência. Decidir se o Registro sugere feriado nesses dias ou deixa a escolha com o usuário, e autorizar a escrita na tabela publicada. Detalhes em docs/feriados-revisao-anual.md."
+ }
  ],
  "log": [
   {
@@ -1623,6 +1632,10 @@
   {
    "date": "2026-12-17",
    "text": "Painel ganhou a seção \"Precisa do Icaro\", com tudo que trava num passo dele (senha da homologação, Gmail do Sun, teste no celular, teste fechado na Play). Pedido do Icaro: juntar numa lista só para ele resolver pelo PC; o resto segue sem parar."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "F3-6: revisão de 17/12 dos feriados. 2027 segue sem decreto de traslado ou feriado extra; a base do app bate com a lei. Achados cinco decretos de 2026 que ainda não estão no app (traslados de 1/3, 20/6 e 29/9 e feriados extras em 30/6 e 7/12); como eles excluem os serviços médicos de urgência, aplicar depende de decisão do Icaro (item I-5 em Precisa do Icaro). F3-6 fecha depois da última consulta no fim de dezembro."
   }
  ]
 }
