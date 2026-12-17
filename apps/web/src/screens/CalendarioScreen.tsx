@@ -1548,6 +1548,10 @@ export function CalendarioScreen({
               {emptyWeek.map((iso) => {
                 const isTodayCell = iso === today;
                 const cell = cells.find((candidate) => candidate.date === iso)!;
+                if (cell.isOutsideMonth) {
+                  // Days of the neighbouring months stay as empty space, as in the full grid.
+                  return <span key={iso} aria-hidden="true" style={{ height: 54 }} />;
+                }
                 const painted = paintMode && paintedDates.includes(iso);
                 const dNum = Number.parseInt(iso.slice(8, 10), 10);
                 return (

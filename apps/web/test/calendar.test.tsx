@@ -363,6 +363,28 @@ describe('CalendarioScreen rendering with live SunStore', () => {
     const { store } = createStore(fakeClock('2026-12-02T12:00:00Z'));
     await store.refresh();
 
+    // With no guardia yet, the month shows its first week as an example: no November days there.
+    const empty = renderToStaticMarkup(
+      <SunProvider store={store}>
+        <CalendarioScreen viewPeriod="2026-12" onNavigate={() => {}} />
+      </SunProvider>,
+    );
+    expect(empty).toContain('data-date="2026-12-01"');
+    expect(empty).not.toContain('data-date="2026-11-29"');
+    expect(empty).not.toContain('data-date="2026-11-30"');
+
+    const inst = await store.saveInstitution({
+      name: 'IPS Ingavi',
+      color: '#0F9D8A',
+      rates: {
+        diurna: { semana: 50_000, finde: null, feriado: null },
+        nocturna: { semana: 60_000, finde: null, feriado: null },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: 10,
+    });
+    await store.saveGuardia(inst.id, { date: '2026-12-03', start: '07:00', end: '19:00' });
+
     const html = renderToStaticMarkup(
       <SunProvider store={store}>
         <CalendarioScreen viewPeriod="2026-12" onNavigate={() => {}} />
