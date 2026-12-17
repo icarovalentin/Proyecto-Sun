@@ -563,6 +563,14 @@
    "status": "andamento"
   },
   {
+   "id": "EX-11",
+   "phase": "EX",
+   "title": "Telas alinhadas ao design Solsticio",
+   "what": "Revisão de todas as telas (celular e computador) contra docs/visual-reference e correção do que estava fora do padrão, em PRs pequenos. Pedido do Icaro em 17/12; desenhos decididos por Claude seguindo o Solsticio, para o Icaro rever e reaprovar. Primeira parte: seletor de mês do calendário (folha no celular, cartão no computador, meses por nome, ano com setas) e o ano ao lado do mês no calendário do computador.",
+   "doneWhen": "todas as diferenças da revisão corrigidas ou aceitas pelo Icaro, conferidas por print.",
+   "status": "andamento"
+  },
+  {
    "id": "V11-1",
    "phase": "V11",
    "title": "Lembretes push 2 h antes",
@@ -1502,6 +1510,18 @@
   {
    "date": "2026-12-17",
    "text": "F3-4: Icaro aprovou o desenho 52. O calendário (celular e computador) mostra uma vez o aviso quando a mesma guardia foi editada em dois aparelhos: diz qual guardia, que ficou a versão mais nova e que a outra está na Papelera; Ver abre a Papelera e o voltar retorna ao calendário. Sem campo novo no banco. Falta a prova em dois aparelhos reais (OpenBot)."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-11 (revisão de design): o seletor de mês do calendário deixa a lista e o campo do navegador (01 a 12) e vira peça Solsticio: folha no celular e cartão no computador, meses por nome em blocos (mês escolhido em tinta, mês atual com borda), ano com as setas redondas e botão Ver mes. No computador o ano volta para a mesma linha do mês, do mesmo tamanho (ref 15). Desenho decidido por Claude, para o Icaro reaprovar."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-11 (telas no design): os campos de data e hora do Registro (OUTRA DATA, Início e Fim) e a data de \"Marcar cobrado\" no Lote agora usam a caixa Solsticio de 52 px com o texto \"hoje, 17 dez\" ou \"19:00\", como nas referências 22 e 27; o seletor do celular continua abrindo ao tocar. A lista \"Instituição da tarifa\" ganhou a mesma caixa com a seta do desenho. Decidi por ele: manter o seletor nativo do aparelho por baixo, só trocar o visual."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-11 (telas no design): Finanças e Resumo. O aviso de tarifa muito acima da base usava cores sem definição e agora é o aviso âmbar do desenho (refs 25, 28 e 39: fundo #FFF1D2, círculo mostarda de 34 px). Os menus de período fecham ao tocar fora ou com Esc. No celular, o botão longo \"Recalcular guardias con tarifas actuales\" virou um botão redondo com ícone, para caber ao lado do período, como no cabeçalho da ref 04. Decidi por ele: rótulos \"Noviembre\" e \"Año\" ficam como estão, porque as refs 04 e 07 usam esses mesmos textos."
   },
   {
    "date": "2026-12-17",

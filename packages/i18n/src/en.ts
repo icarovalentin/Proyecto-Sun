@@ -43,9 +43,11 @@ export const en: Catalog = {
   'nav.close': 'Close',
   'cal.chooseMonth': 'Change month',
   'cal.monthYear': 'Month and year',
-  'cal.monthNumber': 'Month (01–12)',
   'cal.yearNumber': 'Year',
   'cal.applyMonth': 'View month',
+  'cal.monthLabel': 'Month',
+  'cal.prevYear': 'Previous year',
+  'cal.nextYear': 'Next year',
   'reg.draftPending': 'You have an unsaved shift.',
   'reg.resumeDraft': 'Continue shift',
   'reg.discardDraft': 'Discard draft',
@@ -724,6 +726,7 @@ export const en: Catalog = {
   'pdf.updateRequired':
     'An update is available. Save your draft and reload to build the PDF; this screen will not close automatically.',
   'common.cancel': 'Cancel',
+  'common.todayDate': 'today, {date}',
   'reg.sameDayTitle': 'You already have a shift that day',
   'reg.sameDayText':
     "{jornada} at <b>{inst}</b> on {date}, {start} to {end}. They don't overlap: back-to-back 24 h is fine.",
