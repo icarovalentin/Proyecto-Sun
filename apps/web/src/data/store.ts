@@ -414,6 +414,17 @@ export class SunStore {
     return refresh;
   }
 
+  /**
+   * Reloads the state when the calendar day changed since the last read (the app stayed
+   * open past midnight). Returns null when the day is the same, so callers can poll it cheaply.
+   */
+  refreshIfDayChanged(): Promise<SunState> | null {
+    const { ready, country, today } = this.state;
+    if (!ready) return null;
+    if (todayIn(COUNTRIES[country].timeZone, this.nowDate()) === today) return null;
+    return this.refresh();
+  }
+
   private async readAndPublishWithTimeout(): Promise<SunState> {
     let active = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
