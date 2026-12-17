@@ -396,9 +396,11 @@ export function CalendarioScreen({
       [...list].sort((a, b) => a.start.localeCompare(b.start));
     const pressed = byStart(half === 'top' ? cell.diurnas : cell.nocturnas);
     const other = byStart(half === 'top' ? cell.nocturnas : cell.diurnas);
-    const movable = (list: Guardia[]) => list.find((g) => !isGuardiaLocked(g, cobros));
-    // A locked guardia is still carried, so letting go explains why it can't move.
-    return (movable(pressed) ?? movable(other) ?? pressed[0] ?? other[0])?.id ?? null;
+    // The half under the finger decides which jornada is carried; the other half only
+    // stands in when the pressed half is empty. A locked guardia is still carried, so
+    // letting go explains why it can't move instead of moving a different one.
+    const list = pressed.length > 0 ? pressed : other;
+    return (list.find((g) => !isGuardiaLocked(g, cobros)) ?? list[0])?.id ?? null;
   };
   const dayHold = useDayHoldDrag({
     gridRef,

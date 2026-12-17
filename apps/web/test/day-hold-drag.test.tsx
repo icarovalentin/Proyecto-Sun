@@ -66,7 +66,7 @@ const wait = (ms: number) =>
     await new Promise((resolve) => setTimeout(resolve, ms));
   });
 
-async function renderCalendar() {
+async function renderCalendar(extra?: (store: SunStore) => Promise<void>) {
   const store = makeStore();
   await store.refresh();
   const inst = await store.saveInstitution({
@@ -80,6 +80,7 @@ async function renderCalendar() {
     diaPago: 10,
   });
   await store.saveGuardia(inst.id, { date: '2026-12-03', start: '07:00', end: '19:00' });
+  await extra?.(store);
   const view = render(
     <SunProvider store={store} remote={null}>
       <CalendarioScreen
@@ -161,5 +162,38 @@ describe('hold a day and drag its guardia to another day (touch)', () => {
 
     expect(move.defaultPrevented).toBe(false);
     expect(empty).not.toHaveClass('is-drop-target');
+  });
+
+  it('carries the jornada under the finger, even when it is locked', async () => {
+    const { store, day } = await renderCalendar(async (s) => {
+      const paid = await s.saveInstitution({
+        name: 'Sanatorio Paid',
+        color: '#C2410C',
+        rates: {
+          diurna: { semana: 50_000, finde: null, feriado: null },
+          nocturna: { semana: 60_000, finde: null, feriado: null },
+        },
+        times: DEFAULT_TIMES,
+        diaPago: 5,
+      });
+      await s.saveGuardia(paid.id, { date: '2026-12-03', start: '19:00', end: '07:00' });
+      await s.markBatchPaid(paid.id, '2026-12', { paidOn: '2026-12-02' });
+    });
+    const source = day('2026-12-03');
+    const target = day('2026-12-05');
+
+    // The finger at y=80 of a 100px cell sits in the bottom (nocturna) half, where only
+    // the paid, locked guardia is.
+    vi.spyOn(source, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 100));
+    fire(source, 'touchstart', [touch(source, 100, 80)], [touch(source, 100, 80)]);
+    await wait(320);
+    pointTarget = target;
+    fire(source, 'touchmove', [touch(source, 300, 80)], [touch(source, 300, 80)]);
+    fire(source, 'touchend', [], [touch(source, 300, 80)]);
+
+    // It explains the lock instead of offering to move the diurna above it.
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(store.getSnapshot().guardias.every((g) => g.date === '2026-12-03')).toBe(true);
   });
 });
