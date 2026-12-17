@@ -1572,6 +1572,10 @@
   {
    "date": "2026-12-17",
    "text": "EX-11: \"Acerca de Sun\" ganhou o visual Solsticio (desenho novo 55, feito pelo Claude em 17/12; Icaro revê). Em vez de uma lista solta, a tela mostra o logo e o nome Sun num cartão, a versão embaixo e o cartão \"ESTA INSTALACIÓN\" com versão, compilação e commit, para mandar ao suporte."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-11: no registro, o TIPO DE GUARDIA (Regular, Esporádica, Cobertura) virou o mesmo controle segmentado do FERIADO, como no novo desenho 58. Antes eram botões retangulares que não existiam no design. Desenho decidido pelo Claude por Icaro em 17/12; ele revê e reaprova."
   }
  ]
 }

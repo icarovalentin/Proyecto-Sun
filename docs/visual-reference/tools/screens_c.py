@@ -702,3 +702,45 @@ S["57b-datos-anteriores-revisar"] = (
         ),
     ),
 )
+
+
+# 58 Registro · tipo de guardia ----------------------------------------------------------
+def _segmented(options: list[str], active: str) -> str:
+    cells = "".join(
+        f'<span style="min-height: 38px; border-radius: 14px; display: flex; align-items: center; justify-content: center; '
+        f'font-size: 12.5px; font-weight: {800 if o == active else 700}; '
+        f'background: {INK if o == active else "transparent"}; color: {BG if o == active else INK};">{o}</span>'
+        for o in options
+    )
+    return (
+        f'<div style="display: grid; grid-template-columns: repeat({len(options)}, minmax(0px, 1fr)); padding: 4px; gap: 4px; '
+        f'border-radius: 18px; background: {SOFT};">{cells}</div>'
+    )
+
+
+S["58-registro-tipo-cobertura"] = (
+    "Registro · Tipo de guardia (cobertura)",
+    phone(
+        '<header style="display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 0px;">'
+        f'{round_btn("close", "Cerrar", "01-calendario.html")}'
+        f'<h1 style="margin: 0px; {DISPLAY} font-size: 20px; font-weight: 800; letter-spacing: -0.3px;">Nueva guardia</h1>'
+        '<span style="width: 44px;"></span></header>'
+        + eyebrow("INSTITUCIÓN", "18px 16px 8px")
+        + '<div style="display: flex; gap: 8px; padding: 0px 16px;">'
+        f'<span style="height: 38px; padding: 0px 14px; border-radius: 19px; background: {IPS}; color: #FFFFFF; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800;">'
+        '<span style="width: 8px; height: 8px; border-radius: 50%; background: #FFFFFF;"></span>IPS Ingavi</span>'
+        f'<span style="height: 38px; padding: 0px 14px; border-radius: 19px; border: 1.5px solid {LINE}; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700;">'
+        f'<span style="width: 8px; height: 8px; border-radius: 50%; background: {MIG};"></span>Migone</span></div>'
+        + eyebrow("TIPO DE GUARDIA", "18px 16px 8px")
+        + '<div style="padding: 0px 16px; display: flex; flex-direction: column; gap: 12px;">'
+        + _segmented(["Regular", "Esporádica", "Cobertura"], "Cobertura")
+        + field("A QUIÉN CUBRÍS", placeholder="Ej.: Dra. Vera", focus=True)
+        + field("INSTITUCIÓN DE LA TARIFA", "Misma institución (IPS Ingavi)", suffix=svg("fwd", 16, 2.4, style="transform: rotate(90deg);"))
+        + "</div>"
+        + eyebrow("FERIADO", "18px 16px 8px")
+        + f'<div style="padding: 0px 16px;">{_segmented(["Automático", "Feriado", "No es feriado"], "Automático")}</div>'
+        + bottom(
+            btn("Guardar guardia", "ink", "01-calendario.html", "check")
+        ),
+    ),
+)
