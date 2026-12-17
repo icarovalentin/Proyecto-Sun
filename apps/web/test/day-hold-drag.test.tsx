@@ -21,6 +21,7 @@ function makeStore(nowIso = '2026-12-02T12:00:00Z') {
 
 /** Where each day sits on the fake screen: elementFromPoint answers with that day. */
 let pointTarget: Element | null = null;
+let vibrate: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
   Element.prototype.setPointerCapture = function () {};
@@ -29,6 +30,8 @@ beforeEach(() => {
     return false;
   };
   pointTarget = null;
+  vibrate = vi.fn(() => true);
+  Object.defineProperty(navigator, 'vibrate', { configurable: true, value: vibrate });
   Object.defineProperty(document, 'elementFromPoint', {
     configurable: true,
     value: () => pointTarget,
@@ -104,8 +107,10 @@ describe('hold a day and drag its guardia to another day (touch)', () => {
 
     fire(source, 'touchstart', [touch(source, 100)], [touch(source, 100)]);
     await wait(320);
-    // Holding highlights the day being carried.
+    // Holding highlights the day being carried and buzzes once.
     expect(source).toHaveClass('is-drop-target');
+    expect(vibrate).toHaveBeenCalledTimes(1);
+    expect(vibrate).toHaveBeenLastCalledWith(15);
 
     pointTarget = target;
     const move = fire(source, 'touchmove', [touch(source, 300)], [touch(source, 300)]);
@@ -113,6 +118,9 @@ describe('hold a day and drag its guardia to another day (touch)', () => {
     expect(target).toHaveClass('is-drop-target');
     const lift = fire(source, 'touchend', [], [touch(source, 300)]);
     expect(lift.defaultPrevented).toBe(true);
+    // Letting go on another day buzzes again, shorter.
+    expect(vibrate).toHaveBeenCalledTimes(2);
+    expect(vibrate).toHaveBeenLastCalledWith(10);
 
     const confirm = await screen.findByRole('alertdialog');
     expect(confirm).toHaveTextContent('¿Mover esta guardia?');
@@ -132,6 +140,7 @@ describe('hold a day and drag its guardia to another day (touch)', () => {
     await wait(320);
 
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(vibrate).not.toHaveBeenCalled();
     await waitFor(() =>
       expect(view.container.querySelector('button[data-date="2027-01-15"]')).toBeInTheDocument(),
     );
@@ -150,6 +159,8 @@ describe('hold a day and drag its guardia to another day (touch)', () => {
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(source).not.toHaveClass('is-drop-target');
+    // Only the pick-up buzzed; nothing was dropped.
+    expect(vibrate).toHaveBeenCalledTimes(1);
   });
 
   it('holding an empty day carries nothing', async () => {
@@ -162,6 +173,22 @@ describe('hold a day and drag its guardia to another day (touch)', () => {
 
     expect(move.defaultPrevented).toBe(false);
     expect(empty).not.toHaveClass('is-drop-target');
+    expect(vibrate).not.toHaveBeenCalled();
+  });
+
+  it('still carries the guardia where the phone cannot vibrate', async () => {
+    Object.defineProperty(navigator, 'vibrate', { configurable: true, value: undefined });
+    const { day } = await renderCalendar();
+    const source = day('2026-12-03');
+    const target = day('2026-12-05');
+
+    fire(source, 'touchstart', [touch(source, 100)], [touch(source, 100)]);
+    await wait(320);
+    pointTarget = target;
+    fire(source, 'touchmove', [touch(source, 300)], [touch(source, 300)]);
+    fire(source, 'touchend', [], [touch(source, 300)]);
+
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
   });
 
   it('carries the jornada under the finger, even when it is locked', async () => {
