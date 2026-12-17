@@ -17,9 +17,8 @@ describe('bottom navigation layout contract', () => {
     expect(styles).toMatch(
       /\.sol-undo-toast\s*\{[^}]*bottom:\s*calc\(116px \+ env\(safe-area-inset-bottom/,
     );
-    expect(styles).toMatch(
-      /\.sol-fab\s*\{[^}]*bottom:\s*calc\(106px \+ env\(safe-area-inset-bottom/,
-    );
+    // The floating "+" button left the app; its styles must not come back.
+    expect(styles).not.toMatch(/\.sol-fab\b/);
   });
 
   it('never clips the calendar into a box that ends above the floating nav', () => {

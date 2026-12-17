@@ -539,6 +539,14 @@
    "status": "andamento"
   },
   {
+   "id": "EX-9",
+   "phase": "EX",
+   "title": "Calendário inteiro na tela do celular",
+   "what": "No celular os quadros dos dias diminuem para o mês inteiro caber acima da barra inferior, em qualquer altura de tela (mínimo de 44 px, máximo de 80 px). As referências 01 e 02 passam a mostrar o app atual: sem o botão +, ano à direita do mês.",
+   "doneWhen": "mês inteiro visível sem rolar em telas de celular comuns, conferido em emulador.",
+   "status": "andamento"
+  },
+  {
    "id": "V11-1",
    "phase": "V11",
    "title": "Lembretes push 2 h antes",
@@ -1438,6 +1446,10 @@
   {
    "date": "2026-12-17",
    "text": "F3-4 (fatia offline): a tela de conflito mostra, como na referência 39, se cada versão tinha valor manual ou sugerido e o horário da edição no fuso do país. Sem campo novo no banco; a origem por aparelho (compu/celular) segue fora. Revisão e QA pendentes."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-9: no celular o calendário ajusta a altura dos quadros para o mês inteiro caber acima da barra inferior, sem rolar. Saiu o estilo morto do botão + (o app já não o mostrava) e as referências 01 e 02 passaram a mostrar o app atual: sem o +, ano à direita do mês. Falta conferir em emulador."
   }
  ]
 }

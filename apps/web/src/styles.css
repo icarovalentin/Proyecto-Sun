@@ -239,32 +239,6 @@ button {
   justify-content: center;
 }
 
-/* Floating "+" FAB — rendered exclusively on Calendario (Main.dc.html) */
-.sol-fab {
-  position: fixed;
-  right: max(14px, calc(50vw - 226px), env(safe-area-inset-right, 0px));
-  bottom: calc(106px + env(safe-area-inset-bottom, 0px));
-  width: 58px;
-  height: 58px;
-  border-radius: 22px;
-  background: #ff7a1a;
-  color: #1d1b2c;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 10px 24px rgba(255, 122, 26, 0.38);
-  text-decoration: none;
-  z-index: 31;
-  transition:
-    transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 180ms ease;
-}
-
-.sol-fab:active {
-  transform: scale(0.94);
-  box-shadow: 0 6px 16px rgba(255, 122, 26, 0.32);
-}
-
 /* Desktop sidebar — hidden on mobile, visible at >= 960px (AEscritorio.dc.html) */
 .sol-sidebar {
   display: none;
@@ -431,8 +405,7 @@ button {
     padding: 0;
   }
 
-  .sol-bottom-nav,
-  .sol-fab {
+  .sol-bottom-nav {
     display: none;
   }
 }
@@ -657,8 +630,9 @@ button {
 }
 
 @media (max-width: 959px) {
+  /* The day squares shrink to fit the whole month on screen (useFitCalendarRows). */
   .sol-split--calendar {
-    height: 80px;
+    height: var(--cal-cell-h, 80px);
   }
 
   .sol-split--calendar .sol-split-half--top {

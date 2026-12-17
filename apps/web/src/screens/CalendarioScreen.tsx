@@ -59,6 +59,7 @@ import { beginPaintStroke, extendPaintStroke } from '../guardias/datePaint';
 import { useDatePaintStroke } from '../guardias/useDatePaintStroke';
 import { toggleDateSelection, weekStripFor } from '../guardias/registroModel';
 import { ClockDial, SplitDayCell } from '../components/SolsticioUI';
+import { useFitCalendarRows } from '../calendar/useFitCalendarRows';
 import { useSun } from '../data/SunContext';
 import type { AppRoute } from '../routes';
 import { abbrevName, shortName } from '../ui/names';
@@ -1318,6 +1319,14 @@ export function CalendarioScreen({
       };
     });
 
+  // Mobile: the whole month fits above the bottom bar, whatever the screen height.
+  const showEmptyMonth = guardias.length === 0 && period === periodOf(today);
+  useFitCalendarRows(
+    gridRef,
+    !isDesktop && !showEmptyMonth,
+    `${period}:${isDesktop}:${showEmptyMonth}`,
+  );
+
   if (isDesktop) {
     return (
       <>
@@ -1398,7 +1407,7 @@ export function CalendarioScreen({
     </div>
   );
 
-  if (guardias.length === 0 && period === periodOf(today)) {
+  if (showEmptyMonth) {
     const emptyWeek = weekStripFor(today);
     return (
       <div className="sol-cal-layout">
