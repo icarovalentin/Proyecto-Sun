@@ -640,7 +640,7 @@
    "title": "Estatísticas",
    "what": "% noturnas, instituição top, guardias em feriado.",
    "doneWhen": "os números conferem com as guardias.",
-   "status": "backlog"
+   "status": "andamento"
   },
   {
    "id": "V11-5",
@@ -2074,6 +2074,10 @@
   {
    "date": "2026-12-17",
    "text": "V11-3: meta mensal editável no Resumen web, comparada ao gerado do mês selecionado ou atual. Card e edição revisados para desktop e mobile, com teste de contraste e fluxo de edição."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Escolha registrada (Doutor Destino): iniciar V11-4 (v1.1, Estatísticas — % noturnas, instituição top, guardias em feriado) em escopo sem aparelho físico, coordenando Superman (modelo/agregações), Lanterna Verde (UX/referências) e Flash (UI/estado/testes)."
   }
  ]
 }
