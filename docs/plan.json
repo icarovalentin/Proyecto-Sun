@@ -1566,6 +1566,22 @@
   },
   {
    "date": "2026-12-17",
+   "text": "EX-11: a folha 'Dados de uma versão anterior' ganhou desenho próprio (57: lista das cópias com Revisar e Baixar; 57b: revisão com contagens e Confirmar importação) e o app foi refeito nesse visual. Desenho decidido pelo Claude por Icaro em 17/12; ele revê e reaprova."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-11: telas de conta e instituição no padrão Solsticio. Entrar: \"¿Primera vez? · Crear cuenta\" virou link, como no desenho 16, em vez de botão com contorno. Campos de texto: ao focar mostram só a borda escura de 2 px (desenho 17), sem o segundo anel em volta. Nova institución (desenho 41): sem as linhas de horário (vale o padrão 07–19 e 19–07, editável depois na tela de editar), texto de ajuda do desenho 41 e células vazias mostram \"= diurna\" / \"= hábil\". Decidido pelo Claude por Icaro: a linha \"Datos para el informe PDF\" continua só depois de salvar, porque os dados ficam presos a uma instituição que ainda não existe."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-11: feriados ganharam tela própria (desenhos novos 54 e 54b, feitos pelo Claude a pedido do Icaro em 17/12; ele revê). Em Ajustes, a lista que ficava aberta no meio da tela virou a linha \"Feriados\" em PAÍS Y MONEDA. A tela mostra o ano grande com setas, quantos feriados há, a lista do ano em ordem de data (o próximo feriado em laranja) e \"Agregar feriado\"; tocar num feriado abre uma folha para mudar data e nome ou quitar. Nada muda até tocar em \"Guardar feriados\", e as guardias já salvas mantêm o valor."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-11: \"Acerca de Sun\" ganhou o visual Solsticio (desenho novo 55, feito pelo Claude em 17/12; Icaro revê). Em vez de uma lista solta, a tela mostra o logo e o nome Sun num cartão, a versão embaixo e o cartão \"ESTA INSTALACIÓN\" com versão, compilação e commit, para mandar ao suporte."
+  },
+  {
+   "date": "2026-12-17",
    "text": "Decisões do Icaro (17/12): e-mail pelo Gmail só do Sun, com a senha de app colada por ele no Supabase (docs/email-smtp.md); a Papelera continua mostrando todas as guardias apagadas, sem janela de 30 dias (PR 128 fechado)."
   },
   {

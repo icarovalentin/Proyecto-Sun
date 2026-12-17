@@ -236,9 +236,12 @@ export function InstitucionScreen({ institutionId, onNavigate }: InstitucionScre
     { key: 'feriado', label: t.t('tipoDia.feriado') },
   ];
 
+  // Ref 41: with no base rate yet, empty cells say what they inherit ("= diurna", "= hábil").
   const inheritedPlaceholder = (j: Jornada, td: TipoDia): string => {
-    if (j === 'diurna' && td === 'semana') return '75.000';
-    if (parsedBase <= 0) return '';
+    if (j === 'diurna' && td === 'semana') return '';
+    if (parsedBase <= 0) {
+      return td === 'semana' ? t.t('inst.inheritDiurna') : t.t('inst.inheritWeekday');
+    }
     return `= ${formatNumber(rateFor(liveRates, j, td), currency)}`;
   };
 
@@ -554,30 +557,39 @@ export function InstitucionScreen({ institutionId, onNavigate }: InstitucionScre
           <span
             style={{ fontSize: 11.5, fontWeight: 600, lineHeight: '1.4', color: 'var(--muted)' }}
           >
-            {hint[0]}
-            <b style={{ color: 'var(--ink)' }}>{example}</b>
-            {hint[1]}
+            {existing ? (
+              <>
+                {hint[0]}
+                <b style={{ color: 'var(--ink)' }}>{example}</b>
+                {hint[1]}
+              </>
+            ) : (
+              t.t('inst.ratesHintNew')
+            )}
           </span>
         </div>
       </section>
 
-      <section
-        style={{
-          padding: '14px 16px 0px',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(2, minmax(0px, 1fr))',
-          gap: 10,
-        }}
-      >
-        {timePair(t.t('inst.timesDiurna'), diurnaStart, diurnaEnd, setDiurnaStart, setDiurnaEnd)}
-        {timePair(
-          t.t('inst.timesNocturna'),
-          nocturnaStart,
-          nocturnaEnd,
-          setNocturnaStart,
-          setNocturnaEnd,
-        )}
-      </section>
+      {/* Ref 41 (new institution) has no time rows: defaults apply until the user edits it (ref 09). */}
+      {existing && (
+        <section
+          style={{
+            padding: '14px 16px 0px',
+            display: 'grid',
+            gridTemplateColumns: 'repeat(2, minmax(0px, 1fr))',
+            gap: 10,
+          }}
+        >
+          {timePair(t.t('inst.timesDiurna'), diurnaStart, diurnaEnd, setDiurnaStart, setDiurnaEnd)}
+          {timePair(
+            t.t('inst.timesNocturna'),
+            nocturnaStart,
+            nocturnaEnd,
+            setNocturnaStart,
+            setNocturnaEnd,
+          )}
+        </section>
+      )}
 
       <section
         style={{

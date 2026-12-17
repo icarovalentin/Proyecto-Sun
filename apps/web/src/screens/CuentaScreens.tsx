@@ -315,12 +315,10 @@ export function CuentaEntrarScreen({
         <SolBtn kind="ink" disabled={busy} onClick={() => void handleSubmit()}>
           {t.t(creatingAccount ? 'onb.createAccount' : 'cuenta.loginCta')}
         </SolBtn>
-        {creatingAccount ? (
-          !busy && <SolLink onClick={switchMode}>{t.t('cuenta.backToLogin')}</SolLink>
-        ) : (
-          <SolBtn kind="outline" disabled={busy} onClick={switchMode}>
-            {t.t('cuenta.firstTime')}
-          </SolBtn>
+        {!busy && (
+          <SolLink onClick={switchMode}>
+            {t.t(creatingAccount ? 'cuenta.backToLogin' : 'cuenta.firstTime')}
+          </SolLink>
         )}
       </div>
     </div>
