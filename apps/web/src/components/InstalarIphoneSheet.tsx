@@ -70,7 +70,7 @@ export function InstalarIphoneSheet({ t, onDismiss }: { t: Translator; onDismiss
   return (
     <SolSheet gap={12} onClose={onDismiss}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <svg width="44" height="44" viewBox="0 0 30 30" role="img" aria-label="Sun">
+        <svg width="44" height="44" viewBox="0 0 30 30" role="img" aria-label={t.t('app.name')}>
           <circle cx="15" cy="15" r="14" fill="var(--ink)" />
           <path d="M7.5 13.5 Q15 25 22.5 13.5 Q15 20 7.5 13.5 Z" fill="var(--sol)" />
         </svg>
@@ -172,7 +172,7 @@ export function InstalarIphoneSheet({ t, onDismiss }: { t: Translator; onDismiss
           <span style={numBadge}>3</span>
           <span style={stepText}>{t.t('ios.step3')}</span>
           <span style={{ ...iconBox, background: 'var(--ink)' }}>
-            <svg width="26" height="26" viewBox="0 0 30 30" role="img" aria-label="Sun">
+            <svg width="26" height="26" viewBox="0 0 30 30" role="img" aria-label={t.t('app.name')}>
               <circle cx="15" cy="15" r="14" fill="var(--bg)" />
               <path d="M7.5 13.5 Q15 25 22.5 13.5 Q15 20 7.5 13.5 Z" fill="var(--sol)" />
             </svg>

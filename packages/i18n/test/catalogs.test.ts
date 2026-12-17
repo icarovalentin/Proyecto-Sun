@@ -30,6 +30,12 @@ describe('catalogs', () => {
     for (const c of [esPY, ptBR, en])
       for (const v of Object.values(c)) expect(v.trim()).not.toBe('');
   });
+  it('es-PY keeps voseo and has no formal or PT-BR residue', () => {
+    const forbidden = /\b(?:Você|Não|Nenhum|Seleccione|Ingrese|Elija|Haga|Presione)\b/;
+    for (const [key, value] of Object.entries(esPY)) {
+      expect(value, key).not.toMatch(forbidden);
+    }
+  });
   it('trash.deletedHeading promises no retention window', () => {
     expect(esPY['trash.deletedHeading']).toBe('ELIMINADAS');
     expect(en['trash.deletedHeading']).toBe('DELETED');
