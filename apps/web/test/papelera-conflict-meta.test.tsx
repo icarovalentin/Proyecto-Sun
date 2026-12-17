@@ -23,7 +23,7 @@ function textOf(html: string): string {
 }
 
 function changedMarks(html: string): string[] {
-  return [...html.matchAll(/data-changed="true"[^>]*>([^<]*)</g)].map((m) => m[1]);
+  return [...html.matchAll(/data-changed="true"[^>]*>([^<]*)</g)].map((m) => m[1] ?? '');
 }
 
 async function makeGuardia(store: SunStore) {
