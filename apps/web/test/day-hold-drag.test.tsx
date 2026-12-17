@@ -1,0 +1,199 @@
+// @vitest-environment jsdom
+import '@testing-library/jest-dom/vitest';
+import 'fake-indexeddb/auto';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { DEFAULT_TIMES, type Clock } from '@sun/core';
+import { SunDatabase } from '@sun/data';
+import { SunProvider } from '../src/data/SunContext';
+import { SunStore } from '../src/data/store';
+import { CalendarioScreen } from '../src/screens/CalendarioScreen';
+
+let seq = 0;
+const dbs: SunDatabase[] = [];
+
+function makeStore(nowIso = '2026-12-02T12:00:00Z') {
+  const db = new SunDatabase(`sun-day-hold-${++seq}`);
+  dbs.push(db);
+  const clock: Clock = { now: () => nowIso };
+  return new SunStore({ db, clock, nativeBridge: null, nowDate: () => new Date(nowIso) });
+}
+
+/** Where each day sits on the fake screen: elementFromPoint answers with that day. */
+let pointTarget: Element | null = null;
+
+beforeEach(() => {
+  Element.prototype.setPointerCapture = function () {};
+  Element.prototype.releasePointerCapture = function () {};
+  Element.prototype.hasPointerCapture = function () {
+    return false;
+  };
+  pointTarget = null;
+  Object.defineProperty(document, 'elementFromPoint', {
+    configurable: true,
+    value: () => pointTarget,
+  });
+});
+
+afterEach(async () => {
+  cleanup();
+  document.body.style.overflow = '';
+  vi.restoreAllMocks();
+  for (const db of dbs.splice(0)) await db.delete();
+});
+
+type FakeTouch = { identifier: number; clientX: number; clientY: number; target: EventTarget };
+
+function touch(target: Element, x: number, y = 200): FakeTouch {
+  return { identifier: 1, clientX: x, clientY: y, target };
+}
+
+function fire(target: Element, type: string, touches: FakeTouch[], changed: FakeTouch[]) {
+  const event = new Event(type, { bubbles: true, cancelable: true });
+  Object.defineProperties(event, {
+    touches: { value: touches },
+    targetTouches: { value: touches },
+    changedTouches: { value: changed },
+  });
+  act(() => {
+    target.dispatchEvent(event);
+  });
+  return event;
+}
+
+const wait = (ms: number) =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, ms));
+  });
+
+async function renderCalendar(extra?: (store: SunStore) => Promise<void>) {
+  const store = makeStore();
+  await store.refresh();
+  const inst = await store.saveInstitution({
+    name: 'IPS Ingavi',
+    color: '#0F9D8A',
+    rates: {
+      diurna: { semana: 50_000, finde: 58_000, feriado: 80_000 },
+      nocturna: { semana: 60_000, finde: null, feriado: null },
+    },
+    times: DEFAULT_TIMES,
+    diaPago: 10,
+  });
+  await store.saveGuardia(inst.id, { date: '2026-12-03', start: '07:00', end: '19:00' });
+  await extra?.(store);
+  const view = render(
+    <SunProvider store={store} remote={null}>
+      <CalendarioScreen
+        initialPeriod="2026-12"
+        onNavigate={() => {}}
+        gestureThresholds={{ longPressMs: 250 }}
+      />
+    </SunProvider>,
+  );
+  const day = (date: string) =>
+    view.container.querySelector<HTMLButtonElement>(`button[data-date="${date}"]`)!;
+  await waitFor(() => expect(day('2026-12-03')).toBeInTheDocument());
+  return { store, view, day };
+}
+
+describe('hold a day and drag its guardia to another day (touch)', () => {
+  it('carries the guardia to the day where the finger lets go, asking first', async () => {
+    const { store, day } = await renderCalendar();
+    const source = day('2026-12-03');
+    const target = day('2026-12-05');
+
+    fire(source, 'touchstart', [touch(source, 100)], [touch(source, 100)]);
+    await wait(320);
+    // Holding highlights the day being carried.
+    expect(source).toHaveClass('is-drop-target');
+
+    pointTarget = target;
+    const move = fire(source, 'touchmove', [touch(source, 300)], [touch(source, 300)]);
+    expect(move.defaultPrevented).toBe(true);
+    expect(target).toHaveClass('is-drop-target');
+    const lift = fire(source, 'touchend', [], [touch(source, 300)]);
+    expect(lift.defaultPrevented).toBe(true);
+
+    const confirm = await screen.findByRole('alertdialog');
+    expect(confirm).toHaveTextContent('¿Mover esta guardia?');
+    // The finger travelled 200px sideways, but the month stays on December.
+    expect(day('2026-12-05')).toBeInTheDocument();
+    expect(store.getSnapshot().guardias[0]!.date).toBe('2026-12-03');
+    expect(target).not.toHaveClass('is-drop-target');
+  });
+
+  it('a quick sideways swipe without holding still changes month', async () => {
+    const { day, view } = await renderCalendar();
+    const source = day('2026-12-03');
+
+    fire(source, 'touchstart', [touch(source, 300)], [touch(source, 300)]);
+    fire(source, 'touchmove', [touch(source, 120)], [touch(source, 120)]);
+    fire(source, 'touchend', [], [touch(source, 120)]);
+    await wait(320);
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(view.container.querySelector('button[data-date="2027-01-15"]')).toBeInTheDocument(),
+    );
+  });
+
+  it('letting go on the same day moves nothing and does not open it', async () => {
+    const { day } = await renderCalendar();
+    const source = day('2026-12-03');
+
+    fire(source, 'touchstart', [touch(source, 100)], [touch(source, 100)]);
+    await wait(320);
+    pointTarget = source;
+    const lift = fire(source, 'touchend', [], [touch(source, 100)]);
+
+    expect(lift.defaultPrevented).toBe(true);
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(source).not.toHaveClass('is-drop-target');
+  });
+
+  it('holding an empty day carries nothing', async () => {
+    const { day } = await renderCalendar();
+    const empty = day('2026-12-09');
+
+    fire(empty, 'touchstart', [touch(empty, 100)], [touch(empty, 100)]);
+    await wait(320);
+    const move = fire(empty, 'touchmove', [touch(empty, 140)], [touch(empty, 140)]);
+
+    expect(move.defaultPrevented).toBe(false);
+    expect(empty).not.toHaveClass('is-drop-target');
+  });
+
+  it('carries the jornada under the finger, even when it is locked', async () => {
+    const { store, day } = await renderCalendar(async (s) => {
+      const paid = await s.saveInstitution({
+        name: 'Sanatorio Paid',
+        color: '#C2410C',
+        rates: {
+          diurna: { semana: 50_000, finde: null, feriado: null },
+          nocturna: { semana: 60_000, finde: null, feriado: null },
+        },
+        times: DEFAULT_TIMES,
+        diaPago: 5,
+      });
+      await s.saveGuardia(paid.id, { date: '2026-12-03', start: '19:00', end: '07:00' });
+      await s.markBatchPaid(paid.id, '2026-12', { paidOn: '2026-12-02' });
+    });
+    const source = day('2026-12-03');
+    const target = day('2026-12-05');
+
+    // The finger at y=80 of a 100px cell sits in the bottom (nocturna) half, where only
+    // the paid, locked guardia is.
+    vi.spyOn(source, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 100));
+    fire(source, 'touchstart', [touch(source, 100, 80)], [touch(source, 100, 80)]);
+    await wait(320);
+    pointTarget = target;
+    fire(source, 'touchmove', [touch(source, 300, 80)], [touch(source, 300, 80)]);
+    fire(source, 'touchend', [], [touch(source, 300, 80)]);
+
+    // It explains the lock instead of offering to move the diurna above it.
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(store.getSnapshot().guardias.every((g) => g.date === '2026-12-03')).toBe(true);
+  });
+});

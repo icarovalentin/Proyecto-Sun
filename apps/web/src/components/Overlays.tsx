@@ -651,6 +651,150 @@ export function SolSheet({
     };
   }, [isDraggable]);
 
+  /** Starts following the finger; returns false when the sheet can't be dragged right now. */
+  const beginDrag = (id: number, y: number, time: number) => {
+    if (closing.current || drag.current) return false;
+    const sheet = overlayRef.current;
+    if (!sheet) return false;
+    const computed = getComputedStyle(sheet).transform;
+    const baseTransform = computed && computed !== 'none' ? computed : '';
+    const scale = getVisualScale(sheet);
+    // Preserve the currently painted position before cancelling an in-flight animation.
+    sheet.style.transform = baseTransform;
+    activeAnimation.current?.cancel();
+    drag.current = { id, y, lastY: y, lastTime: time, velocity: 0, baseTransform, scale };
+    return true;
+  };
+  const moveDrag = (id: number, y: number, time: number) => {
+    if (drag.current?.id !== id || !overlayRef.current) return;
+    const delta = y - drag.current.y;
+    const elapsed = time - drag.current.lastTime;
+    if (elapsed > 0) drag.current.velocity = (y - drag.current.lastY) / elapsed;
+    drag.current.lastY = y;
+    drag.current.lastTime = time;
+    const offset = Math.max(-window.innerHeight * 0.3, delta) / drag.current.scale;
+    overlayRef.current.style.transform =
+      `${drag.current.baseTransform} translateY(${offset}px)`.trim();
+  };
+  const settleDrag = () => {
+    const from = overlayRef.current?.style.transform || 'translateY(0)';
+    if (overlayRef.current) overlayRef.current.style.transform = '';
+    animateSheet(from, 'translateY(0)');
+  };
+  const endDrag = (id: number, y: number) => {
+    if (drag.current?.id !== id) return;
+    const delta = y - drag.current.y;
+    const velocity = drag.current.velocity;
+    drag.current = null;
+    if (delta > 50 || (delta > 35 && velocity > 0.6)) {
+      closeRef.current();
+    } else if (delta < -50 && !expanded) {
+      changeExpanded(true);
+    } else {
+      settleDrag();
+    }
+  };
+  const cancelDrag = (id: number) => {
+    if (drag.current?.id !== id) return;
+    drag.current = null;
+    settleDrag();
+  };
+
+  // Touch: the whole sheet follows the finger, not only the grip. Up expands, down closes. The
+  // sheet's own content keeps scrolling when it can: an expanded sheet scrolls up, and a sheet
+  // scrolled away from the top scrolls back before it starts moving down.
+  const touch = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    time: number;
+    dragging: boolean;
+  } | null>(null);
+  const touchHandlers = useRef<{
+    start: (event: TouchEvent) => void;
+    move: (event: TouchEvent) => void;
+    end: (event: TouchEvent, cancelled: boolean) => void;
+  } | null>(null);
+  touchHandlers.current = {
+    start: (event) => {
+      if (touch.current?.dragging) return;
+      touch.current = null;
+      if (event.touches.length !== 1 || closing.current || drag.current) return;
+      const target = event.target instanceof Element ? event.target : null;
+      // The grip row keeps its own pointer drag; fields keep their own touch behaviour.
+      if (
+        target?.closest(
+          '.sol-sheet-drag-header, input, textarea, select, [contenteditable="true"], [data-sheet-no-drag]',
+        )
+      )
+        return;
+      const point = event.touches[0]!;
+      touch.current = {
+        id: point.identifier,
+        x: point.clientX,
+        y: point.clientY,
+        time: event.timeStamp,
+        dragging: false,
+      };
+    },
+    move: (event) => {
+      const state = touch.current;
+      if (!state) return;
+      const point = Array.from(event.touches).find((item) => item.identifier === state.id);
+      if (!point || event.touches.length !== 1) {
+        touch.current = null;
+        if (state.dragging) cancelDrag(-1 - state.id);
+        return;
+      }
+      if (!state.dragging) {
+        const dx = point.clientX - state.x;
+        const dy = point.clientY - state.y;
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        const sheet = overlayRef.current;
+        const atTop = !sheet || sheet.scrollTop <= 0;
+        const takes = Math.abs(dy) > Math.abs(dx) && (dy > 0 ? atTop : !expanded);
+        // The drag starts where and when the finger came down, so a quick flick keeps its speed.
+        if (!takes || !beginDrag(-1 - state.id, state.y, state.time)) {
+          touch.current = null;
+          return;
+        }
+        state.dragging = true;
+      }
+      if (event.cancelable) event.preventDefault();
+      moveDrag(-1 - state.id, point.clientY, event.timeStamp);
+    },
+    end: (event, cancelled) => {
+      const state = touch.current;
+      if (!state) return;
+      const point = Array.from(event.changedTouches).find((item) => item.identifier === state.id);
+      if (!point) return;
+      touch.current = null;
+      if (!state.dragging) return;
+      // The finger dragged the sheet: don't let the lift count as a tap on what is under it.
+      if (event.cancelable) event.preventDefault();
+      if (cancelled) cancelDrag(-1 - state.id);
+      else endDrag(-1 - state.id, point.clientY);
+    },
+  };
+  useEffect(() => {
+    const sheet = overlayRef.current;
+    if (!isDraggable || !sheet) return;
+    const onStart = (event: TouchEvent) => touchHandlers.current?.start(event);
+    const onMove = (event: TouchEvent) => touchHandlers.current?.move(event);
+    const onEnd = (event: TouchEvent) => touchHandlers.current?.end(event, false);
+    const onCancel = (event: TouchEvent) => touchHandlers.current?.end(event, true);
+    sheet.addEventListener('touchstart', onStart, { passive: true });
+    sheet.addEventListener('touchmove', onMove, { passive: false });
+    sheet.addEventListener('touchend', onEnd, { passive: false });
+    sheet.addEventListener('touchcancel', onCancel, { passive: false });
+    return () => {
+      sheet.removeEventListener('touchstart', onStart);
+      sheet.removeEventListener('touchmove', onMove);
+      sheet.removeEventListener('touchend', onEnd);
+      sheet.removeEventListener('touchcancel', onCancel);
+    };
+  }, [isDraggable, overlayRef]);
+
   const content = (
     <>
       <Backdrop
@@ -713,65 +857,13 @@ export function SolSheet({
             className="sol-sheet-drag-header"
             onPointerDown={(event) => {
               if ((event.target as HTMLElement).closest('button')) return;
-              if (
-                closing.current ||
-                drag.current ||
-                (event.pointerType === 'mouse' && event.button !== 0)
-              )
-                return;
-              const sheet = overlayRef.current;
-              if (!sheet) return;
-              const computed = getComputedStyle(sheet).transform;
-              const baseTransform = computed && computed !== 'none' ? computed : '';
-              const scale = getVisualScale(sheet);
-              // Preserve the currently painted position before cancelling an in-flight animation.
-              sheet.style.transform = baseTransform;
-              activeAnimation.current?.cancel();
-              drag.current = {
-                id: event.pointerId,
-                y: event.clientY,
-                lastY: event.clientY,
-                lastTime: event.timeStamp,
-                velocity: 0,
-                baseTransform,
-                scale,
-              };
-              event.currentTarget.setPointerCapture(event.pointerId);
+              if (event.pointerType === 'mouse' && event.button !== 0) return;
+              if (beginDrag(event.pointerId, event.clientY, event.timeStamp))
+                event.currentTarget.setPointerCapture(event.pointerId);
             }}
-            onPointerMove={(event) => {
-              if (drag.current?.id !== event.pointerId || !overlayRef.current) return;
-              const delta = event.clientY - drag.current.y;
-              const elapsed = event.timeStamp - drag.current.lastTime;
-              if (elapsed > 0)
-                drag.current.velocity = (event.clientY - drag.current.lastY) / elapsed;
-              drag.current.lastY = event.clientY;
-              drag.current.lastTime = event.timeStamp;
-              const offset = Math.max(-window.innerHeight * 0.3, delta) / drag.current.scale;
-              overlayRef.current.style.transform =
-                `${drag.current.baseTransform} translateY(${offset}px)`.trim();
-            }}
-            onPointerUp={(event) => {
-              if (drag.current?.id !== event.pointerId) return;
-              const delta = event.clientY - drag.current.y;
-              const velocity = drag.current.velocity;
-              drag.current = null;
-              if (delta > 50 || (delta > 35 && velocity > 0.6)) {
-                closeRef.current();
-              } else if (delta < -50 && !expanded) {
-                changeExpanded(true);
-              } else {
-                const from = overlayRef.current?.style.transform || 'translateY(0)';
-                if (overlayRef.current) overlayRef.current.style.transform = '';
-                animateSheet(from, 'translateY(0)');
-              }
-            }}
-            onPointerCancel={(event) => {
-              if (drag.current?.id !== event.pointerId) return;
-              drag.current = null;
-              const from = overlayRef.current?.style.transform || 'translateY(0)';
-              if (overlayRef.current) overlayRef.current.style.transform = '';
-              animateSheet(from, 'translateY(0)');
-            }}
+            onPointerMove={(event) => moveDrag(event.pointerId, event.clientY, event.timeStamp)}
+            onPointerUp={(event) => endDrag(event.pointerId, event.clientY)}
+            onPointerCancel={(event) => cancelDrag(event.pointerId)}
           >
             <span className="sol-sheet-grip" aria-hidden="true" />
             <button

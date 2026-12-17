@@ -1341,6 +1341,8 @@ button {
   gap: 3px;
   padding: 6px 0 0;
   animation: sol-cal-enter 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Holding a day moves its guardia; keep the browser's long-press callout out of the way. */
+  -webkit-touch-callout: none;
 }
 
 .sol-cal-grid-row {
