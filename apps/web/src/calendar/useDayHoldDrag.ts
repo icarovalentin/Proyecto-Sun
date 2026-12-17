@@ -185,7 +185,7 @@ export function useDayHoldDrag(options: DayHoldDragOptions): { claimed: () => bo
         clear();
         return false;
       }
-      const target = dayAt(grid, x, y) ?? current.over;
+      const target = dayAt(grid, x, y);
       clear();
       if (target && target !== current.sourceDate) {
         vibrate(HAPTIC.drop);

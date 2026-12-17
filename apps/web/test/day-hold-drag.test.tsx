@@ -130,6 +130,27 @@ describe('hold a day and drag its guardia to another day (touch)', () => {
     expect(target).not.toHaveClass('is-drop-target');
   });
 
+  it('cancels when the finger lifts outside the grid after hovering over another day', async () => {
+    const { store, day } = await renderCalendar();
+    const source = day('2026-12-03');
+    const target = day('2026-12-05');
+
+    fire(source, 'touchstart', [touch(source, 100)], [touch(source, 100)]);
+    await wait(320);
+    pointTarget = target;
+    fire(source, 'touchmove', [touch(source, 300)], [touch(source, 300)]);
+    expect(target).toHaveClass('is-drop-target');
+
+    pointTarget = null;
+    const lift = fire(source, 'touchend', [], [touch(source, 400)]);
+    expect(lift.defaultPrevented).toBe(true);
+    expect(target).not.toHaveClass('is-drop-target');
+    expect(document.querySelector('.sol-cal-drag-ghost')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(vibrate).toHaveBeenCalledTimes(1);
+    expect(store.getSnapshot().guardias[0]!.date).toBe('2026-12-03');
+  });
+
   it('a quick sideways swipe without holding still changes month', async () => {
     const { day, view } = await renderCalendar();
     const source = day('2026-12-03');
@@ -281,13 +302,23 @@ describe('hold a day and drag its guardia to another day (mouse)', () => {
     });
     expect(ghost()!.style.transform).toBe('translate3d(200px, 0px, 0px)');
     expect(target).toHaveClass('is-drop-target');
-    fireEvent.pointerUp(target, { pointerId: 1, pointerType: 'mouse', clientX: 300, clientY: 200 });
+    const releaseDay = day('2026-12-06');
+    pointTarget = releaseDay;
+    fireEvent.pointerUp(releaseDay, {
+      pointerId: 1,
+      pointerType: 'mouse',
+      clientX: 350,
+      clientY: 200,
+    });
 
     expect(ghost()).toBeNull();
     expect(await screen.findByRole('alertdialog')).toHaveTextContent('¿Mover esta guardia?');
     // 200px sideways with the mouse would change month, but a carried guardia keeps December.
-    expect(day('2026-12-05')).toBeInTheDocument();
+    expect(releaseDay).toBeInTheDocument();
+    expect(target).not.toHaveClass('is-drop-target');
     expect(store.getSnapshot().guardias[0]!.date).toBe('2026-12-03');
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar fecha' }));
+    await waitFor(() => expect(store.getSnapshot().guardias[0]!.date).toBe('2026-12-06'));
   });
 
   it('a quick mouse drag without holding still changes month', async () => {
