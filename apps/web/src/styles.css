@@ -414,6 +414,18 @@ button {
     padding: 28px 32px 36px;
   }
 
+  /* Only the calendar scrolls on desktop: the side cards stay in view, like the sidebar. */
+  .sol-cal-desktop-rail {
+    position: sticky;
+    top: 28px;
+    align-self: flex-start;
+    max-height: calc(100dvh - 56px);
+    overflow-y: auto;
+    /* Room for focus rings, which overflow would otherwise clip. */
+    padding: 6px;
+    margin: -6px;
+  }
+
   /* Calendario desktop brings its own <main> padding (15-escritorio.html) */
   .sol-main.sol-main--bare {
     padding: 0;
