@@ -539,6 +539,14 @@
    "status": "andamento"
   },
   {
+   "id": "EX-8",
+   "phase": "EX",
+   "title": "Gestos no celular",
+   "what": "Ajustes pedidos pelo Icaro em 17/12: a marca da aba na barra de baixo anda no sentido da tela que chega, o painel do dia inteiro sobe e desce com o dedo, e segurar um dia leva o plantão para outra data.",
+   "doneWhen": "os três gestos funcionando no celular como o Icaro descreveu.",
+   "status": "andamento"
+  },
+  {
    "id": "V11-1",
    "phase": "V11",
    "title": "Lembretes push 2 h antes",
@@ -1438,6 +1446,10 @@
   {
    "date": "2026-12-17",
    "text": "F3-4 (fatia offline): a tela de conflito mostra, como na referência 39, se cada versão tinha valor manual ou sugerido e o horário da edição no fuso do país. Sem campo novo no banco; a origem por aparelho (compu/celular) segue fora. Revisão e QA pendentes."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-8: na troca de tela deslizando na barra de baixo, a marca da aba ativa agora anda no sentido da tela que está chegando e para em cima da aba nova (antes andava para o lado oposto)."
   }
  ]
 }
