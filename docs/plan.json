@@ -1434,6 +1434,10 @@
   {
    "date": "2026-12-17",
    "text": "F3-6: o Supabase remoto recebeu as duas datas de 20 de junho que faltavam (2026 e 2027), com a autorização do Icaro; agora tem as mesmas 26 linhas do Paraguai que o arquivo da main. Nenhuma outra linha mudou."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "F3-4 (fatia offline): a tela de conflito mostra, como na referência 39, se cada versão tinha valor manual ou sugerido e o horário da edição no fuso do país. Sem campo novo no banco; a origem por aparelho (compu/celular) segue fora. Revisão e QA pendentes."
   }
  ]
 }
