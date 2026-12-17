@@ -416,3 +416,44 @@ S["52-calendario-aviso-conflicto"] = (
         ),
     ),
 )
+
+
+def _diff(text: str) -> str:
+    """Campo que cambió entre las dos versiones: fondo ámbar suave."""
+    return f'<span style="padding: 1px 6px; border-radius: 7px; background: {AMB_BG}; color: {AMB_INK}; font-weight: 800;">{text}</span>'
+
+
+def _version(time_range: str, amount_kind: str, who: str, amount: str, muted: bool) -> str:
+    color = MUTED if muted else INK
+    return (
+        f'<div style="padding: 14px; display: flex; gap: 12px; align-items: center;">{split(None, MIG, 34, 42, 9)}'
+        f'<div style="flex: 1; display: flex; flex-direction: column; gap: 3px;"><span style="font-size: 14.5px; font-weight: 800;">Migone · jue 3 dic</span>'
+        f'<span style="font-size: 12.5px; font-weight: 600; color: {MUTED};">Nocturna · {time_range}</span>'
+        f'<span style="font-size: 12.5px; font-weight: 600; color: {MUTED};">{amount_kind} · {who}</span></div>'
+        f'<b style="{DISPLAY} font-size: 15px; color: {color};">{amount}</b></div>'
+    )
+
+
+S["53-conflicto-cambios"] = (
+    "Conexión · Conflicto: qué cambió",
+    phone(
+        header("Papelera", "10-ajustes.html")
+        + banner(
+            "amb",
+            "Editaste esta guardia en dos dispositivos",
+            "Cambiaron el horario y el valor. Quedó la versión de la compu (hace 3 min); la otra está abajo por si la necesitás.",
+            icon="refresh",
+        )
+        + eyebrow("QUEDÓ ESTA")
+        + card(_version(_diff("19:00 – 07:00"), _diff("valor manual"), "compu, 22:41", "₲ 1.200.000", False))
+        + eyebrow("VERSIÓN GUARDADA EN LA PAPELERA")
+        + card(
+            _version(_diff("18:00 – 06:00"), _diff("sugerido"), "celular, 22:38", "₲ 1.080.000", True).replace(
+                'align-items: center;">', f'align-items: center; border-bottom: 1px solid {LINE_SOFT};">', 1
+            )
+            + f'<div style="padding: 10px 14px; display: flex; gap: 8px;"><button style="flex: 1; height: 42px; border-radius: 18px; border: none; background: {INK}; color: {BG}; font: 800 13px Manrope, sans-serif;">Usar esta versión</button>'
+            f'<button style="flex: 1; height: 42px; border-radius: 18px; border: 1.5px solid {LINE}; background: transparent; color: {INK}; font: 800 13px Manrope, sans-serif;">Descartar</button></div>'
+        )
+        + f'<p style="margin: 10px 24px 0px; font-size: 12px; font-weight: 600; color: {MUTED};">Marcado en ámbar: lo que es distinto entre las dos versiones.</p>',
+    ),
+)

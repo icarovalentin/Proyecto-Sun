@@ -15,6 +15,7 @@ import { cleanup, fireEvent, render } from '@testing-library/react';
 import { createTranslator } from '@sun/i18n';
 import { useState } from 'react';
 import { AppShell } from '../src/components/AppShell';
+import { indicatorShift } from '../src/components/ScreenSwipeRegion';
 import { BOTTOM_TABS, type AppRoute } from '../src/routes';
 
 class FakeTouch {
@@ -94,6 +95,7 @@ function setup(start: AppRoute = 'calendario') {
   const panel = view.container.querySelector<HTMLElement>('.sol-screen-swipe-panel')!;
   bar.getBoundingClientRect = () => BAR_BOX as DOMRect;
   Object.defineProperty(panel, 'clientWidth', { value: BAR_BOX.width, configurable: true });
+  Object.defineProperty(bar, 'clientWidth', { value: BAR_BOX.width, configurable: true });
   Object.defineProperty(window, 'innerWidth', { value: BAR_BOX.width, configurable: true });
   return { view, bar, panel };
 }
@@ -231,6 +233,47 @@ describe('horizontal swipe', () => {
     dispatch(bar, 'touchend', [], [moved], 100);
     await settle();
     expect(navigations).toEqual([]);
+  });
+});
+
+describe('active-tab mark on the bar', () => {
+  const translateOf = (bar: HTMLElement) => {
+    const mark = bar.querySelector<HTMLElement>('.sol-nav-swipe-indicator')!;
+    const match = /translateX\((-?[\d.]+)px\)/.exec(mark.style.transform);
+    return match ? Number(match[1]) : 0;
+  };
+
+  it('walks toward the tab that arrives while the finger drags leftwards', () => {
+    const { bar } = setup('calendario');
+    const start = touchAt(240);
+    const moved = touchAt(100);
+    dispatch(bar, 'touchstart', [start], [start], 0);
+    dispatch(bar, 'touchmove', [moved], [moved], 50);
+    // Leftwards brings Equipos, the tab to the right of Calendario: the mark moves right.
+    expect(translateOf(bar)).toBeGreaterThan(0);
+  });
+
+  it('walks toward the tab that arrives while the finger drags rightwards', () => {
+    const { bar } = setup('calendario');
+    const start = touchAt(100);
+    const moved = touchAt(240);
+    dispatch(bar, 'touchstart', [start], [start], 0);
+    dispatch(bar, 'touchmove', [moved], [moved], 50);
+    // Rightwards brings Finanzas, the tab to the left: the mark moves left.
+    expect(translateOf(bar)).toBeLessThan(0);
+  });
+
+  it('lands exactly on the next tab when the swipe commits', () => {
+    const { bar } = setup('calendario');
+    swipeLeft(bar);
+    expect(translateOf(bar)).toBeCloseTo(BAR_BOX.width / 5);
+  });
+
+  it('moves one tab per full screen, against the screen', () => {
+    expect(indicatorShift(-320, 320, 320)).toBeCloseTo(64);
+    expect(indicatorShift(160, 320, 320)).toBeCloseTo(-32);
+    expect(indicatorShift(0, 320, 320)).toBe(0);
+    expect(indicatorShift(-100, 0, 320)).toBe(0);
   });
 });
 

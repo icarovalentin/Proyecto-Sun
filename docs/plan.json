@@ -222,7 +222,7 @@
    "id": "F0-9",
    "phase": "F0",
    "title": "Incluir segurança nas verificações de release",
-   "what": "Auditar dependências no CI, revisar permissões de dados e validar proteções web e Android antes do release.",
+   "what": "Auditar dependências no CI, revisar permissões de dados e validar proteções web e Android antes do release. Auditoria, testes de acesso e CSP já estão no CI (PR #93); o roteiro de homologação de conta, sincronização e cópia de segurança com dados fictícios está em docs/homologacao.md e falta ser rodado.",
    "doneWhen": "a auditoria e os testes de acesso passam no CI; os fluxos de conta, sincronização e backup passam em homologação com dados de teste.",
    "status": "andamento"
   },
@@ -536,6 +536,30 @@
    "title": "Incidente de dados de teste na conta real",
    "what": "Em 16/12 um emulador de testes gravou dados fictícios numa conta real. Em 17/12 os dados foram limpos com cópia de segurança e os agentes passaram a usar só contas fictícias. A origem ainda está em investigação.",
    "doneWhen": "origem identificada e regra de contas fictícias no processo de QA.",
+   "status": "andamento"
+  },
+  {
+   "id": "EX-8",
+   "phase": "EX",
+   "title": "Gestos no celular",
+   "what": "Ajustes pedidos pelo Icaro em 17/12: a marca da aba na barra de baixo anda no sentido da tela que chega, o painel do dia inteiro sobe e desce com o dedo, e segurar um dia leva o plantão para outra data.",
+   "doneWhen": "os três gestos funcionando no celular como o Icaro descreveu.",
+   "status": "andamento"
+  },
+  {
+   "id": "EX-9",
+   "phase": "EX",
+   "title": "Calendário inteiro na tela do celular",
+   "what": "No celular os quadros dos dias diminuem para o mês inteiro caber acima da barra inferior, em qualquer altura de tela (mínimo de 44 px, máximo de 80 px). As referências 01 e 02 passam a mostrar o app atual: sem o botão +, ano à direita do mês.",
+   "doneWhen": "mês inteiro visível sem rolar em telas de celular comuns, conferido em emulador.",
+   "status": "andamento"
+  },
+  {
+   "id": "EX-10",
+   "phase": "EX",
+   "title": "Dia de hoje certo depois da meia-noite",
+   "what": "Com o app aberto de um dia para o outro, o app continuava achando que era o dia anterior (marca de hoje no calendário, 'eliminada hace' na Lixeira, guardias vencidas). Agora ele confere o dia uma vez por minuto e quando volta para a tela, e recarrega só se o dia mudou.",
+   "doneWhen": "deixar o app aberto passando da meia-noite mostra o dia novo sem fechar e abrir.",
    "status": "andamento"
   },
   {
@@ -907,6 +931,14 @@
   }
  ],
  "log": [
+  {
+    "date": "2026-12-17",
+    "text": "F3-4: na Lixeira, cada versão do conflito agora mostra o horário (início e fim), o que é diferente entre as duas fica marcado em âmbar e o aviso de cima diz o que mudou, por exemplo horário e valor (desenho 53). O Icaro pediu para o Claude decidir os desenhos que seguem o design enquanto ele dorme: o 53 foi aprovado pelo Claude em nome dele e ele revê depois. F3-4 segue em andamento: falta o teste de sincronização de verdade em dois aparelhos."
+  },
+  {
+    "date": "2026-12-17",
+    "text": "EX-10: com o app aberto passando da meia-noite, o dia de hoje se atualiza sozinho (confere a cada minuto e quando o app volta para a tela). Veio de um apontamento da revisão automática no PR da Lixeira."
+  },
   {
     "date": "2026-12-17",
     "text": "Calendário no computador: voltam os botões Hoy, mês anterior e mês seguinte ao lado do título (como no AEscritorio), dá para trocar de mês arrastando com o mouse ou deslizando dois dedos no trackpad sobre o calendário, e os cards da direita (próxima guardia, mês cobrado, Por cobrar) ficam fixos enquanto só o calendário rola. Celular sem mudança."
@@ -1438,6 +1470,30 @@
   {
    "date": "2026-12-17",
    "text": "F3-4 (fatia offline): a tela de conflito mostra, como na referência 39, se cada versão tinha valor manual ou sugerido e o horário da edição no fuso do país. Sem campo novo no banco; a origem por aparelho (compu/celular) segue fora. Revisão e QA pendentes."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "F0-9: roteiro de homologação em docs/homologacao.md, com regras de conta fictícia e emulador limpo, parte local (Supabase local e Mailpit) e parte no banco publicado com conta de homologação criada pelo Icaro. O roteiro ainda não foi rodado."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "F3-4 (fatia offline): na Papelera, cada guardia eliminada mostra há quanto tempo foi apagada (hoje, ontem, há N dias), como na referência 39, contando os dias no fuso do país. A lista continua sem janela de 30 dias, porque ainda não existe expurgo."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-8: na troca de tela deslizando na barra de baixo, a marca da aba ativa agora anda no sentido da tela que está chegando e para em cima da aba nova (antes andava para o lado oposto)."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-8: o painel do dia (o que sobe ao tocar num dia do calendário) agora sobe e desce com o dedo em qualquer parte, não só no tracinho: para cima expande, para baixo fecha. Com o painel expandido o conteúdo continua rolando, e ele só desce depois de voltar ao topo."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-8: no calendário do celular, segurar um dia com plantão por um instante e arrastar leva o plantão para outro dia; ao soltar, abre a confirmação de sempre. Metade de cima do dia pega a guardia diurna, a de baixo a noturna. Deslizar rápido sem segurar continua trocando de mês."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "EX-9: no celular o calendário ajusta a altura dos quadros para o mês inteiro caber acima da barra inferior, sem rolar. Saiu o estilo morto do botão + (o app já não o mostrava) e as referências 01 e 02 passaram a mostrar o app atual: sem o +, ano à direita do mês. Falta conferir em emulador."
   },
   {
    "date": "2026-12-17",

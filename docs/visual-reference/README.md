@@ -20,7 +20,7 @@ Giménez, dezembro de 2026 (hoje = 2 de dezembro, feriados em 8 e 25), com as in
 | #   | Arquivo                         | Tela                                                                                                          |
 | --- | ------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | 00  | `00-guia-de-estilo`             | Guia de estilo: logo, paleta, cores de instituição, estados do lote, tipografia, botões (veja a nota abaixo)  |
-| 01  | `01-calendario`                 | Calendario (início): resumo do mês, próxima guardia, calendário de quadros divididos, FAB `+`, barra inferior |
+| 01  | `01-calendario`                 | Calendario (início): resumo do mês, próxima guardia, calendário de quadros divididos, barra inferior (veja a nota abaixo) |
 | 02  | `02-calendario-oscuro`          | O mesmo calendário no tema escuro                                                                             |
 | 03  | `03-registro-guardia`           | Registro de guardia (bloco diurno): relógio de 24 h, instituição, data, bloco, prévia do valor                |
 | 03b | `03b-registro-guardia-nocturna` | O mesmo registro no bloco noturno, com o aviso de conflito                                                    |
@@ -37,6 +37,11 @@ Giménez, dezembro de 2026 (hoje = 2 de dezembro, feriados em 8 e 25), com as in
 | 13  | `13-onboarding-2-cuenta`        | Onboarding 2: criar conta (Google ou e-mail)                                                                  |
 | 14  | `14-onboarding-3-institucion`   | Onboarding 3: primeira instituição, com prévia da cor no quadro do calendário                                 |
 | 15  | `15-escritorio`                 | Desktop com menu lateral, layout fluido (`15-escritorio-1024.png` mostra 1024 px)                             |
+
+Em 17/12/2026 as telas 01 e 02 foram ajustadas à mão para bater com o app aprovado pelo Icaro: sem o botão flutuante
+`+`, sem o botão "Hoy" e as setas no topo, e com o ano à direita do mês. No celular o app também diminui os quadros do
+calendário para o mês inteiro caber acima da barra inferior, em qualquer altura de tela. Os PNG dessas duas telas ainda
+são os de 02/12.
 
 O tema escuro só foi desenhado para o calendário (02). Pelo plano, o modo escuro entra na v1.1. As outras telas no escuro
 usam os mesmos tokens da tabela abaixo.
@@ -94,6 +99,7 @@ trás atenuada por um `iframe` da própria referência.
 | 50 | `50-escritorio-registro` | Escritorio: Nueva guardia (diálogo) |
 | 51 | `51-escritorio-lote` | Escritorio: Lote |
 | 52 | `52-calendario-aviso-conflicto` | Aviso de conflicto entre dispositivos (aprobada el 17/12/2026) |
+| 53 | `53-conflicto-cambios` | Conflicto: qué cambió entre las dos versiones (aprovado pelo Claude em nome do Icaro em 17/12; ele revê) |
 | 44 | `44-pdf-informe-institucion` | Informe PDF mensual por institución (A4, 2 páginas) |
 
 Notas:

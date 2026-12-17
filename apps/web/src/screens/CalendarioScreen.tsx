@@ -59,6 +59,7 @@ import { beginPaintStroke, extendPaintStroke } from '../guardias/datePaint';
 import { useDatePaintStroke } from '../guardias/useDatePaintStroke';
 import { toggleDateSelection, weekStripFor } from '../guardias/registroModel';
 import { ClockDial, SplitDayCell } from '../components/SolsticioUI';
+import { useFitCalendarRows } from '../calendar/useFitCalendarRows';
 import { useSun } from '../data/SunContext';
 import type { AppRoute } from '../routes';
 import { abbrevName, shortName } from '../ui/names';
@@ -67,6 +68,7 @@ import { takeUndoDelete, type UndoDeleteOffer } from '../ui/undo';
 import { markConflictSeen, unseenGuardiaConflict, type ConflictNotice } from '../ui/conflictNotice';
 import { CalendarioDesktop } from '../calendar/CalendarioDesktop';
 import { useMonthSwipe } from '../calendar/useMonthSwipe';
+import { useDayHoldDrag, type DayHalf } from '../calendar/useDayHoldDrag';
 import { MonthPicker } from '../calendar/MonthPicker';
 import type { CalendarCell } from '../calendar/calendarModel';
 
@@ -160,8 +162,10 @@ export function CalendarioScreen({
     restoreMonthFocus.current = true;
     setPeriod(next);
   };
-  const monthSwipe = useMonthSwipe((direction) =>
-    setPeriod(direction === 1 ? nextPeriod(period) : prevPeriod(period)),
+  const dayHoldClaimed = useRef<() => boolean>(() => false);
+  const monthSwipe = useMonthSwipe(
+    (direction) => setPeriod(direction === 1 ? nextPeriod(period) : prevPeriod(period)),
+    () => dayHoldClaimed.current(),
   );
   const [selectedDate, setSelectedDateValue] = useState<IsoDate | null>(
     () => initialSelectedDate ?? null,
@@ -404,6 +408,36 @@ export function CalendarioScreen({
     setSelectedDate(null);
     setPendingMove({ guardia: g, targetDate });
   };
+
+  /** Touch: hold a day, drag its guardia to another day and let go (then confirm as usual). */
+  const pickHeldGuardia = (date: IsoDate, half: DayHalf): string | null => {
+    if (paintMode || movingGuardiaId || pendingMove) return null;
+    const cell = cells.find((candidate) => candidate.date === date);
+    if (!cell) return null;
+    const byStart = (list: readonly Guardia[]) =>
+      [...list].sort((a, b) => a.start.localeCompare(b.start));
+    const pressed = byStart(half === 'top' ? cell.diurnas : cell.nocturnas);
+    const other = byStart(half === 'top' ? cell.nocturnas : cell.diurnas);
+    // The half under the finger decides which jornada is carried; the other half only
+    // stands in when the pressed half is empty. A locked guardia is still carried, so
+    // letting go explains why it can't move instead of moving a different one.
+    const list = pressed.length > 0 ? pressed : other;
+    return (list.find((g) => !isGuardiaLocked(g, cobros)) ?? list[0])?.id ?? null;
+  };
+  const dayHold = useDayHoldDrag({
+    gridRef,
+    enabled: !paintMode,
+    longPressMs: thresholds.longPressMs,
+    tolerancePx: thresholds.longPressMoveTolerancePx,
+    rebindKey: `${period}:${isDesktop}:${guardias.length === 0}`,
+    pickGuardia: pickHeldGuardia,
+    onHover: (guardiaId, date) => {
+      setDraggingId(guardiaId);
+      setDragTargetDate(date);
+    },
+    onDrop: (guardiaId, date) => requestMove(guardiaId, date),
+  });
+  dayHoldClaimed.current = dayHold.claimed;
 
   const confirmPendingMove = async () => {
     const move = pendingMove;
@@ -1368,6 +1402,14 @@ export function CalendarioScreen({
       };
     });
 
+  // Mobile: the whole month fits above the bottom bar, whatever the screen height.
+  const showEmptyMonth = guardias.length === 0 && period === periodOf(today);
+  useFitCalendarRows(
+    gridRef,
+    !isDesktop && !showEmptyMonth,
+    `${period}:${isDesktop}:${showEmptyMonth}`,
+  );
+
   if (isDesktop) {
     return (
       <>
@@ -1448,7 +1490,7 @@ export function CalendarioScreen({
     </div>
   );
 
-  if (guardias.length === 0 && period === periodOf(today)) {
+  if (showEmptyMonth) {
     const emptyWeek = weekStripFor(today);
     return (
       <div className="sol-cal-layout">

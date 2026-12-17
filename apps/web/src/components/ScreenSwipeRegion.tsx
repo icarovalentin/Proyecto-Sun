@@ -13,6 +13,18 @@ import {
   type SwipeTab,
 } from '../navigation/screenSwipe';
 
+/**
+ * Where the bar's active-tab mark sits while the screen follows the finger.
+ *
+ * The screen moves with the finger, so the next screen arrives from the opposite side; the mark
+ * walks the other way, toward the tab that is arriving, and lands on it after a full screen.
+ */
+export function indicatorShift(panelOffset: number, panelWidth: number, barWidth: number): number {
+  if (panelWidth <= 0 || barWidth <= 0) return 0;
+  const shift = (-panelOffset / panelWidth) * (barWidth / 5);
+  return shift === 0 ? 0 : shift;
+}
+
 type Props = {
   route: AppRoute;
   onNavigate: (route: AppRoute) => void;
@@ -230,7 +242,7 @@ export function ScreenSwipeRegion({
       const indicator = barRef.current?.querySelector<HTMLElement>('.sol-nav-swipe-indicator');
       if (indicator) {
         indicator.style.transition = 'none';
-        indicator.style.transform = `translateX(${offset * 0.18}px)`;
+        indicator.style.transform = `translateX(${indicatorShift(offset, panel.current.clientWidth, barRef.current?.clientWidth ?? 0)}px)`;
       }
       originOffset.current = offset;
     } else {
@@ -281,7 +293,8 @@ export function ScreenSwipeRegion({
     const offset = Math.max(-width, Math.min(width, dx));
     if (panel.current) panel.current.style.transform = `translateX(${offset}px)`;
     const indicator = barRef.current?.querySelector<HTMLElement>('.sol-nav-swipe-indicator');
-    if (indicator) indicator.style.transform = `translateX(${offset * 0.18}px)`;
+    if (indicator)
+      indicator.style.transform = `translateX(${indicatorShift(offset, width, barRef.current?.clientWidth ?? 0)}px)`;
     for (const { node } of headers.current) node.style.transform = `translateX(${-offset}px)`;
     if (ghost.current)
       ghost.current.style.transform = `translateX(${offset + (dx < 0 ? width : -width)}px)`;
@@ -351,7 +364,7 @@ export function ScreenSwipeRegion({
     const indicator = barRef.current?.querySelector<HTMLElement>('.sol-nav-swipe-indicator');
     if (indicator) {
       indicator.style.transition = easing;
-      indicator.style.transform = `translateX(${-direction * width * 0.18}px)`;
+      indicator.style.transform = `translateX(${indicatorShift(-direction * width, width, barRef.current?.clientWidth ?? 0)}px)`;
     }
     if (panel.current) {
       panel.current.style.transition = easing;

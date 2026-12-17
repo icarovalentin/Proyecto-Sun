@@ -41,6 +41,7 @@ import {
   type UndoDeleteOffer,
 } from './ui/undo';
 import type { SunStore } from './data/store';
+import { useDayRollover } from './data/useDayRollover';
 import {
   equiposV2Enabled,
   parseHashRoute,
@@ -106,6 +107,7 @@ function SunShellRouter({
   onGuestMigrationDone: (message: string) => void;
 }) {
   const { state, store, auth, sync } = useSun();
+  useDayRollover(store);
   const t = overrideT ?? state.t;
   const online = useOnline();
   const desktop = useDesktop();
