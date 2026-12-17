@@ -18,8 +18,17 @@ export interface AjustesScreenProps {
  * account card states offline mode; the layout and styles stay the reference's.
  */
 export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
-  const { store, state, auth } = useSun();
+  const { store, state, auth, sync } = useSun();
   const { t, prefs, today, pendingChanges } = state;
+  // Same wording as the sidebar: the cloud row only says "on this device" when it really is.
+  const cloudStatus =
+    sync.status === 'syncing'
+      ? t.t('sync.syncing')
+      : pendingChanges > 0
+        ? t.t('sync.pending', { count: pendingChanges })
+        : auth.user && sync.status === 'synced'
+          ? t.t('sync.cloudSynced')
+          : t.t('sync.localOnly');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [logoutOpen, setLogoutOpen] = useState(false);
@@ -202,8 +211,6 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
         </h1>
       </header>
 
-      <HolidayListEditor />
-
       <section style={{ ...sec, paddingTop: 16 }}>
         <span style={label}>{t.t('ajustes.appearance')}</span>
         <div
@@ -299,6 +306,8 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
         ))}
       </section>
 
+      <HolidayListEditor />
+
       <section style={sec}>
         <span style={label}>{t.t('ajustes.alertsSection')}</span>
         <div style={group}>
@@ -350,7 +359,7 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
             </span>
             <span style={rowBody}>
               <b style={{ fontSize: 14.5 }}>{t.t('ajustes.cloudTitle')}</b>
-              <span style={sub}>{t.t('sync.localOnly')}</span>
+              <span style={sub}>{cloudStatus}</span>
             </span>
           </div>
           {actionRow(

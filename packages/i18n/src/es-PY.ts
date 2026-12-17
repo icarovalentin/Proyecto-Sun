@@ -12,6 +12,8 @@ export const esPY = {
   'holidays.help':
     'Revisá tu lista y agregá o cambiá feriados cuando sea necesario. Las guardias ya guardadas mantienen sus importes.',
   'holidays.year': 'Año',
+  'holidays.prevYear': 'Año anterior',
+  'holidays.nextYear': 'Año siguiente',
   'holidays.date': 'Fecha',
   'holidays.name': 'Nombre',
   'holidays.add': 'Agregar feriado',
@@ -244,6 +246,7 @@ export const esPY = {
   'perfil.settingsRow': 'Ajustes y copia de seguridad',
   'perfil.settingsAria': 'Ajustes',
   'perfil.syncLocal': 'En este dispositivo',
+  'perfil.syncCloud': 'Sincronizado',
 
   'inst.titleNew': 'Nueva institución',
   'inst.titleEdit': 'Editar institución',
