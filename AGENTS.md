@@ -91,7 +91,8 @@ PGHOST=... PGUSER=postgres supabase/tests/run.sh   # testes do banco
 ```
 
 - **CI:** GitHub Actions em cada push e PR (lint, formatação, tipos, testes, build e banco).
-- **Deploy:** cada push na `main` publica sozinho em sunguardias.vercel.app; cada PR ganha uma prévia. Variáveis na Vercel: `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`.
+- **Deploy:** cada push na `main` publica sozinho em sunguardias.vercel.app; branches de PR não geram prévia (`git.deploymentEnabled` no `vercel.json`, desde 17/12). Variáveis na Vercel: `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`.
+- **Cota da Vercel (regra do Icaro, 17/12/2026):** o plano grátis aceita 100 publicações em 24 h, e cada merge na `main` é uma. Os PRs continuam pequenos, separados e organizados. **50 publicações em 24 h é um ponto de aviso, não um limite**: antes de mesclar na `main`, conte as publicações das últimas 24 h do projeto `proyecto-sun` na Vercel (painel Deployments ou API `GET /v7/deployments?projectId=...&since=...`) e, ao chegar a 50, avise o Icaro. O trabalho segue sem bloquear; ele só precisa saber. Juntar num PR só o que é do mesmo assunto ajuda a economizar.
 - **Banco:** mudanças no esquema entram como um novo arquivo em `supabase/migrations` (nunca editar um já aplicado) e são aplicadas no SQL Editor do Supabase. Projetos novos do Supabase não dão permissão nas tabelas sozinhos, por isso as permissões ficam numa migração.
 
 ## Situação em 16/12/2026
