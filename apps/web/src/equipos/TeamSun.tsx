@@ -10,9 +10,7 @@ import {
 } from './teamSunModel';
 
 export type TeamSunCenter =
-  | { kind: 'mark' }
-  | { kind: 'lock' }
-  | { kind: 'count'; value: number; label: string };
+  { kind: 'mark' } | { kind: 'lock' } | { kind: 'count'; value: number; label: string };
 
 export interface TeamSunProps {
   members: readonly TeamSunMember[];
