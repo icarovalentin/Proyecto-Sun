@@ -1101,6 +1101,15 @@
     "V2-1"
    ],
    "step": "Uns 2 minutos, no PC. Abra o PR 198 no GitHub (Equipos: migração teams_completion), aba Files changed, e copie todo o arquivo supabase/migrations/20261218000000_teams_completion.sql. No Supabase do Sun, abra SQL Editor, cole e clique em Run. Ele só acrescenta funções e uma coluna em Equipos, que segue bloqueado no app. Depois avise aqui; o Claude registra a migração e mescla o PR."
+  },
+  {
+   "id": "I-11",
+   "title": "Rever o desenho novo de Equipos (Sol del equipo)",
+   "status": "aberto",
+   "unblocks": [
+    "V2-1"
+   ],
+   "step": "Quando quiser, uns 5 minutos. Abra https://sunguardias.vercel.app/desenhos/html/59-equipos-sol.html (aparece depois da próxima publicação da leva). Estão lá a tela bloqueada, o vazio, as 4 abas e o convite, em claro e escuro. O Claude decidiu o desenho para não parar o trabalho; se algo não agradar, diga o quê e ele ajusta. Equipos segue bloqueado no app enquanto isso."
   }
  ],
  "paused": [
@@ -2254,6 +2263,10 @@
   {
    "date": "2026-12-18",
    "text": "V2-1 Equipos (pedido do Icaro: terminar, deixar pronto e sem uso): conferido contra o plano; tela ganha nome dos membros, quitar membro, sair e arquivar equipe e quitar guardia, com a flag ainda desligada. Migração teams_completion segue em PR próprio (I-10); acesso comercial pausado (P-19)."
+  },
+  {
+   "date": "2026-12-18",
+   "text": "V2-1 Equipos: desenho de referência 59 (Sol del equipo) em /desenhos, com tela bloqueada, vazio, as 4 abas e convite, em claro e escuro. Revisão do Icaro entra em Precisa do Icaro (I-11)."
   }
  ]
 }
