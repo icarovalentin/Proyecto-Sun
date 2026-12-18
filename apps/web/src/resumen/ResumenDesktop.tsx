@@ -24,6 +24,7 @@ export interface ResumenDesktopProps {
   bestMonth: { name: string; count: number; total: Amount } | null;
   aging: { onTime: Amount; days1to30: Amount; over30: Amount };
   revenueGoal?: RevenueGoalSnapshot;
+  billingAlerts?: ReactNode;
   onSaveGoal?: (goal: Amount) => Promise<void> | void;
   onRemoveGoal?: () => Promise<void> | void;
   onEmptyAction: () => void;
@@ -46,6 +47,7 @@ export function ResumenDesktop({
   bestMonth,
   aging,
   revenueGoal,
+  billingAlerts,
   onSaveGoal,
   onRemoveGoal,
   onEmptyAction,
@@ -277,6 +279,7 @@ export function ResumenDesktop({
       </section>
 
       <aside style={{ flex: '0 0 320px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+        {billingAlerts}
         {hasGuardias && revenueGoal && onSaveGoal && onRemoveGoal && (
           <RevenueGoalCard
             t={t}

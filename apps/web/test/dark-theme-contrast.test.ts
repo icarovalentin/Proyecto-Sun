@@ -183,7 +183,6 @@ describe('V11-2 lote 2: ícones e realces', () => {
     const readSource = (path: string) => readFileSync(resolve(__dirname, '../src', path), 'utf8');
     const iphone = readSource('components/InstalarIphoneSheet.tsx');
     const registro = readSource('screens/RegistroScreen.tsx');
-    const finanzas = readSource('screens/FinanzasScreen.tsx');
     const cuenta = readSource('screens/CuentaScreens.tsx');
     const datos = readSource('screens/DatosScreens.tsx');
 
@@ -191,11 +190,30 @@ describe('V11-2 lote 2: ícones e realces', () => {
     expect(registro).toMatch(
       /background: tone === 'bad' \? 'var\(--bad\)'[^\n]*\s+color: tone === 'bad' \? 'var\(--on-bad\)'/,
     );
-    expect(finanzas).toMatch(/background: 'var\(--bad\)',\s+color: 'var\(--on-bad\)'/);
+    expect(styles).toMatch(
+      /\.sol-billing-alert--overdue\s*\{[^}]*--billing-icon-bg: var\(--bad\);[^}]*--billing-icon-ink: var\(--on-bad\)/,
+    );
     expect(registro).toMatch(/opt\.id === 'feriado'\s*\? 'var\(--on-sol\)'/);
     for (const screen of [cuenta, datos]) {
       expect(screen).toMatch(/background: 'var\(--sol\)',\s+color: 'var\(--on-sol\)'/);
     }
     expect(cuenta).toContain('<SolIcon name="check" size={18} sw={2.8} />');
+  });
+});
+
+describe('V11-6 billing alerts contrast', () => {
+  const light = tokens(':root');
+  const dark = { ...light, ...tokens("[data-theme='dark']") };
+
+  it.each([
+    ['light', light],
+    ['dark', dark],
+  ])('keeps both billing alerts and actions readable in %s mode', (_name, theme) => {
+    expect(contrast(theme['amb-ink']!, theme['amb-bg']!)).toBeGreaterThanOrEqual(7);
+    expect(contrast(theme['bad-dark']!, theme['bad-bg']!)).toBeGreaterThanOrEqual(7);
+    expect(contrast(theme['on-tone']!, theme['amb-ink']!)).toBeGreaterThanOrEqual(7);
+    expect(contrast(theme['on-tone']!, theme['bad-dark']!)).toBeGreaterThanOrEqual(7);
+    expect(contrast(theme['on-sol']!, theme['amb-icon']!)).toBeGreaterThanOrEqual(3);
+    expect(contrast(theme['on-bad']!, theme['bad']!)).toBeGreaterThanOrEqual(3);
   });
 });

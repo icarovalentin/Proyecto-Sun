@@ -15,15 +15,16 @@ import { capitalize } from '../calendar/calendarModel';
 import { useSun } from '../data/SunContext';
 import {
   availablePeriods,
+  billingNotices,
   defaultFinancePeriod,
   filterGuardias,
   groupGuardiasByWeek,
-  overdueSummary,
   shortWeekday2,
   summarizeFinancePeriod,
   visibleBatchesForPeriod,
   type PeriodFilter,
 } from '../finanzas/finanzasModel';
+import { BillingAlertBanner } from '../finanzas/BillingAlertBanner';
 import { FinanzasDesktop } from '../finanzas/FinanzasDesktop';
 import { presentationTipo } from '../finanzas/presentationTipo';
 import { useInforme } from '../pdf/useInforme';
@@ -105,7 +106,12 @@ export function FinanzasScreen({
   );
 
   const kpi = useMemo(() => summarizeFinancePeriod(batches, periodFilter), [batches, periodFilter]);
-  const overdue = useMemo(() => overdueSummary(batches), [batches]);
+  const notices = useMemo(() => billingNotices(batches, today), [batches, today]);
+  const billingListHeading = useRef<HTMLHeadingElement>(null);
+  const showBillingList = () => {
+    setPeriodFilter('all');
+    billingListHeading.current?.focus();
+  };
   const visibleBatches = useMemo(
     () =>
       visibleBatchesForPeriod(
@@ -751,6 +757,17 @@ export function FinanzasScreen({
     </>
   );
 
+  const billingAlerts = (
+    <BillingAlertBanner
+      t={t}
+      notices={notices}
+      desktop={desktop}
+      institutionName={(id) => institutionsById.get(id)?.name}
+      onOpenBatch={(batchKey) => onNavigate('lote', { batchKey })}
+      onViewBilling={showBillingList}
+    />
+  );
+
   if (desktop) {
     return (
       <>
@@ -761,7 +778,8 @@ export function FinanzasScreen({
           periodMenu={periodMenuEl}
           kpi={kpi}
           periodStats={periodStats}
-          overdue={overdue}
+          billingAlerts={billingAlerts}
+          billingListHeading={billingListHeading}
           batches={batches}
           visibleBatches={visibleBatches}
           upcomingBatches={upcomingBatches}
@@ -985,61 +1003,7 @@ export function FinanzasScreen({
               </SolAmberNotice>
             )}
 
-            {overdue.count > 0 && overdue.firstBatch && (
-              <section
-                role="alert"
-                style={{
-                  margin: '12px 16px 0px',
-                  padding: '12px 12px 12px 14px',
-                  borderRadius: 20,
-                  background: 'var(--bad-bg)',
-                  color: 'var(--bad-dark)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 12,
-                }}
-              >
-                <span
-                  style={{
-                    width: 32,
-                    height: 32,
-                    borderRadius: '50%',
-                    background: 'var(--bad)',
-                    color: 'var(--on-bad)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                  }}
-                >
-                  <Svg size={17} sw={2.2}>
-                    <circle cx="12" cy="12" r="9" />
-                    <path d="M12 7v5l3 2" />
-                  </Svg>
-                </span>
-                <span style={{ fontSize: 12.5, fontWeight: 700, lineHeight: 1.35, flex: 1 }}>
-                  {overdue.count === 1
-                    ? t.t('fin.overdueOne', { days: overdue.maxDaysOverdue })
-                    : t.t('fin.overdueMany', { count: overdue.count })}{' '}
-                  <b>{t.money(overdue.total)}</b>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('lote', { batchKey: overdue.firstBatch!.key })}
-                  style={{
-                    height: 34,
-                    padding: '0px 12px',
-                    borderRadius: 17,
-                    border: 'none',
-                    background: 'var(--bad-dark)',
-                    color: 'var(--on-tone)',
-                    font: '800 12px Manrope, sans-serif',
-                  }}
-                >
-                  {t.t('fin.claim')}
-                </button>
-              </section>
-            )}
+            {billingAlerts}
 
             <div
               style={{
@@ -1049,7 +1013,11 @@ export function FinanzasScreen({
                 padding: '18px 20px 8px',
               }}
             >
-              <h2 style={{ margin: 0, fontFamily: DISPLAY, fontSize: 19, fontWeight: 800 }}>
+              <h2
+                ref={billingListHeading}
+                tabIndex={-1}
+                style={{ margin: 0, fontFamily: DISPLAY, fontSize: 19, fontWeight: 800 }}
+              >
                 {t.t('fin.batchesHeading')}
               </h2>
               <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)' }}>

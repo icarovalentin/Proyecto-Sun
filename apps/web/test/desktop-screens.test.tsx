@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { buildBatches, DEFAULT_TIMES, type Batch, type Guardia, type Institution } from '@sun/core';
 import { createTranslator } from '@sun/i18n';
 import type { DevicePrefs } from '../src/data/store';
+import { BillingAlertBanner } from '../src/finanzas/BillingAlertBanner';
 import { FinanzasDesktop } from '../src/finanzas/FinanzasDesktop';
 import { LoteDesktop, summarizeBatchRates } from '../src/finanzas/LoteDesktop';
 import { computeResumen } from '../src/resumen/resumenModel';
@@ -82,7 +83,27 @@ describe('Solsticio desktop layouts 47–51', () => {
         periodMenu={<span>Noviembre 2026</span>}
         kpi={{ total: 900_000, collected: 0, pending: 900_000, pct: 0 }}
         periodStats={{ count: 1, hours: 12, lotesCount: 1, overdueCount: 0 }}
-        overdue={{ count: 0, maxDaysOverdue: 0, total: 0, firstBatch: null }}
+        billingAlerts={
+          <BillingAlertBanner
+            t={t}
+            desktop
+            notices={[
+              {
+                batchKey: batch.key,
+                institutionId: batch.institutionId,
+                period: batch.period,
+                dueDate: batch.dueDate,
+                total: batch.total,
+                kind: 'dueSoon',
+                days: 2,
+              },
+            ]}
+            institutionName={() => inst.name}
+            onOpenBatch={() => {}}
+            onViewBilling={() => {}}
+          />
+        }
+        billingListHeading={null}
         batches={batches}
         visibleBatches={batches}
         upcomingBatches={batches}
@@ -104,6 +125,10 @@ describe('Solsticio desktop layouts 47–51', () => {
     expect(html).toContain('INFORMES PDF');
     expect(html).toContain('Informe de IPS Ingavi');
     expect(html).toContain('Lotes por institución');
+    expect(html).toContain('IPS Ingavi (noviembre)');
+    expect(html.indexOf('1 lote vence en 2 días')).toBeLessThan(
+      html.indexOf('Lotes por institución'),
+    );
   });
 
   it('renders ResumenDesktop (ref 48) with 4 KPI cards, mejor mes and antigüedad', () => {

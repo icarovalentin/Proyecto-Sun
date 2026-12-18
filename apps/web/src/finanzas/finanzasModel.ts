@@ -1,5 +1,6 @@
 import {
   dayOfWeek,
+  daysBetween,
   overdueDebt,
   periodOf,
   sumAmounts,
@@ -36,6 +37,19 @@ export interface OverdueSummary {
   maxDaysOverdue: number;
   total: Amount;
   firstBatch: Batch | null;
+}
+
+export type BillingNoticeKind = 'overdue' | 'dueSoon';
+
+export interface BillingNotice {
+  batchKey: string;
+  institutionId: string;
+  period: Period;
+  dueDate: IsoDate;
+  total: Amount;
+  kind: BillingNoticeKind;
+  /** Calendar days overdue or until due, according to `kind`. */
+  days: number;
 }
 
 export interface BatchBreakdown {
@@ -174,6 +188,55 @@ export function overdueSummary(batches: readonly Batch[]): OverdueSummary {
     total: overdueDebt(batches),
     firstBatch: overdue[0] ?? null,
   };
+}
+
+/**
+ * Returns unpaid batches that are overdue or due within the next `upcomingDays` calendar days.
+ * Date arithmetic stays on YYYY-MM-DD values through the core date helpers, so local time zones
+ * cannot move a notice across a day boundary. Overdue notices come first, then soonest due date.
+ */
+export function billingNotices(
+  batches: readonly Batch[],
+  today: IsoDate,
+  upcomingDays = 7,
+): BillingNotice[] {
+  const horizon = Number.isSafeInteger(upcomingDays) && upcomingDays >= 0 ? upcomingDays : 7;
+  const notices: BillingNotice[] = [];
+
+  for (const batch of batches) {
+    if (batch.status === 'cobrado' || batch.cobro) continue;
+    const delta = daysBetween(today, batch.dueDate);
+    if (delta < 0) {
+      notices.push({
+        batchKey: batch.key,
+        institutionId: batch.institutionId,
+        period: batch.period,
+        dueDate: batch.dueDate,
+        total: batch.total,
+        kind: 'overdue',
+        days: -delta,
+      });
+    } else if (delta <= horizon) {
+      notices.push({
+        batchKey: batch.key,
+        institutionId: batch.institutionId,
+        period: batch.period,
+        dueDate: batch.dueDate,
+        total: batch.total,
+        kind: 'dueSoon',
+        days: delta,
+      });
+    }
+  }
+
+  return notices.sort(
+    (a, b) =>
+      Number(a.kind !== 'overdue') - Number(b.kind !== 'overdue') ||
+      (a.kind === 'overdue' ? b.days - a.days : a.days - b.days) ||
+      a.dueDate.localeCompare(b.dueDate) ||
+      a.institutionId.localeCompare(b.institutionId) ||
+      a.batchKey.localeCompare(b.batchKey),
+  );
 }
 
 /** Splits a batch into diurna vs nocturna counts, totals and progress bar percentage (ALote.dc.html). */

@@ -51,8 +51,6 @@ describe('modo escuro: texto sobre fundos de cor sólida (V11-2)', () => {
     'screens/FeriadosScreen.tsx',
     'screens/DatosScreens.tsx',
     'screens/RegistroScreen.tsx',
-    'screens/FinanzasScreen.tsx',
-    'finanzas/FinanzasDesktop.tsx',
   ])('%s usa o token, não branco fixo, sobre as cores do tema', (file) => {
     const code = src(file);
     expect(code).toContain('var(--on-tone)');
@@ -60,5 +58,13 @@ describe('modo escuro: texto sobre fundos de cor sólida (V11-2)', () => {
     expect(code).not.toMatch(
       /background: '?var\(--(sol|bad|bad-dark|amb-icon)\)'?,\s*color: '#FFFFFF'/,
     );
+  });
+  it('keeps the shared billing action on the theme foreground', () => {
+    expect(styles).toMatch(/\.sol-billing-alert-action\s*\{[^}]*color: var\(--on-tone\)/);
+    for (const file of ['screens/FinanzasScreen.tsx', 'finanzas/FinanzasDesktop.tsx']) {
+      expect(src(file)).not.toMatch(
+        /background: '?var\(--(sol|bad|bad-dark|amb-icon)\)'?,\s*color: '#FFFFFF'/,
+      );
+    }
   });
 });
