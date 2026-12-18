@@ -10,7 +10,6 @@ import {
 } from '@sun/core';
 import { SolBtn, SolIcon, SolSheet } from './Overlays';
 import { useSun } from '../data/SunContext';
-import { Capacitor } from '@capacitor/core';
 import { downloadFile } from '../data/fileDownload';
 
 interface ExportOptions {
