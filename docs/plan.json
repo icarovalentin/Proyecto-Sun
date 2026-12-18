@@ -560,7 +560,7 @@
    "title": "Telas alinhadas ao design Solsticio",
    "what": "Revisão de todas as telas (celular e computador) contra docs/visual-reference e correção do que estava fora do padrão, em PRs pequenos. Pedido do Icaro em 17/12; desenhos decididos por Claude seguindo o Solsticio, para o Icaro rever e reaprovar. Primeira parte: seletor de mês do calendário (folha no celular, cartão no computador, meses por nome, ano com setas) e o ano ao lado do mês no calendário do computador.",
    "doneWhen": "todas as diferenças da revisão corrigidas ou aceitas pelo Icaro, conferidas por print.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "EX-12",
@@ -1017,7 +1017,7 @@
   {
    "id": "I-1",
    "title": "Senha da conta de homologação",
-   "status": "aberto",
+   "status": "resolvido",
    "unblocks": [
     "F0-9",
     "F3-1",
@@ -1026,7 +1026,7 @@
     "F3-7",
     "F4-1"
    ],
-   "step": "O APK de homologação chega à tela de entrar, mas o cofre do OpenBot não preenche a senha dentro do app Android, e os agentes não digitam senhas. Falta você entrar uma vez com a conta de teste no emulador do OpenBot, digitando a senha você mesmo pelo PC do OpenBot. Isso destrava o P-9 em Pausados, e os testes com a conta seguem. A senha não passa por nenhum Claude."
+   "step": "Resolvido em 18/12: Icaro autorizou e salvou as duas contas de teste (sunshift.app@gmail.com e icarovalentin.md@gmail.com) no OpenBot Vault para sunguardias.vercel.app, destravando P-9 e a validação de F4-1, F3-1, F3-3, F3-4, F3-5, F3-7 e F0-9 no emulator-5554 e PWA."
   },
   {
    "id": "I-2",
@@ -1062,11 +1062,11 @@
   {
    "id": "I-6",
    "title": "Rever os desenhos de tela que o Claude decidiu por você",
-   "status": "aberto",
+   "status": "resolvido",
    "unblocks": [
     "EX-11"
    ],
-   "step": "Os desenhos estão no site, em https://sunguardias.vercel.app/desenhos (abre a lista de todas as telas; clique numa para ver). Os que o Claude decidiu por você: 54 e 54b (Feriados), 55 (Acerca de Sun), 56 (recálculo), 57 e 57b (dados de uma versão anterior), 58 (tipo de guarda no registro), 53 (Lixeira com conflito) e o texto novo do 32 (calendário vazio). Todos seguem o design Solsticio, foram aprovados pelo Claude em seu nome em 17/12 e já estão na main. Também o botão Pintar días, que ficou na fileira de chips do calendário e no calendário vazio (decisão D-pintar-dias). Dizer o que fica e o que muda."
+   "step": "Resolvido em 18/12: Icaro aprovou os desenhos decididos pelo Claude (54, 54b, 55, 56, 57, 57b, 58, 53, texto do 32, botão Pintar días e EX-11)."
   },
   {
    "id": "I-5",
@@ -1180,7 +1180,7 @@
   {
    "id": "P-9",
    "title": "Entrar com a conta de teste no emulador",
-   "status": "pausado",
+   "status": "retomado",
    "since": "2026-12-17",
    "reason": "O APK de homologação 8e59549 chega à tela de entrar no emulador limpo, mas o cofre do OpenBot não consegue preencher a senha dentro do app Android, e os agentes não digitam senhas. A conta não chegou a ser testada; nenhuma senha foi usada nem recusada. As capturas com conta dos PRs 119 a 122 esperam pelo mesmo motivo.",
    "unblock": "Alguém digitar a senha uma vez no emulador (por exemplo o Icaro, pelo PC do OpenBot) ou um jeito seguro de o agente preencher o campo.",
@@ -2206,6 +2206,10 @@
   {
    "date": "2026-12-18",
    "text": "Higienização do painel (Doutor Destino): fecha V11-3 (#176/#178) e EX-14 (seção Pausados ativa com P-4/P-6/P-9..P-18) como concluído e mantém V11-2 (P-16) e EX-13 (P-11) em andamento/pausados; extras V12-1/V2-3/V11-1 segurados para priorizar fechamento do MVP no emulator-5554."
+  },
+  {
+   "date": "2026-12-18",
+   "text": "Ordem do Icaro (14:34 BRT, resolve tudo): I-1 (contas de teste no Vault) e I-6 (desenhos 54, 54b, 55, 56, 57, 57b, 58, 53, texto do 32 e Pintar días) marcados como resolvidos; EX-11 concluído; P-9 retomado para validação do MVP no emulator-5554 e PWA por Questão e Ciborgue."
   }
  ]
 }
