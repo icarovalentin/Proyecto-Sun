@@ -2210,6 +2210,10 @@
   {
    "date": "2026-12-18",
    "text": "Ordem do Icaro (14:34 BRT, resolve tudo): I-1 (contas de teste no Vault) e I-6 (desenhos 54, 54b, 55, 56, 57, 57b, 58, 53, texto do 32 e Pintar días) marcados como resolvidos; EX-11 concluído; P-9 retomado para validação do MVP no emulator-5554 e PWA por Questão e Ciborgue."
+  },
+  {
+   "date": "2026-12-18",
+   "text": "V2-1 Equipos: migração teams_completion (nome dos membros no snapshot, quitar membro, sair, arquivar equipe e quitar guardia) com teste SQL próprio. Só entra na main depois que o Icaro aplicar no SQL Editor (I-10); a aba segue bloqueada."
   }
  ]
 }

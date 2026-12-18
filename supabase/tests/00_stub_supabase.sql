@@ -11,3 +11,6 @@ create function auth.uid() returns uuid language sql stable as $$
 $$;
 grant usage on schema auth to anon, authenticated;
 grant usage on schema public to anon, authenticated;
+-- Supabase installs pgcrypto in the `extensions` schema; the team functions hash with it.
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
