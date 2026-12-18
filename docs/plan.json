@@ -672,7 +672,7 @@
    "title": "Recorrências complexas",
    "what": "Guardias que se repetem (ex.: toda terça noturna).",
    "doneWhen": "criar uma série gera as guardias certas.",
-   "status": "backlog"
+   "status": "andamento"
   },
   {
    "id": "V12-3",
@@ -2178,6 +2178,10 @@
   {
    "date": "2026-12-17",
    "text": "V11-6 (web): avisos de cobrança em Finanzas e Resumen para lotes atrasados ou que vencem em até sete dias, com ação para abrir o lote ou a lista, traduções em es-PY, pt-BR e en e testes em UTC."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Escolha registrada (Doutor Destino): iniciar V12-2 (v1.2, Recorrências complexas — guardias que se repetem, ex.: toda terça noturna) em escopo web/modelo sem aparelho físico, coordenando Lanterna Verde (UX), Superman (modelo/contrato) e Flash (UI/i18n/testes)."
   }
  ]
 }
