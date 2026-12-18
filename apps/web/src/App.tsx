@@ -66,7 +66,7 @@ import {
   InstitucionInformeScreen,
 } from './screens/DatosScreens';
 import { EquiposScreen } from './screens/EquiposScreen';
-import { ReminderScheduler } from './reminders/RemindersSettings';
+import { ReminderScheduler } from './reminders/ReminderScheduler';
 import type { PeriodFilter } from './finanzas/finanzasModel';
 import { FinanzasScreen } from './screens/FinanzasScreen';
 import { GuardiaDetalleScreen } from './screens/GuardiaDetalleScreen';

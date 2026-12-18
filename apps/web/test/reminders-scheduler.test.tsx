@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { planReminders, startMinute } from '@sun/core';
 import { createTranslator } from '@sun/i18n';
-import { buildScheduledReminders, quietHoursOf } from '../src/reminders/RemindersSettings';
+import { buildScheduledReminders, quietHoursOf } from '../src/reminders/ReminderScheduler';
 import { civilMinuteNow, epochMsOfCivilMinute } from '../src/reminders/clock';
+import { webReminderPlatform } from '../src/reminders/platform';
 
 const t = createTranslator('PY', 'es-PY');
 const inst = [{ id: 'ips', name: 'IPS Ingavi' }];
@@ -54,5 +55,54 @@ describe('V11-1 scheduler', () => {
   it('civil minutes round-trip through the device clock', () => {
     const d = new Date(2026, 11, 18, 17, 30);
     expect(epochMsOfCivilMinute(civilMinuteNow(d))).toBe(d.getTime());
+  });
+});
+
+describe('V11-1 web platform', () => {
+  function fakeClock() {
+    let t = 0;
+    let seq = 0;
+    const queue = new Map<number, { at: number; fn: () => void }>();
+    return {
+      now: () => t,
+      setTimeout: (fn: () => void, ms: number) => {
+        seq += 1;
+        queue.set(seq, { at: t + ms, fn });
+        return seq;
+      },
+      clearTimeout: (h: unknown) => void queue.delete(h as number),
+      advance(ms: number) {
+        const end = t + ms;
+        for (;;) {
+          const next = [...queue.entries()].sort((a, b) => a[1].at - b[1].at)[0];
+          if (!next || next[1].at > end) break;
+          queue.delete(next[0]);
+          t = next[1].at;
+          next[1].fn();
+        }
+        t = end;
+      },
+    };
+  }
+
+  it('a reminder more than 24 h ahead still fires while the app stays open', async () => {
+    const clock = fakeClock();
+    const shown: string[] = [];
+    class FakeNotification {
+      static permission = 'granted';
+      static requestPermission = async () => 'granted';
+      constructor(title: string) {
+        shown.push(title);
+      }
+    }
+    const platform = webReminderPlatform({ ...clock, Notification: FakeNotification });
+    const hour = 3_600_000;
+    await platform.sync([{ id: 1, at: 72 * hour, title: 'Guardia en 2 horas', body: '' }]);
+    clock.advance(71 * hour);
+    expect(shown).toEqual([]);
+    clock.advance(2 * hour);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(shown).toEqual(['Guardia en 2 horas']);
   });
 });

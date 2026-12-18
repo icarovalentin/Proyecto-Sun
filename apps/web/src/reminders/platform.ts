@@ -41,7 +41,11 @@ export interface WebReminderEnv {
   clearTimeout?: (handle: unknown) => void;
 }
 
-/** Timers further than this are left for the next sync (browsers throttle long timers). */
+/**
+ * Timers are armed only this far ahead (browsers throttle or drop very long timers). Reminders
+ * further out are kept and re-armed by a wake-up timer when they enter the window, so a
+ * guardia three days away still gets its reminder while the app stays open.
+ */
 export const WEB_TIMER_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 function normalize(value: string): ReminderPermission {
@@ -53,6 +57,8 @@ export function webReminderPlatform(env: WebReminderEnv = defaultWebEnv()): Remi
   const setT = env.setTimeout ?? ((fn, ms) => globalThis.setTimeout(fn, ms));
   const clearT = env.clearTimeout ?? ((h) => globalThis.clearTimeout(h as number));
   const timers: unknown[] = [];
+  let pending: readonly ScheduledReminder[] = [];
+  let wake: unknown = null;
   const listeners = new Set<() => void>();
 
   const current = (): ReminderPermission =>
@@ -77,6 +83,26 @@ export function webReminderPlatform(env: WebReminderEnv = defaultWebEnv()): Remi
     }
   };
 
+  const arm = () => {
+    for (const handle of timers.splice(0)) clearT(handle);
+    if (wake !== null) clearT(wake);
+    wake = null;
+    const t0 = now();
+    let nextEntry = Number.POSITIVE_INFINITY;
+    for (const r of pending) {
+      const delay = r.at - t0;
+      if (delay <= 0) continue;
+      if (delay > WEB_TIMER_WINDOW_MS) {
+        nextEntry = Math.min(nextEntry, delay - WEB_TIMER_WINDOW_MS);
+        continue;
+      }
+      timers.push(setT(() => void show(r), delay));
+    }
+    if (Number.isFinite(nextEntry)) {
+      wake = setT(arm, Math.min(nextEntry + 1000, WEB_TIMER_WINDOW_MS));
+    }
+  };
+
   return {
     permission: async () => current(),
     async request() {
@@ -91,13 +117,8 @@ export function webReminderPlatform(env: WebReminderEnv = defaultWebEnv()): Remi
       return current();
     },
     async sync(reminders) {
-      for (const handle of timers.splice(0)) clearT(handle);
-      const t0 = now();
-      for (const r of reminders) {
-        const delay = r.at - t0;
-        if (delay <= 0 || delay > WEB_TIMER_WINDOW_MS) continue;
-        timers.push(setT(() => void show(r), delay));
-      }
+      pending = [...reminders];
+      arm();
     },
     subscribe(listener) {
       listeners.add(listener);
