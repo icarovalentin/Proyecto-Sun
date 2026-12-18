@@ -1320,6 +1320,10 @@
  "log": [
   {
    "date": "2026-12-18",
+   "text": "EX-8 / EX-17: ampliada a suíte apps/web/test/day-hold-drag.test.tsx com casos de touchcancel e pointercancel durante arraste (remoção do ghost, limpeza de destaques e preservação da origem)."
+  },
+  {
+   "date": "2026-12-18",
    "text": "P-14 / F3-2: adicionado teste unitário em @sun/data confirmando que a limpeza do banco local e da fila de uma conta não afeta outra conta fictícia."
   },
   {
