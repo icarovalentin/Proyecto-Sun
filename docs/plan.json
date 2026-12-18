@@ -1320,6 +1320,22 @@
  "log": [
   {
    "date": "2026-12-18",
+   "text": "EX-8 / EX-17: ampliada a suíte apps/web/test/day-hold-drag.test.tsx com casos de touchcancel e pointercancel durante arraste (remoção do ghost, limpeza de destaques e preservação da origem)."
+  },
+  {
+   "date": "2026-12-18",
+   "text": "P-14 / F3-2: adicionado teste unitário em @sun/data confirmando que a limpeza do banco local e da fila de uma conta não afeta outra conta fictícia."
+  },
+  {
+   "date": "2026-12-18",
+   "text": "F4-1 / P-13: adicionada suíte unitária em apps/web/test/file-download.test.ts cobrindo SunDownload (CSV/JSON/PDF, chunking base64 > 32 KB e erros) e fallback web; confirmada cobertura existente de EX-9 (44/80 px)."
+  },
+  {
+   "date": "2026-12-18",
+   "text": "F3-1 / F0-9: auditoria RLS em supabase/tests/10_rls_test.sql ampliada para bloquear alteração cruzada de holiday_override em guardia alheia."
+  },
+  {
+   "date": "2026-12-18",
    "text": "F4-1 / P-13: adicionada ponte nativa SunDownloadPlugin (MediaStore.Downloads / fallback API < 29) e helper compartilhado fileDownload.ts para exportação CSV, JSON e PDF no Android WebView (aguardando reteste no emulator-5554 para fechamento)."
   },
   {
