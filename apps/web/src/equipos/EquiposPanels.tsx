@@ -51,6 +51,9 @@ import {
   type TeamShift,
   type TeamSwap,
 } from './equiposClient';
+import { MemberRays, SwapPair, TeamAvatar } from './TeamAvatar';
+import { TeamSun } from './TeamSun';
+import { teamSunMembers } from './TeamStage';
 
 const WEEKDAY_DATES = weekStripFor('2026-12-01');
 const PY_CURRENCY = COUNTRIES.PY.currency;
@@ -378,15 +381,13 @@ export function TeamCalendarPanel({
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                    <span
-                      aria-hidden="true"
-                      style={{
-                        width: 10,
-                        height: 36,
-                        borderRadius: 5,
-                        background: color,
-                        flexShrink: 0,
-                      }}
+                    <TeamAvatar
+                      memberId={sh.memberId}
+                      members={members}
+                      currentUserId={currentUserId}
+                      t={t}
+                      size={38}
+                      style={{ boxShadow: `0 0 0 3px var(--soft), 0 0 0 4.5px ${color}` }}
                     />
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
                       <strong
@@ -499,6 +500,56 @@ export function TeamCalendarPanel({
   );
 }
 
+/** Two guardias trading places around a small sun: the empty swaps state. */
+function SwapsEmptyArt() {
+  return (
+    <svg
+      aria-hidden="true"
+      width="120"
+      height="76"
+      viewBox="0 0 120 76"
+      style={{ display: 'block' }}
+    >
+      <circle cx="60" cy="38" r="11" fill="var(--sol)" />
+      {Array.from({ length: 8 }, (_, i) => {
+        const a = ((i / 8) * 360 - 90) * (Math.PI / 180);
+        return (
+          <line
+            key={i}
+            x1={60 + 16 * Math.cos(a)}
+            y1={38 + 16 * Math.sin(a)}
+            x2={60 + 21 * Math.cos(a)}
+            y2={38 + 21 * Math.sin(a)}
+            stroke="var(--sol)"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+        );
+      })}
+      <path
+        d="M22 30 Q60 -6 98 30"
+        fill="none"
+        stroke="var(--muted)"
+        strokeOpacity="0.55"
+        strokeWidth="2"
+        strokeDasharray="3 5"
+        strokeLinecap="round"
+      />
+      <path
+        d="M98 46 Q60 82 22 46"
+        fill="none"
+        stroke="var(--muted)"
+        strokeOpacity="0.55"
+        strokeWidth="2"
+        strokeDasharray="3 5"
+        strokeLinecap="round"
+      />
+      <circle cx="16" cy="38" r="11" fill="#0F9D8A" />
+      <circle cx="104" cy="38" r="11" fill="#2F6FED" />
+    </svg>
+  );
+}
+
 export function SwapsPanel({
   t,
   swaps,
@@ -529,7 +580,8 @@ export function SwapsPanel({
 
   if (swaps.length === 0) {
     return (
-      <section style={eqCard}>
+      <section style={{ ...eqCard, alignItems: 'center', textAlign: 'center', padding: 22 }}>
+        <SwapsEmptyArt />
         <p style={{ margin: 0, fontSize: 13.5, fontWeight: 600, color: 'var(--muted)' }}>
           {t.t('equipos.swapsEmpty')}
         </p>
@@ -570,9 +622,18 @@ export function SwapsPanel({
             flexWrap: 'wrap',
           }}
         >
-          <strong style={{ fontSize: 14, fontWeight: 800 }}>
-            {t.t('equipos.swapLine', { from: fromName, target: toName })}
-          </strong>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+            <SwapPair
+              fromId={sw.fromMemberId}
+              toId={sw.targetMemberId}
+              members={members}
+              currentUserId={currentUserId}
+              t={t}
+            />
+            <strong style={{ fontSize: 14, fontWeight: 800, overflowWrap: 'anywhere' }}>
+              {t.t('equipos.swapLine', { from: fromName, target: toName })}
+            </strong>
+          </div>
           <span className={`sol-pill ${pillClass}`}>{t.t(`equipos.swapStatus.${sw.status}`)}</span>
         </div>
         {sh && (
@@ -715,6 +776,8 @@ export function TeamManagementPanel({
   onRemoveMember,
   onLeaveTeam,
   onArchiveTeam,
+  shifts = [],
+  period,
 }: {
   t: Translator;
   members: readonly TeamMember[];
@@ -733,7 +796,16 @@ export function TeamManagementPanel({
   onRemoveMember: (member: TeamMember) => void;
   onLeaveTeam: () => void;
   onArchiveTeam: () => void;
+  /** The team's guardias and the month shown, for each member's small sun. */
+  shifts?: readonly TeamShift[];
+  period?: Period;
 }) {
+  const monthCounts = new Map<string, number>();
+  if (period) {
+    for (const sh of shiftsForMonth(shifts, period)) {
+      monthCounts.set(sh.memberId, (monthCounts.get(sh.memberId) ?? 0) + 1);
+    }
+  }
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
   const [transferCandidate, setTransferCandidate] = useState<TeamMember | null>(null);
   const [removeCandidate, setRemoveCandidate] = useState<TeamMember | null>(null);
@@ -783,17 +855,28 @@ export function TeamManagementPanel({
                   flexWrap: 'wrap',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span
-                    aria-hidden="true"
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 10,
+                    minWidth: 0,
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <TeamAvatar
+                    memberId={m.id}
+                    members={members}
+                    currentUserId={currentUserId}
+                    t={t}
+                    size={34}
                     style={{
-                      width: 10,
-                      height: 10,
-                      borderRadius: '50%',
-                      background: memberColor(m.id, members),
+                      boxShadow: `0 0 0 3px var(--soft), 0 0 0 4.5px ${memberColor(m.id, members)}`,
                     }}
                   />
-                  <strong style={{ fontSize: 14, fontWeight: 800 }}>{label}</strong>
+                  <strong style={{ fontSize: 14, fontWeight: 800, overflowWrap: 'anywhere' }}>
+                    {label}
+                  </strong>
                   <span
                     className={`sol-pill ${
                       m.role === 'admin' ? 'sol-pill--pendiente' : 'sol-pill--cobrado'
@@ -801,6 +884,25 @@ export function TeamManagementPanel({
                   >
                     {t.t(m.role === 'admin' ? 'equipos.roleAdmin' : 'equipos.roleMember')}
                   </span>
+                  {period && (
+                    <span
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
+                        fontSize: 12,
+                        fontWeight: 800,
+                        color: 'var(--muted)',
+                      }}
+                    >
+                      <MemberRays
+                        count={monthCounts.get(m.id) ?? 0}
+                        color={memberColor(m.id, members)}
+                        size={24}
+                      />
+                      {t.t('equipos.memberMonthCount', { count: monthCounts.get(m.id) ?? 0 })}
+                    </span>
+                  )}
                 </div>
                 {canTransfer && (
                   <button
@@ -1192,6 +1294,26 @@ export function ClosingOrdersPanel({
       <MonthNavBar t={t} period={period} isClosed={monthClosed} onChange={onChangePeriod} />
 
       <section style={eqCard}>
+        <div
+          aria-hidden="true"
+          style={{ display: 'flex', justifyContent: 'center', color: 'var(--ink)' }}
+        >
+          <TeamSun
+            members={teamSunMembers({ members, shifts, period, currentUserId, t, nowMs: 0 })}
+            center={
+              monthClosed
+                ? { kind: 'lock' }
+                : {
+                    kind: 'count',
+                    value: monthShifts.length,
+                    label: t.t('equipos.sunGuardias'),
+                  }
+            }
+            size={190}
+            coreFill="var(--cell)"
+            spin={false}
+          />
+        </div>
         <span style={eyebrow}>
           {t.t('equipos.closingHeading', { month: monthLabel.toUpperCase() })}
         </span>
@@ -1249,13 +1371,25 @@ export function ClosingOrdersPanel({
                     gap: 10,
                   }}
                 >
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    <strong style={{ fontSize: 14, fontWeight: 800 }}>
-                      {memberLabel(o.memberId, members, currentUserId, t)}
-                    </strong>
-                    <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)' }}>
-                      {t.t('equipos.orderMeta', { month: closing?.month ?? '' })}
-                    </span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                    <TeamAvatar
+                      memberId={o.memberId}
+                      members={members}
+                      currentUserId={currentUserId}
+                      t={t}
+                      size={34}
+                      style={{
+                        boxShadow: `0 0 0 3px var(--soft), 0 0 0 4.5px ${memberColor(o.memberId, members)}`,
+                      }}
+                    />
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+                      <strong style={{ fontSize: 14, fontWeight: 800 }}>
+                        {memberLabel(o.memberId, members, currentUserId, t)}
+                      </strong>
+                      <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)' }}>
+                        {t.t('equipos.orderMeta', { month: closing?.month ?? '' })}
+                      </span>
+                    </div>
                   </div>
                   <strong style={{ fontFamily: DISPLAY, fontSize: 16, fontWeight: 800 }}>
                     {isTeamAmount(o.amount) ? t.money(o.amount) : t.t('equipos.amountUnavailable')}
