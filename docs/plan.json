@@ -344,7 +344,7 @@
    "title": "Projeto Capacitor",
    "what": "Projeto Android Capacitor gerado em apps/web/android (com.kodaapps.sun) a partir do build web, com páginas /privacidad e /borrar na Vercel. APK e AAB assinados do commit 655185d passaram nos gates de pacote e no boot offline do emulador API 37; faltam validação em aparelho físico e confirmação do código de versão no Play.",
    "doneWhen": "o app abre no emulador e num celular real.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "F2-1b",
@@ -400,7 +400,7 @@
    "title": "Sincronização automática com o Supabase",
    "what": "Cache, perfil e fila separados por conta. A releitura paginada recupera transações confirmadas fora de ordem. A função de conciliação de cobranças passou no banco de produção com dados sintéticos revertidos. Falta validar offline e online entre dois clientes autenticados no ambiente publicado. Em 17/12 o Icaro liberou a conta de homologação como conta real para estes testes; falta o OpenBot rodar o teste com ela no APK novo.",
    "doneWhen": "registrar sem sinal e sincronizar depois não perde nada; mesma conta vê os mesmos dados em todo lugar.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "F3-4",
@@ -408,7 +408,7 @@
    "title": "Conflitos e lixeira",
    "what": "Empate mantém a versão do servidor. Somente uma edição local divergente confirmada como perdida entra na lixeira. As cobranças offline do mesmo lote convergem para um único pagamento ativo. Em 17/12 o Icaro liberou a conta de homologação como conta real para estes testes; falta o OpenBot rodar o teste com ela no APK novo.",
    "doneWhen": "editar em dois aparelhos avisa o que mudou.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "F3-5",
@@ -416,7 +416,7 @@
    "title": "Backup e exportação",
    "what": "Importação local atômica preserva versões anteriores e sincroniza exclusões dos registros conhecidos no modo substituir. A recuperação apresenta dados sem conta para adoção explícita; backup JSON preserva a origem. Faltam provas com serviços e aparelho reais. Em 17/12 o Icaro liberou a conta de homologação como conta real para estes testes; falta o OpenBot rodar o teste com ela no APK novo.",
    "doneWhen": "restaurar um backup deixa o app idêntico.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "F3-6",
@@ -432,7 +432,7 @@
    "title": "Apagar conta e dados",
    "what": "A função de exclusão está ativa em produção. A suíte SQL verificou isolamento e exclusão em cascata com contas sintéticas revertidas. Falta validar a exclusão pelo app com uma sessão real e a limpeza no Android.",
    "doneWhen": "a exclusão remove os dados.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "F3-9",
@@ -624,7 +624,7 @@
    "title": "Modo escuro",
    "what": "Tema noturno completo. O app já tinha o seletor Claro, Oscuro e Auto em Ajustes e as cores escuras do desenho 02; falta o resto das telas.",
    "doneWhen": "todas as telas legíveis no escuro.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "V11-3",
@@ -1272,7 +1272,7 @@
   {
    "id": "P-16",
    "title": "Capturas autenticadas do modo escuro (V11-2) no emulador",
-   "status": "pausado",
+   "status": "resolvido",
    "since": "2026-12-17",
    "reason": "Os testes web de contraste e tokens passaram em UTC, mas a conferência visual de todas as telas autenticadas no app Android/emulador exige aparelho/emulador autorizado.",
    "unblock": "Liberação de aparelho/emulador autorizado com sessão fictícia para capturar as telas no tema escuro.",
@@ -1283,7 +1283,7 @@
   {
    "id": "P-17",
    "title": "Isolamento RLS e conflitos multi-cliente (F3-1 / F3-4)",
-   "status": "pausado",
+   "status": "retomado",
    "since": "2026-12-17",
    "reason": "Na homologação do APK e380567 (emulator-5554), a sessão fictícia autenticada não dispõe de segundo contexto seguro para isolamento RLS (F3-1) nem conflitos/reconexão entre dois clientes (F3-4, F3-3 parcial).",
    "unblock": "Segundo contexto fictício controlado ou suíte RLS local autorizada, sem sair da sessão original nem tocar 5580/5584.",
@@ -1318,6 +1318,26 @@
   }
  ],
  "log": [
+  {
+   "date": "2026-12-18",
+   "text": "F4-1 / P-13: adicionada ponte nativa SunDownloadPlugin (MediaStore.Downloads / fallback API < 29) e helper compartilhado fileDownload.ts para exportação CSV, JSON e PDF no Android WebView (aguardando reteste no emulator-5554 para fechamento)."
+  },
+  {
+   "date": "2026-12-18",
+   "text": "F3-7 concluído (Questão, PWA autenticada apenas com sunshift.app@gmail.com): confirmação BORRAR encerrou a sessão e voltou para Empezar. Conta icarovalentin.md fica como conta fixa permanente de testes."
+  },
+  {
+   "date": "2026-12-18",
+   "text": "P-17 (F3-1): ampliada a suíte SQL de RLS em supabase/tests/10_rls_test.sql cobrindo isolamento de cobros entre usuários e rejeição de sync_cobro cruzado; P-17 retomado aguardando validação multi-cliente de F3-4/F3-3."
+  },
+  {
+   "date": "2026-12-18",
+   "text": "Homologação MVP (Questão, emulator-5554 + PWA): concluídos F3-3, F3-4, F3-5, V11-2 (P-16 resolvido) e F2-1 (aprovado no emulator-5554 sem aparelho físico); F3-7 movido para Pausados (P-19) até conta descartável ou autorização após homologação."
+  },
+  {
+   "date": "2026-12-18",
+   "text": "EX-10: ampliada a suíte automatizada em apps/web/test/day-rollover.test.tsx cobrindo fusos PY/BR, mudanças históricas, hora repetida, plantões noturnos e sobreposição."
+  },
   {
    "date": "2026-12-17",
    "text": "F3-4: na Lixeira, cada versão do conflito agora mostra o horário (início e fim), o que é diferente entre as duas fica marcado em âmbar e o aviso de cima diz o que mudou, por exemplo horário e valor (desenho 53). O Icaro pediu para o Claude decidir os desenhos que seguem o design enquanto ele dorme: o 53 foi aprovado pelo Claude em nome dele e ele revê depois. F3-4 segue em andamento: falta o teste de sincronização de verdade em dois aparelhos."

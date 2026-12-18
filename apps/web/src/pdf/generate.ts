@@ -1,4 +1,5 @@
 import type { Translator } from '@sun/i18n';
+import { downloadFile } from '../data/fileDownload';
 import { informeFileName, type InformeData } from './informeModel';
 
 /**
@@ -45,13 +46,6 @@ export async function deliverInforme(
       if ((err as DOMException)?.name === 'AbortError') return 'shared';
     }
   }
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  await downloadFile(blob, name, 'application/pdf');
   return 'downloaded';
 }

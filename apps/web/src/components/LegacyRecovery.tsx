@@ -4,6 +4,7 @@ import { SolBtn, SolIcon, SolLink, SolNote, SolSheet } from './Overlays';
 import { DISPLAY, eyebrow } from '../ui/sol';
 import { readLegacyBackups, type LegacyBackup } from '../data/legacyRecovery';
 import { useSun } from '../data/SunContext';
+import { downloadFile } from '../data/fileDownload';
 import { useDirtyForm } from '../pwa/swUpdate';
 
 /** Refs 57 (`57-datos-anteriores.html`) and 57b (`57b-datos-anteriores-revisar.html`). */
@@ -45,14 +46,8 @@ export function LegacyRecovery({
     };
   }, [identity, auth.loading, state.ready]);
 
-  const download = (item: LegacyBackup) => {
-    const url = URL.createObjectURL(new Blob([item.json], { type: 'application/json' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `sun-anterior-${item.source}.json`;
-    link.click();
-    URL.revokeObjectURL(url);
-  };
+  const download = (item: LegacyBackup) =>
+    downloadFile(item.json, `sun-anterior-${item.source}.json`, 'application/json');
 
   const restore = async () => {
     if (!selected || selected.identity !== identity) return;
