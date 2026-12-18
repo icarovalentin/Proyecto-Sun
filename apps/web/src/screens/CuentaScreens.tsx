@@ -525,14 +525,14 @@ export function CuentaConfirmarScreen({
               height: 36,
               borderRadius: '50%',
               background: 'var(--sol)',
-              color: '#1D1B2C',
+              color: 'var(--on-sol)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               boxShadow: '0 0 0 5px var(--bg)',
             }}
           >
-            <SolIcon name="check" size={18} sw={2.8} color="#1D1B2C" />
+            <SolIcon name="check" size={18} sw={2.8} />
           </span>
         </span>
       </section>

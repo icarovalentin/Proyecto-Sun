@@ -165,3 +165,37 @@ describe('V11-2 lote 2: seletor, sobreposições e feriados', () => {
     }
   });
 });
+
+describe('V11-2 lote 2: ícones e realces', () => {
+  const light = tokens(':root');
+  const dark = { ...light, ...tokens("[data-theme='dark']") };
+
+  it.each([
+    ['claro', light],
+    ['escuro', dark],
+  ])('mantém ícones e texto legíveis no tema %s', (_name, theme) => {
+    expect(contrast(theme['ink']!, theme['soft']!)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(theme['on-bad']!, theme['bad']!)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(theme['on-sol']!, theme['sol']!)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('usa as cores do tema nos ícones de instalação e alerta e nos realces laranja', () => {
+    const readSource = (path: string) => readFileSync(resolve(__dirname, '../src', path), 'utf8');
+    const iphone = readSource('components/InstalarIphoneSheet.tsx');
+    const registro = readSource('screens/RegistroScreen.tsx');
+    const finanzas = readSource('screens/FinanzasScreen.tsx');
+    const cuenta = readSource('screens/CuentaScreens.tsx');
+    const datos = readSource('screens/DatosScreens.tsx');
+
+    expect(iphone).toContain("...iconBox, color: 'var(--ink)'");
+    expect(registro).toMatch(
+      /background: tone === 'bad' \? 'var\(--bad\)'[^\n]*\s+color: tone === 'bad' \? 'var\(--on-bad\)'/,
+    );
+    expect(finanzas).toMatch(/background: 'var\(--bad\)',\s+color: 'var\(--on-bad\)'/);
+    expect(registro).toMatch(/opt\.id === 'feriado'\s*\? 'var\(--on-sol\)'/);
+    for (const screen of [cuenta, datos]) {
+      expect(screen).toMatch(/background: 'var\(--sol\)',\s+color: 'var\(--on-sol\)'/);
+    }
+    expect(cuenta).toContain('<SolIcon name="check" size={18} sw={2.8} />');
+  });
+});
