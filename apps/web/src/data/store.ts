@@ -1,5 +1,12 @@
 import { matchesSavedGuardiaTariff } from '../guardias/registroModel';
 import {
+  detectRecurringConflicts,
+  generateRecurringDates,
+  RecurringSeriesConflictError,
+  type RecurrenceRule,
+  type RecurringBlockMode,
+} from '../guardias/recurrenceModel';
+import {
   COUNTRIES,
   DEFAULT_COUNTRY,
   GUARDIA_TIPOS,
@@ -1113,6 +1120,8 @@ export class SunStore {
       coberturaDe?: string | null;
       /** Original institution whose rates price the shifts. */
       institucionOriginalId?: string | null;
+      /** Rejects overlap or same-day conflicts against persisted guardias. */
+      rejectConflicts?: boolean;
     },
     stagedDraft?: MetaItem,
   ): Promise<Guardia[]> {
@@ -1302,6 +1311,20 @@ export class SunStore {
         for (const err of validateGuardia(g)) allErrors.add(err);
       }
       if (allErrors.size > 0) throw new ValidationException([...allErrors]);
+
+      if (draft.rejectConflicts) {
+        const existingGuardias = await this.repo.list('guardias');
+        const conflicts = detectRecurringConflicts(
+          records.map((record) => ({
+            occurrenceDate: record.date,
+            date: record.date,
+            start: record.start,
+            end: record.end,
+          })),
+          existingGuardias,
+        );
+        if (conflicts.length) throw new RecurringSeriesConflictError(conflicts);
+      }
 
       if (
         draft.expectedPricing !== undefined &&
@@ -2189,6 +2212,31 @@ export class SunStore {
     await this.refreshAndPersist();
     // Return actual number of guardias that were updated (not original preview length)
     return { preview: previewChanges, applied: updatedGuardias.length };
+  }
+
+  /** Generates and atomically stores a recurring series of 12 h shifts or 24 h pairs. */
+  async saveRecurringGuardias(draft: {
+    institutionId: string;
+    recurrence: RecurrenceRule;
+    blockMode: RecurringBlockMode;
+    start: HHMM;
+    end: HHMM;
+    startWith24?: Jornada;
+    bonificacion?: Amount | null;
+    amount?: Amount;
+    note?: string;
+    idempotencyKey?: string;
+    holidayOverride?: HolidayOverride | null;
+    tipo?: GuardiaTipo | null;
+    coberturaDe?: string | null;
+    institucionOriginalId?: string | null;
+  }): Promise<Guardia[]> {
+    const dates = generateRecurringDates(draft.recurrence);
+    return this.saveGuardiasBatch({
+      ...draft,
+      dates,
+      rejectConflicts: true,
+    });
   }
 }
 
