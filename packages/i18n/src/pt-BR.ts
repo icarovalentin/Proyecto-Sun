@@ -1146,6 +1146,12 @@ export const ptBR: Catalog = {
   'reg.repeatEndCount': 'Por quantidade',
   'reg.repeatEndUntil': 'Até a data',
   'reg.repeatCountLabel': 'Quantidade de plantões',
+  'reg.repeatToggle': 'Repetir',
+  'reg.repeatActiveBadge': 'Série ({count})',
+  'reg.repeatEdit': 'Editar série',
+  'reg.repeatSummary': '{frequency} · {count, plural, one {# data} other {# datas}}',
+  'reg.repeatSameDayNote': 'Há jornadas seguidas. Confira os horários antes de salvar.',
+  'reg.repeatLimit': 'A prévia inclui até 52 datas nos próximos 365 dias.',
   'reg.repeatPreviewLabel': 'PRÉVIA · {count, plural, one {# data} other {# datas}}',
   'reg.repeatOverlapWarn':
     '{count, plural, one {# data com horário sobreposto} other {# datas com horários sobrepostos}}',

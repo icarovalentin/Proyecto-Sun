@@ -64,6 +64,29 @@ describe('V12-2 recurring series model', () => {
     ).toEqual(['2026-01-31', '2026-03-31']);
   });
 
+  it('supports custom week intervals and optional month-end clamping with a horizon', () => {
+    expect(
+      generateRecurringDates(
+        {
+          startDate: '2026-12-15',
+          frequency: 'custom_weeks',
+          intervalWeeks: 3,
+          weekdays: [2],
+          end: { kind: 'count', value: 3 },
+        },
+        '2027-01-15',
+      ),
+    ).toEqual(['2026-12-15', '2027-01-05']);
+    expect(
+      generateRecurringDates({
+        startDate: '2026-01-31',
+        frequency: 'monthly',
+        clampEndOfMonth: true,
+        end: { kind: 'count', value: 4 },
+      }),
+    ).toEqual(['2026-01-31', '2026-02-28', '2026-03-31', '2026-04-30']);
+  });
+
   it('validates count, date and weekday boundaries', () => {
     expect(
       validateRecurringRule({

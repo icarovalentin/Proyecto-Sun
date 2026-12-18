@@ -1154,6 +1154,12 @@ export const esPY = {
   'reg.repeatEndCount': 'Por cantidad',
   'reg.repeatEndUntil': 'Hasta fecha',
   'reg.repeatCountLabel': 'Cantidad de guardias',
+  'reg.repeatToggle': 'Repetir',
+  'reg.repeatActiveBadge': 'Serie ({count})',
+  'reg.repeatEdit': 'Editar serie',
+  'reg.repeatSummary': '{frequency} · {count, plural, one {# fecha} other {# fechas}}',
+  'reg.repeatSameDayNote': 'Hay jornadas seguidas. Revisá los horarios antes de guardar.',
+  'reg.repeatLimit': 'La vista previa incluye hasta 52 fechas en los próximos 365 días.',
   'reg.repeatPreviewLabel': 'VISTA PREVIA · {count, plural, one {# fecha} other {# fechas}}',
   'reg.repeatOverlapWarn':
     '{count, plural, one {# fecha con superposición de horario} other {# fechas con superposición de horario}}',

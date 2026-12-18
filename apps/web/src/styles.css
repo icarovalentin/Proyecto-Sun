@@ -5835,6 +5835,34 @@ button {
   }
 }
 
+.sol-repeat-toggle,
+.sol-repeat-summary button {
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid var(--surface-border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.sol-repeat-toggle[aria-pressed='true'] {
+  background: var(--sol-bg);
+  color: var(--sol-ink-badge);
+}
+
+.sol-repeat-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 12px;
+}
+
 .sol-recurrence-sheet {
   overscroll-behavior: contain;
 }

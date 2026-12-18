@@ -4,7 +4,7 @@ import type { Translator } from '@sun/i18n';
 import { SolBtn, SolIcon, SolSheet } from '../components/Overlays';
 import { DISPLAY } from '../ui/sol';
 
-const FREQUENCIES = [
+const RECURRENCE_FREQUENCIES = [
   ['weekly', 'reg.repeatFreqWeekly'],
   ['biweekly', 'reg.repeatFreqBiweekly'],
   ['custom_weeks', 'reg.repeatFreqCustom'],
@@ -13,13 +13,33 @@ const FREQUENCIES = [
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0] as const;
 
 export interface RecurrenceDraft {
-  frequency: (typeof FREQUENCIES)[number][0];
+  frequency: (typeof RECURRENCE_FREQUENCIES)[number][0];
   intervalWeeks: number;
   weekdays: number[];
   endMode: 'count' | 'until';
   count: number;
   until: IsoDate;
   skipOccupied: boolean;
+}
+
+const weekdayReference = (index: number) => `2026-12-${14 + index}`;
+
+export function recurrenceSummary(t: Translator, draft: RecurrenceDraft, count: number): string {
+  const key = RECURRENCE_FREQUENCIES.find(([frequency]) => frequency === draft.frequency)?.[1];
+  const frequency =
+    draft.frequency === 'custom_weeks'
+      ? t.t('reg.repeatEveryWeeks', { count: draft.intervalWeeks })
+      : t.t(key ?? 'reg.repeatFreqWeekly');
+  const weekdays = WEEKDAYS.flatMap((day, index) =>
+    draft.weekdays.includes(day) ? [t.date(weekdayReference(index), { weekday: 'long' })] : [],
+  );
+  return t.t('reg.repeatSummary', {
+    frequency:
+      draft.frequency === 'monthly'
+        ? frequency
+        : `${frequency} · ${new Intl.ListFormat(t.locale).format(weekdays)}`,
+    count,
+  });
 }
 
 interface RecurrenceSheetProps {
@@ -32,8 +52,15 @@ interface RecurrenceSheetProps {
   onApply: () => void;
   onClear?: () => void;
   preview: {
-    entries: readonly { date: IsoDate; occupied: boolean; locked: boolean; holiday: boolean }[];
+    entries: readonly {
+      date: IsoDate;
+      occupied: boolean;
+      locked: boolean;
+      holiday: boolean;
+      sameDay?: boolean;
+    }[];
     applicableCount: number;
+    limitReached?: boolean;
   };
 }
 
@@ -74,7 +101,7 @@ export function RecurrenceSheet({
       <fieldset className="sol-recurrence-group">
         <legend>{t.t('reg.repeatFreqLabel')}</legend>
         <div className="sol-recurrence-options">
-          {FREQUENCIES.map(([frequency, key]) => (
+          {RECURRENCE_FREQUENCIES.map(([frequency, key]) => (
             <label className="sol-recurrence-option" key={frequency}>
               <input
                 type="radio"
@@ -110,7 +137,7 @@ export function RecurrenceSheet({
           <legend>{t.t('reg.repeatWeekdaysLabel')}</legend>
           <div className="sol-recurrence-days">
             {WEEKDAYS.map((day, index) => {
-              const date = `2026-12-${14 + index}`;
+              const date = weekdayReference(index);
               const pressed = draft.weekdays.includes(day);
               return (
                 <button
@@ -213,6 +240,10 @@ export function RecurrenceSheet({
             {t.t('reg.repeatLockedWarn', { count: locked })}
           </p>
         )}
+        {preview.entries.some((entry) => entry.sameDay && !entry.occupied && !entry.locked) && (
+          <p role="status">{t.t('reg.repeatSameDayNote')}</p>
+        )}
+        {preview.limitReached && <p role="status">{t.t('reg.repeatLimit')}</p>}
         {preview.entries.length > 0 && (
           <ul>
             {preview.entries.map(({ date, occupied, locked, holiday }) => (

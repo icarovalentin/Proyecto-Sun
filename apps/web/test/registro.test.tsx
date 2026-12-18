@@ -76,6 +76,68 @@ afterEach(async () => {
   for (const db of dbs.splice(0)) await db.delete();
 });
 
+it('applies and saves a recurring night shift while skipping an occupied Tuesday', async () => {
+  const { store, institution } = await makeCoverageStore();
+  await store.saveGuardia(institution.id, { date: '2026-12-22', start: '19:00', end: '07:00' });
+  const save = vi.spyOn(store, 'saveGuardiasBatch');
+  render(
+    <SunProvider store={store}>
+      <RegistroScreen initialDate="2026-12-15" initialBlockMode="nocturna" onNavigate={() => {}} />
+    </SunProvider>,
+  );
+
+  fireEvent.click(screen.getByRole('button', { name: 'Repetir' }));
+  expect(screen.getByText('Ocupada')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Aplicar serie (3)' }));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(screen.getByText(/Semanal.*martes.*3 fechas/i)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: /^Guardar 3/ }));
+
+  await waitFor(() => {
+    expect(save).toHaveBeenCalledWith(
+      expect.objectContaining({ dates: ['2026-12-15', '2026-12-29', '2027-01-05'] }),
+      expect.anything(),
+    );
+    expect(
+      store
+        .getSnapshot()
+        .guardias.map(({ date, jornada }) => [date, jornada])
+        .sort(),
+    ).toEqual([
+      ['2026-12-15', 'nocturna'],
+      ['2026-12-22', 'nocturna'],
+      ['2026-12-29', 'nocturna'],
+      ['2027-01-05', 'nocturna'],
+    ]);
+  });
+  save.mockRestore();
+});
+
+it('always excludes dates in a paid batch from a recurring series', async () => {
+  const { store, institution } = await makeCoverageStore();
+  await store.saveGuardia(institution.id, { date: '2026-12-01', start: '19:00', end: '07:00' });
+  await store.markBatchPaid(institution.id, '2026-12', { paidOn: '2027-01-02' });
+  render(
+    <SunProvider store={store}>
+      <RegistroScreen initialDate="2026-12-22" initialBlockMode="nocturna" onNavigate={() => {}} />
+    </SunProvider>,
+  );
+
+  fireEvent.click(screen.getByRole('button', { name: 'Repetir' }));
+  expect(screen.getAllByText('Cobrado')).toHaveLength(2);
+  fireEvent.click(screen.getByRole('button', { name: 'Aplicar serie (2)' }));
+  fireEvent.click(screen.getByRole('button', { name: /^Guardar 2/ }));
+
+  await waitFor(() => {
+    expect(
+      store
+        .getSnapshot()
+        .guardias.map(({ date }) => date)
+        .sort(),
+    ).toEqual(['2026-12-01', '2027-01-05', '2027-01-12']);
+  });
+});
+
 describe('registro: retorno assíncrono', () => {
   afterEach(() => {
     vi.restoreAllMocks();

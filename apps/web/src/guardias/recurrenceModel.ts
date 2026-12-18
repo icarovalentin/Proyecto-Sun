@@ -13,7 +13,7 @@ import {
   type Jornada,
 } from '@sun/core';
 
-export type RecurrenceFrequency = 'weekly' | 'biweekly' | 'monthly';
+export type RecurrenceFrequency = 'weekly' | 'biweekly' | 'custom_weeks' | 'monthly';
 export type RecurrenceEnd = { kind: 'date'; value: IsoDate } | { kind: 'count'; value: number };
 
 export interface RecurrenceRule {
@@ -23,6 +23,8 @@ export interface RecurrenceRule {
   weekdays?: readonly number[];
   /** Calendar day for monthly rules. Defaults to the start date's day. */
   dayOfMonth?: number;
+  intervalWeeks?: number;
+  clampEndOfMonth?: boolean;
   end: RecurrenceEnd;
 }
 
@@ -66,6 +68,7 @@ export const RECURRENCE_ERROR_CODES = [
   'weekdaysRequired',
   'weekdayInvalid',
   'dayOfMonthInvalid',
+  'intervalWeeksInvalid',
   'endInvalid',
   'endDateInvalid',
   'endBeforeStart',
@@ -77,11 +80,11 @@ export type RecurrenceErrorCode = (typeof RECURRENCE_ERROR_CODES)[number];
 export function validateRecurringRule(rule: RecurrenceRule): RecurrenceErrorCode[] {
   const errors: RecurrenceErrorCode[] = [];
   if (!isIsoDate(rule.startDate)) errors.push('startDateInvalid');
-  if (!['weekly', 'biweekly', 'monthly'].includes(rule.frequency)) {
+  if (!['weekly', 'biweekly', 'custom_weeks', 'monthly'].includes(rule.frequency)) {
     errors.push('frequencyInvalid');
   }
 
-  if (rule.frequency === 'weekly' || rule.frequency === 'biweekly') {
+  if (rule.frequency !== 'monthly') {
     if (!rule.weekdays || rule.weekdays.length === 0) errors.push('weekdaysRequired');
     else if (
       rule.weekdays.some((day) => !Number.isInteger(day) || day < 0 || day > 6) ||
@@ -90,6 +93,13 @@ export function validateRecurringRule(rule: RecurrenceRule): RecurrenceErrorCode
       errors.push('weekdayInvalid');
     }
   }
+  if (
+    rule.frequency === 'custom_weeks' &&
+    (!Number.isInteger(rule.intervalWeeks) ||
+      (rule.intervalWeeks ?? 0) < 2 ||
+      (rule.intervalWeeks ?? 0) > 8)
+  )
+    errors.push('intervalWeeksInvalid');
   if (
     rule.frequency === 'monthly' &&
     rule.dayOfMonth !== undefined &&
@@ -119,7 +129,7 @@ export class RecurrenceValidationError extends Error {
 }
 
 /** Generates occurrence dates from civil dates only. Count means occurrence days, not shifts. */
-export function generateRecurringDates(rule: RecurrenceRule): IsoDate[] {
+export function generateRecurringDates(rule: RecurrenceRule, through?: IsoDate): IsoDate[] {
   const errors = validateRecurringRule(rule);
   if (errors.length) throw new RecurrenceValidationError(errors);
 
@@ -127,14 +137,26 @@ export function generateRecurringDates(rule: RecurrenceRule): IsoDate[] {
   const targetCount = rule.end.kind === 'count' ? rule.end.value : Number.POSITIVE_INFINITY;
   const endDate = rule.end.kind === 'date' ? rule.end.value : null;
   const weekdays = new Set(rule.weekdays ?? []);
-  const intervalWeeks = rule.frequency === 'biweekly' ? 2 : 1;
+  const intervalWeeks =
+    rule.frequency === 'custom_weeks'
+      ? (rule.intervalWeeks ?? 1)
+      : rule.frequency === 'biweekly'
+        ? 2
+        : 1;
   const monthlyDay = rule.dayOfMonth ?? Number(rule.startDate.slice(8, 10));
 
-  for (let date = rule.startDate; !endDate || date <= endDate; date = addDays(date, 1)) {
+  for (
+    let date = rule.startDate;
+    (!endDate || date <= endDate) && (!through || date <= through);
+    date = addDays(date, 1)
+  ) {
     const elapsedDays = daysBetween(rule.startDate, date);
     const matches =
       rule.frequency === 'monthly'
-        ? Number(date.slice(8, 10)) === monthlyDay
+        ? Number(date.slice(8, 10)) === monthlyDay ||
+          (rule.clampEndOfMonth === true &&
+            Number(date.slice(8, 10)) < monthlyDay &&
+            addDays(date, 1).endsWith('-01'))
         : Math.floor(elapsedDays / 7) % intervalWeeks === 0 && weekdays.has(dayOfWeek(date));
     if (matches) {
       dates.push(date);

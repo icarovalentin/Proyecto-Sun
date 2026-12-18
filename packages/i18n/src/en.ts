@@ -1131,6 +1131,12 @@ export const en: Catalog = {
   'reg.repeatEndCount': 'By count',
   'reg.repeatEndUntil': 'Until date',
   'reg.repeatCountLabel': 'Number of shifts',
+  'reg.repeatToggle': 'Repeat',
+  'reg.repeatActiveBadge': 'Series ({count})',
+  'reg.repeatEdit': 'Edit series',
+  'reg.repeatSummary': '{frequency} · {count, plural, one {# date} other {# dates}}',
+  'reg.repeatSameDayNote': 'Some shifts are back to back. Check the times before saving.',
+  'reg.repeatLimit': 'The preview includes up to 52 dates within the next 365 days.',
   'reg.repeatPreviewLabel': 'PREVIEW · {count, plural, one {# date} other {# dates}}',
   'reg.repeatOverlapWarn':
     '{count, plural, one {# date with an overlapping shift} other {# dates with overlapping shifts}}',
