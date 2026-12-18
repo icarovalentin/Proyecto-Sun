@@ -2154,6 +2154,10 @@
   {
    "date": "2026-12-17",
    "text": "Homologação e380567 (Questão): F4-1 (registrar/mover/cobrar/desmarcar) e importação aprovados; F3-3 reconexão parcial; F3-1, F3-4, F0-9, exportação verificável e recuperação registrados em Pausados (P-13, P-14, P-17, P-18)."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Escolha registrada (Doutor Destino): lote pequeno V11-2 (Modo escuro, sem aparelho) — escopo/critério: revisão visual/WCAG das telas e overlays restantes (Lanterna Verde), auditoria de contrato de tema/i18n/testes (Superman) e implementação/testes web (Flash), mantendo P-16..P-18 pausados."
   }
  ]
 }
