@@ -6057,11 +6057,12 @@ button {
   place-items: center;
   border-radius: 50%;
   background: var(--amb-icon);
-  color: var(--on-tone);
+  color: var(--on-sol);
 }
 
 .sol-rest-alert-icon.is-high {
   background: var(--amb-ink);
+  color: var(--on-tone);
   font-weight: 800;
 }
 

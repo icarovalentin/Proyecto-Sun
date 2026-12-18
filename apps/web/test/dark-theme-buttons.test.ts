@@ -67,5 +67,5 @@ it.each([':root', "[data-theme='dark']"])('keeps rest alerts readable in %s', (s
   const palette = { ...tokens(':root'), ...tokens(selector) };
   expect(contrast(palette['amb-ink']!, palette['amb-bg']!)).toBeGreaterThanOrEqual(4.5);
   expect(contrast(palette['on-tone']!, palette['amb-ink']!)).toBeGreaterThanOrEqual(4.5);
-  expect(contrast(palette['on-tone']!, palette['amb-icon']!)).toBeGreaterThanOrEqual(3);
+  expect(contrast(palette['on-sol']!, palette['amb-icon']!)).toBeGreaterThanOrEqual(3);
 });
