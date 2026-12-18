@@ -8,3 +8,4 @@ export * from './schema';
 export * from './guardias';
 export * from './conflicts';
 export * from './batches';
+export * from './rest';

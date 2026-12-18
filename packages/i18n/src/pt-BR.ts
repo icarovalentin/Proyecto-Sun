@@ -1263,4 +1263,13 @@ export const ptBR: Catalog = {
     'Você já conhece o essencial do Sun. Pode praticar novamente quando quiser em Perfil → Ver demonstração de gestos.',
   'demo.finish': 'Começar a usar o Sun',
   'demo.restart': 'Repetir prática',
+  'rest.alertTitle': 'Jornadas seguidas sem descanso',
+  'rest.alertTitleHigh': 'Muitos plantões seguidos sem descanso',
+  'rest.regBody':
+    'Com este registro, você soma {count} plantões seguidos sem descanso ({hours} h) · {range}.',
+  'rest.calBody': '{count} plantões seguidos sem descanso ({hours} h) · {range}.',
+  'rest.moreStreaks':
+    '+ {count, plural, one {# sequência a mais} other {# sequências a mais}} neste período',
+  'rest.range': 'de {start} a {end}',
+  'rest.viewDay': 'Ver dia',
 };

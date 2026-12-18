@@ -584,3 +584,56 @@ describe('Confirmed real gestures on CalendarioScreen & RegistroScreen', () => {
     }
   });
 });
+
+it.each(['mobile', 'desktop'])(
+  'warns and opens the first day from the next month on %s',
+  async (layout) => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: layout === 'desktop' && query.includes('960px'),
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    const store = makeStore();
+    await store.refresh();
+    const inst = await store.saveInstitution({
+      name: 'Institución ficticia',
+      color: '#0F9D8A',
+      rates: {
+        diurna: { semana: 50_000, finde: 50_000, feriado: 50_000 },
+        nocturna: { semana: 50_000, finde: 50_000, feriado: 50_000 },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: 10,
+    });
+    await store.saveGuardia(inst.id, { date: '2026-12-31', start: '07:00', end: '19:00' });
+    await store.saveGuardia(inst.id, { date: '2026-12-31', start: '19:00', end: '07:00' });
+    const view = render(
+      <SunProvider store={store} remote={null}>
+        <RegistroScreen initialDate="2027-01-01" initialBlockMode="diurna" onNavigate={vi.fn()} />
+      </SunProvider>,
+    );
+    expect(
+      screen.getByText('Jornadas seguidas sin descanso').closest('[role="alert"]'),
+    ).toBeTruthy();
+    const save = screen.getByRole('button', { name: /^Guardar/ });
+    expect(save).toBeEnabled();
+    fireEvent.click(save);
+    await waitFor(() => expect(store.getSnapshot().guardias).toHaveLength(3));
+    view.unmount();
+
+    render(
+      <SunProvider store={store} remote={null}>
+        <CalendarioScreen initialPeriod="2027-01" onNavigate={vi.fn()} />
+      </SunProvider>,
+    );
+    const title = screen.getByText('Jornadas seguidas sin descanso');
+    expect(title.closest('[role="status"]')).toBeTruthy();
+    expect(
+      screen.getByRole('grid').compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Ver día' }));
+    expect(
+      screen.getByRole('grid').querySelector('[data-date="2026-12-31"][aria-selected="true"]'),
+    ).toBeTruthy();
+  },
+);

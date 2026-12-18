@@ -13,6 +13,7 @@ import {
 import {
   canMoveGuardia,
   crossesMidnight,
+  detectRestStreaks,
   isGuardiaLocked,
   periodOf,
   preview,
@@ -66,6 +67,7 @@ import { abbrevName, shortName } from '../ui/names';
 import { useDesktop } from '../ui/useDesktop';
 import { takeUndoDelete, type UndoDeleteOffer } from '../ui/undo';
 import { markConflictSeen, unseenGuardiaConflict, type ConflictNotice } from '../ui/conflictNotice';
+import { RestAlertBanner } from '../components/RestAlertBanner';
 import { CalendarioDesktop } from '../calendar/CalendarioDesktop';
 import { useMonthSwipe } from '../calendar/useMonthSwipe';
 import { useDayHoldDrag, type DayHalf } from '../calendar/useDayHoldDrag';
@@ -1418,6 +1420,23 @@ export function CalendarioScreen({
       };
     });
 
+  const restStreaks = useMemo(() => detectRestStreaks(guardias), [guardias]);
+  const monthRestStreaks = restStreaks.filter(
+    ({ startDate, endDate }) => periodOf(startDate) <= period && periodOf(endDate) >= period,
+  );
+  const restAlert = (
+    <RestAlertBanner
+      t={t}
+      streaks={monthRestStreaks}
+      onViewDay={(date) => {
+        setPeriod(periodOf(date));
+        setFilterInstitutionId(null);
+        setSelectedDate(date);
+        setLockAlert(null);
+      }}
+    />
+  );
+
   // Mobile: the whole month fits above the bottom bar, whatever the screen height.
   const showEmptyMonth = guardias.length === 0 && period === periodOf(today);
   useFitCalendarRows(
@@ -1470,6 +1489,7 @@ export function CalendarioScreen({
             setSelectedDate(nextShift.guardia.date);
             setLockAlert(null);
           }}
+          restAlert={restAlert}
           finance={financeOverview}
           openBatches={openBatches}
           onBatch={(b) => onNavigate('lote', { batchKey: b.key })}
@@ -1963,6 +1983,8 @@ export function CalendarioScreen({
             ))}
           </div>
         </div>
+
+        {monthRestStreaks.length > 0 && <div className="sol-cal-rest-alert">{restAlert}</div>}
 
         {/* Mobile compact institution pills & paint toggle (Main.dc.html lines 104-108) */}
         <div role="group" aria-label={t.t('cal.filterLabel')} className="sol-cal-filters">

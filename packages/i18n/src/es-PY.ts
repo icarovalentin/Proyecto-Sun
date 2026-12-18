@@ -1271,6 +1271,15 @@ export const esPY = {
     'Ya conocés lo esencial de Sun. Podés volver a practicar cuando quieras desde Perfil → Ver demostración de gestos.',
   'demo.finish': 'Empezar a usar Sun',
   'demo.restart': 'Repetir práctica',
+  'rest.alertTitle': 'Jornadas seguidas sin descanso',
+  'rest.alertTitleHigh': 'Muchas guardias seguidas sin descanso',
+  'rest.regBody':
+    'Con esta carga sumás {count} guardias seguidas sin descanso ({hours} h) · {range}.',
+  'rest.calBody': '{count} guardias seguidas sin descanso ({hours} h) · {range}.',
+  'rest.moreStreaks':
+    '+ {count, plural, one {# secuencia más} other {# secuencias más}} en este período',
+  'rest.range': 'del {start} al {end}',
+  'rest.viewDay': 'Ver día',
 } as const;
 
 export type MessageKey = keyof typeof esPY;

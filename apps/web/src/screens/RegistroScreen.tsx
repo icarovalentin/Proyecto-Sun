@@ -1,3 +1,4 @@
+import { RestAlertBanner } from '../components/RestAlertBanner';
 import {
   useEffect,
   useId,
@@ -1506,6 +1507,12 @@ function RegistroForm({
             </SolBanner>
           );
         })()}
+
+      {evaluation.restAlerts.length > 0 && (
+        <div className="sol-reg-rest-alert">
+          <RestAlertBanner t={t} streaks={evaluation.restAlerts} />
+        </div>
+      )}
 
       {(isLocked || errorMsg) &&
         alertBox(

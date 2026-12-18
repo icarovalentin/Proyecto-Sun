@@ -680,7 +680,7 @@
    "title": "Alertas de descanso",
    "what": "Avisar jornadas seguidas sem descanso.",
    "doneWhen": "três guardias seguidas geram alerta.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "V12-4",
@@ -2194,6 +2194,10 @@
   {
    "date": "2026-12-17",
    "text": "Escolha registrada (Doutor Destino): iniciar V12-4 (v1.2, Export CSV/Excel — exportar guardias e cobros com acentos corretos no Excel) em escopo web/modelo sem aparelho físico, iniciando UX pelo Lanterna Verde em paralelo a V12-3."
+  },
+  {
+   "date": "2026-12-18",
+   "text": "V12-3 (web): alertas de descanso no Registro e no Calendario, com prévia não bloqueante, atalho para o dia e traduções em es-PY, pt-BR e en."
   }
  ]
 }
