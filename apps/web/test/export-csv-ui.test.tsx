@@ -128,7 +128,7 @@ it.each(['mobile', 'desktop'])(
       }),
     );
     fireEvent.click(sheet.getByRole('button', { name: 'Descargar CSV' }));
-    expect(sheet.getByRole('alert').textContent).toContain('No se pudo generar');
+    expect((await sheet.findByRole('alert')).textContent).toContain('No se pudo generar');
     expect(sheet.getByRole<HTMLInputElement>('radio', { name: 'Cobros' }).checked).toBe(true);
   },
 );
