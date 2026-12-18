@@ -12,6 +12,10 @@ import {
 } from 'react';
 import {
   COUNTRIES,
+  addDays,
+  dayOfWeek,
+  isLocked as isBatchLocked,
+  periodOf,
   dayTypeOf,
   findPricingInstitution,
   formatNumber,
@@ -49,6 +53,18 @@ import {
   weekStripFor,
   type BlockMode,
 } from '../guardias/registroModel';
+import {
+  recurrenceSummary,
+  RecurrenceSheet,
+  type RecurrenceDraft,
+} from '../guardias/RecurrenceSheet';
+import {
+  detectRecurringConflicts,
+  generateRecurringDates,
+  recurringShiftRanges,
+  validateRecurringRule,
+  type RecurrenceRule,
+} from '../guardias/recurrenceModel';
 import { beginPaintStroke, extendPaintStroke } from '../guardias/datePaint';
 import { useDatePaintStroke } from '../guardias/useDatePaintStroke';
 import {
@@ -198,6 +214,13 @@ function RegistroForm({
   const initialSelectedDate = resolvedInitialDates[0] ?? today;
   const [selectedDates, setSelectedDates] = useState<IsoDate[]>(() => resolvedInitialDates);
   const [anchorDate, setAnchorDate] = useState<IsoDate>(() => initialSelectedDate);
+  const [repeatOpen, setRepeatOpen] = useState(false);
+  const [repeatDraft, setRepeatDraft] = useState<RecurrenceDraft | null>(null);
+  const [appliedRepeat, setAppliedRepeat] = useState<{
+    startDate: IsoDate;
+    draft: RecurrenceDraft;
+  } | null>(null);
+  const [repeatStart, setRepeatStart] = useState<IsoDate>(anchorDate);
   const primaryDate = selectedDates[0] ?? anchorDate;
   const [paintMode, setPaintMode] = useState(false);
   const latestSelectedDatesRef = useRef(selectedDates);
@@ -593,6 +616,7 @@ function RegistroForm({
   };
 
   const selectDates = (dates: IsoDate[]) => {
+    setAppliedRepeat(null);
     setErrorMsg(null);
     setHolidayResetForMultipleDates((visible) =>
       holidayResetNoticeForSelection(visible, dates.length, holidayOverride),
@@ -602,6 +626,28 @@ function RegistroForm({
     }
     if (holidayAmountStatus.current) holidayAmountStatus.current.textContent = '';
     setSelectedDates(dates);
+  };
+
+  const openRepeat = () => {
+    const startDate = appliedRepeat?.startDate ?? primaryDate;
+    setRepeatStart(startDate);
+    setRepeatDraft(
+      appliedRepeat?.draft ?? {
+        frequency: 'weekly',
+        intervalWeeks: 2,
+        weekdays: [dayOfWeek(startDate)],
+        endMode: 'count',
+        count: 4,
+        until: addDays(startDate, 28),
+        skipOccupied: true,
+      },
+    );
+    setRepeatOpen(true);
+  };
+
+  const clearRepeat = () => {
+    selectDates([primaryDate]);
+    setRepeatOpen(false);
   };
 
   const weekPaint = useDatePaintStroke({
@@ -1113,6 +1159,85 @@ function RegistroForm({
   const isSameDay = evaluation.conflicts.level === 'sameDay';
   const overlapFirst: Guardia | undefined = evaluation.conflicts.overlaps[0];
   const sameDayFirst: Guardia | undefined = evaluation.conflicts.sameDay[0];
+  const repeatPanel = (() => {
+    if (!repeatOpen || !repeatDraft || !institution || editingGuardia) return null;
+    const rule: RecurrenceRule = {
+      startDate: repeatStart,
+      frequency: repeatDraft.frequency,
+      weekdays: repeatDraft.weekdays,
+      intervalWeeks: repeatDraft.intervalWeeks,
+      clampEndOfMonth: true,
+      end:
+        repeatDraft.endMode === 'count'
+          ? { kind: 'count', value: repeatDraft.count }
+          : { kind: 'date', value: repeatDraft.until },
+    };
+    const horizon = addDays(repeatStart, 365);
+    const generated = validateRecurringRule(rule).length
+      ? []
+      : generateRecurringDates(rule, horizon);
+    const dates = generated.slice(0, 52);
+    const ranges = recurringShiftRanges(dates, {
+      blockMode,
+      start,
+      end,
+      startWith24,
+      times: institution.times,
+    });
+    const conflicts = detectRecurringConflicts(ranges, guardias);
+    const occupied = new Set(
+      conflicts.filter((item) => item.level === 'overlap').map((item) => item.occurrenceDate),
+    );
+    const sameDay = new Set(
+      conflicts.filter((item) => item.level === 'sameDay').map((item) => item.occurrenceDate),
+    );
+    const locked = new Set(
+      ranges
+        .filter((item) => isBatchLocked(cobros, institution.id, periodOf(item.date)))
+        .map((item) => item.occurrenceDate),
+    );
+    const holidays = new Set(
+      ranges
+        .filter(
+          (item) =>
+            dayTypeOf(item.date, ratingContext.holidays, ratingContext.weekendDays).tipoDia ===
+            'feriado',
+        )
+        .map((item) => item.occurrenceDate),
+    );
+    const entries = dates.map((date) => ({
+      date,
+      occupied: occupied.has(date),
+      locked: locked.has(date),
+      holiday: holidays.has(date),
+      sameDay: sameDay.has(date),
+    }));
+    const applicable = entries
+      .filter((item) => !item.locked && (!repeatDraft.skipOccupied || !item.occupied))
+      .map((item) => item.date);
+    const limitReached =
+      generated.length > 52 ||
+      (rule.end.kind === 'count'
+        ? generated.length > 0 && generated.length < rule.end.value
+        : rule.end.value > horizon);
+    return (
+      <RecurrenceSheet
+        t={t}
+        startDate={repeatStart}
+        shift={blockMode === '24h' ? '24h' : `${t.t(`jornada.${blockMode}`)} ${start}–${end}`}
+        draft={repeatDraft}
+        preview={{ entries, applicableCount: applicable.length, limitReached }}
+        onChange={setRepeatDraft}
+        onClose={() => setRepeatOpen(false)}
+        onClear={appliedRepeat ? clearRepeat : undefined}
+        onApply={() => {
+          selectDates(applicable);
+          setAppliedRepeat({ startDate: repeatStart, draft: repeatDraft });
+          setRepeatOpen(false);
+        }}
+      />
+    );
+  })();
   const overlapInst = overlapFirst ? institutionsById.get(overlapFirst.institutionId) : undefined;
   const lbl = (on: boolean) => (on ? '#FFFFFF' : 'var(--muted)');
   const otherJornada = blockMode === 'diurna' ? 'nocturna' : 'diurna';
@@ -1582,6 +1707,18 @@ function RegistroForm({
                 {t.t('reg.paintToggle')}
               </button>
             )}
+            {!editingGuardia && (
+              <button
+                type="button"
+                className="sol-repeat-toggle"
+                aria-pressed={Boolean(appliedRepeat)}
+                onClick={openRepeat}
+              >
+                {appliedRepeat
+                  ? t.t('reg.repeatActiveBadge', { count: selectedDates.length })
+                  : t.t('reg.repeatToggle')}
+              </button>
+            )}
             {!editingGuardia && selectedDates.length > 0 && (
               <button
                 type="button"
@@ -1731,6 +1868,18 @@ function RegistroForm({
             );
           })}
         </div>
+        {appliedRepeat && (
+          <div className="sol-repeat-summary">
+            <span>{recurrenceSummary(t, appliedRepeat.draft, selectedDates.length)}</span>
+            <button type="button" onClick={openRepeat}>
+              {t.t('reg.repeatEdit')}
+            </button>
+            <button type="button" onClick={clearRepeat}>
+              {t.t('reg.repeatClear')}
+            </button>
+          </div>
+        )}
+        {repeatPanel}
         {paintMode && !editingGuardia && (
           <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)' }}>
             {t.t('reg.paintActiveHint')}

@@ -5834,3 +5834,205 @@ button {
     border-color: currentColor;
   }
 }
+
+.sol-repeat-toggle,
+.sol-repeat-summary button {
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid var(--surface-border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.sol-repeat-toggle[aria-pressed='true'] {
+  background: var(--sol-bg);
+  color: var(--sol-ink-badge);
+}
+
+.sol-repeat-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.sol-recurrence-sheet {
+  overscroll-behavior: contain;
+}
+
+.sol-recurrence-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sol-recurrence-title button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--ink);
+}
+
+@media (min-width: 960px) {
+  .sol-overlay-surface.sol-recurrence-sheet {
+    top: 50%;
+    height: fit-content;
+    max-width: 480px;
+    border-radius: 26px !important;
+    translate: 0 -50%;
+  }
+}
+
+.sol-recurrence-sheet p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.sol-recurrence-group {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sol-recurrence-group legend,
+.sol-recurrence-preview h3 {
+  margin: 0 0 6px;
+  padding: 0;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.sol-recurrence-options,
+.sol-recurrence-days,
+.sol-recurrence-input {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sol-recurrence-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.sol-recurrence-option {
+  position: relative;
+  display: inline-grid;
+}
+
+.sol-recurrence-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.sol-recurrence-option span,
+.sol-recurrence-options button,
+.sol-recurrence-days button,
+.sol-recurrence-input > :is(select, input[type='date']) {
+  display: grid;
+  place-items: center;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 18px;
+  background: var(--soft);
+  color: var(--ink);
+  font:
+    800 12px Manrope,
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sol-recurrence-input {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.sol-recurrence-days button {
+  min-height: 40px;
+  padding: 0;
+  text-transform: uppercase;
+}
+
+.sol-recurrence-option input:checked + span,
+.sol-recurrence-sheet button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.sol-recurrence-option input:focus-visible + span {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.sol-recurrence-preview {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 18px;
+  background: var(--soft);
+  font-size: 12px;
+}
+
+.sol-recurrence-preview ul {
+  display: grid;
+  gap: 6px;
+  max-height: 132px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.sol-recurrence-preview li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sol-recurrence-preview li span {
+  padding: 2px 6px;
+  border-radius: 12px;
+  font-weight: 800;
+}
+
+.sol-recurrence-preview .sol-recurrence-bad {
+  color: var(--bad-dark);
+  background: var(--bad-bg);
+}
+
+.sol-recurrence-preview .sol-recurrence-locked {
+  color: var(--amb-ink);
+  background: var(--amb-bg);
+}
+
+.sol-recurrence-holiday {
+  color: var(--sol-ink-badge);
+  background: var(--sol-bg);
+}
