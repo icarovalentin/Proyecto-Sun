@@ -1320,7 +1320,7 @@
  "log": [
   {
    "date": "2026-12-18",
-   "text": "F3-7 concluído (Questão, PWA autenticada apenas com sunshift.app@gmail.com): confirmação BORRAR encerrou a sessão e voltou para Empezar. Conta icarovalentin.md fica como conta fixa permanente de testes."
+   "text": "F4-1 / P-13: adicionada ponte nativa SunDownloadPlugin (MediaStore.Downloads) e helper compartilhado fileDownload.ts para exportação CSV, JSON e PDF no Android WebView (aguardando reteste no emulator-5554 para fechamento)."
   },
   {
    "date": "2026-12-18",
