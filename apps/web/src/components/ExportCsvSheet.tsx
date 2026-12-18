@@ -10,6 +10,12 @@ import {
 } from '@sun/core';
 import { SolBtn, SolIcon, SolSheet } from './Overlays';
 import { useSun } from '../data/SunContext';
+import { Capacitor } from '@capacitor/core';
+import { registerPlugin } from '@capacitor/core';
+
+const SunDownload = registerPlugin<{
+  writeCsv(options: { filename: string; data: string }): Promise<void>;
+}>('SunDownload');
 
 interface ExportOptions {
   dataset?: 'guardias' | 'cobros';
@@ -48,7 +54,20 @@ export function useCsvExport(options?: ExportOptions) {
   };
 }
 
-function downloadCsv({ content, filename }: CsvExportFile) {
+function toBase64(content: string): string {
+  const bytes = new TextEncoder().encode(content);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binary);
+}
+
+export async function downloadCsv({ content, filename }: CsvExportFile): Promise<void> {
+  if (Capacitor.getPlatform() === 'android') {
+    await SunDownload.writeCsv({ filename, data: toBase64(content) });
+    return;
+  }
   const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }));
   const link = document.createElement('a');
   try {
@@ -210,8 +229,11 @@ function ExportCsvSheet({
         disabled={!file.rowCount}
         onClick={() => {
           try {
-            downloadCsv(file);
-            onSuccess(t.t('exportCsv.success', { file: file.filename, count: file.rowCount }));
+            void downloadCsv(file)
+              .then(() => {
+                onSuccess(t.t('exportCsv.success', { file: file.filename, count: file.rowCount }));
+              })
+              .catch(() => setFailed(true));
           } catch {
             setFailed(true);
           }
