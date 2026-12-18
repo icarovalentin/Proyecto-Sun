@@ -446,7 +446,7 @@
    "id": "F4-1",
    "phase": "F4",
    "title": "QA dos fluxos principais",
-   "what": "Registrar, mover, cobrar, desmarcar, editar bloqueado, exportar, sincronizar. Em 17/12 o Icaro liberou a conta de homologação como conta real para estes testes; falta o OpenBot rodar o teste com ela no APK novo.",
+   "what": "Registrar, mover, cobrar, desmarcar, editar bloqueado, exportar e sincronizar. O reteste Android da exportação está pausado em P-13. Usar somente sessão e dados fictícios.",
    "doneWhen": "os fluxos passam na web e no Android.",
    "status": "andamento"
   },
@@ -1240,8 +1240,8 @@
    "title": "Exportação verificável no emulador Android",
    "status": "pausado",
    "since": "2026-12-17",
-   "reason": "Na rodada do commit e380567 (emulator-5554), a exportação de cópia de segurança não gerou nenhum arquivo observável em /sdcard/Downloads para conferência.",
-   "unblock": "Mecanismo de exportação verificável (gerando arquivo JSON observável no dispositivo ou na versão web/APK vigente) sem alterar P0 nem os emuladores 5580/5584.",
+   "reason": "O PR #205 corrigiu a gravação de arquivos. Em 18/12, após autorização para um APK de depuração, a equipe retomou a preparação e parou antes de gerar ou instalar o APK. Na main 0f6d677 não foi possível comprovar a trava contra contas reais no login e na restauração da sessão.",
+   "unblock": "Confirmar na main a trava nos dois fluxos. Gerar um único APK de depuração e instalar apenas no emulator-5554. Confirmar sessão fictícia antes de exportar e conferir os arquivos JSON, CSV e PDF e seu conteúdo.",
    "items": [
     "F3-5",
     "F4-1"
@@ -1318,6 +1318,10 @@
   }
  ],
  "log": [
+  {
+   "date": "2026-12-18",
+   "text": "F4-1 / P-13: retomada autorizada e pausada novamente antes da geração do APK por falta de comprovação da trava de conta na main 0f6d677. Exportações ainda sem validação no emulador."
+  },
   {
    "date": "2026-12-18",
    "text": "EX-8 / EX-17: ampliada a suíte apps/web/test/day-hold-drag.test.tsx com casos de touchcancel e pointercancel durante arraste (remoção do ghost, limpeza de destaques e preservação da origem)."
