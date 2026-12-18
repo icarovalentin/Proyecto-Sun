@@ -1,7 +1,7 @@
 import type { ReactNode, Ref } from 'react';
 import type { Batch, Institution } from '@sun/core';
 import type { Translator } from '@sun/i18n';
-import { SolEmptyState } from '../components/Overlays';
+import { SolEmptyState, SolIcon } from '../components/Overlays';
 import { abbrevName, compactMoney } from '../ui/names';
 import { StatusChip } from '../ui/parts';
 import { DISPLAY, eyebrow, PATH, Svg } from '../ui/sol';
@@ -27,6 +27,7 @@ export interface FinanzasDesktopProps {
   onSwitchLens: (lens: 'finanzas' | 'guardias') => void;
   onOpenLote: (batchKey: string) => void;
   onMarkPaid: (b: Batch) => void;
+  onExportCsv?: () => void;
   onDownloadPdf: (b: Batch) => void;
   onStartGuardia: () => void;
   guardiasContent: ReactNode;
@@ -56,6 +57,7 @@ export function FinanzasDesktop({
   onOpenLote,
   onMarkPaid,
   onDownloadPdf,
+  onExportCsv,
   onStartGuardia,
   guardiasContent,
   onRecalculacao,
@@ -702,6 +704,12 @@ export function FinanzasDesktop({
                 <path d="M8 8h8M8 12h8M8 16h5" />
               </Svg>
               {t.t('fin.pdfBtn', { inst: pdfInstName })}
+            </button>
+          )}
+          {onExportCsv && (
+            <button type="button" className="sol-csv-trigger is-wide" onClick={onExportCsv}>
+              <SolIcon name="download" size={18} sw={2.1} />
+              {t.t('exportCsv.openAction')}
             </button>
           )}
         </div>

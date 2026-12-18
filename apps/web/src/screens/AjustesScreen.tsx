@@ -1,6 +1,7 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { COUNTRIES } from '@sun/core';
 import { LogoutSheet } from '../components/Overlays';
+import { useCsvExport } from '../components/ExportCsvSheet';
 import { useSun } from '../data/SunContext';
 import { ValidationException } from '../data/store';
 import type { AppRoute } from '../routes';
@@ -30,6 +31,7 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
           : t.t('sync.localOnly');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+  const { openCsv, csvFeedback, csvSheet } = useCsvExport();
   const [logoutOpen, setLogoutOpen] = useState(false);
 
   const themes: ReadonlyArray<{ id: ThemeMode; label: string }> = [
@@ -383,6 +385,12 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
             false,
           )}
           {actionRow(
+            <path d="M12 3v12M7 10l5 5 5-5M4 19h16" />,
+            t.t('exportCsv.ajustesRow'),
+            openCsv,
+            false,
+          )}
+          {actionRow(
             <path d="M12 15V3M7 8l5-5 5 5M4 19h16" />,
             t.t('ajustes.importJson'),
             () => fileInputRef.current?.click(),
@@ -414,6 +422,7 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
             onChange={(e) => void handleImportFile(e)}
           />
         </div>
+        {csvFeedback}
         {feedback && (
           <span
             role={feedback.kind === 'err' ? 'alert' : 'status'}
@@ -505,6 +514,7 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
         </div>
       </section>
 
+      {csvSheet}
       {logoutOpen && auth.user && (
         <LogoutSheet
           pendingChanges={pendingChanges}

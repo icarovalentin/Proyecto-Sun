@@ -688,7 +688,7 @@
    "title": "Export CSV/Excel",
    "what": "Exportar guardias e cobros.",
    "doneWhen": "o arquivo abre no Excel com acentos corretos.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "V2-1",
@@ -2198,6 +2198,10 @@
   {
    "date": "2026-12-18",
    "text": "V12-3 (web): alertas de descanso no Registro e no Calendario, com prévia não bloqueante, atalho para o dia e traduções em es-PY, pt-BR e en."
+  },
+  {
+   "date": "2026-12-18",
+   "text": "V12-4 (web): exportação CSV de guardias e cobros em Finanzas, Ajustes e Perfil, com filtros e BOM UTF-8 para Excel."
   }
  ]
 }
