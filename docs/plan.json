@@ -680,7 +680,7 @@
    "title": "Alertas de descanso",
    "what": "Avisar jornadas seguidas sem descanso.",
    "doneWhen": "três guardias seguidas geram alerta.",
-   "status": "backlog"
+   "status": "andamento"
   },
   {
    "id": "V12-4",
@@ -2186,6 +2186,10 @@
   {
    "date": "2026-12-17",
    "text": "V12-2 (web): séries de guardias no Registro, com prévia de feriados e conflitos, exclusão de datas cobradas e salvamento em lote. Traduções em es-PY, pt-BR e en."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Escolha registrada (Doutor Destino): iniciar V12-3 (v1.2, Alertas de descanso — avisar jornadas seguidas sem descanso, três guardias seguidas geram alerta) em escopo web/modelo sem aparelho físico, coordenando Lanterna Verde (UX), Superman (modelo/contrato) e Flash (UI/i18n/testes)."
   }
  ]
 }
