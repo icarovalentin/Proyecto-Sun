@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Institution } from '@sun/core';
 import type { Translator } from '@sun/i18n';
+import { useCsvExport } from '../components/ExportCsvSheet';
 import { LogoutSheet, SolIcon } from '../components/Overlays';
 import type { DevicePrefs } from '../data/store';
 import type { AppRoute } from '../routes';
@@ -36,6 +37,7 @@ export function PerfilDesktop({
   onSelectTheme,
   onConfirmLogout,
 }: PerfilDesktopProps) {
+  const { openCsv, csvFeedback, csvSheet } = useCsvExport();
   const [logoutOpen, setLogoutOpen] = useState(false);
 
   const metaParts = [
@@ -53,13 +55,14 @@ export function PerfilDesktop({
   ];
 
   const dataRows: ReadonlyArray<{
-    route: AppRoute;
-    icon: 'doc' | 'box' | 'refresh';
+    onClick: () => void;
+    icon: 'doc' | 'box' | 'refresh' | 'download';
     label: string;
   }> = [
-    { route: 'finanzas', icon: 'doc', label: t.t('perfil.pdfMonth') },
-    { route: 'copia', icon: 'box', label: t.t('backup.title') },
-    { route: 'papelera', icon: 'refresh', label: t.t('perfil.trashConflicts') },
+    { onClick: () => onNavigate('finanzas'), icon: 'doc', label: t.t('perfil.pdfMonth') },
+    { onClick: openCsv, icon: 'download', label: t.t('exportCsv.ajustesRow') },
+    { onClick: () => onNavigate('copia'), icon: 'box', label: t.t('backup.title') },
+    { onClick: () => onNavigate('papelera'), icon: 'refresh', label: t.t('perfil.trashConflicts') },
   ];
 
   const chevron = (
@@ -359,10 +362,11 @@ export function PerfilDesktop({
           <span style={eyebrow}>{t.t('ajustes.dataSection')}</span>
           {dataRows.map((row) => (
             <button
-              key={row.route}
+              key={row.icon}
               type="button"
-              onClick={() => onNavigate(row.route)}
+              onClick={row.onClick}
               style={{
+                minHeight: row.icon === 'download' ? 54 : undefined,
                 display: 'flex',
                 alignItems: 'center',
                 gap: 12,
@@ -467,6 +471,8 @@ export function PerfilDesktop({
         </div>
       </aside>
 
+      {csvSheet}
+      <div className="sol-csv-toast">{csvFeedback}</div>
       {logoutOpen && (
         <LogoutSheet
           pendingChanges={pendingChanges}

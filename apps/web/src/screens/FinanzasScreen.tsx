@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useMemo, useRef, useState } from 'react';
-import { SolEmptyState } from '../components/Overlays';
+import { SolEmptyState, SolIcon } from '../components/Overlays';
 import {
   countByTipo,
   filterGuardiasByTipo,
@@ -12,6 +12,7 @@ import {
   type IsoDate,
 } from '@sun/core';
 import { capitalize } from '../calendar/calendarModel';
+import { useCsvExport } from '../components/ExportCsvSheet';
 import { useSun } from '../data/SunContext';
 import {
   availablePeriods,
@@ -96,6 +97,11 @@ export function FinanzasScreen({
   const [filterInstitutionId, setFilterInstitutionId] = useState<string | null>(
     initialInstitutionId,
   );
+  const { openCsv, csvSheet, csvFeedback } = useCsvExport({
+    dataset: activeLens === 'guardias' ? 'guardias' : 'cobros',
+    period: periodFilter,
+    institutionId: filterInstitutionId,
+  });
   const [showAtipicas, setShowAtipicas] = useState(true);
   const [toastBatch, setToastBatch] = useState<{ cobro: Cobro; instName: string } | null>(null);
   const [showRecalcInstSelector, setShowRecalcInstSelector] = useState(false);
@@ -790,6 +796,7 @@ export function FinanzasScreen({
           onSwitchLens={(lens) => onNavigate(lens)}
           onOpenLote={(batchKey) => onNavigate('lote', { batchKey })}
           onMarkPaid={(b) => void handleMarkPaid(b)}
+          onExportCsv={openCsv}
           onDownloadPdf={(b) => void generatePdf(b.institutionId, b.period)}
           onStartGuardia={() => onNavigate('registro')}
           guardiasContent={guardiasContentEl}
@@ -806,6 +813,8 @@ export function FinanzasScreen({
             }
           }}
         />
+        {csvSheet}
+        <div className="sol-csv-toast">{csvFeedback}</div>
         {toastsEl}
         {recalcInstSelector}
       </>
@@ -864,6 +873,15 @@ export function FinanzasScreen({
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 'auto' }}>
             {periodMenuEl}
             {recalcButton}
+            <button
+              type="button"
+              className="sol-csv-trigger"
+              onClick={openCsv}
+              aria-label={t.t('exportCsv.openAction')}
+              title={t.t('exportCsv.openAction')}
+            >
+              <SolIcon name="download" size={18} sw={2.1} />
+            </button>
           </div>
         </div>
       </header>
@@ -1165,6 +1183,8 @@ export function FinanzasScreen({
         guardiasContentEl
       )}
 
+      {csvSheet}
+      <div className="sol-csv-toast">{csvFeedback}</div>
       {toastsEl}
       {recalcInstSelector}
     </div>
