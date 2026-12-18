@@ -656,7 +656,7 @@
    "title": "Notificações de cobrança",
    "what": "Aviso de lote vencendo ou atrasado.",
    "doneWhen": "um lote atrasado gera aviso.",
-   "status": "backlog"
+   "status": "andamento"
   },
   {
    "id": "V12-1",
@@ -2170,6 +2170,10 @@
   {
    "date": "2026-12-17",
    "text": "V11-2 (lote 2): o ícone de compartilhamento do iPhone, os alertas de Registro e Finanzas e os realces laranja de Conta, Datos e Registro passaram a usar as cores do tema, com testes de contraste claro e escuro."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Escolha registrada (Doutor Destino): iniciar V11-6 (v1.1, Notificações de cobrança — aviso in-app de lote vencendo ou atrasado) em escopo web/modelo sem aparelho físico, coordenando Lanterna Verde (UX), Superman (modelo/contrato) e Flash (UI/i18n/testes). Nota: auditoria e3f385e já integrada via PR #183 (18abe8e)."
   }
  ]
 }
