@@ -1319,6 +1319,10 @@
  ],
  "log": [
   {
+   "date": "2026-12-18",
+   "text": "EX-10: ampliada a suíte automatizada em apps/web/test/day-rollover.test.tsx cobrindo fusos PY/BR, mudanças históricas, hora repetida, plantões noturnos e sobreposição."
+  },
+  {
    "date": "2026-12-17",
    "text": "F3-4: na Lixeira, cada versão do conflito agora mostra o horário (início e fim), o que é diferente entre as duas fica marcado em âmbar e o aviso de cima diz o que mudou, por exemplo horário e valor (desenho 53). O Icaro pediu para o Claude decidir os desenhos que seguem o design enquanto ele dorme: o 53 foi aprovado pelo Claude em nome dele e ele revê depois. F3-4 segue em andamento: falta o teste de sincronização de verdade em dois aparelhos."
   },
