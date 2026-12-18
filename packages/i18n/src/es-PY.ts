@@ -519,6 +519,13 @@ export const esPY = {
     'La guardia de <b>{member}</b> del {date} sale del calendario. Si tenía un cambio pendiente, se cancela.',
   'equipos.leftBanner': 'Saliste de {team}.',
   'equipos.archivedBanner': '{team} quedó archivado.',
+  'equipos.sunEyebrow': 'SOL DEL EQUIPO · {month}',
+  'equipos.sunGuardias': 'guardias',
+  'equipos.sunLabel': 'Sol del equipo de {month}: {total} guardias. {members}.',
+  'equipos.sunMemberCount': '{name}, {count}',
+  'equipos.sunLegend': 'Guardias del mes por persona',
+  'equipos.onDutyNow': 'De guardia ahora: {name}',
+  'equipos.nobodyOnDuty': 'Nadie del equipo está de guardia ahora',
 
   'fin.title': 'Guardias & Finanzas',
   'fin.tabFinanzas': 'Finanzas',

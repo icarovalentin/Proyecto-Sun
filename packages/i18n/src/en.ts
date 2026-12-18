@@ -514,6 +514,13 @@ export const en: Catalog = {
     'The shift of <b>{member}</b> on {date} leaves the calendar. Any pending swap is cancelled.',
   'equipos.leftBanner': 'You left {team}.',
   'equipos.archivedBanner': '{team} was archived.',
+  'equipos.sunEyebrow': 'TEAM SUN · {month}',
+  'equipos.sunGuardias': 'shifts',
+  'equipos.sunLabel': 'Team sun for {month}: {total} shifts. {members}.',
+  'equipos.sunMemberCount': '{name}, {count}',
+  'equipos.sunLegend': 'Shifts this month per person',
+  'equipos.onDutyNow': 'On duty now: {name}',
+  'equipos.nobodyOnDuty': 'Nobody on the team is on duty right now',
 
   'fin.title': 'Shifts & Finances',
   'fin.tabFinanzas': 'Finances',

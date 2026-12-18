@@ -2250,6 +2250,10 @@
   {
    "date": "2026-12-18",
    "text": "V2-1 Equipos (pedido do Icaro: terminar, deixar pronto e sem uso): conferido contra o plano; tela ganha nome dos membros, quitar membro, sair e arquivar equipe e quitar guardia, com a flag ainda desligada. Migração teams_completion segue em PR próprio (I-10); acesso comercial pausado (P-19)."
+  },
+  {
+   "date": "2026-12-18",
+   "text": "V2-1 Equipos (pedido do Icaro, 18/12 18:02): novo desenho \"Sol del equipo\". O mês da equipe vira um sol: cada guardia é um raio na cor de quem a faz, os avatares giram devagar em volta e quem está de guarda agora pulsa. Entra na tela bloqueada, no vazio, no cabeçalho da equipe e no convite; abas ganham ícones. Flag segue desligada."
   }
  ]
 }
