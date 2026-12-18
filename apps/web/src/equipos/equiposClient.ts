@@ -21,6 +21,10 @@ export interface TeamMember {
   userId: string | null;
   role: TeamRole;
   createdAt: string;
+  /** Profile name shared with the team; absent before the teams_completion migration. */
+  displayName?: string | null;
+  /** Set when the member was removed or left; the row stays for shift and payment history. */
+  removedAt?: string | null;
 }
 
 export interface TeamInvite {
@@ -92,6 +96,10 @@ export interface TeamActionPayloads {
   request_swap: { requestId: string; teamId: string; shiftId: string; targetMemberId: string };
   resolve_swap: { requestId: string; teamId: string; swapId: string; accept: boolean };
   close_month: { requestId: string; teamId: string; month: string };
+  remove_member: { requestId: string; teamId: string; memberId: string };
+  leave_team: { requestId: string; teamId: string };
+  archive_team: { requestId: string; teamId: string };
+  cancel_shift: { requestId: string; teamId: string; shiftId: string };
 }
 
 export interface TeamActionResults {
@@ -104,7 +112,19 @@ export interface TeamActionResults {
   request_swap: { swapId: string; status: 'pending' };
   resolve_swap: { swapId: string; status: 'accepted' | 'rejected' };
   close_month: { closingId: string; month: string };
+  remove_member: { memberId: string; removed: true };
+  leave_team: { teamId: string; left: true };
+  archive_team: { teamId: string; archived: true };
+  cancel_shift: { shiftId: string; cancelled: true };
 }
+
+/** Actions served by `sun_team_manage` (migration teams_completion); the rest go to `sun_team_action`. */
+export const MANAGE_ACTIONS: ReadonlySet<TeamActionName> = new Set<TeamActionName>([
+  'remove_member',
+  'leave_team',
+  'archive_team',
+  'cancel_shift',
+]);
 
 export type TeamActionName = keyof TeamActionPayloads;
 
@@ -118,6 +138,8 @@ export type EquiposErrorCode =
   | 'SHIFT_CONFLICT'
   | 'MONTH_CLOSED'
   | 'PENDING_SWAPS'
+  | 'MEMBER_HAS_SHIFTS'
+  | 'ADMIN_MUST_TRANSFER'
   | 'IDEMPOTENCY_KEY_REUSED'
   | 'UNKNOWN_ACTION'
   | 'OFFLINE'
@@ -150,6 +172,8 @@ const KNOWN_CODES: readonly EquiposErrorCode[] = [
   'SHIFT_CONFLICT',
   'MONTH_CLOSED',
   'PENDING_SWAPS',
+  'MEMBER_HAS_SHIFTS',
+  'ADMIN_MUST_TRANSFER',
   'UNAUTHENTICATED',
   'NOT_FOUND',
   'FORBIDDEN',
@@ -254,7 +278,8 @@ export function createSupabaseEquiposApi(client: SupabaseClient): EquiposApi {
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         throw new EquiposError('OFFLINE', 'offline');
       }
-      const { data, error } = await client.rpc('sun_team_action', {
+      const rpc = MANAGE_ACTIONS.has(action) ? 'sun_team_manage' : 'sun_team_action';
+      const { data, error } = await client.rpc(rpc, {
         p_action: action,
         p_payload: payload,
       });

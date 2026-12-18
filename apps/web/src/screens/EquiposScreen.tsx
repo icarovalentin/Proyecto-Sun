@@ -713,6 +713,46 @@ export function EquiposScreen({
     await loadSnapshot(activeTeam.id);
   };
 
+  const handleRemoveMember = async (member: TeamMember) => {
+    if (!activeTeam) return;
+    const res = await runAction(
+      `remove_member:${activeTeam.id}:${member.id}`,
+      'remove_member',
+      (requestId) => ({ requestId, teamId: activeTeam.id, memberId: member.id }),
+    );
+    if (!res) return;
+    await loadSnapshot(activeTeam.id);
+  };
+
+  const handleExitTeam = async (action: 'leave_team' | 'archive_team') => {
+    if (!activeTeam) return;
+    const res = await runAction(`${action}:${activeTeam.id}`, action, (requestId) => ({
+      requestId,
+      teamId: activeTeam.id,
+    }));
+    if (!res) return;
+    setLastCreatedInvite(null);
+    setTab('calendario');
+    setStatusBanner(
+      t.t(action === 'archive_team' ? 'equipos.archivedBanner' : 'equipos.leftBanner', {
+        team: activeTeam.name,
+      }),
+    );
+    await loadSnapshot(null);
+  };
+
+  const handleCancelShift = async (shift: TeamShift) => {
+    if (!activeTeam) return;
+    const res = await runAction(
+      `cancel_shift:${activeTeam.id}:${shift.id}`,
+      'cancel_shift',
+      (requestId) => ({ requestId, teamId: activeTeam.id, shiftId: shift.id }),
+      { keepRequestIdOnRetryableError: true },
+    );
+    if (!res) return;
+    await loadSnapshot(activeTeam.id);
+  };
+
   const handleAssignShift = async (payload: {
     memberId: string;
     role: string;
@@ -1127,6 +1167,7 @@ export function EquiposScreen({
                   setSheetError(null);
                   setSwapShift(sh);
                 }}
+                onCancelShift={(sh) => void handleCancelShift(sh)}
               />
             )}
           </div>
@@ -1176,6 +1217,10 @@ export function EquiposScreen({
                 onCreateInvite={(days) => void handleCreateInvite(days)}
                 onRevokeInvite={(inviteId) => void handleRevokeInvite(inviteId)}
                 onTransferAdmin={(m) => void handleTransferAdmin(m)}
+                teamName={activeTeam.name}
+                onRemoveMember={(m) => void handleRemoveMember(m)}
+                onLeaveTeam={() => void handleExitTeam('leave_team')}
+                onArchiveTeam={() => void handleExitTeam('archive_team')}
               />
             )}
           </div>

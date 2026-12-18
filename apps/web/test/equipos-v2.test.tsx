@@ -23,8 +23,10 @@ import {
   asuncionDateOf,
   asuncionPeriodOf,
   buildTeamMonthGrid,
+  equiposErrorMessageKey,
   equiposTabIndexForKey,
   isTeamAmount,
+  memberLabel,
   shiftRangeIso,
 } from '../src/equipos/equiposModel';
 import {
@@ -265,6 +267,44 @@ describe('Equipos v2 tokens, URLs, timezone and RPC errors', () => {
     expect(items.size).toBe(0);
   });
 
+  it('routes member and shift management to sun_team_manage and names members', async () => {
+    const calls: Array<{ fn: string; args: unknown }> = [];
+    const fakeSupabase = {
+      rpc: async (fn: string, args: unknown) => {
+        calls.push({ fn, args });
+        if (fn === 'sun_team_manage')
+          return { data: null, error: { message: 'MEMBER_HAS_SHIFTS' } };
+        return { data: { teamId: 'team-1', memberId: 'mem-2' }, error: null };
+      },
+    } as unknown as SupabaseClient;
+    const api = createSupabaseEquiposApi(fakeSupabase);
+    const requestId = '22222222-2222-4222-8222-222222222222';
+    await expect(api.action('leave_team', { requestId, teamId: 'team-1' })).rejects.toMatchObject({
+      code: 'MEMBER_HAS_SHIFTS',
+    });
+    await api.action('transfer_admin', { requestId, teamId: 'team-1', memberId: 'mem-2' });
+    expect(calls.map((c) => c.fn)).toEqual(['sun_team_manage', 'sun_team_action']);
+    expect(classifyEquiposError(new Error('ADMIN_MUST_TRANSFER')).code).toBe('ADMIN_MUST_TRANSFER');
+
+    const t = createTranslator('PY', 'es-PY');
+    const members = [
+      { id: 'mem-1', userId: 'u1', role: 'admin' as const, createdAt: '', displayName: 'Ana' },
+      { id: 'mem-2', userId: 'u2', role: 'member' as const, createdAt: '', displayName: '  ' },
+      {
+        id: 'mem-3',
+        userId: null,
+        role: 'member' as const,
+        createdAt: '',
+        removedAt: '2026-12-18',
+      },
+    ];
+    expect(memberLabel('mem-1', members, null, t)).toBe('Ana');
+    expect(memberLabel('mem-1', members, 'u1', t)).toBe('Vos');
+    expect(memberLabel('mem-2', members, null, t)).toBe('Profesional #2');
+    expect(memberLabel('mem-3', members, null, t)).toBe('Ex miembro');
+    expect(t.t(equiposErrorMessageKey('MEMBER_HAS_SHIFTS'))).toContain('guardias futuras');
+  });
+
   it('maps exact backend details and SQL states, keeping ambiguous errors retryable', () => {
     expect(classifyEquiposError({ code: '22023', message: 'UNKNOWN_ACTION' }).code).toBe(
       'UNKNOWN_ACTION',
@@ -417,6 +457,7 @@ describe('EquiposScreen v2 UI states (simulated Auth + RPC)', () => {
     expect(adminHtml.match(/role="tabpanel"[^>]+hidden=""/g)).toHaveLength(3);
     expect(adminHtml.match(/role="gridcell"[^>]*>\s*<button[^>]+tabindex="0"/g)).toHaveLength(1);
     expect(adminHtml).not.toContain('Monto privado');
+    expect(adminHtml).toContain('Quitar guardia');
 
     const memberSnap = sampleSnapshot('member');
     const memberHtml = renderToStaticMarkup(
@@ -428,6 +469,7 @@ describe('EquiposScreen v2 UI states (simulated Auth + RPC)', () => {
     expect(memberHtml).toContain('Pedir cambio');
     expect(memberHtml).toContain('Cambios (1)');
     expect(memberHtml).not.toContain('Asignar guardia');
+    expect(memberHtml).not.toContain('Quitar guardia');
 
     // Swaps panel: incoming pending swap offers Accept / Reject
     const swapsHtml = renderToStaticMarkup(
@@ -465,6 +507,10 @@ describe('EquiposScreen v2 UI states (simulated Auth + RPC)', () => {
         onCreateInvite={() => {}}
         onRevokeInvite={() => {}}
         onTransferAdmin={() => {}}
+        teamName="Urgencias Ingavi"
+        onRemoveMember={() => {}}
+        onLeaveTeam={() => {}}
+        onArchiveTeam={() => {}}
       />,
     );
     expect(mgmtAdminHtml).toContain('Pasar admin');
@@ -472,6 +518,10 @@ describe('EquiposScreen v2 UI states (simulated Auth + RPC)', () => {
     expect(mgmtAdminHtml).toContain('INVITACIONES ACTIVAS');
     expect(mgmtAdminHtml).toContain('Por seguridad no se vuelve a mostrar');
     expect(mgmtAdminHtml).toContain(`/#/equipos?invite=${VALID_TOKEN}`);
+    expect(mgmtAdminHtml).toContain('>Quitar</button>');
+    expect(mgmtAdminHtml).toContain('Archivar equipo');
+    expect(mgmtAdminHtml).toContain('Pasá la administración a otro miembro antes de salir');
+    expect(mgmtAdminHtml).not.toContain('Salir del equipo');
 
     const mgmtMemberHtml = renderToStaticMarkup(
       <TeamManagementPanel
@@ -488,10 +538,17 @@ describe('EquiposScreen v2 UI states (simulated Auth + RPC)', () => {
         onCreateInvite={() => {}}
         onRevokeInvite={() => {}}
         onTransferAdmin={() => {}}
+        teamName="Urgencias Ingavi"
+        onRemoveMember={() => {}}
+        onLeaveTeam={() => {}}
+        onArchiveTeam={() => {}}
       />,
     );
     expect(mgmtMemberHtml).not.toContain('Pasar admin');
     expect(mgmtMemberHtml).not.toContain('INVITACIONES ACTIVAS');
+    expect(mgmtMemberHtml).toContain('Salir del equipo');
+    expect(mgmtMemberHtml).not.toContain('Archivar equipo');
+    expect(mgmtMemberHtml).not.toContain('>Quitar</button>');
 
     // Closing panel: blocks closing while pending swap exists and displays payment orders
     const closingHtml = renderToStaticMarkup(

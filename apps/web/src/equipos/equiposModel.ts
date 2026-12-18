@@ -130,7 +130,10 @@ export function memberLabel(
   const member = idx >= 0 ? members[idx] : undefined;
   if (!member) return t.t('equipos.unknownMember');
   if (currentUserId && member.userId === currentUserId) return t.t('equipos.you');
+  if (member.removedAt) return t.t('equipos.formerMember');
   if (member.userId === null) return t.t('equipos.deletedMember');
+  const name = member.displayName?.trim();
+  if (name) return name;
   return t.t('equipos.memberN', { n: idx + 1 });
 }
 
@@ -254,6 +257,10 @@ export function equiposErrorMessageKey(code: EquiposErrorCode): string {
       return 'equipos.err.monthClosed';
     case 'PENDING_SWAPS':
       return 'equipos.err.pendingSwaps';
+    case 'MEMBER_HAS_SHIFTS':
+      return 'equipos.err.memberHasShifts';
+    case 'ADMIN_MUST_TRANSFER':
+      return 'equipos.err.adminMustTransfer';
     case 'IDEMPOTENCY_KEY_REUSED':
       return 'equipos.err.idempotency';
     case 'UNKNOWN_ACTION':

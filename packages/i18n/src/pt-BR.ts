@@ -488,6 +488,34 @@ export const ptBR: Catalog = {
   'equipos.inviteSaved': 'Já guardei o link',
   'equipos.err.unknownAction': 'Esta versão do serviço não oferece essa operação.',
   'equipos.err.unknown': 'Não foi possível concluir a operação. Tente novamente.',
+  'equipos.err.memberHasShifts':
+    'Há plantões futuros atribuídos em meses abertos. Remova-os ou peça uma troca antes.',
+  'equipos.err.adminMustTransfer':
+    'Passe a administração para outro membro antes de sair da equipe.',
+  'equipos.formerMember': 'Ex-membro',
+  'equipos.removeMember': 'Remover',
+  'equipos.removeTitle': 'Remover da equipe?',
+  'equipos.removeText':
+    '<b>{member}</b> deixa de ver a equipe. Os plantões passados e as ordens de pagamento ficam no histórico.',
+  'equipos.removeConfirm': 'Remover da equipe',
+  'equipos.exitHeading': 'SAIR OU ARQUIVAR',
+  'equipos.leaveTeam': 'Sair da equipe',
+  'equipos.leaveTitle': 'Sair de {team}?',
+  'equipos.leaveText':
+    'Você deixa de ver o calendário e as trocas desta equipe. Para voltar, precisa de um convite novo.',
+  'equipos.leaveTextLastAdmin':
+    'Você é o único membro. Ao sair, a equipe é arquivada e os convites ativos são anulados.',
+  'equipos.archiveTeam': 'Arquivar equipe',
+  'equipos.archiveTitle': 'Arquivar {team}?',
+  'equipos.archiveText':
+    'Ninguém poderá abrir esta equipe. Os convites ativos são anulados e as trocas pendentes, canceladas.',
+  'equipos.archiveConfirm': 'Arquivar',
+  'equipos.cancelShift': 'Remover plantão',
+  'equipos.cancelShiftTitle': 'Remover este plantão?',
+  'equipos.cancelShiftText':
+    'O plantão de <b>{member}</b> em {date} sai do calendário. Se havia uma troca pendente, ela é cancelada.',
+  'equipos.leftBanner': 'Você saiu de {team}.',
+  'equipos.archivedBanner': '{team} foi arquivada.',
 
   'fin.title': 'Plantões & Finanças',
   'fin.tabFinanzas': 'Finanças',

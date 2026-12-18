@@ -173,6 +173,7 @@ export function TeamCalendarPanel({
   onChangePeriod,
   onOpenAssign,
   onOpenSwap,
+  onCancelShift,
 }: {
   t: Translator;
   period: Period;
@@ -189,7 +190,9 @@ export function TeamCalendarPanel({
   onChangePeriod: (p: Period) => void;
   onOpenAssign: (d: IsoDate) => void;
   onOpenSwap: (s: TeamShift) => void;
+  onCancelShift: (s: TeamShift) => void;
 }) {
+  const [cancelCandidate, setCancelCandidate] = useState<TeamShift | null>(null);
   const activeDayRef = useRef<HTMLButtonElement>(null);
   const shouldFocusDay = useRef(false);
   const activeDate = periodOf(selectedDate) === period ? selectedDate : `${period}-01`;
@@ -431,12 +434,67 @@ export function TeamCalendarPanel({
                       {t.t('equipos.swapPendingTag')}
                     </span>
                   )}
+                  {isAdmin && !shiftClosed && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setCancelCandidate(sh)}
+                      style={{
+                        ...eqControlBtn,
+                        height: 38,
+                        padding: '0px 12px',
+                        borderRadius: 14,
+                        border: '1.5px solid var(--bad)',
+                        background: 'transparent',
+                        color: 'var(--bad-ink)',
+                        font: '800 12.5px Manrope, sans-serif',
+                      }}
+                    >
+                      {t.t('equipos.cancelShift')}
+                    </button>
+                  )}
                 </div>
               );
             })}
           </div>
         )}
       </section>
+
+      {cancelCandidate && (
+        <SolDialog
+          manageFocus
+          icon="trash"
+          kind="bad"
+          onClose={() => setCancelCandidate(null)}
+          title={t.t('equipos.cancelShiftTitle')}
+          text={
+            <Rich
+              text={t.t('equipos.cancelShiftText', {
+                member: memberLabel(cancelCandidate.memberId, members, currentUserId, t),
+                date: t.date(asuncionDateOf(cancelCandidate.startsAt)).replace(/[.,]/g, ''),
+              })}
+            />
+          }
+          actions={
+            <>
+              <SolBtn
+                kind="bad"
+                h={50}
+                onClick={() => {
+                  const chosen = cancelCandidate;
+                  setCancelCandidate(null);
+                  onCancelShift(chosen);
+                }}
+              >
+                {t.t('equipos.cancelShift')}
+              </SolBtn>
+              <SolBtn kind="ghost" h={48} onClick={() => setCancelCandidate(null)}>
+                {t.t('common.cancel')}
+              </SolBtn>
+            </>
+          }
+        />
+      )}
     </div>
   );
 }
@@ -653,6 +711,10 @@ export function TeamManagementPanel({
   onCreateInvite,
   onRevokeInvite,
   onTransferAdmin,
+  teamName,
+  onRemoveMember,
+  onLeaveTeam,
+  onArchiveTeam,
 }: {
   t: Translator;
   members: readonly TeamMember[];
@@ -667,9 +729,19 @@ export function TeamManagementPanel({
   onCreateInvite: (days: InviteExpiryDays) => void;
   onRevokeInvite: (inviteId: string) => void;
   onTransferAdmin: (member: TeamMember) => void;
+  teamName: string;
+  onRemoveMember: (member: TeamMember) => void;
+  onLeaveTeam: () => void;
+  onArchiveTeam: () => void;
 }) {
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
   const [transferCandidate, setTransferCandidate] = useState<TeamMember | null>(null);
+  const [removeCandidate, setRemoveCandidate] = useState<TeamMember | null>(null);
+  const [confirmExit, setConfirmExit] = useState<'leave' | 'archive' | null>(null);
+  const listedMembers = members.filter((m) => !m.removedAt);
+  const othersLinked = members.some(
+    (m) => !m.removedAt && m.userId !== null && m.id !== myMember?.id,
+  );
   const createInviteControl = useRef<HTMLDivElement>(null);
   const expiryControls = useRef<HTMLDivElement>(null);
   const currentUserId = myMember?.userId ?? null;
@@ -689,11 +761,14 @@ export function TeamManagementPanel({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <section style={eqCard}>
-        <span style={eyebrow}>{t.t('equipos.membersHeading', { count: members.length })}</span>
+        <span style={eyebrow}>
+          {t.t('equipos.membersHeading', { count: listedMembers.length })}
+        </span>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {members.map((m) => {
+          {listedMembers.map((m) => {
             const label = memberLabel(m.id, members, currentUserId, t);
             const canTransfer = isAdmin && m.userId !== null && m.id !== myMember?.id;
+            const canRemove = canTransfer && m.role !== 'admin';
             return (
               <div
                 key={m.id}
@@ -744,6 +819,25 @@ export function TeamManagementPanel({
                     }}
                   >
                     {t.t('equipos.transferAdmin')}
+                  </button>
+                )}
+                {canRemove && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setRemoveCandidate(m)}
+                    style={{
+                      ...eqControlBtn,
+                      height: 36,
+                      padding: '0px 12px',
+                      borderRadius: 12,
+                      border: '1.5px solid var(--bad)',
+                      background: 'transparent',
+                      color: 'var(--bad-ink)',
+                      font: '800 12px Manrope, sans-serif',
+                    }}
+                  >
+                    {t.t('equipos.removeMember')}
                   </button>
                 )}
               </div>
@@ -920,6 +1014,97 @@ export function TeamManagementPanel({
             </div>
           )}
         </section>
+      )}
+
+      <section style={eqCard}>
+        <span style={eyebrow}>{t.t('equipos.exitHeading')}</span>
+        {isAdmin && othersLinked ? (
+          <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--muted)', lineHeight: 1.4 }}>
+            {t.t('equipos.err.adminMustTransfer')}
+          </span>
+        ) : (
+          <SolBtn kind="ghost" h={48} disabled={busy} onClick={() => setConfirmExit('leave')}>
+            {t.t('equipos.leaveTeam')}
+          </SolBtn>
+        )}
+        {isAdmin && (
+          <SolBtn kind="badsoft" h={48} disabled={busy} onClick={() => setConfirmExit('archive')}>
+            {t.t('equipos.archiveTeam')}
+          </SolBtn>
+        )}
+      </section>
+
+      {removeCandidate && (
+        <SolDialog
+          manageFocus
+          icon="user"
+          kind="bad"
+          onClose={() => setRemoveCandidate(null)}
+          title={t.t('equipos.removeTitle')}
+          text={
+            <Rich
+              text={t.t('equipos.removeText', {
+                member: memberLabel(removeCandidate.id, members, currentUserId, t),
+              })}
+            />
+          }
+          actions={
+            <>
+              <SolBtn
+                kind="bad"
+                h={50}
+                onClick={() => {
+                  const chosen = removeCandidate;
+                  setRemoveCandidate(null);
+                  onRemoveMember(chosen);
+                }}
+              >
+                {t.t('equipos.removeConfirm')}
+              </SolBtn>
+              <SolBtn kind="ghost" h={48} onClick={() => setRemoveCandidate(null)}>
+                {t.t('common.cancel')}
+              </SolBtn>
+            </>
+          }
+        />
+      )}
+
+      {confirmExit && (
+        <SolDialog
+          manageFocus
+          icon={confirmExit === 'archive' ? 'trash' : 'user'}
+          kind="bad"
+          onClose={() => setConfirmExit(null)}
+          title={t.t(confirmExit === 'archive' ? 'equipos.archiveTitle' : 'equipos.leaveTitle', {
+            team: teamName,
+          })}
+          text={t.t(
+            confirmExit === 'archive'
+              ? 'equipos.archiveText'
+              : isAdmin
+                ? 'equipos.leaveTextLastAdmin'
+                : 'equipos.leaveText',
+          )}
+          actions={
+            <>
+              <SolBtn
+                kind="bad"
+                h={50}
+                onClick={() => {
+                  const chosen = confirmExit;
+                  setConfirmExit(null);
+                  if (chosen === 'archive') onArchiveTeam();
+                  else onLeaveTeam();
+                }}
+              >
+                {t.t(confirmExit === 'archive' ? 'equipos.archiveConfirm' : 'equipos.leaveTeam')}
+              </SolBtn>
+              <SolBtn kind="ghost" h={48} onClick={() => setConfirmExit(null)}>
+                {t.t('common.cancel')}
+              </SolBtn>
+            </>
+          }
+        />
       )}
 
       {transferCandidate && (

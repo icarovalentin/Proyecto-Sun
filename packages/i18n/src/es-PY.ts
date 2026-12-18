@@ -491,6 +491,34 @@ export const esPY = {
   'equipos.inviteSaved': 'Ya guardé el enlace',
   'equipos.err.unknownAction': 'Esta versión del servicio no admite la operación.',
   'equipos.err.unknown': 'No se pudo completar la operación. Intentá de nuevo.',
+  'equipos.err.memberHasShifts':
+    'Hay guardias futuras asignadas en meses abiertos. Quitalas o pedí un cambio antes.',
+  'equipos.err.adminMustTransfer':
+    'Pasá la administración a otro miembro antes de salir del equipo.',
+  'equipos.formerMember': 'Ex miembro',
+  'equipos.removeMember': 'Quitar',
+  'equipos.removeTitle': '¿Quitar del equipo?',
+  'equipos.removeText':
+    '<b>{member}</b> deja de ver el equipo. Sus guardias pasadas y órdenes de pago quedan en el historial.',
+  'equipos.removeConfirm': 'Quitar del equipo',
+  'equipos.exitHeading': 'SALIR O ARCHIVAR',
+  'equipos.leaveTeam': 'Salir del equipo',
+  'equipos.leaveTitle': '¿Salir de {team}?',
+  'equipos.leaveText':
+    'Dejás de ver el calendario y los cambios de este equipo. Para volver, necesitás una invitación nueva.',
+  'equipos.leaveTextLastAdmin':
+    'Sos el único miembro. Al salir, el equipo se archiva y las invitaciones activas se anulan.',
+  'equipos.archiveTeam': 'Archivar equipo',
+  'equipos.archiveTitle': '¿Archivar {team}?',
+  'equipos.archiveText':
+    'Nadie va a poder abrir este equipo. Las invitaciones activas se anulan y los cambios pendientes se cancelan.',
+  'equipos.archiveConfirm': 'Archivar',
+  'equipos.cancelShift': 'Quitar guardia',
+  'equipos.cancelShiftTitle': '¿Quitar esta guardia?',
+  'equipos.cancelShiftText':
+    'La guardia de <b>{member}</b> del {date} sale del calendario. Si tenía un cambio pendiente, se cancela.',
+  'equipos.leftBanner': 'Saliste de {team}.',
+  'equipos.archivedBanner': '{team} quedó archivado.',
 
   'fin.title': 'Guardias & Finanzas',
   'fin.tabFinanzas': 'Finanzas',
