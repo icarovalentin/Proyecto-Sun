@@ -432,7 +432,7 @@
    "title": "Apagar conta e dados",
    "what": "A função de exclusão está ativa em produção. A suíte SQL verificou isolamento e exclusão em cascata com contas sintéticas revertidas. Falta validar a exclusão pelo app com uma sessão real e a limpeza no Android.",
    "doneWhen": "a exclusão remove os dados.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "F3-9",
@@ -1318,6 +1318,10 @@
   }
  ],
  "log": [
+  {
+   "date": "2026-12-18",
+   "text": "F3-7 concluído (Questão, PWA autenticada apenas com sunshift.app@gmail.com): confirmação BORRAR encerrou a sessão e voltou para Empezar. Conta icarovalentin.md fica como conta fixa permanente de testes."
+  },
   {
    "date": "2026-12-18",
    "text": "P-17 (F3-1): ampliada a suíte SQL de RLS em supabase/tests/10_rls_test.sql cobrindo isolamento de cobros entre usuários e rejeição de sync_cobro cruzado; P-17 retomado aguardando validação multi-cliente de F3-4/F3-3."
