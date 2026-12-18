@@ -1320,6 +1320,10 @@
  "log": [
   {
    "date": "2026-12-18",
+   "text": "F3-1 / F0-9: auditoria RLS em supabase/tests/10_rls_test.sql ampliada para bloquear alteração cruzada de holiday_override em guardia alheia."
+  },
+  {
+   "date": "2026-12-18",
    "text": "F4-1 / P-13: adicionada ponte nativa SunDownloadPlugin (MediaStore.Downloads / fallback API < 29) e helper compartilhado fileDownload.ts para exportação CSV, JSON e PDF no Android WebView (aguardando reteste no emulator-5554 para fechamento)."
   },
   {
