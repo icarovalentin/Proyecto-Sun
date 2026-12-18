@@ -3,6 +3,7 @@ import { COUNTRIES } from '@sun/core';
 import { LogoutSheet } from '../components/Overlays';
 import { useCsvExport } from '../components/ExportCsvSheet';
 import { useSun } from '../data/SunContext';
+import { downloadFile } from '../data/fileDownload';
 import { ValidationException } from '../data/store';
 import type { AppRoute } from '../routes';
 import type { ThemeMode } from '../theme';
@@ -42,13 +43,7 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
 
   const handleExportJson = async () => {
     const json = await store.exportBackupJson();
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `sun-backup-${today}.json`;
-    link.click();
-    URL.revokeObjectURL(url);
+    await downloadFile(json, `sun-backup-${today}.json`, 'application/json');
   };
 
   const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
