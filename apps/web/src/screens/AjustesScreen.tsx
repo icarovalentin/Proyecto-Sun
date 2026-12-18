@@ -107,30 +107,9 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
         aria-checked={on}
         aria-label={title}
         onClick={toggle}
-        style={{
-          width: 52,
-          height: 32,
-          borderRadius: 16,
-          border: 'none',
-          background: on ? 'rgb(15, 157, 138)' : 'var(--track)',
-          position: 'relative',
-          padding: 0,
-          flexShrink: 0,
-        }}
+        className="sol-switch"
       >
-        <span
-          style={{
-            position: 'absolute',
-            top: 4,
-            left: on ? 24 : 4,
-            width: 24,
-            height: 24,
-            borderRadius: '50%',
-            background: 'var(--cell)',
-            boxShadow: 'rgba(0, 0, 0, 0.25) 0px 1px 3px',
-            transition: 'left 160ms ease',
-          }}
-        />
+        <span className="sol-switch-knob" aria-hidden="true" />
       </button>
     </div>
   );

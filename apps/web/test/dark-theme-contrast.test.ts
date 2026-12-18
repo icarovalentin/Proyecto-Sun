@@ -111,3 +111,57 @@ describe('V11-4 statistics contrast', () => {
     );
   });
 });
+
+describe('V11-2 lote 2: seletor, sobreposições e feriados', () => {
+  const light = tokens(':root');
+  const dark = { ...light, ...tokens("[data-theme='dark']") };
+
+  it.each([
+    ['claro', light],
+    ['escuro', dark],
+  ])('mantém estados do seletor e contorno de feriado legíveis no tema %s', (_name, theme) => {
+    expect(contrast(theme['ink']!, theme['track']!)).toBeGreaterThanOrEqual(3);
+    expect(contrast(theme['on-tone']!, theme['ok']!)).toBeGreaterThanOrEqual(3);
+    expect(contrast(theme['sol-ink']!, theme['soft']!)).toBeGreaterThanOrEqual(3);
+  });
+
+  it('vincula o seletor ao estado ARIA e a borda de feriado ao token Solsticio', () => {
+    const settings = readFileSync(resolve(__dirname, '../src/screens/AjustesScreen.tsx'), 'utf8');
+    const registro = readFileSync(resolve(__dirname, '../src/screens/RegistroScreen.tsx'), 'utf8');
+    expect(settings).toMatch(/role="switch"\s+aria-checked=\{on\}[\s\S]*?className="sol-switch"/);
+    expect(styles).toMatch(/\.sol-switch\s*\{[^}]*background: var\(--track\)/);
+    expect(styles).toMatch(/\.sol-switch-knob\s*\{[^}]*background: var\(--ink\)/);
+    expect(styles).toMatch(/\.sol-switch\[aria-checked='true'\]\s*\{[^}]*background: var\(--ok\)/);
+    expect(styles).toMatch(
+      /\.sol-switch\[aria-checked='true'\] \.sol-switch-knob\s*\{[^}]*background: var\(--on-tone\)/,
+    );
+    expect(registro).toContain("!active && isHolidayDay ? '1.5px solid var(--sol-ink)'");
+    expect(registro).not.toContain('--sun-soft');
+  });
+
+  it('aplica borda e sombra nas superfícies e reserva o scrim para modais', () => {
+    const overlays = readFileSync(resolve(__dirname, '../src/components/Overlays.tsx'), 'utf8');
+    const registro = readFileSync(resolve(__dirname, '../src/screens/RegistroScreen.tsx'), 'utf8');
+    expect(styles).toMatch(
+      /\.sol-overlay-surface\s*\{[^}]*border: 1px solid var\(--surface-border\)/,
+    );
+    expect(styles).toContain('--surface-border: transparent;');
+    expect(styles).toContain('--surface-border: var(--line);');
+    expect(overlays.match(/sol-overlay-surface/g)).toHaveLength(3);
+    expect(overlays).toContain("background: 'var(--scrim)'");
+    expect(overlays).toContain("boxShadow: 'var(--sheet-shadow)'");
+    expect(overlays).toContain("boxShadow: 'var(--dialog-shadow)'");
+    expect(registro).toContain("background: 'var(--scrim)'");
+    expect(registro).toContain('className="sol-overlay-surface"');
+    expect(registro).toContain("boxShadow: 'var(--dialog-shadow)'");
+    for (const screen of ['Finanzas', 'Resumen']) {
+      const content = readFileSync(
+        resolve(__dirname, `../src/screens/${screen}Screen.tsx`),
+        'utf8',
+      );
+      expect(content).toMatch(
+        /className="sol-overlay-surface"\s+role="listbox"[\s\S]*?boxShadow: 'var\(--dialog-shadow\)'/,
+      );
+    }
+  });
+});

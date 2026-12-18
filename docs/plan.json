@@ -2158,6 +2158,10 @@
   {
    "date": "2026-12-17",
    "text": "Escolha registrada (Doutor Destino): lote pequeno V11-2 (Modo escuro, sem aparelho) — escopo/critério: revisão visual/WCAG das telas e overlays restantes (Lanterna Verde), auditoria de contrato de tema/i18n/testes (Superman) e implementação/testes web (Flash), mantendo P-16..P-18 pausados."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "V11-2 (lote 2): contraste do seletor em Ajustes e da borda de feriado no Registro. Diálogos, folhas e menus do Resumen e de Finanzas ganharam borda e sombra que acompanham o tema."
   }
  ]
 }
