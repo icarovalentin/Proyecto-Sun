@@ -66,6 +66,7 @@ import {
   InstitucionInformeScreen,
 } from './screens/DatosScreens';
 import { EquiposScreen } from './screens/EquiposScreen';
+import type { PeriodFilter } from './finanzas/finanzasModel';
 import { FinanzasScreen } from './screens/FinanzasScreen';
 import { GuardiaDetalleScreen } from './screens/GuardiaDetalleScreen';
 import { FeriadosScreen } from './screens/FeriadosScreen';
@@ -90,6 +91,7 @@ interface NavOpts {
   blockMode?: 'diurna' | 'nocturna' | '24h';
   institutionId?: string | null;
   batchKey?: string | null;
+  periodFilter?: PeriodFilter;
   email?: string;
   createAccount?: boolean;
   recovery?: boolean;
@@ -835,7 +837,12 @@ function SunShellRouter({
       )}
       {route === 'resumen' && <ResumenScreen onNavigate={navigate} />}
       {(route === 'finanzas' || route === 'guardias') && (
-        <FinanzasScreen key={route} activeLens={route} onNavigate={navigate} />
+        <FinanzasScreen
+          key={route}
+          activeLens={route}
+          initialPeriodFilter={navOpts.periodFilter}
+          onNavigate={navigate}
+        />
       )}
       {route === 'lote' && <LoteScreen batchKey={navOpts.batchKey} onNavigate={navigate} />}
       {route === 'equipos' && (

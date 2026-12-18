@@ -1,11 +1,11 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import type { Batch, Institution } from '@sun/core';
 import type { Translator } from '@sun/i18n';
 import { SolEmptyState } from '../components/Overlays';
 import { abbrevName, compactMoney } from '../ui/names';
 import { StatusChip } from '../ui/parts';
 import { DISPLAY, eyebrow, PATH, Svg } from '../ui/sol';
-import type { FinancePeriodSummary, OverdueSummary, PeriodFilter } from './finanzasModel';
+import type { FinancePeriodSummary, PeriodFilter } from './finanzasModel';
 import { SolAmberNotice } from '../ui/amberNotice';
 
 export interface FinanzasDesktopProps {
@@ -15,7 +15,8 @@ export interface FinanzasDesktopProps {
   periodMenu: ReactNode;
   kpi: FinancePeriodSummary;
   periodStats: { count: number; hours: number; lotesCount: number; overdueCount: number };
-  overdue: OverdueSummary;
+  billingAlerts: ReactNode;
+  billingListHeading: Ref<HTMLHeadingElement>;
   batches: Batch[];
   visibleBatches: Batch[];
   upcomingBatches: Batch[];
@@ -42,7 +43,8 @@ export function FinanzasDesktop({
   periodMenu,
   kpi,
   periodStats,
-  overdue,
+  billingAlerts,
+  billingListHeading,
   batches,
   visibleBatches,
   upcomingBatches,
@@ -63,10 +65,6 @@ export function FinanzasDesktop({
     periodFilter === 'all'
       ? t.t('fin.heroAll')
       : t.t('fin.heroMonth', { month: monthOnlyLabel(periodFilter).toUpperCase() });
-  const overdueInstName = overdue.firstBatch
-    ? (institutionsById.get(overdue.firstBatch.institutionId)?.name ??
-      overdue.firstBatch.institutionId)
-    : '';
   const pdfTarget = visibleBatches[0] ?? batches[0] ?? null;
   const pdfInstName = pdfTarget
     ? abbrevName(institutionsById.get(pdfTarget.institutionId)?.name ?? pdfTarget.institutionId)
@@ -367,72 +365,11 @@ export function FinanzasDesktop({
                 </SolAmberNotice>
               )}
 
-              {overdue.count > 0 && overdue.firstBatch && (
-                <section
-                  role="alert"
-                  style={{
-                    margin: 0,
-                    padding: '12px 14px',
-                    borderRadius: 20,
-                    background: 'var(--bad-bg)',
-                    color: 'var(--bad-dark)',
-                    display: 'flex',
-                    gap: 12,
-                    alignItems: 'flex-start',
-                  }}
-                >
-                  <span
-                    style={{
-                      width: 34,
-                      height: 34,
-                      borderRadius: '50%',
-                      background: 'var(--bad)',
-                      color: 'var(--on-tone)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0,
-                    }}
-                  >
-                    <Svg size={18} sw={2.2}>
-                      <circle cx="12" cy="12" r="9" />
-                      <path d="M12 7v5l3 2" />
-                    </Svg>
-                  </span>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
-                    <span style={{ fontSize: 12.5, lineHeight: 1.4, fontWeight: 600 }}>
-                      {overdue.count === 1
-                        ? t.t('fin.overdueOne', { days: overdue.maxDaysOverdue })
-                        : t.t('fin.overdueMany', { count: overdue.count })}{' '}
-                      <b>{t.money(overdue.total)}</b>{' '}
-                      {t.t('fin.overdueFrom', {
-                        inst: overdueInstName,
-                        month: monthOnlyLabel(overdue.firstBatch.period).toLowerCase(),
-                      })}
-                    </span>
-                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                      <button
-                        type="button"
-                        onClick={() => onOpenLote(overdue.firstBatch!.key)}
-                        style={{
-                          height: 32,
-                          padding: '0px 12px',
-                          borderRadius: 16,
-                          border: 'none',
-                          background: 'var(--bad-dark)',
-                          color: 'var(--on-tone)',
-                          font: '800 12px Manrope, sans-serif',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        {t.t('fin.claim')}
-                      </button>
-                    </div>
-                  </div>
-                </section>
-              )}
+              {billingAlerts}
 
               <h2
+                ref={billingListHeading}
+                tabIndex={-1}
                 style={{
                   margin: '6px 0 0',
                   fontFamily: DISPLAY,

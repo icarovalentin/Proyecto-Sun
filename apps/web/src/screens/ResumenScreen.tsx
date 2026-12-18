@@ -4,7 +4,8 @@ import type { IsoDate } from '@sun/core';
 import { capitalize } from '../calendar/calendarModel';
 import { SolEmptyState } from '../components/Overlays';
 import { useSun } from '../data/SunContext';
-import { availablePeriods } from '../finanzas/finanzasModel';
+import { BillingAlertBanner } from '../finanzas/BillingAlertBanner';
+import { availablePeriods, billingNotices } from '../finanzas/finanzasModel';
 import {
   availableYears,
   computeResumen,
@@ -31,7 +32,10 @@ const EMPTY_RAY_ANGLES = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330]
 export function ResumenScreen({
   onNavigate,
 }: {
-  onNavigate?: (route: AppRoute, opts?: { date?: IsoDate }) => void;
+  onNavigate?: (
+    route: AppRoute,
+    opts?: { date?: IsoDate; batchKey?: string; periodFilter?: 'all' },
+  ) => void;
 } = {}) {
   const { state, store } = useSun();
   const { t, today, institutions, guardias, batches, prefs } = state;
@@ -69,6 +73,19 @@ export function ResumenScreen({
   const revenueGoal = useMemo(
     () => computeRevenueGoal({ goal: prefs.monthlyGoal, scope, guardias, today }),
     [prefs.monthlyGoal, scope, guardias, today],
+  );
+
+  const notices = useMemo(() => billingNotices(batches, today), [batches, today]);
+  const billingAlerts = onNavigate && (
+    <BillingAlertBanner
+      t={t}
+      notices={notices}
+      compact
+      desktop={desktop}
+      institutionName={(id) => institutions.find((institution) => institution.id === id)?.name}
+      onOpenBatch={(batchKey) => onNavigate('lote', { batchKey })}
+      onViewBilling={() => onNavigate('finanzas', { periodFilter: 'all' })}
+    />
   );
 
   const titleNode = (() => {
@@ -410,6 +427,7 @@ export function ResumenScreen({
         bestMonth={desktopStats.bestMonth}
         aging={desktopStats.aging}
         revenueGoal={revenueGoal}
+        billingAlerts={billingAlerts}
         onSaveGoal={async (goal) => {
           await store.savePrefs({ monthlyGoal: goal });
         }}
@@ -452,6 +470,7 @@ export function ResumenScreen({
         </h1>
         {scopeMenuEl}
       </header>
+      {billingAlerts}
 
       {guardias.length === 0 ? (
         <SolEmptyState

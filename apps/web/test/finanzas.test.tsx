@@ -203,6 +203,36 @@ describe('Finanzas, Guardias and Lote Solsticio screens (F1-4)', () => {
     expect(html).toContain('H. de Clínicas');
   });
 
+  it('surfaces billing alerts from other months in Finanzas and Resumen', async () => {
+    const { store } = createStore('2026-12-10T12:00:00Z');
+    const { ips } = await seedSampleData(store);
+    const outsideWindow = await store.saveInstitution({
+      name: 'Clínica Ficticia',
+      color: ips.color,
+      rates: ips.rates,
+      times: DEFAULT_TIMES,
+      diaPago: 18,
+    });
+    await store.saveGuardia(outsideWindow.id, {
+      date: '2026-11-18',
+      start: '07:00',
+      end: '19:00',
+    });
+    const auth = createFakeAuthController(authUser);
+    const finance = renderToStaticMarkup(
+      <SunApp initialRoute="finanzas" store={store} auth={auth} />,
+    );
+    expect(finance).toContain('1 lote vence hoy');
+    expect(finance).toContain('1 lote vencido hace 15 días');
+    expect(finance.indexOf('1 lote vencido')).toBeLessThan(finance.indexOf('1 lote vence hoy'));
+    const summary = renderToStaticMarkup(
+      <SunApp initialRoute="resumen" store={store} auth={auth} />,
+    );
+    expect(summary).toContain('1 lote vencido hace 15 días');
+    expect(summary).toContain('+ 1 lote por vencer');
+    expect(summary).not.toContain('1 lote vence hoy');
+  });
+
   it('renders Guardias lens (AGuardias) grouped by week with holiday and status labels', async () => {
     const { store } = createStore();
     await seedSampleData(store);
