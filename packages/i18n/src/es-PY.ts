@@ -526,6 +526,7 @@ export const esPY = {
   'equipos.sunLegend': 'Guardias del mes por persona',
   'equipos.onDutyNow': 'De guardia ahora: {name}',
   'equipos.nobodyOnDuty': 'Nadie del equipo está de guardia ahora',
+  'equipos.memberMonthCount': 'Guardias del mes: {count}',
 
   'fin.title': 'Guardias & Finanzas',
   'fin.tabFinanzas': 'Finanzas',

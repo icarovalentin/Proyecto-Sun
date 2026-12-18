@@ -523,6 +523,7 @@ export const ptBR: Catalog = {
   'equipos.sunLegend': 'Plantões do mês por pessoa',
   'equipos.onDutyNow': 'De plantão agora: {name}',
   'equipos.nobodyOnDuty': 'Ninguém da equipe está de plantão agora',
+  'equipos.memberMonthCount': 'Plantões do mês: {count}',
 
   'fin.title': 'Plantões & Finanças',
   'fin.tabFinanzas': 'Finanças',
