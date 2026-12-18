@@ -1136,8 +1136,8 @@ function RegistroForm({
           width: 34,
           height: 34,
           borderRadius: '50%',
-          background: tone === 'bad' ? '#D6336C' : 'var(--ink)',
-          color: tone === 'bad' ? '#FFFFFF' : 'var(--bg)',
+          background: tone === 'bad' ? 'var(--bad)' : 'var(--ink)',
+          color: tone === 'bad' ? 'var(--on-bad)' : 'var(--bg)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -1970,7 +1970,11 @@ function RegistroForm({
                         ? 'var(--sol)'
                         : 'var(--ink)'
                       : 'transparent',
-                    color: on ? (opt.id === 'feriado' ? '#1D1B2C' : 'var(--bg)') : 'var(--ink)',
+                    color: on
+                      ? opt.id === 'feriado'
+                        ? 'var(--on-sol)'
+                        : 'var(--bg)'
+                      : 'var(--ink)',
                     font: `${on ? 800 : 700} 12.5px Manrope, sans-serif`,
                     ...(usesManualHoliday
                       ? { whiteSpace: 'normal', overflowWrap: 'anywhere' }

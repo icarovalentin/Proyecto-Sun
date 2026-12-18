@@ -113,7 +113,7 @@ export function InstalarIphoneSheet({ t, onDismiss }: { t: Translator; onDismiss
           <span style={stepText}>
             <Rich text={t.t('ios.step1')} />
           </span>
-          <span style={{ ...iconBox, color: '#2F6FED' }}>
+          <span style={{ ...iconBox, color: 'var(--ink)' }}>
             <svg
               width="20"
               height="20"

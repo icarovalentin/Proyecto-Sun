@@ -2166,6 +2166,10 @@
   {
    "date": "2026-12-17",
    "text": "V11-2 (lote 2 contrato): normalização segura de DevicePrefs.theme para claro em valores inválidos no refresh, savePrefs, backup JSON e espelho SQLite nativo (Superman)."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "V11-2 (lote 2): o ícone de compartilhamento do iPhone, os alertas de Registro e Finanzas e os realces laranja de Conta, Datos e Registro passaram a usar as cores do tema, com testes de contraste claro e escuro."
   }
  ]
 }

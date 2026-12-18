@@ -136,7 +136,7 @@ export function EditarPerfilScreen({
             height: 64,
             borderRadius: '50%',
             background: 'var(--sol)',
-            color: '#1D1B2C',
+            color: 'var(--on-sol)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
