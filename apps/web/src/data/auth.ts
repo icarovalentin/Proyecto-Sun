@@ -7,6 +7,7 @@ import {
   isAndroidApp,
   webAuthCallback,
 } from './authCallback';
+import { createEnvironmentDebugAccountGuard, type DebugAccountGuard } from './debugAccountGuard';
 
 export interface AuthUser {
   id: string;
@@ -62,11 +63,34 @@ export function createBrowserSupabaseClient(
   const cleanKey = anonKey?.trim();
   if (!cleanUrl || !cleanKey) return null;
   const native = isAndroidApp();
+  const debugGuard = createEnvironmentDebugAccountGuard();
+  const debugStorage = new Map<string, string>();
   return createClient(cleanUrl, cleanKey, {
     auth: {
       persistSession: true,
       autoRefreshToken: true,
-      detectSessionInUrl: !native,
+      ...(debugGuard.enabled
+        ? {
+            storageKey: 'sun-debug-auth',
+            storage: {
+              getItem: async (key: string) => debugStorage.get(key) ?? null,
+              setItem: async (key: string, value: string) => {
+                try {
+                  const parsed = JSON.parse(value) as {
+                    user?: { id?: string; email?: string | null };
+                  };
+                  const raw = parsed.user;
+                  if (!raw?.id || !debugGuard.isAllowed({ id: raw.id, email: raw.email })) return;
+                } catch {
+                  return;
+                }
+                debugStorage.set(key, value);
+              },
+              removeItem: async (key: string) => void debugStorage.delete(key),
+            },
+          }
+        : {}),
+      detectSessionInUrl: !debugGuard.enabled && !native,
       flowType: native ? 'pkce' : 'implicit',
     },
   });
@@ -77,10 +101,14 @@ export function createBrowserSupabaseClient(
  */
 export function createAuthController(
   client: SupabaseClient | null,
-  { native = isAndroidApp(), bridge = SunAuth }: { native?: boolean; bridge?: typeof SunAuth } = {},
+  {
+    native = isAndroidApp(),
+    bridge = SunAuth,
+    debugGuard = createEnvironmentDebugAccountGuard(),
+  }: { native?: boolean; bridge?: typeof SunAuth; debugGuard?: DebugAccountGuard } = {},
 ): AuthController {
   const webCallback =
-    !native && typeof window !== 'undefined'
+    !debugGuard.enabled && !native && typeof window !== 'undefined'
       ? webAuthCallback(new URL(window.location.href))
       : null;
   let webCallbackPending = !!webCallback;
@@ -98,6 +126,10 @@ export function createAuthController(
   let watcherSeq = 0;
   let rejectedCallback = false;
   let webInitialization: Promise<void> | undefined;
+
+  const blocked = (): AuthResult => ({ ok: false, message: 'debug_identity_blocked' });
+  const allowedUser = (raw: { id: string; email?: string | null } | null) =>
+    debugGuard.isAllowed(raw);
 
   function rememberBounded(set: Set<string>, value: string, max = 64) {
     if (set.has(value)) return;
@@ -191,7 +223,11 @@ export function createAuthController(
       if (!client) return null;
       await finishWeb();
       const { data } = await client.auth.getSession();
-      const user = mapSupabaseUser(data.session?.user ?? null);
+      const raw = data.session?.user ?? null;
+      if (!allowedUser(raw)) {
+        return null;
+      }
+      const user = mapSupabaseUser(raw);
       if (webCallbackPending && webCallback?.recovery && !webCallbackFailed && user) {
         setRecovery(user.id);
       }
@@ -202,7 +238,12 @@ export function createAuthController(
     subscribe(listener) {
       if (!client) return () => {};
       const { data } = client.auth.onAuthStateChange((event, session) => {
-        const user = mapSupabaseUser(session?.user ?? null);
+        const raw = session?.user ?? null;
+        if (!allowedUser(raw)) {
+          listener(null, event);
+          return;
+        }
+        const user = mapSupabaseUser(raw);
         if (event === 'PASSWORD_RECOVERY' && user) {
           setRecovery(user.id);
           webCallbackPending = false;
@@ -216,6 +257,7 @@ export function createAuthController(
 
     watchCallbacks(onError) {
       if (!client) return () => {};
+      if (debugGuard.enabled) return () => {};
       let active = true;
       if (!native) {
         void finishWeb()
@@ -261,8 +303,9 @@ export function createAuthController(
     async updatePassword(password) {
       if (!client) return { ok: false, message: 'not_configured' };
       const { data } = await client.auth.getSession();
-      if (!data.session || !isRecovering(data.session.user.id))
-        return { ok: false, message: 'recovery_session' };
+      const raw = data.session?.user ?? null;
+      if (!allowedUser(raw)) return blocked();
+      if (!raw || !isRecovering(raw.id)) return { ok: false, message: 'recovery_session' };
       const { error } = await client.auth.updateUser({ password });
       if (error) return { ok: false, message: error.message };
       setRecovery(null);
@@ -271,6 +314,10 @@ export function createAuthController(
 
     async cancelRecovery() {
       if (!client) return { ok: true };
+      if (debugGuard.enabled) {
+        const { data } = await client.auth.getSession();
+        if (!allowedUser(data.session?.user ?? null)) return blocked();
+      }
       const { error } = await client.auth.signOut({ scope: 'local' });
       if (error) return { ok: false, message: error.message };
       setRecovery(null);
@@ -279,6 +326,7 @@ export function createAuthController(
 
     async signInWithGoogle() {
       if (!client) return { ok: false, message: 'not_configured' };
+      if (debugGuard.enabled) return blocked();
       const { data, error } = await client.auth.signInWithOAuth({
         provider: 'google',
         options: native
@@ -299,26 +347,40 @@ export function createAuthController(
 
     async signUpWithEmail(email, password) {
       if (!client) return { ok: false, message: 'not_configured' };
+      if (!debugGuard.isAllowedEmail(email)) return blocked();
       const { data, error } = await client.auth.signUp({
         email: email.trim(),
         password,
         options: { emailRedirectTo: redirectTo(), data: { sun_signup_onboarding: 1 } },
       });
       if (error) return { ok: false, message: error.message };
+      if (data.session && !allowedUser(data.session.user)) return blocked();
       return { ok: true, needsConfirmation: !data.session };
     },
 
     async signInWithEmail(email, password) {
       if (!client) return { ok: false, message: 'not_configured' };
-      const { error } = await client.auth.signInWithPassword({
+      if (!debugGuard.isAllowedEmail(email)) return blocked();
+      const { data, error } = await client.auth.signInWithPassword({
         email: email.trim(),
         password,
       });
-      return error ? { ok: false, message: error.message } : { ok: true };
+      if (error) return { ok: false, message: error.message };
+      if (!debugGuard.enabled) return { ok: true };
+      const responseUser = data?.user ?? null;
+      const responseSessionUser = data?.session?.user ?? null;
+      return responseSessionUser &&
+        responseUser &&
+        responseUser.id === responseSessionUser.id &&
+        allowedUser(responseUser) &&
+        allowedUser(responseSessionUser)
+        ? { ok: true }
+        : blocked();
     },
 
     async resetPassword(email) {
       if (!client) return { ok: false, message: 'not_configured' };
+      if (!debugGuard.isAllowedEmail(email)) return blocked();
       const { error } = await client.auth.resetPasswordForEmail(email.trim(), {
         redirectTo: redirectTo(),
       });
@@ -327,6 +389,7 @@ export function createAuthController(
 
     async resendConfirmation(email) {
       if (!client) return { ok: false, message: 'not_configured' };
+      if (!debugGuard.isAllowedEmail(email)) return blocked();
       const { error } = await client.auth.resend({
         type: 'signup',
         email: email.trim(),

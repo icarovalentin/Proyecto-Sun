@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@sun/data';
 import { createAuthController, createBrowserSupabaseClient } from '../src/data/auth';
 import { ANDROID_AUTH_REDIRECT, androidCallback, webAuthCallback } from '../src/data/authCallback';
+import { createDebugAccountGuard } from '../src/data/debugAccountGuard';
 
 describe('Supabase Auth controller (F3-2 / F3-7)', () => {
   it('stays safely disabled when env vars are missing', async () => {
@@ -33,7 +34,9 @@ describe('Supabase Auth controller (F3-2 / F3-7)', () => {
         .mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } }),
       signInWithOAuth: vi.fn().mockResolvedValue({ error: null }),
       signUp: vi.fn().mockResolvedValue({ data: { session: null }, error: null }),
-      signInWithPassword: vi.fn().mockResolvedValue({ error: null }),
+      signInWithPassword: vi
+        .fn()
+        .mockResolvedValue({ data: { user: confirmedUser, session }, error: null }),
       resetPasswordForEmail: vi.fn().mockResolvedValue({ error: null }),
       resend: vi.fn().mockResolvedValue({ error: null }),
       signOut: vi.fn().mockResolvedValue({ error: null }),
@@ -88,6 +91,9 @@ function fakeSessionClient() {
       error: null,
     }),
     signUp: vi.fn().mockResolvedValue({ data: { session: null }, error: null }),
+    signInWithPassword: vi
+      .fn()
+      .mockResolvedValue({ data: { user: confirmedUser, session }, error: null }),
     resend: vi.fn().mockResolvedValue({ error: null }),
     resetPasswordForEmail: vi.fn().mockResolvedValue({ error: null }),
     exchangeCodeForSession: vi.fn().mockResolvedValue({ data: { session }, error: null }),
@@ -134,6 +140,129 @@ function nativeBridge(url?: string) {
 
 afterEach(() => vi.unstubAllGlobals());
 
+describe('debug fictional-account guard', () => {
+  it('allows an explicitly fictional email through email auth and session restore', async () => {
+    const { auth, client, emit } = fakeSessionClient();
+    const ctrl = createAuthController(client, {
+      debugGuard: createDebugAccountGuard({
+        enabled: true,
+        allowedUserIds: ['u-1'],
+        allowedEmails: ['test@example.invalid'],
+      }),
+    });
+    const listener = vi.fn();
+    ctrl.subscribe(listener);
+    expect(await ctrl.signInWithEmail(' TEST@example.invalid ', 'example-pass')).toEqual({
+      ok: true,
+    });
+    expect(await ctrl.signUpWithEmail('test@example.invalid', 'example-pass')).toEqual({
+      ok: true,
+      needsConfirmation: true,
+    });
+    emit('SIGNED_IN');
+    expect(listener).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'u-1', email: 'test@example.invalid' }),
+      'SIGNED_IN',
+    );
+    expect(await ctrl.getUser()).toEqual(expect.objectContaining({ id: 'u-1' }));
+    expect(auth.signInWithPassword).toHaveBeenCalled();
+  });
+
+  it('blocks unauthorised email flows and clears an automatically restored session', async () => {
+    const { auth, client, emit } = fakeSessionClient();
+    const ctrl = createAuthController(client, {
+      debugGuard: createDebugAccountGuard({ enabled: true, allowedUserIds: ['fictional-only'] }),
+    });
+    const listener = vi.fn();
+    ctrl.subscribe(listener);
+    expect(await ctrl.signInWithEmail('real-looking@example.com', 'example-pass')).toEqual({
+      ok: false,
+      message: 'debug_identity_blocked',
+    });
+    expect(await ctrl.signUpWithEmail('real-looking@example.com', 'example-pass')).toEqual({
+      ok: false,
+      message: 'debug_identity_blocked',
+    });
+    expect(await ctrl.resetPassword('real-looking@example.com')).toEqual({
+      ok: false,
+      message: 'debug_identity_blocked',
+    });
+    expect(auth.signInWithPassword).not.toHaveBeenCalled();
+    expect(auth.signUp).not.toHaveBeenCalled();
+    expect(auth.resetPasswordForEmail).not.toHaveBeenCalled();
+    expect(await ctrl.getUser()).toBeNull();
+    expect(auth.signOut).not.toHaveBeenCalled();
+    emit('SIGNED_IN');
+    expect(listener).toHaveBeenLastCalledWith(null, 'SIGNED_IN');
+    expect(await ctrl.signInWithGoogle()).toEqual({ ok: false, message: 'debug_identity_blocked' });
+  });
+
+  it('rejects native callback session restoration until its fictional identity is allowed', async () => {
+    const { auth, client } = fakeSessionClient();
+    const { bridge } = nativeBridge(`${ANDROID_AUTH_REDIRECT}?code=fictional`);
+    const ctrl = createAuthController(client, {
+      native: true,
+      bridge,
+      debugGuard: createDebugAccountGuard({ enabled: true, allowedUserIds: ['other-fictional'] }),
+    });
+    const stop = ctrl.watchCallbacks(vi.fn());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(auth.exchangeCodeForSession).not.toHaveBeenCalled();
+    expect(await ctrl.getUser()).toBeNull();
+    expect(auth.signOut).not.toHaveBeenCalled();
+    stop();
+  });
+
+  it('rejects a successful SDK login when its returned session belongs to another identity', async () => {
+    const { auth, client } = fakeSessionClient();
+    auth.signInWithPassword.mockResolvedValueOnce({
+      data: {
+        user: { id: 'other-id', email: 'other@example.invalid' },
+        session: { user: { id: 'other-id', email: 'other@example.invalid' } },
+      },
+      error: null,
+    });
+    const ctrl = createAuthController(client, {
+      debugGuard: createDebugAccountGuard({
+        enabled: true,
+        allowedUserIds: ['u-1'],
+        allowedEmails: ['test@example.invalid'],
+      }),
+    });
+    expect(await ctrl.signInWithEmail('test@example.invalid', 'example-pass')).toEqual({
+      ok: false,
+      message: 'debug_identity_blocked',
+    });
+  });
+  it('rejects a session whose id and email belong to different fictional allowlist entries', async () => {
+    const { client, emit } = fakeSessionClient();
+    const ctrl = createAuthController(client, {
+      debugGuard: createDebugAccountGuard({
+        enabled: true,
+        allowedUserIds: ['u-1'],
+        allowedEmails: ['other@example.invalid'],
+      }),
+    });
+    const listener = vi.fn();
+    ctrl.subscribe(listener);
+    for (const event of [
+      'INITIAL_SESSION',
+      'SIGNED_IN',
+      'TOKEN_REFRESHED',
+      'PASSWORD_RECOVERY',
+    ] as const)
+      emit(event);
+    expect(listener).toHaveBeenLastCalledWith(null, 'PASSWORD_RECOVERY');
+    expect(await ctrl.getUser()).toBeNull();
+  });
+  it('is disabled unless explicitly enabled, preserving production authentication', async () => {
+    const { client } = fakeSessionClient();
+    const ctrl = createAuthController(client, {
+      debugGuard: createDebugAccountGuard({ enabled: false, allowedUserIds: [] }),
+    });
+    expect(await ctrl.signInWithEmail('any@example.invalid', 'example-pass')).toEqual({ ok: true });
+  });
+});
 describe('Android and web authentication callbacks', () => {
   it('opens native Google sign-in outside the WebView and supplies the same redirect for all emails', async () => {
     const { auth, client } = fakeSessionClient();

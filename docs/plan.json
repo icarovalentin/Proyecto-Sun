@@ -446,7 +446,7 @@
    "id": "F4-1",
    "phase": "F4",
    "title": "QA dos fluxos principais",
-   "what": "Registrar, mover, cobrar, desmarcar, editar bloqueado, exportar e sincronizar. O reteste Android da exportação está pausado em P-13. Usar somente sessão e dados fictícios.",
+   "what": "Registrar, mover, cobrar, desmarcar, editar bloqueado, exportar e sincronizar. P-13 retomado para validar a exportação no Android. Falta conferir o conteúdo dos arquivos JSON, CSV e PDF no emulador. Usar somente sessão e dados fictícios.",
    "doneWhen": "os fluxos passam na web e no Android.",
    "status": "andamento"
   },
@@ -608,6 +608,14 @@
    "title": "Guardia acompanha o dedo ao arrastar no calendário",
    "what": "Ao segurar um dia e arrastar a guardia para outro dia, uma cópia do quadradinho pintado segue o dedo (logo acima da ponta do dedo, para o dedo não cobrir a cópia) ou o mouse, o dia de origem fica mais claro e o dia embaixo fica destacado; soltar leva a guardia para lá. A vibração ao pegar e ao soltar continua. No computador, segurar o botão do mouse num dia faz o mesmo. Pedido do Icaro em 17/12.",
    "doneWhen": "a cópia acompanha o dedo e o mouse, some ao soltar e a pergunta de mover aparece para o dia certo.",
+   "status": "andamento"
+  },
+  {
+   "id": "EX-18",
+   "phase": "EX",
+   "title": "Restringir o APK de teste a contas fictícias",
+   "what": "Bloquear o login de contas não autorizadas antes do envio das credenciais. Conferir a identidade na resposta, na restauração e nos eventos de sessão antes de abrir dados. Sem configuração válida, bloquear o acesso.",
+   "doneWhen": "O JavaScript compilado aceita somente a identidade fictícia autorizada nos dois fluxos. O aplicativo de produção mantém o comportamento anterior.",
    "status": "andamento"
   },
   {
@@ -1236,18 +1244,6 @@
    ]
   },
   {
-   "id": "P-13",
-   "title": "Exportação verificável no emulador Android",
-   "status": "pausado",
-   "since": "2026-12-17",
-   "reason": "O PR #205 corrigiu a gravação de arquivos. Em 18/12, após autorização para um APK de depuração, a equipe retomou a preparação e parou antes de gerar ou instalar o APK. Na main 0f6d677 não foi possível comprovar a trava contra contas reais no login e na restauração da sessão.",
-   "unblock": "Confirmar na main a trava nos dois fluxos. Gerar um único APK de depuração e instalar apenas no emulator-5554. Confirmar sessão fictícia antes de exportar e conferir os arquivos JSON, CSV e PDF e seu conteúdo.",
-   "items": [
-    "F3-5",
-    "F4-1"
-   ]
-  },
-  {
    "id": "P-14",
    "title": "Recuperação de senha sem logout da sessão ativa",
    "status": "pausado",
@@ -1318,6 +1314,10 @@
   }
  ],
  "log": [
+  {
+   "date": "2026-12-18",
+   "text": "EX-18 e F4-1: retomada de P-13 condicionada à trava de conta na versão de teste. Antes de gerar o APK, validar o JavaScript e conferir a cópia para o Android. Exportações ainda sem aprovação."
+  },
   {
    "date": "2026-12-18",
    "text": "F4-1 / P-13: retomada autorizada e pausada novamente antes da geração do APK por falta de comprovação da trava de conta na main 0f6d677. Exportações ainda sem validação no emulador."
