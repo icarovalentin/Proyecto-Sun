@@ -6036,3 +6036,63 @@ button {
   color: var(--sol-ink-badge);
   background: var(--sol-bg);
 }
+
+.sol-rest-alert {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: 20px;
+  padding: 12px 14px;
+  background: var(--amb-bg);
+  color: var(--amb-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.sol-rest-alert-icon {
+  display: grid;
+  flex: 0 0 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--amb-icon);
+  color: var(--on-tone);
+}
+
+.sol-rest-alert-icon.is-high {
+  background: var(--amb-ink);
+  font-weight: 800;
+}
+
+.sol-rest-alert-copy {
+  display: flex;
+  flex: 1 1 140px;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.sol-rest-alert button {
+  min-height: 36px;
+  margin-inline-start: auto;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding-inline: 10px;
+  background: var(--amb-ink);
+  color: var(--on-tone);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sol-reg-rest-alert {
+  margin: 14px 16px 0;
+}
+.sol-cal-rest-alert {
+  margin: 10px 16px 0;
+}

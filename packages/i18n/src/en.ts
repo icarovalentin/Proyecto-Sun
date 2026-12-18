@@ -1248,4 +1248,13 @@ export const en: Catalog = {
     'You know the essentials of Sun. Replay this walkthrough anytime from Profile → View gesture demo.',
   'demo.finish': 'Start using Sun',
   'demo.restart': 'Replay practice',
+  'rest.alertTitle': 'Back-to-back shifts without rest',
+  'rest.alertTitleHigh': 'Many back-to-back shifts without rest',
+  'rest.regBody':
+    'This entry brings you to {count} back-to-back shifts without rest ({hours} h) · {range}.',
+  'rest.calBody': '{count} back-to-back shifts without rest ({hours} h) · {range}.',
+  'rest.moreStreaks':
+    '+ {count, plural, one {# more streak} other {# more streaks}} in this period',
+  'rest.range': 'from {start} to {end}',
+  'rest.viewDay': 'View day',
 };

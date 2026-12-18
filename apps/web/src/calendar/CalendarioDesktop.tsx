@@ -68,6 +68,7 @@ export interface CalendarioDesktopProps {
   cellProps: (cell: CalendarCell) => ComponentProps<'button'>;
   nextShift: NextGuardiaInfo | null;
   nextEyebrow: string;
+  restAlert?: ReactNode;
   onNextShift: () => void;
   finance: { periodLabel: string; total: Amount; collected: Amount; pending: Amount; pct: number };
   openBatches: { batch: Batch; label: string; meta: string; overdue: boolean; color: string }[];
@@ -671,6 +672,8 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
             </span>
           </button>
         )}
+
+        {p.restAlert}
 
         <div
           style={{

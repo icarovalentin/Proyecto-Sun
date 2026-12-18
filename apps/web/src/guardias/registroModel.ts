@@ -51,7 +51,7 @@ export function simulateRegistroRestAlerts({
 }): RestAlertStreak[] {
   return detectRestStreaks([...existingGuardias, ...candidateShifts], {
     excludeIds: editingId ? [editingId] : undefined,
-  });
+  }).filter((streak) => streak.count > streak.guardiaIds.length);
 }
 
 export function matchesSavedGuardiaTariff(

@@ -50,6 +50,18 @@ describe('registro rest alert simulation', () => {
     expect(evaluation.restAlerts[0]).toMatchObject({ count: 3, severity: 'warning' });
   });
 
+  it('does not warn in Registro about an unrelated historical streak', () => {
+    const evaluation = evaluateRegistro({
+      ...base,
+      date: '2027-02-10',
+      existingGuardias: [
+        ...base.existingGuardias,
+        { id: 'existing-3', date: '2027-01-10', start: '07:00', end: '19:00' } as never,
+      ],
+    });
+    expect(evaluation.restAlerts).toEqual([]);
+  });
+
   it('expands a candidate 24h pair before checking the streak', () => {
     const evaluation = evaluateRegistro({
       ...base,

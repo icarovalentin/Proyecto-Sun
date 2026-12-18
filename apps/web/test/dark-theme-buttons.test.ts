@@ -62,3 +62,10 @@ describe('modo escuro: botões laranja e vermelho e avisos de sincronização (V
     );
   });
 });
+
+it.each([':root', "[data-theme='dark']"])('keeps rest alerts readable in %s', (selector) => {
+  const palette = { ...tokens(':root'), ...tokens(selector) };
+  expect(contrast(palette['amb-ink']!, palette['amb-bg']!)).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(palette['on-tone']!, palette['amb-ink']!)).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(palette['on-tone']!, palette['amb-icon']!)).toBeGreaterThanOrEqual(3);
+});
