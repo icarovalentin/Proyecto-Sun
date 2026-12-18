@@ -10,6 +10,7 @@ import {
   rateSource,
   split24,
   toMinutes,
+  detectRestStreaks,
   type Amount,
   type ConflictReport,
   type CurrencyFormat,
@@ -21,6 +22,7 @@ import {
   type Jornada,
   type Preview,
   type RatingContext,
+  type RestAlertStreak,
   type ShiftTimes,
   type TipoDia,
 } from '@sun/core';
@@ -33,7 +35,23 @@ export interface RegistroEvaluation {
   previews: Preview[];
   totalSuggested: Amount;
   conflicts: ConflictReport<Guardia>;
+  /** Non-blocking warnings including the selected candidate dates. */
+  restAlerts: RestAlertStreak[];
   inheritsFrom: { jornada: Jornada; tipoDia: TipoDia } | null;
+}
+
+export function simulateRegistroRestAlerts({
+  existingGuardias,
+  candidateShifts,
+  editingId,
+}: {
+  existingGuardias: readonly Guardia[];
+  candidateShifts: readonly ShiftTimes[];
+  editingId?: string;
+}): RestAlertStreak[] {
+  return detectRestStreaks([...existingGuardias, ...candidateShifts], {
+    excludeIds: editingId ? [editingId] : undefined,
+  });
 }
 
 export function matchesSavedGuardiaTariff(
@@ -256,6 +274,7 @@ export function evaluateRegistro({
       previews: [],
       totalSuggested: 0,
       conflicts: { level: 'free', overlaps: [], sameDay: [] },
+      restAlerts: [],
       inheritsFrom: null,
     };
   }
@@ -277,6 +296,11 @@ export function evaluateRegistro({
       previews,
       totalSuggested,
       conflicts: mergeConflicts(reports),
+      restAlerts: simulateRegistroRestAlerts({
+        existingGuardias,
+        candidateShifts: shifts,
+        editingId,
+      }),
       inheritsFrom: null,
     };
   }
@@ -288,6 +312,7 @@ export function evaluateRegistro({
       previews: [],
       totalSuggested: 0,
       conflicts: { level: 'free', overlaps: [], sameDay: [] },
+      restAlerts: [],
       inheritsFrom: null,
     };
   }
@@ -316,6 +341,11 @@ export function evaluateRegistro({
     previews,
     totalSuggested,
     conflicts: mergeConflicts(reports),
+    restAlerts: simulateRegistroRestAlerts({
+      existingGuardias,
+      candidateShifts: shifts,
+      editingId,
+    }),
     inheritsFrom,
   };
 }
