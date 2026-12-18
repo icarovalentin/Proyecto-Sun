@@ -2162,6 +2162,10 @@
   {
    "date": "2026-12-17",
    "text": "V11-2 (lote 2): contraste do seletor em Ajustes e da borda de feriado no Registro. Diálogos, folhas e menus do Resumen e de Finanzas ganharam borda e sombra que acompanham o tema."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "V11-2 (lote 2 contrato): normalização segura de DevicePrefs.theme para claro em valores inválidos no refresh, savePrefs, backup JSON e espelho SQLite nativo (Superman)."
   }
  ]
 }
