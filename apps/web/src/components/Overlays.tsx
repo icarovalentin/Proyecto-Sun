@@ -406,18 +406,12 @@ export function SolField({
   );
 }
 
-function Backdrop({
-  onClose,
-  dim = 0.42,
-}: {
-  onClose?: (event: MouseEvent<HTMLDivElement>) => void;
-  dim?: number;
-}) {
+function Backdrop({ onClose }: { onClose?: (event: MouseEvent<HTMLDivElement>) => void }) {
   return (
     <div
       aria-hidden="true"
       onClick={onClose}
-      style={{ position: 'fixed', inset: 0, background: `rgba(29, 27, 44, ${dim})`, zIndex: 80 }}
+      style={{ position: 'fixed', inset: 0, background: 'var(--scrim)', zIndex: 80 }}
     />
   );
 }
@@ -809,7 +803,7 @@ export function SolSheet({
       />
       <section
         ref={overlayRef}
-        className={className}
+        className={className ? `sol-overlay-surface ${className}` : 'sol-overlay-surface'}
         role="dialog"
         aria-modal="true"
         aria-label={label}
@@ -835,7 +829,7 @@ export function SolSheet({
           display: 'flex',
           flexDirection: 'column',
           gap,
-          boxShadow: '0 -12px 40px rgba(29,27,44,.18)',
+          boxShadow: 'var(--sheet-shadow)',
           zIndex: 81,
           maxHeight: draggableLabels
             ? scaledViewport === null
@@ -944,6 +938,7 @@ export function SolDialog({
       <Backdrop onClose={onClose} />
       <section
         ref={overlayRef}
+        className="sol-overlay-surface"
         role="alertdialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -965,7 +960,7 @@ export function SolDialog({
           display: 'flex',
           flexDirection: 'column',
           gap: 14,
-          boxShadow: '0 18px 50px rgba(29,27,44,.28)',
+          boxShadow: 'var(--dialog-shadow)',
           zIndex: 81,
         }}
       >

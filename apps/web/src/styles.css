@@ -57,6 +57,10 @@
 
   --font-display: 'Bricolage Grotesque', sans-serif;
   --font-body: 'Manrope', system-ui, sans-serif;
+  --scrim: rgba(29, 27, 44, 0.42);
+  --surface-border: transparent;
+  --sheet-shadow: 0 -12px 40px rgba(29, 27, 44, 0.18);
+  --dialog-shadow: 0 18px 50px rgba(29, 27, 44, 0.28);
   color-scheme: light;
 }
 
@@ -107,6 +111,10 @@
   --amb-bg: #3a2e14;
   --amb-ink: #ffd27a;
   --amb-icon: #e0a82e;
+  --scrim: rgba(6, 5, 12, 0.68);
+  --surface-border: var(--line);
+  --sheet-shadow: 0 -12px 40px rgba(0, 0, 0, 0.48);
+  --dialog-shadow: 0 18px 50px rgba(0, 0, 0, 0.56);
   color-scheme: dark;
 }
 
@@ -3336,19 +3344,37 @@ button {
   flex: 1;
 }
 
+.sol-overlay-surface {
+  border: 1px solid var(--surface-border);
+}
+
+@media (forced-colors: active) {
+  .sol-overlay-surface {
+    border-color: CanvasText;
+  }
+
+  .sol-switch {
+    outline: 1px solid ButtonText;
+  }
+
+  .sol-switch-knob {
+    border: 1px solid ButtonText;
+  }
+}
+
 .sol-switch {
   width: 52px;
   height: 32px;
   border-radius: 16px;
   border: none;
-  background: var(--dashed);
+  background: var(--track);
   position: relative;
   padding: 0;
   flex-shrink: 0;
 }
 
-.sol-switch.is-on {
-  background: #0f9d8a;
+.sol-switch[aria-checked='true'] {
+  background: var(--ok);
 }
 
 .sol-switch-knob {
@@ -3358,12 +3384,13 @@ button {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: #ffffff;
+  background: var(--ink);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
   transition: transform 0.15s ease;
 }
 
-.sol-switch.is-on .sol-switch-knob {
+.sol-switch[aria-checked='true'] .sol-switch-knob {
+  background: var(--on-tone);
   transform: translateX(20px);
 }
 

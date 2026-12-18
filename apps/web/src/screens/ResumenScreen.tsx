@@ -209,6 +209,7 @@ export function ResumenScreen({
       </button>
       {menuOpen && (
         <div
+          className="sol-overlay-surface"
           role="listbox"
           style={{
             position: 'absolute',
@@ -221,7 +222,7 @@ export function ResumenScreen({
             padding: 6,
             borderRadius: 20,
             background: 'var(--cell)',
-            boxShadow: '0 12px 32px rgba(29,27,44,0.16)',
+            boxShadow: 'var(--dialog-shadow)',
             display: 'flex',
             flexDirection: 'column',
             gap: 2,

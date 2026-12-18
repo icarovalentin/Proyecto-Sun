@@ -136,7 +136,7 @@ function RegistroForm({
           position: 'fixed',
           inset: 0,
           zIndex: 40,
-          background: 'rgba(29, 27, 44, 0.45)',
+          background: 'var(--scrim)',
           display: 'flex',
           alignItems: 'flex-start',
           justifyContent: 'center',
@@ -145,6 +145,7 @@ function RegistroForm({
         }}
       >
         <div
+          className="sol-overlay-surface"
           onClick={(e) => e.stopPropagation()}
           style={{
             width: 390,
@@ -152,7 +153,7 @@ function RegistroForm({
             maxHeight: 'calc(100vh - 56px)',
             overflowY: 'auto',
             borderRadius: 32,
-            boxShadow: '0 24px 60px rgba(29,27,44,.35)',
+            boxShadow: 'var(--dialog-shadow)',
             background: 'var(--bg)',
           }}
         >
@@ -1710,7 +1711,7 @@ function RegistroForm({
                 style={{
                   height: 52,
                   borderRadius: 16,
-                  border: !active && isHolidayDay ? '1.5px solid var(--sun-soft, #D97706)' : 'none',
+                  border: !active && isHolidayDay ? '1.5px solid var(--sol-ink)' : 'none',
                   background: active ? 'var(--ink)' : 'var(--soft)',
                   color: active ? 'var(--bg)' : 'var(--ink)',
                   fontFamily: 'Manrope, sans-serif',
