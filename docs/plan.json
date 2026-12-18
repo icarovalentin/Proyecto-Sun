@@ -1,6 +1,6 @@
 {
  "project": "Sun Shift",
- "updated": "2026-12-17",
+ "updated": "2026-12-18",
  "statuses": [
   {
    "id": "backlog",
@@ -584,7 +584,7 @@
    "title": "Seção de itens pausados no painel",
    "what": "O que não dá para fazer na hora (espera revisão, CI, OpenBot, aparelho ou uma data) fica numa seção Pausados, com o motivo e o que destrava, e o trabalho segue em outro item. Regra do Icaro em 17/12.",
    "doneWhen": "a seção Pausados aparece no painel e cada PR mantém a lista em dia.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "EX-15",
@@ -632,7 +632,7 @@
    "title": "Metas de receita",
    "what": "Meta mensal editável com barra de progresso no Resumen.",
    "doneWhen": "a barra acompanha o gerado no mês.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "V11-4",
@@ -2202,6 +2202,10 @@
   {
    "date": "2026-12-18",
    "text": "V12-4 (web): exportação CSV de guardias e cobros em Finanzas, Ajustes e Perfil, com filtros e BOM UTF-8 para Excel."
+  },
+  {
+   "date": "2026-12-18",
+   "text": "Higienização do painel (Doutor Destino): fecha V11-3 (#176/#178) e EX-14 (seção Pausados ativa com P-4/P-6/P-9..P-18) como concluído e mantém V11-2 (P-16) e EX-13 (P-11) em andamento/pausados; extras V12-1/V2-3/V11-1 segurados para priorizar fechamento do MVP no emulator-5554."
   }
  ]
 }
