@@ -27,7 +27,10 @@ interface NotificationLike {
 }
 
 interface RegistrationLike {
-  showNotification(title: string, options?: { body?: string; tag?: string; icon?: string }): Promise<void>;
+  showNotification(
+    title: string,
+    options?: { body?: string; tag?: string; icon?: string },
+  ): Promise<void>;
 }
 
 export interface WebReminderEnv {

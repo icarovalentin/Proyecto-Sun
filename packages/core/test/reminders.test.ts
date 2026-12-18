@@ -29,8 +29,16 @@ describe('V11-1 reminders 2 h before', () => {
   });
 
   it('moving a guardia moves its reminder and keeps its id', () => {
-    const before = planReminders({ guardias: [g('a', '2026-12-18', '19:00')], institutions: inst, nowMinute: now });
-    const after = planReminders({ guardias: [g('a', '2026-12-19', '13:00')], institutions: inst, nowMinute: now });
+    const before = planReminders({
+      guardias: [g('a', '2026-12-18', '19:00')],
+      institutions: inst,
+      nowMinute: now,
+    });
+    const after = planReminders({
+      guardias: [g('a', '2026-12-19', '13:00')],
+      institutions: inst,
+      nowMinute: now,
+    });
     expect(after.scheduled[0]?.fireMinute).toBe(startMinute('2026-12-19', '11:00'));
     expect(after.scheduled[0]?.id).toBe(before.scheduled[0]?.id);
   });
@@ -51,7 +59,11 @@ describe('V11-1 reminders 2 h before', () => {
   });
 
   it('a reminder at midnight crosses to the previous day', () => {
-    const plan = planReminders({ guardias: [g('n', '2026-12-19', '01:00')], institutions: inst, nowMinute: now });
+    const plan = planReminders({
+      guardias: [g('n', '2026-12-19', '01:00')],
+      institutions: inst,
+      nowMinute: now,
+    });
     expect(plan.scheduled[0]?.fireMinute).toBe(startMinute('2026-12-18', '23:00'));
   });
 
@@ -67,8 +79,12 @@ describe('V11-1 reminders 2 h before', () => {
   });
 
   it('caps the number of scheduled reminders', () => {
-    const many = Array.from({ length: 10 }, (_, i) => g(`g${i}`, '2026-12-20', `0${i}:00`.slice(-5)));
-    expect(planReminders({ guardias: many, institutions: inst, nowMinute: now, max: 3 }).scheduled).toHaveLength(3);
+    const many = Array.from({ length: 10 }, (_, i) =>
+      g(`g${i}`, '2026-12-20', `0${i}:00`.slice(-5)),
+    );
+    expect(
+      planReminders({ guardias: many, institutions: inst, nowMinute: now, max: 3 }).scheduled,
+    ).toHaveLength(3);
   });
 
   it('ids are stable positive ints', () => {

@@ -616,7 +616,7 @@
    "title": "Lembretes push 2 h antes",
    "what": "Notificação antes de cada guardia, reprogramada ao editar ou mover.",
    "doneWhen": "mover uma guardia muda o aviso.",
-   "status": "backlog"
+   "status": "andamento"
   },
   {
    "id": "V11-2",
@@ -2270,6 +2270,10 @@
   {
    "date": "2026-12-18",
    "text": "V2-1 Equipos (pedido do Icaro: terminar, deixar pronto e sem uso): conferido contra o plano; tela ganha nome dos membros, quitar membro, sair e arquivar equipe e quitar guardia, com a flag ainda desligada. Migração teams_completion segue em PR próprio (I-10); acesso comercial pausado (P-19)."
+  },
+  {
+   "date": "2026-12-18",
+   "text": "V11-1 lembretes 2 h antes: motor pronto (cálculo dos avisos, reprogramação ao mover ou editar a guardia, horário silencioso nas preferências). A tela do bloco AVISOS espera o Icaro aprovar o desenho antes de ser programada."
   }
  ]
 }

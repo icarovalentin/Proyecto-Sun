@@ -115,7 +115,10 @@ export function planReminders(input: ReminderPlanInput): ReminderPlan {
       end: g.end,
       fireMinute: fire,
       startMinute: begins,
-      quiet: inQuietHours(((fire % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY, input.quiet),
+      quiet: inQuietHours(
+        ((fire % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY,
+        input.quiet,
+      ),
     });
   }
   all.sort((a, b) => a.fireMinute - b.fireMinute || a.guardiaId.localeCompare(b.guardiaId));
