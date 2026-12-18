@@ -247,6 +247,11 @@ const DEFAULT_PREFS: DevicePrefs = {
   gestureDemoDone: false,
 };
 
+/** Keeps persisted settings inside the three-value theme contract. */
+export function normalizeThemeMode(value: unknown): ThemeMode {
+  return value === 'claro' || value === 'oscuro' || value === 'auto' ? value : 'claro';
+}
+
 /** Keeps the persisted monthly goal inside the Amount contract after JSON round-trips. */
 export function normalizeMonthlyGoal(value: unknown): Amount | null {
   return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : null;
@@ -500,6 +505,7 @@ export class SunStore {
       }
     }
     const prefs: DevicePrefs = { ...DEFAULT_PREFS, ...parsedPrefs };
+    prefs.theme = normalizeThemeMode(prefs.theme);
     prefs.monthlyGoal = normalizeMonthlyGoal(prefs.monthlyGoal);
 
     const locale = profile?.locale ?? cfg.locale;
@@ -1551,6 +1557,9 @@ export class SunStore {
 
   async savePrefs(changes: Partial<DevicePrefs>): Promise<DevicePrefs> {
     const normalizedChanges = { ...changes };
+    if ('theme' in normalizedChanges && normalizedChanges.theme !== undefined) {
+      normalizedChanges.theme = normalizeThemeMode(normalizedChanges.theme);
+    }
     if ('monthlyGoal' in normalizedChanges && normalizedChanges.monthlyGoal !== undefined) {
       normalizedChanges.monthlyGoal = normalizeMonthlyGoal(normalizedChanges.monthlyGoal);
     }
@@ -1775,6 +1784,7 @@ export class SunStore {
         }
         if (backup.prefs) {
           const merged = { ...this.state.prefs, ...backup.prefs };
+          merged.theme = normalizeThemeMode(merged.theme);
           merged.monthlyGoal = normalizeMonthlyGoal(merged.monthlyGoal);
           await this.db.meta.put({ key: PREFS_KEY, value: JSON.stringify(merged) });
         }
