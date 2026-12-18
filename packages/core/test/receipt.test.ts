@@ -10,8 +10,17 @@ describe('receipt attachment contract', () => {
   });
 
   it('validates attachment metadata and size', () => {
-    const attachment = { dataUrl: 'data:image/png;base64,AAAA', mimeType: 'image/png', updatedAt: '2026-12-18T00:00:00.000Z' } as const;
+    const attachment = {
+      dataUrl: 'data:image/png;base64,AAAA',
+      mimeType: 'image/png',
+      updatedAt: '2026-12-18T00:00:00.000Z',
+    } as const;
     expect(isReceiptAttachment(attachment)).toBe(true);
-    expect(isReceiptAttachment({ ...attachment, dataUrl: 'data:image/png;base64,' + 'A'.repeat(700_000) })).toBe(false);
+    expect(
+      isReceiptAttachment({
+        ...attachment,
+        dataUrl: 'data:image/png;base64,' + 'A'.repeat(700_000),
+      }),
+    ).toBe(false);
   });
 });
