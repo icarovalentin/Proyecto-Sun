@@ -98,6 +98,7 @@ set request.jwt.claim.sub = 'bbbbbbbb-0000-4000-8000-000000000002';
 do $$ begin
   assert (select count(*) from public.institutions) = 0, 'Bruno sees no institutions of Ana';
   assert (select count(*) from public.guardias) = 0, 'Bruno sees no guardias of Ana';
+  assert (select count(*) from public.cobros) = 0, 'Bruno sees no cobros of Ana';
   assert (select count(*) from public.validated_calendars) = 0, 'Bruno sees no calendar of Ana';
 end $$;
 update public.guardias set amount = 0 where id = '22222222-2222-4222-8222-222222222222';
@@ -126,6 +127,16 @@ begin
   begin
     insert into public.holidays (country_code, date, name, kind) values ('PY', '2026-12-31', 'x', 'decree');
     raise exception 'users must not write holidays';
+  exception when insufficient_privilege then null;
+  end;
+  -- The RPC must enforce the same tenant boundary as direct table writes.
+  begin
+    perform public.sync_cobro(jsonb_build_object(
+      'id', gen_random_uuid(), 'institution_id', '11111111-1111-4111-8111-111111111111',
+      'period', '2027-02', 'paid_on', '2027-03-05',
+      'created_at', now(), 'updated_at', now()
+    ));
+    raise exception 'cross-user sync_cobro should fail';
   exception when insufficient_privilege then null;
   end;
 end $$;

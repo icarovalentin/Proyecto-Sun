@@ -1283,7 +1283,7 @@
   {
    "id": "P-17",
    "title": "Isolamento RLS e conflitos multi-cliente (F3-1 / F3-4)",
-   "status": "pausado",
+   "status": "retomado",
    "since": "2026-12-17",
    "reason": "Na homologação do APK e380567 (emulator-5554), a sessão fictícia autenticada não dispõe de segundo contexto seguro para isolamento RLS (F3-1) nem conflitos/reconexão entre dois clientes (F3-4, F3-3 parcial).",
    "unblock": "Segundo contexto fictício controlado ou suíte RLS local autorizada, sem sair da sessão original nem tocar 5580/5584.",
@@ -1318,6 +1318,10 @@
   }
  ],
  "log": [
+  {
+   "date": "2026-12-18",
+   "text": "P-17 (F3-1): ampliada a suíte SQL de RLS em supabase/tests/10_rls_test.sql cobrindo isolamento de cobros entre usuários e rejeição de sync_cobro cruzado; P-17 retomado aguardando validação multi-cliente de F3-4/F3-3."
+  },
   {
    "date": "2026-12-18",
    "text": "Homologação MVP (Questão, emulator-5554 + PWA): concluídos F3-3, F3-4, F3-5, V11-2 (P-16 resolvido) e F2-1 (aprovado no emulator-5554 sem aparelho físico); F3-7 movido para Pausados (P-19) até conta descartável ou autorização após homologação."
