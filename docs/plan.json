@@ -688,7 +688,7 @@
    "title": "Export CSV/Excel",
    "what": "Exportar guardias e cobros.",
    "doneWhen": "o arquivo abre no Excel com acentos corretos.",
-   "status": "backlog"
+   "status": "andamento"
   },
   {
    "id": "V2-1",
@@ -2190,6 +2190,10 @@
   {
    "date": "2026-12-17",
    "text": "Escolha registrada (Doutor Destino): iniciar V12-3 (v1.2, Alertas de descanso — avisar jornadas seguidas sem descanso, três guardias seguidas geram alerta) em escopo web/modelo sem aparelho físico, coordenando Lanterna Verde (UX), Superman (modelo/contrato) e Flash (UI/i18n/testes)."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Escolha registrada (Doutor Destino): iniciar V12-4 (v1.2, Export CSV/Excel — exportar guardias e cobros com acentos corretos no Excel) em escopo web/modelo sem aparelho físico, iniciando UX pelo Lanterna Verde em paralelo a V12-3."
   }
  ]
 }
