@@ -15,6 +15,7 @@ import type {
   TipoDia,
 } from './types';
 import { GUARDIA_TIPOS, JORNADAS, TIPOS_DIA } from './types';
+import { isReceiptAttachment } from './receipt';
 
 /** Every synced record carries these. `deletedAt` set = soft-deleted (so deletes sync too). */
 export interface SyncMeta {
@@ -86,6 +87,14 @@ export interface Cobro extends SyncMeta {
   /** null = received exactly the batch total. */
   amountReceived: Amount | null;
   note: string;
+  /** Optional optimized receipt image kept in local backups. */
+  receiptAttachment?: ReceiptAttachment | null;
+}
+
+export interface ReceiptAttachment {
+  dataUrl: string;
+  mimeType: 'image/jpeg' | 'image/png' | 'image/webp';
+  updatedAt: Timestamp;
 }
 
 /** Feriado: a row of the editable, per-country holiday table (read-only for users). */
@@ -307,7 +316,9 @@ export function validateGuardia(
 }
 
 export function validateCobro(
-  c: Pick<Cobro, 'institutionId' | 'period' | 'paidOn' | 'amountReceived'>,
+  c: Pick<Cobro, 'institutionId' | 'period' | 'paidOn' | 'amountReceived'> & {
+    receiptAttachment?: Cobro['receiptAttachment'];
+  },
 ): ValidationError[] {
   const errors: ValidationError[] = [];
   if (!c.institutionId) errors.push('error.cobro.institutionRequired');
@@ -318,6 +329,9 @@ export function validateCobro(
     (!Number.isSafeInteger(c.amountReceived) || c.amountReceived < 0)
   ) {
     errors.push('error.cobro.amountInvalid');
+  }
+  if (c.receiptAttachment != null && !isReceiptAttachment(c.receiptAttachment)) {
+    errors.push('error.cobro.receiptInvalid');
   }
   return errors;
 }
