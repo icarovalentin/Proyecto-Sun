@@ -1270,6 +1270,31 @@
    "items": [
     "V11-2"
    ]
+  },
+  {
+   "id": "P-17",
+   "title": "Isolamento RLS e conflitos multi-cliente (F3-1 / F3-4)",
+   "status": "pausado",
+   "since": "2026-12-17",
+   "reason": "Na homologação do APK e380567 (emulator-5554), a sessão fictícia autenticada não dispõe de segundo contexto seguro para isolamento RLS (F3-1) nem conflitos/reconexão entre dois clientes (F3-4, F3-3 parcial).",
+   "unblock": "Segundo contexto fictício controlado ou suíte RLS local autorizada, sem sair da sessão original nem tocar 5580/5584.",
+   "items": [
+    "F3-1",
+    "F3-4",
+    "F3-3"
+   ]
+  },
+  {
+   "id": "P-18",
+   "title": "Fechamento do roteiro de homologação F0-9 (e380567)",
+   "status": "pausado",
+   "since": "2026-12-17",
+   "reason": "O roteiro F0-9 segue sem aceite enquanto RLS/segundo cliente (F3-1/F3-4) e exportação verificável (F3-5) estiverem bloqueados; F4-1 e importação passaram.",
+   "unblock": "Segundo contexto fictício para F3-1/F3-4 e exportação verificável (P-13), seguidos da validação completa do roteiro F0-9.",
+   "items": [
+    "F0-9",
+    "F3-5"
+   ]
   }
  ],
  "log": [
@@ -2125,6 +2150,10 @@
   {
    "date": "2026-12-17",
    "text": "V11-4: estatísticas no Resumen web para celular e desktop, com porcentagem de guardias noturnas, instituição mais frequente e guardias em feriado. Testes cobrem filtros, estados vazios e contraste."
+  },
+  {
+   "date": "2026-12-17",
+   "text": "Homologação e380567 (Questão): F4-1 (registrar/mover/cobrar/desmarcar) e importação aprovados; F3-3 reconexão parcial; F3-1, F3-4, F0-9, exportação verificável e recuperação registrados em Pausados (P-13, P-14, P-17, P-18)."
   }
  ]
 }
