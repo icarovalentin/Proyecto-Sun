@@ -486,6 +486,34 @@ export const en: Catalog = {
   'equipos.inviteSaved': 'I saved the link',
   'equipos.err.unknownAction': 'This version of the service does not support the operation.',
   'equipos.err.unknown': 'Could not complete the operation. Please try again.',
+  'equipos.err.memberHasShifts':
+    'There are future shifts assigned in open months. Remove them or request a swap first.',
+  'equipos.err.adminMustTransfer':
+    'Transfer the admin role to another member before leaving the team.',
+  'equipos.formerMember': 'Former member',
+  'equipos.removeMember': 'Remove',
+  'equipos.removeTitle': 'Remove from team?',
+  'equipos.removeText':
+    '<b>{member}</b> will no longer see the team. Past shifts and payment orders stay in the history.',
+  'equipos.removeConfirm': 'Remove from team',
+  'equipos.exitHeading': 'LEAVE OR ARCHIVE',
+  'equipos.leaveTeam': 'Leave team',
+  'equipos.leaveTitle': 'Leave {team}?',
+  'equipos.leaveText':
+    'You will no longer see the calendar and swaps of this team. To come back, you need a new invite.',
+  'equipos.leaveTextLastAdmin':
+    'You are the only member. Leaving archives the team and cancels active invites.',
+  'equipos.archiveTeam': 'Archive team',
+  'equipos.archiveTitle': 'Archive {team}?',
+  'equipos.archiveText':
+    'Nobody will be able to open this team. Active invites are cancelled and pending swaps are dropped.',
+  'equipos.archiveConfirm': 'Archive',
+  'equipos.cancelShift': 'Remove shift',
+  'equipos.cancelShiftTitle': 'Remove this shift?',
+  'equipos.cancelShiftText':
+    'The shift of <b>{member}</b> on {date} leaves the calendar. Any pending swap is cancelled.',
+  'equipos.leftBanner': 'You left {team}.',
+  'equipos.archivedBanner': '{team} was archived.',
 
   'fin.title': 'Shifts & Finances',
   'fin.tabFinanzas': 'Finances',
