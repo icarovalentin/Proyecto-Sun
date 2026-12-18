@@ -1320,6 +1320,10 @@
  "log": [
   {
    "date": "2026-12-18",
+   "text": "F4-1 / P-13: adicionada suíte unitária em apps/web/test/file-download.test.ts cobrindo SunDownload (CSV/JSON/PDF, chunking base64 > 32 KB e erros) e fallback web; confirmada cobertura existente de EX-9 (44/80 px)."
+  },
+  {
+   "date": "2026-12-18",
    "text": "F3-1 / F0-9: auditoria RLS em supabase/tests/10_rls_test.sql ampliada para bloquear alteração cruzada de holiday_override em guardia alheia."
   },
   {
