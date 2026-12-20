@@ -414,7 +414,7 @@
    "id": "F3-5",
    "phase": "F3",
    "title": "Backup e exportação",
-   "what": "Importação local atômica preserva versões anteriores e sincroniza exclusões dos registros conhecidos no modo substituir. A recuperação apresenta dados sem conta para adoção explícita; backup JSON preserva a origem. Faltam provas com serviços e aparelho reais. Em 17/12 o Icaro liberou a conta de homologação como conta real para estes testes; falta o OpenBot rodar o teste com ela no APK novo.",
+   "what": "Importação local atômica preserva versões anteriores e sincroniza exclusões dos registros conhecidos no modo substituir. A recuperação apresenta dados sem conta para adoção explícita; backup JSON preserva a origem. Faltam provas com serviços e aparelho reais. O reteste de exportação no Android depende da confirmação da sessão fictícia em P-13.",
    "doneWhen": "restaurar um backup deixa o app idêntico.",
    "status": "concluido"
   },
@@ -446,7 +446,7 @@
    "id": "F4-1",
    "phase": "F4",
    "title": "QA dos fluxos principais",
-   "what": "Registrar, mover, cobrar, desmarcar, editar bloqueado, exportar e sincronizar. P-13 retomado para validar a exportação no Android. Falta conferir o conteúdo dos arquivos JSON, CSV e PDF no emulador. Usar somente sessão e dados fictícios.",
+   "what": "Registrar, mover, cobrar, desmarcar, editar bloqueado, exportar e sincronizar. O reteste Android das exportações está pausado em P-13 por falta de sessão fictícia confirmada.",
    "doneWhen": "os fluxos passam na web e no Android.",
    "status": "andamento"
   },
@@ -616,7 +616,7 @@
    "title": "Restringir o APK de teste a contas fictícias",
    "what": "Bloquear o login de contas não autorizadas antes do envio das credenciais. Conferir a identidade na resposta, na restauração e nos eventos de sessão antes de abrir dados. Sem configuração válida, bloquear o acesso.",
    "doneWhen": "O JavaScript compilado aceita somente a identidade fictícia autorizada nos dois fluxos. O aplicativo de produção mantém o comportamento anterior.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "V11-1",
@@ -1244,6 +1244,18 @@
    ]
   },
   {
+   "id": "P-13",
+   "title": "Exportação verificável no emulador Android",
+   "status": "pausado",
+   "since": "2026-12-18",
+   "reason": "O APK de teste de e2e2a24 abriu no primeiro passo da configuração inicial, sem sessão fictícia restaurada. Não foi possível confirmar a conta em Ajustes. JSON, CSV e PDF não foram testados.",
+   "unblock": "No mesmo APK, entrar pelo fluxo normal com a conta fictícia autorizada e confirmar a sessão em Ajustes. Conferir o conteúdo de novas exportações JSON, CSV e PDF com os dados fictícios exibidos.",
+   "items": [
+    "F3-5",
+    "F4-1"
+   ]
+  },
+  {
    "id": "P-14",
    "title": "Recuperação de senha sem logout da sessão ativa",
    "status": "pausado",
@@ -1314,6 +1326,14 @@
   }
  ],
  "log": [
+  {
+   "date": "2026-12-18",
+   "text": "F4-1 / P-13: reteste pausado antes das exportações. A sessão fictícia não foi restaurada após a instalação. Retomar no mesmo APK após login seguro e confirmação em Ajustes."
+  },
+  {
+   "date": "2026-12-18",
+   "text": "EX-18: trava integrada no PR #215. No JavaScript do APK de teste, 17 simulações de login, 6 de restauração e 24 de eventos passaram. O controle de produção manteve o login normal. Os 162 arquivos conferem com o pacote validado. Um único APK de depuração de e2e2a24 foi instalado no emulator-5554 com assinatura de depuração e SHA-256 idêntico ao arquivo local."
+  },
   {
    "date": "2026-12-18",
    "text": "EX-18 e F4-1: retomada de P-13 condicionada à trava de conta na versão de teste. Antes de gerar o APK, validar o JavaScript e conferir a cópia para o Android. Exportações ainda sem aprovação."
