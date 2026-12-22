@@ -3,6 +3,7 @@ packages:
   - packages/*
 
 overrides:
+  '@capacitor/cli@9.0.0>plist': ^5.0.1
   '@capacitor/cli@9.0.0>tar': ^8.1.2
 
 patchedDependencies:
