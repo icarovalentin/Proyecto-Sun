@@ -7,7 +7,7 @@ import {
 } from '../src/reminders/nativePlatform';
 import { getReminderPlatform, setReminderPlatform } from '../src/reminders/platform';
 
-function fakePlugin(state = 'default'): SunRemindersPluginApi & { state: string } {
+function fakePlugin(state = 'default') {
   const plugin = {
     state,
     permission: vi.fn(async () => ({ state: plugin.state })),
