@@ -3,6 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { createTranslator } from '@sun/i18n';
 import { TeamHeroCard, TeamSunSeed, TeamSunTeaser, teamSunMembers } from '../src/equipos/TeamStage';
 import { initialsOf, layoutTeamSun } from '../src/equipos/teamSunModel';
+import { MemberRays, TeamAvatar } from '../src/equipos/TeamAvatar';
+import { ClosingOrdersPanel, SwapsPanel, TeamManagementPanel } from '../src/equipos/EquiposPanels';
 import type { TeamMember, TeamShift } from '../src/equipos/equiposClient';
 
 const t = createTranslator('PY', 'es-PY');
@@ -128,5 +130,92 @@ describe('Sol del equipo', () => {
     const seed = renderToStaticMarkup(<TeamSunSeed title="Sin equipo" body="Creá uno" />);
     expect(seed).toContain('Sin equipo');
     expect(seed).toContain('stroke-dasharray="1 5"');
+  });
+});
+
+describe('Equipos tabs with the sun identity', () => {
+  it('draws a member avatar with initials and a small sun with one ray per guardia', () => {
+    const avatar = renderToStaticMarkup(
+      <TeamAvatar memberId="m1" members={members} currentUserId="u2" t={t} />,
+    );
+    expect(avatar).toContain('sol-teamavatar');
+    expect(avatar).toContain('>AR<');
+    const rays = renderToStaticMarkup(<MemberRays count={5} color="#0F9D8A" />);
+    expect(rays.match(/<line/g)).toHaveLength(5);
+    const none = renderToStaticMarkup(<MemberRays count={0} color="#0F9D8A" />);
+    expect(none).not.toContain('<line');
+    expect(none).toContain('stroke-dasharray');
+  });
+
+  it('shows each member with their guardias of the month', () => {
+    const html = renderToStaticMarkup(
+      <TeamManagementPanel
+        t={t}
+        members={members}
+        invites={[]}
+        myMember={members[0]!}
+        isAdmin
+        busy={false}
+        expiryDays={7}
+        onExpiryDaysChange={() => {}}
+        lastCreatedInvite={null}
+        onDismissInvite={() => {}}
+        onCreateInvite={() => {}}
+        onRevokeInvite={() => {}}
+        onTransferAdmin={() => {}}
+        teamName="Urgencias"
+        onRemoveMember={() => {}}
+        onLeaveTeam={() => {}}
+        onArchiveTeam={() => {}}
+        shifts={shifts}
+        period="2026-12"
+      />,
+    );
+    expect(html).toContain('Guardias del mes: 2');
+    expect(html).toContain('Guardias del mes: 1');
+    expect(html).toContain('sol-teamavatar');
+  });
+
+  it('puts the month sun on the closing tab, locked once the month is closed', () => {
+    const props = {
+      t,
+      period: '2026-12' as const,
+      shifts,
+      swaps: [],
+      paymentOrders: [],
+      members,
+      myMember: members[0]!,
+      isAdmin: true,
+      busy: false,
+      onChangePeriod: () => {},
+      onCloseMonth: () => {},
+    };
+    const open = renderToStaticMarkup(<ClosingOrdersPanel {...props} closings={[]} />);
+    expect(open).toContain('sol-teamsun');
+    expect(open).not.toContain('sol-teamsun-spin');
+    const closed = renderToStaticMarkup(
+      <ClosingOrdersPanel
+        {...props}
+        closings={[{ id: 'c1', month: '2026-12', createdAt: '2026-12-31T00:00:00Z' }]}
+      />,
+    );
+    expect(closed).toContain('rx="15"');
+  });
+
+  it('shows the empty swaps drawing', () => {
+    const html = renderToStaticMarkup(
+      <SwapsPanel
+        t={t}
+        swaps={[]}
+        shifts={shifts}
+        members={members}
+        closings={[]}
+        myMember={members[0]!}
+        busy={false}
+        onResolve={() => {}}
+      />,
+    );
+    expect(html).toContain('<svg');
+    expect(html).toContain(t.t('equipos.swapsEmpty'));
   });
 });
