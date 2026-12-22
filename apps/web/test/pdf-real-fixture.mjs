@@ -115,7 +115,26 @@ try {
   });
   const t = i18n.createTranslator('PY');
   // Vite's Node-side compiler uses replaceAll; load the component before simulating the browser.
-  await server.ssrLoadModule('/src/pdf/InformePdf.tsx');
+  const { InformePdf } = await server.ssrLoadModule('/src/pdf/InformePdf.tsx');
+  const { pdf } = await import(pathToFileURL(req.resolve('@react-pdf/renderer')).href);
+  const { createElement } = req('react');
+  const { container } = pdf(createElement(InformePdf, { data, t, generated: '12/12/2026' }));
+  // Manrope lacks ₲. Check both chart captions, independently of the monetary amounts.
+  const captions = [];
+  function readText(node, family) {
+    const font = node.style?.fontFamily ?? family;
+    if (node.type === 'TEXT_INSTANCE') {
+      if (node.value.includes('₲') && font !== 'Bricolage') return node.value.split('₲').join('?');
+      return node.value;
+    }
+    const text = node.children.map((child) => readText(child, font)).join('');
+    if (node.type === 'TEXT' && text.includes('millones de')) captions.push(text);
+    return text;
+  }
+  readText(container.document);
+  for (const key of ['pdf.inMillions', 'pdf.millions']) {
+    if (!captions.includes(t.t(key))) throw new Error('Missing guarani glyph in ' + key);
+  }
   const missing = process.argv[3] ?? 'all';
   if (missing === 'all' || missing === 'at') delete Array.prototype.at;
   if (missing === 'all' || missing === 'hasOwn') delete Object.hasOwn;

@@ -163,6 +163,17 @@ function Kv({ k, children }: { k: string; children: ReactNode }) {
   );
 }
 
+function ChartUnit({ label }: { label: string }) {
+  const [prefix, suffix] = label.split('₲');
+  return (
+    <Text style={{ fontSize: px(9), fontWeight: 700, color: C.muted }}>
+      {prefix}
+      {suffix !== undefined && <Text style={{ fontFamily: 'Bricolage' }}>₲</Text>}
+      {suffix}
+    </Text>
+  );
+}
+
 function Legend({ items }: { items: [string, string][] }) {
   return (
     <View style={{ flexDirection: 'row', gap: px(14), flexWrap: 'wrap' }}>
@@ -763,9 +774,7 @@ export function InformePdf({
             <Box flex={1.25}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                 <Eb>{t.t('pdf.weekly')}</Eb>
-                <Text style={{ fontSize: px(9), fontWeight: 700, color: C.muted }}>
-                  {t.t('pdf.inMillions')}
-                </Text>
+                <ChartUnit label={t.t('pdf.inMillions')} />
               </View>
               <WeeklyChart data={data} />
               <Legend
@@ -829,9 +838,7 @@ export function InformePdf({
             <Box flex={1.25}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                 <Eb>{t.t('pdf.lastMonths', { inst: inst.name.toUpperCase() })}</Eb>
-                <Text style={{ fontSize: px(9), fontWeight: 700, color: C.muted }}>
-                  {t.t('pdf.millions')}
-                </Text>
+                <ChartUnit label={t.t('pdf.millions')} />
               </View>
               <MonthsChart data={data} t={t} />
               <Legend
