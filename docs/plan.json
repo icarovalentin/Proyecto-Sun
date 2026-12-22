@@ -2308,6 +2308,10 @@
    "text": "F0-9 e F3-4: a homologação no emulador fica com a equipe do OpenBot (não mais reservada ao Claude), para gastar menos."
   },
   {
+   "date": "2026-12-18",
+   "text": "V2-1 Equipos (pedido do Icaro, 18/12 18:02): novo desenho \"Sol del equipo\". O mês da equipe vira um sol: cada guardia é um raio na cor de quem a faz, os avatares giram devagar em volta e quem está de guarda agora pulsa. Entra na tela bloqueada, no vazio, no cabeçalho da equipe e no convite; abas ganham ícones. Flag segue desligada."
+  },
+  {
    "date": "2026-12-22",
    "text": "F3-5 e F4-1: corrigido o símbolo ₲ nas legendas dos gráficos semanal e mensal do PDF. Teste local com dados fictícios. P-13 segue pendente até conferir os arquivos exportados no Android."
   }
