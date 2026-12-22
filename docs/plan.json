@@ -2294,6 +2294,10 @@
   {
    "date": "2026-12-18",
    "text": "V2-1 Equipos (pedido do Icaro: terminar, deixar pronto e sem uso): conferido contra o plano; tela ganha nome dos membros, quitar membro, sair e arquivar equipe e quitar guardia, com a flag ainda desligada. Migração teams_completion segue em PR próprio (I-10); acesso comercial pausado (P-19)."
+  },
+  {
+   "date": "2026-12-22",
+   "text": "CI: alerta novo de segurança no pacote plist (vem com o Capacitor) travava o audit de todos os PRs. Corrigido forçando plist 5.0.1, como já era feito com o tar."
   }
  ]
 }
