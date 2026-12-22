@@ -624,7 +624,7 @@
    "title": "Lembretes push 2 h antes",
    "what": "Notificação antes de cada guardia, reprogramada ao editar ou mover.",
    "doneWhen": "mover uma guardia muda o aviso.",
-   "status": "backlog"
+   "status": "andamento"
   },
   {
    "id": "V11-2",
@@ -2298,6 +2298,14 @@
   {
    "date": "2026-12-22",
    "text": "CI: alerta novo de segurança no pacote plist (vem com o Capacitor) travava o audit de todos os PRs. Corrigido forçando plist 5.0.1, como já era feito com o tar."
+  },
+  {
+   "date": "2026-12-22",
+   "text": "V11-1 lembretes 2 h antes: motor pronto (cálculo dos avisos, reprogramação ao mover ou editar a guardia, horário silencioso nas preferências, avisos além de 24 h e limpeza ao trocar de conta). A tela do bloco AVISOS espera o Icaro aprovar o desenho antes de ser programada."
+  },
+  {
+   "date": "2026-12-22",
+   "text": "F0-9 e F3-4: a homologação no emulador fica com a equipe do OpenBot (não mais reservada ao Claude), para gastar menos."
   }
  ]
 }
