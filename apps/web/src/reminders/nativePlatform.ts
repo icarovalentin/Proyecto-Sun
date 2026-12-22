@@ -71,9 +71,9 @@ function onDocumentVisible(listener: () => void): () => void {
 
 /** The Android platform when Sun runs as the installed app, otherwise null (web is used). */
 export function defaultNativeReminderPlatform(): ReminderPlatform | null {
-  if (Capacitor.getPlatform() !== 'android' || !Capacitor.isPluginAvailable('SunReminders')) {
-    return null;
-  }
+  // The plugin ships inside the same APK as these web files; if a call ever fails the wrapper
+  // reports 'unsupported' and keeps going.
+  if (Capacitor.getPlatform() !== 'android') return null;
   return nativeReminderPlatform({
     plugin: registerPlugin<SunRemindersPluginApi>('SunReminders'),
     onResume: onDocumentVisible,
