@@ -1325,10 +1325,6 @@
  ],
  "log": [
   {
-   "date": "2026-12-22",
-   "text": "I-3 saiu de Precisa do Icaro por decisão do Icaro de testar o MVP no emulator-5554. Em 18/12, o APK de depuração de e2e2a24 abriu na configuração inicial sem sessão restaurada (PR #216). As exportações de P-13 aguardam validação. A decisão não comprova testes em aparelho físico de F2-1, F2-4 ou F1-12."
-  },
-  {
    "date": "2026-12-18",
    "text": "F4-1 / P-13: reteste pausado antes das exportações. A sessão fictícia não foi restaurada após a instalação. Retomar no mesmo APK após login seguro e confirmação em Ajustes."
   },
@@ -2324,6 +2320,10 @@
   {
    "date": "2026-12-22",
    "text": "Icaro aprovou os desenhos de Equipos (Sol del equipo, celular e PC) e do bloco Avisos dos lembretes. Telas de Equipos na main (PRs 206 e 207), com a função ainda bloqueada; a migração I-10 segue esperando o OK dele."
+  },
+  {
+   "date": "2026-12-22",
+   "text": "I-3 saiu de Precisa do Icaro por decisão do Icaro de testar o MVP no emulator-5554. Em 18/12, o APK de depuração de e2e2a24 abriu na configuração inicial sem sessão restaurada (PR #216). As exportações de P-13 aguardam validação. A decisão não comprova testes em aparelho físico de F2-1, F2-4 ou F1-12."
   }
  ]
 }
