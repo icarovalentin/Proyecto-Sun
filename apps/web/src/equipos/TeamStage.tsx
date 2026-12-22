@@ -79,9 +79,16 @@ const SAMPLE: TeamSunMember[] = [
 ];
 
 /** The locked teaser: a sample team orbiting a locked sun. */
-export function TeamSunTeaser({ size = 270 }: { size?: number }) {
+export function TeamSunTeaser({
+  size = 270,
+  style,
+}: {
+  size?: number;
+  /** Replaces the phone margins (the desktop layout puts it in its own column). */
+  style?: CSSProperties;
+}) {
   return (
-    <TeamStage minHeight={300} style={{ margin: '16px 16px 0px' }}>
+    <TeamStage minHeight={300} style={style ?? { margin: '16px 16px 0px' }}>
       <div
         aria-hidden="true"
         style={{ display: 'flex', justifyContent: 'center', padding: '16px 0px 14px' }}
@@ -204,6 +211,7 @@ export function TeamHeroCard({
   shifts,
   currentUserId,
   nowMs,
+  sunSize = 250,
 }: {
   t: Translator;
   teamName: string;
@@ -213,6 +221,8 @@ export function TeamHeroCard({
   shifts: readonly TeamShift[];
   currentUserId: string | null;
   nowMs: number;
+  /** 250 on the phone; the desktop column shows it larger (approved desktop layout). */
+  sunSize?: number;
 }) {
   const sunMembers = useMemo(
     () => teamSunMembers({ members, shifts, period, currentUserId, t, nowMs }),
@@ -283,7 +293,7 @@ export function TeamHeroCard({
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'center', padding: '6px 0px 4px' }}>
-        <TeamSun members={sunMembers} center={center} size={250} label={summary} />
+        <TeamSun members={sunMembers} center={center} size={sunSize} label={summary} />
       </div>
 
       <div
