@@ -46,6 +46,13 @@ import {
   TeamManagementPanel,
 } from '../equipos/EquiposPanels';
 import { useDirtyForm } from '../pwa/swUpdate';
+import {
+  InviteStage,
+  TeamHeroCard,
+  TeamStage,
+  TeamSunSeed,
+  TeamSunTeaser,
+} from '../equipos/TeamStage';
 import { DISPLAY, PATH, Svg } from '../ui/sol';
 import { useOnline } from '../ui/useOnline';
 
@@ -65,31 +72,22 @@ export interface EquiposScreenProps {
 
 type EquiposTab = 'calendario' | 'swaps' | 'team' | 'closing';
 
-const AVATAR: CSSProperties = {
-  position: 'absolute',
-  width: 54,
-  height: 54,
-  boxSizing: 'border-box',
-  borderRadius: '50%',
-  color: '#FFFFFF',
-  border: '4px solid var(--hero-bg)',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  fontFamily: DISPLAY,
-  fontWeight: 800,
-  fontSize: 15,
-};
-
-const SAMPLE_MEMBERS: ReadonlyArray<{ initials: string; style: CSSProperties }> = [
-  { initials: 'MR', style: { left: 38, top: 52, background: 'rgb(15, 157, 138)' } },
-  { initials: 'JA', style: { right: 36, top: 84, background: 'rgb(214, 51, 108)' } },
-  { initials: 'CB', style: { left: 60, bottom: 34, background: 'rgb(47, 111, 237)' } },
-  {
-    initials: 'LG',
-    style: { right: 64, bottom: 26, background: 'rgb(255, 122, 26)', color: '#1D1B2C' },
-  },
-];
+const TAB_ICONS = {
+  calendario: (
+    <>
+      <rect x="3" y="5" width="18" height="16" rx="3" />
+      <path d="M3 10h18M8 3v4M16 3v4" />
+    </>
+  ),
+  swaps: <path d="M7 7h11l-3-3M17 17H6l3 3" />,
+  team: (
+    <>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" />
+    </>
+  ),
+  closing: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+} as const;
 
 const LOCK = (
   <>
@@ -133,69 +131,7 @@ function EquiposHero({
 
   return (
     <>
-      <section
-        aria-hidden="true"
-        style={{
-          margin: '16px 16px 0px',
-          height: 300,
-          borderRadius: 32,
-          background: 'var(--hero-bg)',
-          position: 'relative',
-          overflow: 'hidden',
-          flexShrink: 0,
-        }}
-      >
-        <div
-          style={{
-            position: 'absolute',
-            left: '50%',
-            top: 46,
-            width: 196,
-            height: 196,
-            marginLeft: -98,
-            borderRadius: '50%',
-            background:
-              'conic-gradient(rgb(15, 157, 138) 0deg, rgb(15, 157, 138) 105deg, rgb(214, 51, 108) 105deg, rgb(214, 51, 108) 200deg, rgb(47, 111, 237) 200deg, rgb(47, 111, 237) 285deg, rgb(255, 122, 26) 285deg, rgb(255, 122, 26) 360deg)',
-          }}
-        />
-        <div
-          style={{
-            position: 'absolute',
-            left: '50%',
-            top: 64,
-            width: 160,
-            height: 160,
-            marginLeft: -80,
-            borderRadius: '50%',
-            background: 'var(--hero-bg)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <span
-            style={{
-              width: 64,
-              height: 64,
-              borderRadius: 22,
-              background: 'rgb(255, 122, 26)',
-              color: '#1D1B2C',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Svg size={30} sw={2.2}>
-              {LOCK}
-            </Svg>
-          </span>
-        </div>
-        {SAMPLE_MEMBERS.map((m) => (
-          <span key={m.initials} style={{ ...AVATAR, ...m.style }}>
-            {m.initials}
-          </span>
-        ))}
-      </section>
+      <TeamSunTeaser />
 
       <section
         style={{ padding: '20px 22px 0px', display: 'flex', flexDirection: 'column', gap: 10 }}
@@ -892,6 +828,9 @@ export function EquiposScreen({
             gap: 10,
           }}
         >
+          <TeamStage style={{ borderRadius: 20, padding: '14px 0px' }}>
+            <InviteStage youLabel={t.t('equipos.you')} />
+          </TeamStage>
           <strong style={{ fontFamily: DISPLAY, fontSize: 19, fontWeight: 800 }}>
             {t.t('equipos.inviteAcceptTitle')}
           </strong>
@@ -954,22 +893,7 @@ export function EquiposScreen({
       )}
 
       {snapshot && snapshot.teams.length === 0 && (
-        <section
-          style={{
-            padding: 20,
-            borderRadius: 28,
-            background: 'var(--cell)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 12,
-          }}
-        >
-          <h2 style={{ margin: 0, fontFamily: DISPLAY, fontSize: 22, fontWeight: 800 }}>
-            {t.t('equipos.emptyTitle')}
-          </h2>
-          <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: 'var(--muted)' }}>
-            {t.t('equipos.emptyBody')}
-          </p>
+        <TeamSunSeed title={t.t('equipos.emptyTitle')} body={t.t('equipos.emptyBody')}>
           <SolBtn
             kind="sun"
             h={54}
@@ -981,21 +905,39 @@ export function EquiposScreen({
           >
             {t.t('equipos.createTeamCta')}
           </SolBtn>
-          <SolBtn
-            kind="outline"
-            h={52}
+          <button
+            type="button"
             onClick={() => {
               setSheetError(null);
               setJoinOpen(true);
             }}
+            style={{
+              ...eqControlBtn,
+              height: 52,
+              borderRadius: 20,
+              border: '1.5px solid rgba(244, 239, 230, 0.35)',
+              background: 'transparent',
+              color: '#F4EFE6',
+              font: '800 15px Manrope, sans-serif',
+            }}
           >
             {t.t('equipos.joinInviteCta')}
-          </SolBtn>
-        </section>
+          </button>
+        </TeamSunSeed>
       )}
 
       {snapshot && activeTeam && (
         <>
+          <TeamHeroCard
+            t={t}
+            teamName={activeTeam.name}
+            role={isAdmin ? 'admin' : 'member'}
+            period={period}
+            members={snapshot.members}
+            shifts={snapshot.shifts}
+            currentUserId={currentUser.id}
+            nowMs={Date.now()}
+          />
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             {snapshot.teams.map((tm) => {
               const on = tm.id === activeTeam.id;
@@ -1085,16 +1027,21 @@ export function EquiposScreen({
           >
             {(
               [
-                { id: 'calendario', label: t.t('equipos.tabCalendario') },
+                {
+                  id: 'calendario',
+                  label: t.t('equipos.tabCalendario'),
+                  icon: TAB_ICONS.calendario,
+                },
                 {
                   id: 'swaps',
                   label:
                     incomingPendingCount > 0
                       ? `${t.t('equipos.tabSwaps')} (${incomingPendingCount})`
                       : t.t('equipos.tabSwaps'),
+                  icon: TAB_ICONS.swaps,
                 },
-                { id: 'team', label: t.t('equipos.tabTeam') },
-                { id: 'closing', label: t.t('equipos.tabClosing') },
+                { id: 'team', label: t.t('equipos.tabTeam'), icon: TAB_ICONS.team },
+                { id: 'closing', label: t.t('equipos.tabClosing'), icon: TAB_ICONS.closing },
               ] as const
             ).map((item, index, items) => {
               const on = tab === item.id;
@@ -1130,9 +1077,16 @@ export function EquiposScreen({
                     font: `${on ? 800 : 700} 12px Manrope, sans-serif`,
                     whiteSpace: 'nowrap',
                     outlineOffset: -3,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 6,
                   }}
                 >
-                  {item.label}
+                  <Svg size={15} sw={2.2}>
+                    {item.icon}
+                  </Svg>
+                  <span>{item.label}</span>
                 </button>
               );
             })}
@@ -1204,6 +1158,8 @@ export function EquiposScreen({
               <TeamManagementPanel
                 t={t}
                 members={snapshot.members}
+                shifts={snapshot.shifts}
+                period={period}
                 invites={snapshot.invites}
                 myMember={myMember}
                 isAdmin={isAdmin}
