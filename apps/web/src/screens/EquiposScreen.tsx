@@ -911,7 +911,7 @@ export function EquiposScreen({
       {inviteToken !== null && (
         <section
           style={{
-            padding: 16,
+            padding: desktop ? 20 : 16,
             borderRadius: 24,
             background: 'var(--cell)',
             border: '1.5px solid var(--sol)',
@@ -922,7 +922,6 @@ export function EquiposScreen({
                   gridTemplateColumns: 'minmax(0px, 1.05fr) minmax(0px, 1fr)',
                   columnGap: 24,
                   alignContent: 'start',
-                  padding: 20,
                 }
               : { display: 'flex', flexDirection: 'column' }),
           }}
