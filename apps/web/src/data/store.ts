@@ -229,6 +229,10 @@ export interface DevicePrefs {
   installTipDismissed: boolean;
   reminderBefore2h: boolean;
   reminderOverdue: boolean;
+  /** Horario silencioso de los recordatorios (V11-1). Apagado por defecto. */
+  reminderQuietEnabled: boolean;
+  reminderQuietStart: string;
+  reminderQuietEnd: string;
   equiposNotify: boolean;
   monthlyGoal: Amount | null;
   onboardingDone: boolean;
@@ -248,6 +252,9 @@ const DEFAULT_PREFS: DevicePrefs = {
   installTipDismissed: false,
   reminderBefore2h: true,
   reminderOverdue: true,
+  reminderQuietEnabled: false,
+  reminderQuietStart: '22:00',
+  reminderQuietEnd: '07:00',
   equiposNotify: false,
   monthlyGoal: null,
   onboardingDone: false,

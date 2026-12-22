@@ -338,6 +338,21 @@ describe('sync regressions', () => {
     expect(await b.pendingChanges()).toBe(0);
   });
 
+  it('clears one account database and its queue without touching another account', async () => {
+    const c = clock('2026-12-02T12:00:00Z');
+    const first = SunDatabase.forAccount('aaaaaaaa-0000-4000-8000-000000000001');
+    const second = SunDatabase.forAccount('bbbbbbbb-0000-4000-8000-000000000002');
+    dbs.push(first, second);
+    const a = new LocalRepository(first, c);
+    const b = new LocalRepository(second, c);
+    await a.save('institutions', ips(c));
+    await b.save('institutions', ips(c));
+    await first.outbox.clear();
+    await first.institutions.clear();
+    expect(await a.list('institutions')).toEqual([]);
+    expect(await b.list('institutions')).toHaveLength(1);
+  });
+
   it('fails a nonadvancing remote page without consuming it', async () => {
     const c = clock('2026-12-02T12:00:00Z');
     const { repo, db } = device(c);

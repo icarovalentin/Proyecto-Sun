@@ -2,6 +2,7 @@ import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { LegacyRecovery } from '../components/LegacyRecovery';
 import { EMPTY_REPORT_INFO, ValidationException } from '../data/store';
 import { useSun } from '../data/SunContext';
+import { downloadFile } from '../data/fileDownload';
 import { DISPLAY, Rich, SolBtn, SolField, SolIcon } from '../components/Overlays';
 import { useDirtyForm } from '../pwa/swUpdate';
 import { initialsFrom } from '../ui/names';
@@ -352,13 +353,7 @@ export function CopiaSeguridadScreen({ onBack }: { onBack: () => void }) {
 
   const handleDownload = async () => {
     const json = await store.exportBackupJson();
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = fileName;
-    link.click();
-    URL.revokeObjectURL(url);
+    await downloadFile(json, fileName, 'application/json');
   };
 
   const handlePick = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -656,13 +651,7 @@ export function BorrarCuentaScreen({
 
   const handleDownloadBackup = async () => {
     const json = await store.exportBackupJson();
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `sun-backup-${today}.json`;
-    link.click();
-    URL.revokeObjectURL(url);
+    await downloadFile(json, `sun-backup-${today}.json`, 'application/json');
   };
 
   const handleDelete = async () => {
