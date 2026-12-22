@@ -519,6 +519,13 @@ export const ptBR: Catalog = {
     'O plantão de <b>{member}</b> em {date} sai do calendário. Se havia uma troca pendente, ela é cancelada.',
   'equipos.leftBanner': 'Você saiu de {team}.',
   'equipos.archivedBanner': '{team} foi arquivada.',
+  'equipos.sunEyebrow': 'SOL DA EQUIPE · {month}',
+  'equipos.sunGuardias': 'plantões',
+  'equipos.sunLabel': 'Sol da equipe de {month}: {total} plantões. {members}.',
+  'equipos.sunMemberCount': '{name}, {count}',
+  'equipos.sunLegend': 'Plantões do mês por pessoa',
+  'equipos.onDutyNow': 'De plantão agora: {name}',
+  'equipos.nobodyOnDuty': 'Ninguém da equipe está de plantão agora',
 
   'fin.title': 'Plantões & Finanças',
   'fin.tabFinanzas': 'Finanças',
