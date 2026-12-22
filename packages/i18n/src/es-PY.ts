@@ -295,7 +295,7 @@ export const esPY = {
   'ajustes.moreCountries': 'Más países pronto',
   'ajustes.alertsSection': 'AVISOS',
   'ajustes.remShift': 'Recordatorio de guardia',
-  'ajustes.remShiftSub': '2 horas antes de empezar',
+  'ajustes.remShiftSub': '2 horas antes de empezar cada guardia',
   'ajustes.remDue': 'Lote vencido',
   'ajustes.remDueSub': 'Si pasó el día de pago y no marcaste cobrado',
   'reminders.rescheduleHint': 'Si editás o movés una guardia, el aviso se reprograma solo.',

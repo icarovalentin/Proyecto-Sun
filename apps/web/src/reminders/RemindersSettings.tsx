@@ -203,6 +203,9 @@ export function ReminderSwitches({
           }}
         >
           <span style={subText}>{t.t('reminders.rescheduleHint')}</span>
+          <div role="status" aria-live="polite">
+            {status}
+          </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 48 }}>
             <span style={body}>
@@ -247,10 +250,6 @@ export function ReminderSwitches({
               </label>
             </div>
           )}
-
-          <div role="status" aria-live="polite">
-            {status}
-          </div>
         </div>
       )}
 

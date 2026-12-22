@@ -293,7 +293,7 @@ export const ptBR: Catalog = {
   'ajustes.moreCountries': 'Mais países em breve',
   'ajustes.alertsSection': 'AVISOS',
   'ajustes.remShift': 'Lembrete de plantão',
-  'ajustes.remShiftSub': '2 horas antes de começar',
+  'ajustes.remShiftSub': '2 horas antes de começar cada plantão',
   'ajustes.remDue': 'Lote vencido',
   'ajustes.remDueSub': 'Se passou o dia de pagamento sem receber',
   'reminders.rescheduleHint': 'Se você editar ou mover um plantão, o aviso é reprogramado sozinho.',

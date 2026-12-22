@@ -292,7 +292,7 @@ export const en: Catalog = {
   'ajustes.moreCountries': 'More countries soon',
   'ajustes.alertsSection': 'ALERTS',
   'ajustes.remShift': 'Shift reminder',
-  'ajustes.remShiftSub': '2 hours before shift starts',
+  'ajustes.remShiftSub': '2 hours before each shift starts',
   'ajustes.remDue': 'Overdue batch',
   'ajustes.remDueSub': 'When pay day passed without marking paid',
   'reminders.rescheduleHint': 'If you edit or move a shift, the reminder reschedules itself.',
