@@ -8,7 +8,7 @@ import { SunDatabase } from '@sun/data';
 import { SunProvider } from '../src/data/SunContext';
 import type { AuthController, AuthUser } from '../src/data/auth';
 import { SunStore } from '../src/data/store';
-import type { TeamSnapshot } from '../src/equipos/equiposClient';
+import type { EquiposApi, TeamSnapshot } from '../src/equipos/equiposClient';
 import { EquiposScreen } from '../src/screens/EquiposScreen';
 
 // Approved desktop drawing ("Equipos: antes e depois", PC): the team sun stays on the left
@@ -80,6 +80,14 @@ const snap: TeamSnapshot = {
   paymentOrders: [],
 };
 
+// A fake API that always answers with the same team, so the screen keeps it after mounting.
+const fakeApi = (): EquiposApi => ({
+  snapshot: vi.fn(async () => snap),
+  action: vi.fn(async () => {
+    throw new Error('not used');
+  }) as EquiposApi['action'],
+});
+
 async function renderScreen(element: ReactElement, user: AuthUser | null) {
   const db = new SunDatabase(`sun-eq-desktop-${crypto.randomUUID()}`);
   dbs.push(db);
@@ -90,6 +98,7 @@ async function renderScreen(element: ReactElement, user: AuthUser | null) {
       {element}
     </SunProvider>,
   );
+  await act(async () => {});
   await act(async () => {});
   return view;
 }
@@ -112,7 +121,7 @@ describe('Equipos on the computer', () => {
   it('keeps the team sun fixed while the tabs change the right column', async () => {
     stubWidth(true);
     await renderScreen(
-      <EquiposScreen api={null} initialUser={ADMIN} initialSnapshot={snap} />,
+      <EquiposScreen api={fakeApi()} initialUser={ADMIN} initialSnapshot={snap} />,
       ADMIN,
     );
     const stage = screen.getByRole('region', { name: 'Urgencias Ingavi' });
@@ -130,7 +139,7 @@ describe('Equipos on the computer', () => {
   it('leaves the phone layout as it was', async () => {
     stubWidth(false);
     await renderScreen(
-      <EquiposScreen api={null} initialUser={ADMIN} initialSnapshot={snap} />,
+      <EquiposScreen api={fakeApi()} initialUser={ADMIN} initialSnapshot={snap} />,
       ADMIN,
     );
     const stage = screen.getByRole('region', { name: 'Urgencias Ingavi' });
