@@ -624,7 +624,7 @@
    "title": "Lembretes push 2 h antes",
    "what": "Notificação antes de cada guardia, reprogramada ao editar ou mover.",
    "doneWhen": "mover uma guardia muda o aviso.",
-   "status": "backlog"
+   "status": "andamento"
   },
   {
    "id": "V11-2",
@@ -1098,6 +1098,15 @@
     "V2-1"
    ],
    "step": "Uns 2 minutos, no PC. Abra o PR 198 no GitHub (Equipos: migração teams_completion), aba Files changed, e copie todo o arquivo supabase/migrations/20261218000000_teams_completion.sql. No Supabase do Sun, abra SQL Editor, cole e clique em Run. Ele só acrescenta funções e uma coluna em Equipos, que segue bloqueado no app. Depois avise aqui; o Claude registra a migração e mescla o PR."
+  },
+  {
+   "id": "I-11",
+   "title": "Rever o desenho novo de Equipos (Sol del equipo)",
+   "status": "resolvido",
+   "unblocks": [
+    "V2-1"
+   ],
+   "step": "Quando quiser, uns 5 minutos. Abra https://sunguardias.vercel.app/desenhos/html/59-equipos-sol.html (aparece depois da próxima publicação da leva). Estão lá a tela bloqueada, o vazio, as 4 abas e o convite, em claro e escuro. O Claude decidiu o desenho para não parar o trabalho; se algo não agradar, diga o quê e ele ajusta. Equipos segue bloqueado no app enquanto isso. Resolvido em 22/12: o Icaro aprovou o desenho de Equipos (celular e PC) e o do bloco Avisos dos lembretes."
   }
  ],
  "paused": [
@@ -2287,6 +2296,34 @@
   {
    "date": "2026-12-18",
    "text": "V2-1 Equipos (pedido do Icaro: terminar, deixar pronto e sem uso): conferido contra o plano; tela ganha nome dos membros, quitar membro, sair e arquivar equipe e quitar guardia, com a flag ainda desligada. Migração teams_completion segue em PR próprio (I-10); acesso comercial pausado (P-19)."
+  },
+  {
+   "date": "2026-12-22",
+   "text": "CI: alerta novo de segurança no pacote plist (vem com o Capacitor) travava o audit de todos os PRs. Corrigido forçando plist 5.0.1, como já era feito com o tar."
+  },
+  {
+   "date": "2026-12-22",
+   "text": "V11-1 lembretes 2 h antes: motor pronto (cálculo dos avisos, reprogramação ao mover ou editar a guardia, horário silencioso nas preferências, avisos além de 24 h e limpeza ao trocar de conta). A tela do bloco AVISOS espera o Icaro aprovar o desenho antes de ser programada."
+  },
+  {
+   "date": "2026-12-22",
+   "text": "F0-9 e F3-4: a homologação no emulador fica com a equipe do OpenBot (não mais reservada ao Claude), para gastar menos."
+  },
+  {
+   "date": "2026-12-18",
+   "text": "V2-1 Equipos (pedido do Icaro, 18/12 18:02): novo desenho \"Sol del equipo\". O mês da equipe vira um sol: cada guardia é um raio na cor de quem a faz, os avatares giram devagar em volta e quem está de guarda agora pulsa. Entra na tela bloqueada, no vazio, no cabeçalho da equipe e no convite; abas ganham ícones. Flag segue desligada."
+  },
+  {
+   "date": "2026-12-18",
+   "text": "V2-1 Equipos, desenho \"Sol del equipo\" nas abas: cada pessoa aparece com o mesmo avatar da órbita no calendário do dia, nos cambios (com seta animada de quem passa para quem), na lista da equipe (mini sol com um raio por guardia do mês) e nas órdenes; a aba Cierre ganha o sol do mês, com cadeado quando fechado. Flag segue desligada."
+  },
+  {
+   "date": "2026-12-18",
+   "text": "V2-1 Equipos: desenho de referência 59 (Sol del equipo) em /desenhos, com tela bloqueada, vazio, as 4 abas e convite, em claro e escuro. Revisão do Icaro entra em Precisa do Icaro (I-11)."
+  },
+  {
+   "date": "2026-12-22",
+   "text": "Icaro aprovou os desenhos de Equipos (Sol del equipo, celular e PC) e do bloco Avisos dos lembretes. Telas de Equipos na main (PRs 206 e 207), com a função ainda bloqueada; a migração I-10 segue esperando o OK dele."
   }
  ]
 }
