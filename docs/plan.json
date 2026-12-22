@@ -414,7 +414,7 @@
    "id": "F3-5",
    "phase": "F3",
    "title": "Backup e exportação",
-   "what": "Importação local atômica preserva versões anteriores e sincroniza exclusões dos registros conhecidos no modo substituir. A recuperação apresenta dados sem conta para adoção explícita; backup JSON preserva a origem. Faltam provas com serviços e aparelho reais. Em 17/12 o Icaro liberou a conta de homologação como conta real para estes testes; falta o OpenBot rodar o teste com ela no APK novo.",
+   "what": "Importação local atômica preserva versões anteriores e sincroniza exclusões dos registros conhecidos no modo substituir. A recuperação apresenta dados sem conta para adoção explícita; backup JSON preserva a origem. Faltam provas com serviços e aparelho reais. O reteste de exportação no Android depende da confirmação da sessão fictícia em P-13.",
    "doneWhen": "restaurar um backup deixa o app idêntico.",
    "status": "concluido"
   },
@@ -446,7 +446,7 @@
    "id": "F4-1",
    "phase": "F4",
    "title": "QA dos fluxos principais",
-   "what": "Registrar, mover, cobrar, desmarcar, editar bloqueado, exportar, sincronizar. Em 17/12 o Icaro liberou a conta de homologação como conta real para estes testes; falta o OpenBot rodar o teste com ela no APK novo.",
+   "what": "Registrar, mover, cobrar, desmarcar, editar bloqueado, exportar e sincronizar. O reteste Android das exportações está pausado em P-13 por falta de sessão fictícia confirmada.",
    "doneWhen": "os fluxos passam na web e no Android.",
    "status": "andamento"
   },
@@ -609,6 +609,14 @@
    "what": "Ao segurar um dia e arrastar a guardia para outro dia, uma cópia do quadradinho pintado segue o dedo (logo acima da ponta do dedo, para o dedo não cobrir a cópia) ou o mouse, o dia de origem fica mais claro e o dia embaixo fica destacado; soltar leva a guardia para lá. A vibração ao pegar e ao soltar continua. No computador, segurar o botão do mouse num dia faz o mesmo. Pedido do Icaro em 17/12.",
    "doneWhen": "a cópia acompanha o dedo e o mouse, some ao soltar e a pergunta de mover aparece para o dia certo.",
    "status": "andamento"
+  },
+  {
+   "id": "EX-18",
+   "phase": "EX",
+   "title": "Restringir o APK de teste a contas fictícias",
+   "what": "Bloquear o login de contas não autorizadas antes do envio das credenciais. Conferir a identidade na resposta, na restauração e nos eventos de sessão antes de abrir dados. Sem configuração válida, bloquear o acesso.",
+   "doneWhen": "O JavaScript compilado aceita somente a identidade fictícia autorizada nos dois fluxos. O aplicativo de produção mantém o comportamento anterior.",
+   "status": "concluido"
   },
   {
    "id": "V11-1",
@@ -1239,9 +1247,9 @@
    "id": "P-13",
    "title": "Exportação verificável no emulador Android",
    "status": "pausado",
-   "since": "2026-12-17",
-   "reason": "Na rodada do commit e380567 (emulator-5554), a exportação de cópia de segurança não gerou nenhum arquivo observável em /sdcard/Downloads para conferência.",
-   "unblock": "Mecanismo de exportação verificável (gerando arquivo JSON observável no dispositivo ou na versão web/APK vigente) sem alterar P0 nem os emuladores 5580/5584.",
+   "since": "2026-12-18",
+   "reason": "O APK de teste de e2e2a24 abriu no primeiro passo da configuração inicial, sem sessão fictícia restaurada. Não foi possível confirmar a conta em Ajustes. JSON, CSV e PDF não foram testados.",
+   "unblock": "No mesmo APK, entrar pelo fluxo normal com a conta fictícia autorizada e confirmar a sessão em Ajustes. Conferir o conteúdo de novas exportações JSON, CSV e PDF com os dados fictícios exibidos.",
    "items": [
     "F3-5",
     "F4-1"
@@ -1318,6 +1326,22 @@
   }
  ],
  "log": [
+  {
+   "date": "2026-12-18",
+   "text": "F4-1 / P-13: reteste pausado antes das exportações. A sessão fictícia não foi restaurada após a instalação. Retomar no mesmo APK após login seguro e confirmação em Ajustes."
+  },
+  {
+   "date": "2026-12-18",
+   "text": "EX-18: trava integrada no PR #215. No JavaScript do APK de teste, 17 simulações de login, 6 de restauração e 24 de eventos passaram. O controle de produção manteve o login normal. Os 162 arquivos conferem com o pacote validado. Um único APK de depuração de e2e2a24 foi instalado no emulator-5554 com assinatura de depuração e SHA-256 idêntico ao arquivo local."
+  },
+  {
+   "date": "2026-12-18",
+   "text": "EX-18 e F4-1: retomada de P-13 condicionada à trava de conta na versão de teste. Antes de gerar o APK, validar o JavaScript e conferir a cópia para o Android. Exportações ainda sem aprovação."
+  },
+  {
+   "date": "2026-12-18",
+   "text": "F4-1 / P-13: retomada autorizada e pausada novamente antes da geração do APK por falta de comprovação da trava de conta na main 0f6d677. Exportações ainda sem validação no emulador."
+  },
   {
    "date": "2026-12-18",
    "text": "EX-8 / EX-17: ampliada a suíte apps/web/test/day-hold-drag.test.tsx com casos de touchcancel e pointercancel durante arraste (remoção do ghost, limpeza de destaques e preservação da origem)."
@@ -2272,8 +2296,16 @@
    "text": "V2-1 Equipos (pedido do Icaro: terminar, deixar pronto e sem uso): conferido contra o plano; tela ganha nome dos membros, quitar membro, sair e arquivar equipe e quitar guardia, com a flag ainda desligada. Migração teams_completion segue em PR próprio (I-10); acesso comercial pausado (P-19)."
   },
   {
-   "date": "2026-12-18",
-   "text": "V11-1 lembretes 2 h antes: motor pronto (cálculo dos avisos, reprogramação ao mover ou editar a guardia, horário silencioso nas preferências). A tela do bloco AVISOS espera o Icaro aprovar o desenho antes de ser programada."
+   "date": "2026-12-22",
+   "text": "CI: alerta novo de segurança no pacote plist (vem com o Capacitor) travava o audit de todos os PRs. Corrigido forçando plist 5.0.1, como já era feito com o tar."
+  },
+  {
+   "date": "2026-12-22",
+   "text": "V11-1 lembretes 2 h antes: motor pronto (cálculo dos avisos, reprogramação ao mover ou editar a guardia, horário silencioso nas preferências, avisos além de 24 h e limpeza ao trocar de conta). A tela do bloco AVISOS espera o Icaro aprovar o desenho antes de ser programada."
+  },
+  {
+   "date": "2026-12-22",
+   "text": "F0-9 e F3-4: a homologação no emulador fica com a equipe do OpenBot (não mais reservada ao Claude), para gastar menos."
   }
  ]
 }
