@@ -1,6 +1,6 @@
 {
  "project": "Sun Shift",
- "updated": "2026-12-18",
+ "updated": "2026-12-22",
  "statuses": [
   {
    "id": "backlog",
@@ -382,7 +382,7 @@
    "id": "F3-1",
    "phase": "F3",
    "title": "Supabase: banco, RLS e Auth",
-   "what": "Banco do Sun em produção com migrações de perfil e sincronização aplicadas. A suíte de regras de acesso (RLS) passou com dados sintéticos em transação revertida. URL e chave pública conferidas na Vercel; falta validar autenticação real. Em 17/12 o Icaro liberou a conta de homologação como conta real para estes testes; falta o OpenBot rodar o teste com ela no APK novo.",
+   "what": "Banco do Sun em produção com migrações de perfil e sincronização aplicadas. A suíte de regras de acesso (RLS) passou com dados sintéticos em transação revertida. URL e chave pública conferidas na Vercel. Em 22/12, os testes adicionais de isolamento entre contas e de acesso anônimo passaram em PostgreSQL 16 local e descartável. Em 22/12, o Icaro confirmou o login da conta fictícia no emulador Android. O perfil exibiu o selo Sincronizado. A equipe não conferiu a sessão diretamente em Ajustes.",
    "doneWhen": "um usuário nunca lê dados de outro.",
    "status": "andamento"
   },
@@ -1335,6 +1335,10 @@
   }
  ],
  "log": [
+  {
+   "date": "2026-12-22",
+   "text": "F3-1 segue em andamento. A suíte de regras de acesso passou com dados fictícios em banco local isolado. Cobertura ampliada para perfis, instituições, cobranças e acesso anônimo. O Icaro confirmou o login fictício no Android. A conferência direta em Ajustes segue pendente."
+  },
   {
    "date": "2026-12-18",
    "text": "F4-1 / P-13: reteste pausado antes das exportações. A sessão fictícia não foi restaurada após a instalação. Retomar no mesmo APK após login seguro e confirmação em Ajustes."
