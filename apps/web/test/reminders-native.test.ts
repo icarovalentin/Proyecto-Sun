@@ -1,10 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import {
-  nativeReminderPlatform,
-  type SunRemindersPluginApi,
-} from '../src/reminders/nativePlatform';
+import { nativeReminderPlatform } from '../src/reminders/nativePlatform';
 import { getReminderPlatform, setReminderPlatform } from '../src/reminders/platform';
 
 function fakePlugin(state = 'default') {
