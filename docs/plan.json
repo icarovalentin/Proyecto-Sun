@@ -1113,11 +1113,11 @@
   {
    "id": "I-11",
    "title": "Rever o desenho novo de Equipos (Sol del equipo)",
-   "status": "aberto",
+   "status": "resolvido",
    "unblocks": [
     "V2-1"
    ],
-   "step": "Quando quiser, uns 5 minutos. Abra https://sunguardias.vercel.app/desenhos/html/59-equipos-sol.html (aparece depois da próxima publicação da leva). Estão lá a tela bloqueada, o vazio, as 4 abas e o convite, em claro e escuro. O Claude decidiu o desenho para não parar o trabalho; se algo não agradar, diga o quê e ele ajusta. Equipos segue bloqueado no app enquanto isso."
+   "step": "Quando quiser, uns 5 minutos. Abra https://sunguardias.vercel.app/desenhos/html/59-equipos-sol.html (aparece depois da próxima publicação da leva). Estão lá a tela bloqueada, o vazio, as 4 abas e o convite, em claro e escuro. O Claude decidiu o desenho para não parar o trabalho; se algo não agradar, diga o quê e ele ajusta. Equipos segue bloqueado no app enquanto isso. Resolvido em 22/12: o Icaro aprovou o desenho de Equipos (celular e PC) e o do bloco Avisos dos lembretes."
   }
  ],
  "paused": [
@@ -2327,6 +2327,10 @@
   {
    "date": "2026-12-18",
    "text": "V2-1 Equipos: desenho de referência 59 (Sol del equipo) em /desenhos, com tela bloqueada, vazio, as 4 abas e convite, em claro e escuro. Revisão do Icaro entra em Precisa do Icaro (I-11)."
+  },
+  {
+   "date": "2026-12-22",
+   "text": "Icaro aprovou os desenhos de Equipos (Sol del equipo, celular e PC) e do bloco Avisos dos lembretes. Telas de Equipos na main (PRs 206 e 207), com a função ainda bloqueada; a migração I-10 segue esperando o OK dele."
   }
  ]
 }
