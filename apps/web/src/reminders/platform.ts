@@ -64,12 +64,15 @@ export function webReminderPlatform(env: WebReminderEnv = defaultWebEnv()): Remi
   const current = (): ReminderPermission =>
     env.Notification ? normalize(env.Notification.permission) : 'unsupported';
 
-  const show = async (r: ScheduledReminder) => {
-    if (current() !== 'granted' || !env.Notification) return;
+  const show = async (r: ScheduledReminder, schedule: readonly ScheduledReminder[]) => {
+    // sync replaces the array even when the next account uses the same reminder IDs.
+    const valid = () => pending === schedule && current() === 'granted';
+    if (!valid() || !env.Notification) return;
     const options = { body: r.body, tag: `sun-guardia-${r.id}`, icon: '/icon-192.png' };
     try {
       const reg = env.getRegistration ? await env.getRegistration() : undefined;
       if (reg) {
+        if (!valid()) return;
         await reg.showNotification(r.title, options);
         return;
       }
@@ -77,6 +80,7 @@ export function webReminderPlatform(env: WebReminderEnv = defaultWebEnv()): Remi
       // Fall through to the page-level notification.
     }
     try {
+      if (!valid()) return;
       new env.Notification(r.title, options);
     } catch {
       // Some browsers (Android Chrome) only allow notifications from a service worker.
@@ -89,14 +93,15 @@ export function webReminderPlatform(env: WebReminderEnv = defaultWebEnv()): Remi
     wake = null;
     const t0 = now();
     let nextEntry = Number.POSITIVE_INFINITY;
-    for (const r of pending) {
+    const schedule = pending;
+    for (const r of schedule) {
       const delay = r.at - t0;
       if (delay <= 0) continue;
       if (delay > WEB_TIMER_WINDOW_MS) {
         nextEntry = Math.min(nextEntry, delay - WEB_TIMER_WINDOW_MS);
         continue;
       }
-      timers.push(setT(() => void show(r), delay));
+      timers.push(setT(() => void show(r, schedule), delay));
     }
     if (Number.isFinite(nextEntry)) {
       wake = setT(arm, Math.min(nextEntry + 1000, WEB_TIMER_WINDOW_MS));

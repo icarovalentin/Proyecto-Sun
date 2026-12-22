@@ -85,6 +85,53 @@ describe('V11-1 web platform', () => {
     };
   }
 
+  it.each(['worker', 'page', 'failure'])('drops cancelled reminders via %s', async (route) => {
+    const clock = fakeClock();
+    const shown: string[] = [];
+    class PageNotification {
+      static permission = 'granted';
+      static requestPermission = async () => 'granted';
+      constructor(title: string) {
+        shown.push(title);
+      }
+    }
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let started = false;
+    const platform = webReminderPlatform({
+      ...clock,
+      Notification: PageNotification,
+      getRegistration: async () => {
+        started = true;
+        if (route !== 'failure') await gate;
+        if (route === 'page') return undefined;
+        return {
+          async showNotification(title) {
+            if (route === 'failure') {
+              await gate;
+              throw new Error('worker unavailable');
+            }
+            shown.push(title);
+          },
+        };
+      },
+    });
+    await platform.sync([{ id: 1, at: 1, title: 'old', body: '' }]);
+    clock.advance(1);
+    await Promise.resolve();
+    expect(started).toBe(true);
+    await platform.sync([]);
+    release();
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    expect(shown).toEqual([]);
+    await platform.sync([{ id: 1, at: 2, title: 'new', body: '' }]);
+    clock.advance(1);
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    expect(shown).toEqual(['new']);
+  });
+
   it('a reminder more than 24 h ahead still fires while the app stays open', async () => {
     const clock = fakeClock();
     const shown: string[] = [];
