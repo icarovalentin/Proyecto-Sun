@@ -2314,6 +2314,10 @@
   {
    "date": "2026-12-18",
    "text": "V2-1 Equipos, desenho \"Sol del equipo\" nas abas: cada pessoa aparece com o mesmo avatar da órbita no calendário do dia, nos cambios (com seta animada de quem passa para quem), na lista da equipe (mini sol com um raio por guardia do mês) e nas órdenes; a aba Cierre ganha o sol do mês, com cadeado quando fechado. Flag segue desligada."
+  },
+  {
+   "date": "2026-12-22",
+   "text": "V11-1: bloco AVISOS no desenho aprovado, em Ajustes e no Perfil do computador (próximo aviso, horário silencioso opcional e estado da permissão do navegador dentro do bloco). Falta o aviso nativo do Android."
   }
  ]
 }
