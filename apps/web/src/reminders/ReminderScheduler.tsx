@@ -91,7 +91,7 @@ export function useReminderSync(
     if (key === lastKey.current) return;
     lastKey.current = key;
     void platform.sync(reminders);
-  }, [platform, reminders]);
+  }, [platform, scope, reminders]);
 }
 
 /**
