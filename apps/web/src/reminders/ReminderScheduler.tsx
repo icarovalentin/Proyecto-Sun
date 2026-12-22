@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { isHHMM, planReminders, type PlannedReminder, type QuietHours } from '@sun/core';
 import type { Translator } from '@sun/i18n';
 import { useSun } from '../data/SunContext';
@@ -69,6 +69,32 @@ export function buildScheduledReminders(
 }
 
 /**
+ * Keeps the platform equal to `reminders`. When `scope` (the open account's store) changes,
+ * every pending reminder is dropped before the browser paints, so a reminder from the
+ * previous account can never fire after a sign-out or an account switch.
+ */
+export function useReminderSync(
+  platform: ReminderPlatform,
+  scope: unknown,
+  reminders: readonly ScheduledReminder[],
+): void {
+  const lastKey = useRef<string | null>(null);
+  const lastScope = useRef<unknown>(scope);
+  useLayoutEffect(() => {
+    if (lastScope.current === scope) return;
+    lastScope.current = scope;
+    lastKey.current = '';
+    void platform.sync([]);
+  }, [platform, scope]);
+  useEffect(() => {
+    const key = reminders.map((r) => `${r.id}@${r.at}:${r.body}`).join('|');
+    if (key === lastKey.current) return;
+    lastKey.current = key;
+    void platform.sync(reminders);
+  }, [platform, reminders]);
+}
+
+/**
  * V11-1: keeps the platform's pending reminders equal to the current plan. Mounted once
  * inside SunProvider; editing, moving or deleting a guardia changes the plan, and the
  * next render re-syncs, so the reminder moves with the guardia.
@@ -78,7 +104,7 @@ export function ReminderScheduler({
 }: {
   platform?: ReminderPlatform;
 }) {
-  const { state } = useSun();
+  const { state, store } = useSun();
   const { t, prefs, guardias, institutions } = state;
   const [permission] = useReminderPermission(platform);
   const nowMinute = useNowMinute();
@@ -105,13 +131,7 @@ export function ReminderScheduler({
     t,
   ]);
 
-  const lastKey = useRef<string | null>(null);
-  useEffect(() => {
-    const key = reminders.map((r) => `${r.id}@${r.at}:${r.body}`).join('|');
-    if (key === lastKey.current) return;
-    lastKey.current = key;
-    void platform.sync(reminders);
-  }, [platform, reminders]);
+  useReminderSync(platform, store, reminders);
 
   return null;
 }

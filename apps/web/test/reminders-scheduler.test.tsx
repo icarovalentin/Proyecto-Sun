@@ -1,7 +1,15 @@
+// @vitest-environment jsdom
+
 import { describe, expect, it } from 'vitest';
 import { planReminders, startMinute } from '@sun/core';
 import { createTranslator } from '@sun/i18n';
-import { buildScheduledReminders, quietHoursOf } from '../src/reminders/ReminderScheduler';
+import { renderHook } from '@testing-library/react';
+import {
+  buildScheduledReminders,
+  quietHoursOf,
+  useReminderSync,
+} from '../src/reminders/ReminderScheduler';
+import type { ReminderPlatform, ScheduledReminder } from '../src/reminders/platform';
 import { civilMinuteNow, epochMsOfCivilMinute } from '../src/reminders/clock';
 import { webReminderPlatform } from '../src/reminders/platform';
 
@@ -151,5 +159,28 @@ describe('V11-1 web platform', () => {
     await Promise.resolve();
     await Promise.resolve();
     expect(shown).toEqual(['Guardia en 2 horas']);
+  });
+});
+
+describe('V11-1 account switch', () => {
+  it('drops the previous account reminders as soon as the account changes', () => {
+    const calls: number[][] = [];
+    const platform: ReminderPlatform = {
+      permission: async () => 'granted',
+      request: async () => 'granted',
+      sync: async (list) => void calls.push(list.map((r) => r.id)),
+      subscribe: () => () => {},
+    };
+    const a: ScheduledReminder[] = [{ id: 7, at: 1, title: 'a', body: 'a' }];
+    const { rerender } = renderHook(
+      ({ scope, list }: { scope: object; list: ScheduledReminder[] }) =>
+        useReminderSync(platform, scope, list),
+      { initialProps: { scope: { account: 'A' }, list: a } },
+    );
+    expect(calls).toEqual([[7]]);
+    rerender({ scope: { account: 'B' }, list: a });
+    expect(calls).toEqual([[7], [], [7]]);
+    rerender({ scope: { account: 'C' }, list: [] });
+    expect(calls.at(-1)).toEqual([]);
   });
 });
