@@ -154,6 +154,27 @@ describe('hold a day and drag its guardia to another day (touch)', () => {
     expect(store.getSnapshot().guardias[0]!.date).toBe('2026-12-03');
   });
 
+  it('cancels a touch drag on pointer cancellation and removes the ghost', async () => {
+    const { store, day } = await renderCalendar();
+    const source = day('2026-12-03');
+    const target = day('2026-12-05');
+    const ghost = () => document.querySelector('.sol-cal-drag-ghost');
+
+    fire(source, 'touchstart', [touch(source, 100)], [touch(source, 100)]);
+    await wait(320);
+    pointTarget = target;
+    fire(source, 'touchmove', [touch(source, 300)], [touch(source, 300)]);
+    expect(ghost()).toBeInTheDocument();
+    expect(target).toHaveClass('is-drop-target');
+
+    fire(source, 'touchcancel', [], [touch(source, 300)]);
+    expect(ghost()).not.toBeInTheDocument();
+    expect(source).not.toHaveClass('is-drag-source');
+    expect(target).not.toHaveClass('is-drop-target');
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(store.getSnapshot().guardias[0]!.date).toBe('2026-12-03');
+  });
+
   it('a quick sideways swipe without holding still changes month', async () => {
     const { day, view } = await renderCalendar();
     const source = day('2026-12-03');
@@ -370,6 +391,37 @@ describe('hold a day and drag its guardia to another day (mouse)', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(target).toBeInTheDocument();
     expect(vibrate).toHaveBeenCalledTimes(1);
+  });
+
+  it('cancels a mouse drag when the pointer is cancelled outside the calendar', async () => {
+    const { day } = await renderCalendar();
+    const source = day('2026-12-03');
+    const target = day('2026-12-05');
+    const grid = screen.getByRole('grid');
+
+    fireEvent.pointerDown(source, {
+      pointerId: 2,
+      pointerType: 'mouse',
+      button: 0,
+      clientX: 100,
+      clientY: 200,
+    });
+    await wait(320);
+    pointTarget = target;
+    fireEvent.pointerMove(window, {
+      pointerId: 2,
+      pointerType: 'mouse',
+      clientX: 300,
+      clientY: 200,
+    });
+    expect(target).toHaveClass('is-drop-target');
+
+    fireEvent.pointerCancel(window, { pointerId: 2, pointerType: 'mouse' });
+    expect(grid).not.toHaveClass('sol-cal-mouse-dragging');
+    expect(source).not.toHaveClass('is-drag-source');
+    expect(target).not.toHaveClass('is-drop-target');
+    expect(document.querySelector('.sol-cal-drag-ghost')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
   it('a quick mouse drag without holding still changes month', async () => {

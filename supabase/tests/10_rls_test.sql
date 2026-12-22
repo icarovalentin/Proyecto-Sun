@@ -101,7 +101,8 @@ do $$ begin
   assert (select count(*) from public.cobros) = 0, 'Bruno sees no cobros of Ana';
   assert (select count(*) from public.validated_calendars) = 0, 'Bruno sees no calendar of Ana';
 end $$;
-update public.guardias set amount = 0 where id = '22222222-2222-4222-8222-222222222222';
+update public.guardias set amount = 0, holiday_override = 'feriado'
+  where id = '22222222-2222-4222-8222-222222222222';
 update public.validated_calendars set version = 'bruno' where id = '77777777-7777-4777-8777-777777777777';
 
 do $$
@@ -145,6 +146,7 @@ end $$;
 set request.jwt.claim.sub = 'aaaaaaaa-0000-4000-8000-000000000001';
 do $$ begin
   assert (select amount from public.guardias) = 1000000, 'Bruno''s update did not reach Ana''s row';
+  assert (select holiday_override from public.guardias) is null, 'Bruno''s holiday override did not reach Ana''s row';
   assert (select version from public.validated_calendars) = 'v2', 'Bruno''s update did not reach Ana''s calendar';
 end $$;
 insert into public.cobros (id, institution_id, period, paid_on, created_at, updated_at)

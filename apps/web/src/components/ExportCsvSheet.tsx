@@ -10,6 +10,7 @@ import {
 } from '@sun/core';
 import { SolBtn, SolIcon, SolSheet } from './Overlays';
 import { useSun } from '../data/SunContext';
+import { downloadFile } from '../data/fileDownload';
 
 interface ExportOptions {
   dataset?: 'guardias' | 'cobros';
@@ -48,18 +49,8 @@ export function useCsvExport(options?: ExportOptions) {
   };
 }
 
-function downloadCsv({ content, filename }: CsvExportFile) {
-  const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }));
-  const link = document.createElement('a');
-  try {
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-  } finally {
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 30_000);
-  }
+export async function downloadCsv({ content, filename }: CsvExportFile): Promise<void> {
+  await downloadFile(content, filename, 'text/csv;charset=utf-8');
 }
 
 function ExportCsvSheet({
@@ -210,8 +201,11 @@ function ExportCsvSheet({
         disabled={!file.rowCount}
         onClick={() => {
           try {
-            downloadCsv(file);
-            onSuccess(t.t('exportCsv.success', { file: file.filename, count: file.rowCount }));
+            void downloadCsv(file)
+              .then(() => {
+                onSuccess(t.t('exportCsv.success', { file: file.filename, count: file.rowCount }));
+              })
+              .catch(() => setFailed(true));
           } catch {
             setFailed(true);
           }

@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core';
+import { downloadFile } from '../data/fileDownload';
 import { useState } from 'react';
 import { clearGuestDataAfterConfirmation } from '../data/guestMigration';
 import { useSun } from '../data/SunContext';
@@ -13,12 +14,11 @@ const buttonStyle = {
 } as const;
 
 function downloadBackup(json: string) {
-  const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `sun-backup-${new Date().toISOString().slice(0, 10)}.json`;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  return downloadFile(
+    json,
+    `sun-backup-${new Date().toISOString().slice(0, 10)}.json`,
+    'application/json',
+  );
 }
 
 export function GuestMigrationScreen({
