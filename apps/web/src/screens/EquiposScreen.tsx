@@ -1158,6 +1158,8 @@ export function EquiposScreen({
               <TeamManagementPanel
                 t={t}
                 members={snapshot.members}
+                shifts={snapshot.shifts}
+                period={period}
                 invites={snapshot.invites}
                 myMember={myMember}
                 isAdmin={isAdmin}

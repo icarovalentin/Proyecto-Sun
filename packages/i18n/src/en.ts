@@ -524,6 +524,7 @@ export const en: Catalog = {
   'equipos.sunLegend': 'Shifts this month per person',
   'equipos.onDutyNow': 'On duty now: {name}',
   'equipos.nobodyOnDuty': 'Nobody on the team is on duty right now',
+  'equipos.memberMonthCount': 'Shifts this month: {count}',
 
   'fin.title': 'Shifts & Finances',
   'fin.tabFinanzas': 'Finances',

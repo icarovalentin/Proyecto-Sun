@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties } from 'react';
+import { useId, useMemo, type CSSProperties } from 'react';
 import { DISPLAY } from '../ui/sol';
 import {
   SUN_CENTER,
@@ -43,6 +43,7 @@ export function TeamSun({
   style,
 }: TeamSunProps) {
   const layout = useMemo(() => layoutTeamSun(members), [members]);
+  const glowId = `sol-teamsun-glow-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const c = SUN_CENTER;
 
   return (
@@ -57,14 +58,14 @@ export function TeamSun({
       style={{ display: 'block', overflow: 'visible', ...style }}
     >
       <defs>
-        <radialGradient id="sol-teamsun-glow" cx="50%" cy="50%" r="50%">
+        <radialGradient id={glowId} cx="50%" cy="50%" r="50%">
           <stop offset="0%" stopColor="#FF7A1A" stopOpacity="0.55" />
           <stop offset="60%" stopColor="#FF7A1A" stopOpacity="0.12" />
           <stop offset="100%" stopColor="#FF7A1A" stopOpacity="0" />
         </radialGradient>
       </defs>
 
-      <circle className="sol-teamsun-glow" cx={c} cy={c} r={92} fill="url(#sol-teamsun-glow)" />
+      <circle className="sol-teamsun-glow" cx={c} cy={c} r={92} fill={`url(#${glowId})`} />
       <circle
         cx={c}
         cy={c}

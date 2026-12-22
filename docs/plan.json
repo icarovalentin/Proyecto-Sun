@@ -2310,6 +2310,10 @@
   {
    "date": "2026-12-18",
    "text": "V2-1 Equipos (pedido do Icaro, 18/12 18:02): novo desenho \"Sol del equipo\". O mês da equipe vira um sol: cada guardia é um raio na cor de quem a faz, os avatares giram devagar em volta e quem está de guarda agora pulsa. Entra na tela bloqueada, no vazio, no cabeçalho da equipe e no convite; abas ganham ícones. Flag segue desligada."
+  },
+  {
+   "date": "2026-12-18",
+   "text": "V2-1 Equipos, desenho \"Sol del equipo\" nas abas: cada pessoa aparece com o mesmo avatar da órbita no calendário do dia, nos cambios (com seta animada de quem passa para quem), na lista da equipe (mini sol com um raio por guardia do mês) e nas órdenes; a aba Cierre ganha o sol do mês, com cadeado quando fechado. Flag segue desligada."
   }
  ]
 }
