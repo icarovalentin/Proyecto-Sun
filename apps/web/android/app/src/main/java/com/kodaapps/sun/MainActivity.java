@@ -14,6 +14,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SunAuthPlugin.class);
         registerPlugin(SunAppInfoPlugin.class);
         registerPlugin(SunDownloadPlugin.class);
+        registerPlugin(SunRemindersPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         // BridgeActivity registers no back callback, so without this the hardware back finishes the activity.
