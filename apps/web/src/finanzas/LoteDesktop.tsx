@@ -35,6 +35,8 @@ export interface LoteDesktopProps {
   shiftRows: ReactNode;
   /** V2-3: partial payments of the lote, above its guardias. */
   partialSlot?: ReactNode;
+  /** V12-1: the receipt card of a paid lote, under the actions. */
+  photoSlot?: ReactNode;
   onBack: () => void;
   onTogglePaid: () => void;
   onDownloadPdf: () => void;
@@ -111,6 +113,7 @@ export function LoteDesktop({
   pdfBusy,
   shiftRows,
   partialSlot,
+  photoSlot,
   onBack,
   onTogglePaid,
   onDownloadPdf,
@@ -436,6 +439,7 @@ export function LoteDesktop({
             </span>
           </div>
         )}
+        {photoSlot}
       </aside>
     </main>
   );

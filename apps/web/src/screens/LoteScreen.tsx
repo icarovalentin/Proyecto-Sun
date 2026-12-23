@@ -1,8 +1,14 @@
-import { COUNTRIES, formatNumber, parseMoney } from '@sun/core';
+import { COUNTRIES, formatNumber, parseMoney, type Cobro } from '@sun/core';
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { capitalize } from '../calendar/calendarModel';
 import { useSun } from '../data/SunContext';
 import { ValidationException } from '../data/store';
+import {
+  ComprobanteCard,
+  ComprobantePicker,
+  useCobroPhoto,
+  type PickedPhoto,
+} from '../finanzas/ComprobantePhoto';
 import { batchBreakdown, shortDayLower } from '../finanzas/finanzasModel';
 import {
   PartialChoiceField,
@@ -62,6 +68,7 @@ export function LoteScreen({
   const dateInput = useRef<HTMLInputElement>(null);
   const amountInput = useRef<HTMLInputElement>(null);
   const [shareToast, setShareToast] = useState(false);
+  const [photoFailed, setPhotoFailed] = useState(false);
   const [paySheet, setPaySheet] = useState<{
     date: string;
     amount: string;
@@ -72,6 +79,7 @@ export function LoteScreen({
     choice: PartialChoice;
     /** V2-3: one id per open sheet, so a retry after an unclear failure saves nothing twice. */
     requestId: string;
+    photo: PickedPhoto | null;
   } | null>(null);
   const [confirmUnmark, setConfirmUnmark] = useState(false);
   /** A write in flight: a second tap waits for it instead of saving twice. */
@@ -91,6 +99,7 @@ export function LoteScreen({
     () => (batch ? institutions.find((i) => i.id === batch.institutionId) : undefined),
     [batch, institutions],
   );
+  const cobroPhoto = useCobroPhoto(batch?.cobro?.id ?? null);
 
   const header = (
     <header
@@ -194,6 +203,7 @@ export function LoteScreen({
         amountError: false,
         choice: 'partial',
         requestId: store.newPaymentRequestId(),
+        photo: null,
       });
     }
   };
@@ -239,6 +249,7 @@ export function LoteScreen({
       }
       if (amount === null) return;
       try {
+        let cobro: Cobro | null = null;
         if (
           partialPayments &&
           (batch.paidSoFar > 0 || (amount < left && paySheet.choice === 'partial'))
@@ -248,17 +259,27 @@ export function LoteScreen({
             amountInput.current?.focus();
             return;
           }
-          await store.addBatchPayment(
+          ({ cobro } = await store.addBatchPayment(
             batch.institutionId,
             batch.period,
             { paidOn: paySheet.date, amount, requestId: paySheet.requestId },
             { close: amount < left && paySheet.choice === 'close' },
-          );
+          ));
         } else {
-          await store.markBatchPaid(batch.institutionId, batch.period, {
+          cobro = await store.markBatchPaid(batch.institutionId, batch.period, {
             paidOn: paySheet.date,
             amountReceived: amount === batch.total ? null : amount,
           });
+        }
+        if (cobro && paySheet.photo) {
+          // The cobro is already saved; a photo that fails here can still be added from the card,
+          // so say so instead of losing it without a word.
+          try {
+            await store.saveCobroPhoto(cobro.id, paySheet.photo);
+          } catch {
+            setPhotoFailed(true);
+            setTimeout(() => setPhotoFailed(false), 5000);
+          }
         }
       } catch (err) {
         // E.g. another device closed this batch meanwhile, or the write failed: say so in the
@@ -268,6 +289,19 @@ export function LoteScreen({
       }
       setPaySheet(null);
     });
+
+  const photoCard = (inset: number) =>
+    batch.cobro ? (
+      <ComprobanteCard
+        t={t}
+        cobroId={batch.cobro.id}
+        inset={inset}
+        paidLabel={cleanShortDate(t.date(batch.cobro.paidOn, { day: 'numeric', month: 'short' }))}
+        viewerSubtitle={`${instName} · ${monthLabel} · ${t.t('lote.paidTodayNote', {
+          date: cleanShortDate(t.date(batch.cobro.paidOn, { day: 'numeric', month: 'short' })),
+        })}`}
+      />
+    ) : null;
 
   const handleShare = async () => {
     const lines = [
@@ -398,6 +432,12 @@ export function LoteScreen({
         </div>
       )}
 
+      {photoFailed && (
+        <div role="alert" className="sol-undo-toast">
+          <span>{t.t('photo.saveFailed')}</span>
+        </div>
+      )}
+
       {paySheet && (
         <SolSheet gap={12} onClose={() => setPaySheet(null)} label={t.t('cobro.sheetTitle')}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -464,6 +504,13 @@ export function LoteScreen({
             </span>
           )}
           {!sheetKeepsOpen && (
+            <ComprobantePicker
+              t={t}
+              value={paySheet.photo}
+              onChange={(photo) => setPaySheet({ ...paySheet, photo })}
+            />
+          )}
+          {!sheetKeepsOpen && (
             <SolNote icon="lock" margin="0px">
               <Rich text={t.t('cobro.lockNote', { count: batch.count })} />
             </SolNote>
@@ -482,16 +529,19 @@ export function LoteScreen({
           onClose={() => setConfirmUnmark(false)}
           title={t.t('cobro.unmarkTitle')}
           text={
-            <Rich
-              text={t.t('cobro.unmarkText', {
-                inst: instName,
-                month: monthLabel.toLowerCase(),
-                count: batch.count,
-                date: t
-                  .date(batch.cobro.paidOn, { day: 'numeric', month: 'short' })
-                  .replace(/\./g, ''),
-              })}
-            />
+            <>
+              <Rich
+                text={t.t('cobro.unmarkText', {
+                  inst: instName,
+                  month: monthLabel.toLowerCase(),
+                  count: batch.count,
+                  date: t
+                    .date(batch.cobro.paidOn, { day: 'numeric', month: 'short' })
+                    .replace(/\./g, ''),
+                })}
+              />
+              {cobroPhoto && <> {t.t('cobro.unmarkPhotoNote')}</>}
+            </>
           }
           actions={
             <>
@@ -555,6 +605,7 @@ export function LoteScreen({
               </>
             ) : null
           }
+          photoSlot={isPaid ? photoCard(0) : null}
           onBack={() => onNavigate('finanzas')}
           onTogglePaid={handleTogglePaid}
           onDownloadPdf={handlePdf}
@@ -725,6 +776,7 @@ export function LoteScreen({
       )}
 
       {partialPayments && <PaymentsList t={t} batch={batch} onAdd={handleTogglePaid} />}
+      {isPaid && batch.cobro && photoCard(16)}
 
       <h2 style={{ margin: '16px 20px 8px', ...eyebrow }}>{t.t('lote.guardiasHeading')}</h2>
       {shiftRowsEl}
