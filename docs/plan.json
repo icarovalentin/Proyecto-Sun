@@ -720,7 +720,7 @@
    "title": "Pagamentos parciais",
    "what": "Registrar parciais de um lote de verdade (no MVP, só nota).",
    "doneWhen": "um lote aceita mais de um pagamento.",
-   "status": "backlog"
+   "status": "andamento"
   }
  ],
  "rules": [
@@ -1107,6 +1107,15 @@
     "V2-1"
    ],
    "step": "Quando quiser, uns 5 minutos. Abra https://sunguardias.vercel.app/desenhos/html/59-equipos-sol.html (aparece depois da próxima publicação da leva). Estão lá a tela bloqueada, o vazio, as 4 abas e o convite, em claro e escuro. O Claude decidiu o desenho para não parar o trabalho; se algo não agradar, diga o quê e ele ajusta. Equipos segue bloqueado no app enquanto isso. Resolvido em 22/12: o Icaro aprovou o desenho de Equipos (celular e PC) e o do bloco Avisos dos lembretes."
+  },
+  {
+   "id": "I-13",
+   "title": "Aplicar a migração de pagamentos parciais no Supabase",
+   "status": "aberto",
+   "unblocks": [
+    "V2-3"
+   ],
+   "step": "Uns 2 minutos, no PC, quando quiser. Abra no GitHub o PR da migração de pagamentos parciais (V2-3), aba Files changed, e copie todo o arquivo supabase/migrations/20261223000000_pagos_parciales.sql. No Supabase do Sun, abra SQL Editor, cole e clique em Run. Ele só cria uma tabela nova (pagos) com as mesmas regras de acesso dos cobros; nada que já existe muda. Depois avise aqui; o Claude registra a migração e liga a função no app."
   }
  ],
  "paused": [
@@ -2340,7 +2349,10 @@
   {
    "date": "2026-12-22",
    "text": "V11-1: bloco AVISOS no desenho aprovado, em Ajustes e no Perfil do computador (próximo aviso, horário silencioso opcional e estado da permissão do navegador dentro do bloco). Falta o aviso nativo do Android."
-
+  },
+  {
+   "date": "2026-12-23",
+   "text": "V2-3 (pagamentos parciais): migração da tabela pagos pronta e testada (RLS). Ela espera o Icaro aplicar no Supabase (I-13); até lá a função fica desligada no app."
   }
  ]
 }
