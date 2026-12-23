@@ -1107,6 +1107,15 @@
     "V2-1"
    ],
    "step": "Quando quiser, uns 5 minutos. Abra https://sunguardias.vercel.app/desenhos/html/59-equipos-sol.html (aparece depois da próxima publicação da leva). Estão lá a tela bloqueada, o vazio, as 4 abas e o convite, em claro e escuro. O Claude decidiu o desenho para não parar o trabalho; se algo não agradar, diga o quê e ele ajusta. Equipos segue bloqueado no app enquanto isso. Resolvido em 22/12: o Icaro aprovou o desenho de Equipos (celular e PC) e o do bloco Avisos dos lembretes."
+  },
+  {
+   "id": "I-12",
+   "title": "Criar o ID de cliente do Google para a cópia no Drive",
+   "status": "aberto",
+   "unblocks": [
+    "V2-2"
+   ],
+   "step": "Uns 15 minutos, no PC, com a conta sunshift.app@gmail.com. No Google Cloud Console, crie um projeto \"Sun\", ative a Google Drive API e preencha a tela de consentimento OAuth (app Sun, e-mail de suporte sunshift.app@gmail.com, permissão só da pasta do app no Drive). Em Credenciais, crie um ID de cliente OAuth do tipo Aplicativo da Web com a origem https://sunguardias.vercel.app. Depois mande aqui só o ID de cliente (termina em .apps.googleusercontent.com); ele não é senha. Nunca mande a chave secreta. O ID do Android (pacote com.kodaapps.sun) a equipe do OpenBot cria depois com a impressão SHA-1 do build."
   }
  ],
  "paused": [
@@ -1309,6 +1318,17 @@
    "unblock": "Decisão do Icaro sobre preço e forma de cobrança de Equipos.",
    "items": [
     "V2-1"
+   ]
+  },
+  {
+   "id": "P-20",
+   "title": "V2-2 Cópia no Google Drive",
+   "status": "pausado",
+   "since": "2026-12-22",
+   "reason": "Gravar na pasta do app no Drive precisa de um ID de cliente OAuth do Google, que só o Icaro pode criar na conta do Sun.",
+   "unblock": "I-12: o Icaro cria o ID de cliente e manda aqui.",
+   "items": [
+    "V2-2"
    ]
   }
  ],
@@ -2346,6 +2366,10 @@
   {
    "date": "2026-12-22",
    "text": "Equipos no computador como no desenho aprovado: o sol do equipo fica fixo à esquerda e as abas mudam só a coluna da direita; tela bloqueada e convite também em duas colunas. A função continua bloqueada."
+  },
+  {
+   "date": "2026-12-22",
+   "text": "V2-2 (cópia no Google Drive) pausado até existir o ID de cliente OAuth do Google (I-12 em Precisa do Icaro). V12-1 (foto do comprovante): desenho pronto, esperando a aprovação do Icaro antes de codificar."
   }
  ]
 }
