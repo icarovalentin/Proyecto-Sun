@@ -90,7 +90,7 @@ export const NATIVE_REMINDER_HORIZON_DAYS = 365;
 export const NATIVE_REMINDER_MAX = 500;
 
 function syncKey(owner: string, reminders: readonly ScheduledReminder[]): string {
-  return `${owner}\u0000${reminders.map((r) => `${r.id}@${r.at}:${r.body}`).join('|')}`;
+  return `${owner}\u0000${reminders.map((r) => `${r.id}@${r.at}:${r.title}:${r.body}`).join('|')}`;
 }
 
 /**

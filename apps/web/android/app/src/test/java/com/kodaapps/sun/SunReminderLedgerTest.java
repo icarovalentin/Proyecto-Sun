@@ -276,6 +276,45 @@ public class SunReminderLedgerTest {
     }
 
     @Test
+    public void simultaneousBatchBeyondFortyEightDrainsInCascade() throws Exception {
+        MemoryStore store = new MemoryStore();
+        FakeAlarms alarms = new FakeAlarms(store.events);
+        FixedClock clock = new FixedClock(NOW);
+        SunReminderLedger ledger = new SunReminderLedger(store, alarms, clock);
+
+        long at = NOW + 2 * HOUR;
+        JSONArray input = new JSONArray();
+        for (int id = 1; id <= 60; id++) input.put(item(id, at, "batch " + id));
+        SunReminderLedger.Result result = ledger.replace("a", input);
+        assertTrue(result.ok);
+        assertEquals(60, result.count);
+        assertEquals(60, ledger.load().entries.size());
+        assertEquals(SunReminderLedger.MAX_ARMED, alarms.armed.size());
+        assertEquals(1, alarms.armed.get(0).id);
+        assertEquals(48, alarms.armed.get(47).id);
+        long generation = ledger.load().generation;
+
+        // The system delivers the first alarm a few minutes late: the remaining reminders of
+        // the same timestamp are already <= now and must still be armed in cascade.
+        clock.now = at + 5 * MIN;
+        for (int id = 1; id <= 60; id++) {
+            alarms.armed.clear();
+            SunReminderLedger.Claim claim = ledger.claim(id, "a", generation);
+            assertNotNull("reminder " + id + " should still fire", claim.entry);
+            assertTrue(claim.saved);
+            if (id + 48 <= 60) {
+                boolean nextInBatchArmed = false;
+                for (SunReminderEntry entry : alarms.armed) {
+                    if (entry.id == id + 48) nextInBatchArmed = true;
+                }
+                assertTrue("reminder " + (id + 48) + " must be armed", nextInBatchArmed);
+            }
+            assertTrue(alarms.armed.size() <= SunReminderLedger.MAX_ARMED);
+        }
+        assertTrue(ledger.load().entries.isEmpty());
+    }
+
+    @Test
     public void rearmRefillsWindowFromStoredReserveAfterReboot() throws Exception {
         MemoryStore store = new MemoryStore();
         FakeAlarms alarms = new FakeAlarms(store.events);

@@ -230,6 +230,28 @@ describe('V11-1 startup and sync failures', () => {
     expect(calls).toEqual([{ ids: [7], owner: 'acct-a' }]);
   });
 
+  it('resyncs when only the reminder title changes', () => {
+    const calls: Array<{ id: number; title: string }> = [];
+    const platform: ReminderPlatform = {
+      permission: async () => 'granted',
+      request: async () => 'granted',
+      sync: async (list) => void calls.push(...list.map((r) => ({ id: r.id, title: r.title }))),
+      subscribe: () => () => {},
+    };
+    const scope = {};
+    const { rerender } = renderHook(
+      ({ list }: { list: ScheduledReminder[] }) =>
+        useReminderSync(platform, scope, list, true, 'acct-a'),
+      { initialProps: { list: [{ id: 7, at: 1, title: 'A', body: 'same' }] } },
+    );
+    expect(calls).toEqual([{ id: 7, title: 'A' }]);
+    rerender({ list: [{ id: 7, at: 1, title: 'B', body: 'same' }] });
+    expect(calls).toEqual([
+      { id: 7, title: 'A' },
+      { id: 7, title: 'B' },
+    ]);
+  });
+
   it('retries a failed sync and stops after it succeeds', async () => {
     vi.useFakeTimers();
     try {
