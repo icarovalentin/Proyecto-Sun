@@ -61,6 +61,24 @@ describe('debug session storage', () => {
     }
   });
 
+  it('restores an additional allowed test account session and rejects unknown ones', async () => {
+    vi.stubEnv('MODE', 'sun-debug');
+    vi.stubEnv('VITE_SUN_DEBUG_ALLOWED_USER_IDS', 'fictional-a');
+    vi.stubEnv('VITE_SUN_DEBUG_ALLOWED_EMAILS', 'a@example.invalid');
+    vi.stubEnv('VITE_SUN_DEBUG_EXTRA_EMAILS', 'b@example.invalid');
+    const { storage, storageKey } = openClient();
+    const allowed = JSON.stringify({ user: { id: 'created-in-app', email: 'b@example.invalid' } });
+    await storage.setItem(storageKey, allowed);
+    expect(localStorage.getItem(storageKey)).toBe(allowed);
+    const reopened = openClient();
+    expect(await reopened.storage.getItem(reopened.storageKey)).toBe(allowed);
+
+    localStorage.clear();
+    const rejected = JSON.stringify({ user: { id: 'created-in-app', email: 'c@example.invalid' } });
+    await storage.setItem(storageKey, rejected);
+    expect(localStorage.getItem(storageKey)).toBeNull();
+  });
+
   it('keeps the previous allowed session when a rejected or failed write arrives', async () => {
     vi.stubEnv('MODE', 'sun-debug');
     vi.stubEnv('VITE_SUN_DEBUG_ALLOWED_USER_IDS', 'fictional-a');
