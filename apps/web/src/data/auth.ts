@@ -61,10 +61,19 @@ function debugStorageArea(): Storage | null {
 function isAllowedDebugSession(value: string, debugGuard: DebugAccountGuard): boolean {
   try {
     const parsed = JSON.parse(value) as {
+      access_token?: unknown;
       user?: { id?: string; email?: string | null };
     };
     const raw = parsed.user;
-    return !!raw?.id && debugGuard.isAllowed({ id: raw.id, email: raw.email });
+    if (!raw?.id) return false;
+    const identity = { id: raw.id, email: raw.email };
+    if (debugGuard.isAllowed(identity)) return true;
+    // Keeping the token is not access: the controller confirms it with the server before use.
+    return (
+      debugGuard.needsServerCheck(identity) &&
+      typeof parsed.access_token === 'string' &&
+      parsed.access_token !== ''
+    );
   } catch {
     return false;
   }
@@ -157,8 +166,44 @@ export function createAuthController(
   let webInitialization: Promise<void> | undefined;
 
   const blocked = (): AuthResult => ({ ok: false, message: 'debug_identity_blocked' });
-  const allowedUser = (raw: { id: string; email?: string | null } | null) =>
-    debugGuard.isAllowed(raw);
+  type SessionLike = {
+    access_token?: string;
+    user: { id: string; email?: string | null };
+  } | null;
+
+  /**
+   * Asks the Auth server who owns the token; any mismatch or failure keeps the account closed.
+   * The answer is never reused: a later restore must notice a lost connection or a revoked session.
+   */
+  async function confirmWithServer(token: string, id: string, email: string): Promise<boolean> {
+    if (!client) return false;
+    try {
+      const { data, error } = await client.auth.getUser(token);
+      const owner = data?.user;
+      const confirmed =
+        !error &&
+        !!owner &&
+        owner.id === id &&
+        owner.email?.trim().toLowerCase() === email.trim().toLowerCase() &&
+        !!owner.email_confirmed_at &&
+        debugGuard.needsServerCheck(owner);
+      if (!confirmed) return false;
+      // The session may have ended or changed while the server was answering.
+      const current = (await client.auth.getSession()).data.session;
+      return current?.access_token === token && current.user.id === id;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Answers now for the pinned pair; additional test accounts wait for the server. */
+  function checkSession(session: SessionLike): boolean | Promise<boolean> {
+    const raw = session?.user ?? null;
+    if (debugGuard.isAllowed(raw)) return true;
+    const token = session?.access_token;
+    if (!raw?.email || !token || !debugGuard.needsServerCheck(raw)) return false;
+    return confirmWithServer(token, raw.id, raw.email);
+  }
 
   function rememberBounded(set: Set<string>, value: string, max = 64) {
     if (set.has(value)) return;
@@ -253,7 +298,7 @@ export function createAuthController(
       await finishWeb();
       const { data } = await client.auth.getSession();
       const raw = data.session?.user ?? null;
-      if (!allowedUser(raw)) {
+      if (!(await checkSession(data.session))) {
         return null;
       }
       const user = mapSupabaseUser(raw);
@@ -266,13 +311,11 @@ export function createAuthController(
 
     subscribe(listener) {
       if (!client) return () => {};
-      const { data } = client.auth.onAuthStateChange((event, session) => {
-        const raw = session?.user ?? null;
-        if (!allowedUser(raw)) {
-          listener(null, event);
-          return;
-        }
+      let latest = 0;
+      let visibleId: string | null = null;
+      const deliver = (event: AuthChangeEvent, raw: Parameters<typeof mapSupabaseUser>[0]) => {
         const user = mapSupabaseUser(raw);
+        visibleId = user?.id ?? null;
         if (event === 'PASSWORD_RECOVERY' && user) {
           setRecovery(user.id);
           webCallbackPending = false;
@@ -280,8 +323,34 @@ export function createAuthController(
         if (event === 'SIGNED_OUT') setRecovery(null);
         if (webCallbackPending && webCallback?.recovery && event !== 'PASSWORD_RECOVERY') return;
         listener(user, event);
+      };
+      const reject = (event: AuthChangeEvent) => {
+        visibleId = null;
+        listener(null, event);
+      };
+      const { data } = client.auth.onAuthStateChange((event, session) => {
+        const turn = ++latest;
+        const raw = session?.user ?? null;
+        const allowed = checkSession(session);
+        if (allowed === true) {
+          deliver(event, raw);
+        } else if (allowed === false) {
+          reject(event);
+        } else {
+          // Another account must not stay open while this one is being confirmed.
+          if (visibleId !== null && visibleId !== raw?.id) reject(event);
+          // Not awaited here: the SDK holds its session lock while this callback runs.
+          void allowed.then((ok) => {
+            if (turn !== latest) return;
+            if (ok) deliver(event, raw);
+            else reject(event);
+          });
+        }
       });
-      return () => data.subscription.unsubscribe();
+      return () => {
+        latest++;
+        data.subscription.unsubscribe();
+      };
     },
 
     watchCallbacks(onError) {
@@ -333,7 +402,7 @@ export function createAuthController(
       if (!client) return { ok: false, message: 'not_configured' };
       const { data } = await client.auth.getSession();
       const raw = data.session?.user ?? null;
-      if (!allowedUser(raw)) return blocked();
+      if (!(await checkSession(data.session))) return blocked();
       if (!raw || !isRecovering(raw.id)) return { ok: false, message: 'recovery_session' };
       const { error } = await client.auth.updateUser({ password });
       if (error) return { ok: false, message: error.message };
@@ -345,7 +414,7 @@ export function createAuthController(
       if (!client) return { ok: true };
       if (debugGuard.enabled) {
         const { data } = await client.auth.getSession();
-        if (!allowedUser(data.session?.user ?? null)) return blocked();
+        if (!(await checkSession(data.session))) return blocked();
       }
       const { error } = await client.auth.signOut({ scope: 'local' });
       if (error) return { ok: false, message: error.message };
@@ -383,7 +452,7 @@ export function createAuthController(
         options: { emailRedirectTo: redirectTo(), data: { sun_signup_onboarding: 1 } },
       });
       if (error) return { ok: false, message: error.message };
-      if (data.session && !allowedUser(data.session.user)) return blocked();
+      if (data.session && !(await checkSession(data.session))) return blocked();
       return { ok: true, needsConfirmation: !data.session };
     },
 
@@ -401,8 +470,8 @@ export function createAuthController(
       return responseSessionUser &&
         responseUser &&
         responseUser.id === responseSessionUser.id &&
-        allowedUser(responseUser) &&
-        allowedUser(responseSessionUser)
+        responseUser.email === responseSessionUser.email &&
+        (await checkSession(data.session))
         ? { ok: true }
         : blocked();
     },
