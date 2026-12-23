@@ -33,6 +33,8 @@ export interface LoteDesktopProps {
   comparison: BatchComparison | null;
   pdfBusy: boolean;
   shiftRows: ReactNode;
+  /** V12-1: the receipt card of a paid lote, under the actions. */
+  photoSlot?: ReactNode;
   onBack: () => void;
   onTogglePaid: () => void;
   onDownloadPdf: () => void;
@@ -108,6 +110,7 @@ export function LoteDesktop({
   comparison,
   pdfBusy,
   shiftRows,
+  photoSlot,
   onBack,
   onTogglePaid,
   onDownloadPdf,
@@ -432,6 +435,7 @@ export function LoteDesktop({
             </span>
           </div>
         )}
+        {photoSlot}
       </aside>
     </main>
   );
