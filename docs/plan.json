@@ -2383,8 +2383,20 @@
    "text": "V2-2 (cópia no Google Drive) pausado até existir o ID de cliente OAuth do Google (I-12 em Precisa do Icaro). V12-1 (foto do comprovante): desenho pronto, esperando a aprovação do Icaro antes de codificar."
   },
   {
+   "date": "2026-12-22",
+   "text": "V11-1 no Android: plugin nativo SunReminders arma um alarme do sistema por lembrete, então o aviso de 2 horas antes chega com o app fechado e volta depois de reiniciar o celular ou atualizar o app. Falta a equipe testar no emulador."
+  },
+  {
+   "date": "2026-12-23",
+   "text": "V11-1 no Android (correções do PR #223): a lista é salva antes de armar, com cópia de segurança que nunca restaura a conta antiga depois de uma troca; cada alarme tem identidade própria no Android por conta, id e geração, então alarme antigo ou de outra conta não notifica nem remove lembrete novo com o mesmo id; a trava fica presa entre a validação e a notificação; os 48 alarmes mais próximos dentro de 30 dias são armados e o restante fica guardado como reserva, reabastecida sozinha quando um alarme dispara ou o aparelho reinicia. Alarme exato só quando o sistema permite, com fallback inexato compatível com o Play; no Android 13+ o diálogo dispensado mantém a opção de permitir de novo e os textos falam do aparelho. Testes Java de identidade, concorrência, persistência, conta antiga, reserva e reboot, teste instrumentado Android compilado, e testes JS de abertura, troca de conta, reserva nativa e nova tentativa. Falta rodar o teste instrumentado e o build no emulador."
+  },
+  {
    "date": "2026-12-23",
    "text": "Build de teste do emulador: a sessão do modo de depuração passa a ficar guardada no armazenamento local do WebView (chave sun-debug-auth), em vez de só na memória, então a conta fictícia permitida entra uma vez e continua ao reabrir; a trava de conta de teste continua filtrando antes de gravar e ao restaurar. O app de produção não muda."
+  },
+  {
+   "date": "2026-12-23",
+   "text": "V11-1 no Android (ajuste do PR #223 após revisão): quando mais de 48 lembretes vencem no mesmo horário ou chegam fora de ordem, os primeiros 48 disparam e os demais são armados em cascata, inclusive os anteriores ainda não disparados e os irmãos do mesmo lote mesmo que o alarme chegue alguns minutos atrasado. Testes Java de regressão cobrem 60 lembretes simultâneos e 60 em horários distintos com disparos invertidos; o título do lembrete também passou a entrar na chave de ressincronização."
   }
  ]
 }
