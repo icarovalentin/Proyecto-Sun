@@ -64,7 +64,6 @@ export function createBrowserSupabaseClient(
   if (!cleanUrl || !cleanKey) return null;
   const native = isAndroidApp();
   const debugGuard = createEnvironmentDebugAccountGuard();
-  const debugStorage = new Map<string, string>();
   return createClient(cleanUrl, cleanKey, {
     auth: {
       persistSession: true,
@@ -73,7 +72,21 @@ export function createBrowserSupabaseClient(
         ? {
             storageKey: 'sun-debug-auth',
             storage: {
-              getItem: async (key: string) => debugStorage.get(key) ?? null,
+              getItem: async (key: string) => {
+                const value = window.localStorage.getItem(key);
+                if (!value) return null;
+                try {
+                  const parsed = JSON.parse(value) as {
+                    user?: { id?: string; email?: string | null };
+                  };
+                  const raw = parsed.user;
+                  return raw?.id && debugGuard.isAllowed({ id: raw.id, email: raw.email })
+                    ? value
+                    : null;
+                } catch {
+                  return null;
+                }
+              },
               setItem: async (key: string, value: string) => {
                 try {
                   const parsed = JSON.parse(value) as {
@@ -84,9 +97,9 @@ export function createBrowserSupabaseClient(
                 } catch {
                   return;
                 }
-                debugStorage.set(key, value);
+                window.localStorage.setItem(key, value);
               },
-              removeItem: async (key: string) => void debugStorage.delete(key),
+              removeItem: async (key: string) => window.localStorage.removeItem(key),
             },
           }
         : {}),
