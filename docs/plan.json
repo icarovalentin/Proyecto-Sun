@@ -390,7 +390,7 @@
    "id": "F3-2",
    "phase": "F3",
    "title": "Criar conta e entrar",
-   "what": "Cadastro no app, entrada e recuperação por e-mail e senha. Após confirmar o cadastro, editar perfil e registrar a primeira guardia. A conta é obrigatória (decisão do Icaro, 15/12): sem conta, só dá para ver, exportar e migrar os dados locais. Confirmação, recuperação e sincronização validadas no Supabase local. Icaro confirmou receber o e-mail de produção. Falta validar entrega para endereços fora da equipe (SMTP próprio). Login com Google adiado.",
+   "what": "Cadastro no app, entrada e recuperação por e-mail e senha. Após confirmar o cadastro, editar perfil e registrar a primeira guardia. A conta é obrigatória (decisão do Icaro, 15/12): sem conta, só dá para ver, exportar e migrar os dados locais. Confirmação, recuperação e sincronização validadas no Supabase local. Icaro confirmou receber o e-mail de produção. Em 23/12 o e-mail de trocar senha chegou a uma caixa Gmail pelo SMTP próprio do Sun, com o modelo novo. Falta testar no Android e no iPhone pelo Safari, e entregar a endereços fora da equipe. Login com Google adiado.",
    "doneWhen": "cadastro, confirmação, entrada por e-mail e recuperação funcionam na web, no Android e no iPhone pelo Safari.",
    "status": "andamento"
   },
@@ -590,9 +590,9 @@
    "id": "EX-15",
    "phase": "EX",
    "title": "E-mails da conta com o visual do app",
-   "what": "Os quatro e-mails do Supabase Auth (confirmar cadastro, trocar senha, trocar correo e enlace para entrar) ganharam o visual do app: logo, faixa escura com o título em Bricolage, botão laranja, link de reserva e aviso para quem não pediu. Em espanhol, HTML de e-mail com tabelas e estilos inline. Prévia em /desenhos/emails. Pedido do Icaro em 17/12.",
+   "what": "Os quatro e-mails do Supabase Auth (confirmar cadastro, trocar senha, trocar correo e enlace para entrar) ganharam o visual do app: logo, faixa escura com o título em Bricolage, botão laranja, link de reserva e aviso para quem não pediu. Em espanhol, HTML de e-mail com tabelas e estilos inline. Prévia em /desenhos/emails. Pedido do Icaro em 17/12. Prova em 23/12: o e-mail de trocar senha pedido às 00:27 chegou ao Gmail do celular do Icaro (00:50) com o visual novo, em espanhol.",
    "doneWhen": "os quatro modelos colados no Supabase (Authentication > Emails) e um e-mail real chega com o visual certo no Gmail do celular.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "EX-16",
@@ -1333,6 +1333,10 @@
   }
  ],
  "log": [
+  {
+   "date": "2026-12-23",
+   "text": "EX-15 concluído: o e-mail de trocar senha chegou ao Gmail do celular do Icaro com o visual novo, em espanhol. F3-2 registra a entrega pelo SMTP do Sun; faltam Android, iPhone pelo Safari e endereços fora da equipe."
+  },
   {
    "date": "2026-12-23",
    "text": "Por decisão do Icaro, F3-7 voltou a andamento até a prova no APK Android. A fila ficou bloqueada pela ausência de sessão no app original e de login e Supabase no QA offline; JSON, CSV e PDF foram gerados e auditados offline, sem substituir a prova real."
@@ -2361,7 +2365,6 @@
   {
    "date": "2026-12-22",
    "text": "V11-1: bloco AVISOS no desenho aprovado, em Ajustes e no Perfil do computador (próximo aviso, horário silencioso opcional e estado da permissão do navegador dentro do bloco). Falta o aviso nativo do Android."
-
   },
   {
    "date": "2026-12-22",
