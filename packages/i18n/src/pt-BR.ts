@@ -865,6 +865,7 @@ export const ptBR: Catalog = {
   'lote.photoNone': 'Sem comprovante',
   'lote.photoNoneSub': 'Você pode adicionar a foto quando quiser',
   'lote.photoAdd': 'Adicionar',
+  'photo.saveFailed': 'O cobro foi salvo, mas a foto não. Adicione a foto pelo cobro.',
   'photo.viewerTitle': 'Comprovante',
   'photo.share': 'Compartilhar',
   'photo.remove': 'Tirar foto',

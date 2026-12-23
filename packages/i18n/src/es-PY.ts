@@ -869,6 +869,7 @@ export const esPY = {
   'lote.photoNone': 'Sin comprobante',
   'lote.photoNoneSub': 'Podés agregar la foto cuando quieras',
   'lote.photoAdd': 'Agregar',
+  'photo.saveFailed': 'El cobro quedó guardado, pero la foto no. Agregala desde el cobro.',
   'photo.viewerTitle': 'Comprobante',
   'photo.share': 'Compartir',
   'photo.remove': 'Quitar foto',

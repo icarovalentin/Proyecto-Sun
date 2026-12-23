@@ -859,6 +859,7 @@ export const en: Catalog = {
   'lote.photoNone': 'No receipt',
   'lote.photoNoneSub': 'You can add the photo any time',
   'lote.photoAdd': 'Add',
+  'photo.saveFailed': 'The payment was saved, but the photo was not. Add it from the payment.',
   'photo.viewerTitle': 'Receipt',
   'photo.share': 'Share',
   'photo.remove': 'Remove photo',

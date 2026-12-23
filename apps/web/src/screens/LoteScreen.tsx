@@ -54,6 +54,7 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
   const dateInput = useRef<HTMLInputElement>(null);
   const amountInput = useRef<HTMLInputElement>(null);
   const [shareToast, setShareToast] = useState(false);
+  const [photoFailed, setPhotoFailed] = useState(false);
   const [paySheet, setPaySheet] = useState<{
     date: string;
     amount: string;
@@ -200,8 +201,14 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
       amountReceived: amount === batch.total ? null : amount,
     });
     if (paySheet.photo) {
-      // The cobro is already saved; a photo that fails here can still be added from the card.
-      await store.saveCobroPhoto(cobro.id, paySheet.photo).catch(() => undefined);
+      // The cobro is already saved; a photo that fails here can still be added from the card,
+      // so say so instead of losing it without a word.
+      try {
+        await store.saveCobroPhoto(cobro.id, paySheet.photo);
+      } catch {
+        setPhotoFailed(true);
+        setTimeout(() => setPhotoFailed(false), 5000);
+      }
     }
     setPaySheet(null);
   };
@@ -329,6 +336,12 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
       {shareToast && (
         <div role="status" aria-live="polite" className="sol-undo-toast">
           <span>{t.t('lote.sharedToast')}</span>
+        </div>
+      )}
+
+      {photoFailed && (
+        <div role="alert" className="sol-undo-toast">
+          <span>{t.t('photo.saveFailed')}</span>
         </div>
       )}
 

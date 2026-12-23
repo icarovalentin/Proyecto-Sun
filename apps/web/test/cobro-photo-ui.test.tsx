@@ -114,6 +114,48 @@ describe('V12-1 receipt photo screens', () => {
     expect(screen.getByText('Sin comprobante')).toBeInTheDocument();
   });
 
+  it('says so when the photo fails to save after the cobro is saved', async () => {
+    const { store } = await setup();
+    // jsdom has no image decoding: stand in for the browser pieces compressPhoto uses.
+    vi.stubGlobal(
+      'Image',
+      class {
+        onload: (() => void) | null = null;
+        naturalWidth = 1200;
+        naturalHeight = 1600;
+        set src(_value: string) {
+          queueMicrotask(() => this.onload?.());
+        }
+      },
+    );
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: () => 'blob:x' });
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: () => {} });
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      drawImage: () => {},
+    } as never);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue(PHOTO.dataUrl);
+    vi.spyOn(store, 'saveCobroPhoto').mockRejectedValueOnce(new Error('disk full'));
+
+    fireEvent.click(screen.getByRole('button', { name: /Marcar cobrado/ }));
+    await act(async () => {
+      fireEvent.change(screen.getByTestId('comprobante-input'), {
+        target: { files: [new File(['x'], 'recibo.jpg', { type: 'image/jpeg' })] },
+      });
+    });
+    await vi.waitFor(() =>
+      expect(screen.getByRole('img', { name: 'Foto del comprobante' })).toBeInTheDocument(),
+    );
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: /^Marcar cobrado$/ }).at(-1)!);
+    });
+    await vi.waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'El cobro quedó guardado, pero la foto no. Agregala desde el cobro.',
+      ),
+    );
+    expect(store.getSnapshot().batches[0]!.status).toBe('cobrado');
+  });
+
   it('warns that unmarking also deletes the photo', async () => {
     const { store, inst } = await setup();
     const cobro = await act(() =>
