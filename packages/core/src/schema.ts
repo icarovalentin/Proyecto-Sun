@@ -88,6 +88,18 @@ export interface Cobro extends SyncMeta {
   note: string;
 }
 
+/**
+ * Pago parcial (V2-3): one payment towards a batch that is not fully paid yet. The batch's
+ * Cobro is still created only when it closes (paid in full, or closed short on purpose).
+ */
+export interface Pago extends SyncMeta {
+  institutionId: string;
+  period: Period;
+  paidOn: IsoDate;
+  amount: Amount;
+  note: string;
+}
+
 /** Feriado: a row of the editable, per-country holiday table (read-only for users). */
 export interface Holiday extends SyncMeta {
   countryCode: CountryCode;
@@ -303,6 +315,17 @@ export function validateGuardia(
   ) {
     errors.push('error.guardia.institucionOriginalInvalid');
   }
+  return errors;
+}
+
+export function validatePago(
+  p: Pick<Pago, 'institutionId' | 'period' | 'paidOn' | 'amount'>,
+): ValidationError[] {
+  const errors: ValidationError[] = [];
+  if (!p.institutionId) errors.push('error.cobro.institutionRequired');
+  if (!isPeriod(p.period)) errors.push('error.cobro.periodInvalid');
+  if (!isIsoDate(p.paidOn)) errors.push('error.cobro.paidOnInvalid');
+  if (!Number.isSafeInteger(p.amount) || p.amount <= 0) errors.push('error.cobro.amountInvalid');
   return errors;
 }
 

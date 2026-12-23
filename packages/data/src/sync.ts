@@ -2,6 +2,7 @@ import { resolveLww, sameRecord, systemClock, type Clock } from '@sun/core';
 import {
   ACCOUNT_DELETION_KEY,
   ALL_ENTITIES,
+  OPTIONAL_ENTITIES,
   USER_ENTITIES,
   type Entity,
   type EntityMap,
@@ -47,15 +48,27 @@ export async function withSyncLock<T>(db: SunDatabase, work: () => Promise<T>): 
   }
 }
 
+export interface SyncOptions {
+  /** Optional entities whose server table exists (see OPTIONAL_ENTITIES). */
+  enabled?: readonly Entity[];
+}
+
 export function syncOnce(
   db: SunDatabase,
   remote: RemoteStore,
   clock: Clock = systemClock,
+  options: SyncOptions = {},
 ): Promise<SyncReport> {
-  return withSyncLock(db, () => runSync(db, remote, clock));
+  const skip = new Set(OPTIONAL_ENTITIES.filter((e) => !options.enabled?.includes(e)));
+  return withSyncLock(db, () => runSync(db, remote, clock, skip));
 }
 
-async function runSync(db: SunDatabase, remote: RemoteStore, clock: Clock): Promise<SyncReport> {
+async function runSync(
+  db: SunDatabase,
+  remote: RemoteStore,
+  clock: Clock,
+  skip: ReadonlySet<Entity>,
+): Promise<SyncReport> {
   if (await db.meta.get(ACCOUNT_DELETION_KEY)) throw new Error('account_deleted');
   const report: SyncReport = { pushed: 0, pulled: 0, lost: 0 };
   const pushesWithoutConfirmation = new Map<Entity, Set<string>>();
@@ -67,6 +80,7 @@ async function runSync(db: SunDatabase, remote: RemoteStore, clock: Clock): Prom
   }
 
   for (const entity of USER_ENTITIES) {
+    if (skip.has(entity)) continue;
     const table = db.entityTable(entity);
     const { items, ids, rows } = await db.transaction('r', [table, db.outbox], async () => {
       const items = await db.outbox
@@ -107,6 +121,7 @@ async function runSync(db: SunDatabase, remote: RemoteStore, clock: Clock): Prom
   }
 
   for (const entity of ALL_ENTITIES) {
+    if (skip.has(entity)) continue;
     // A transaction may commit after a later timestamp was already read.
     // Replay the complete ordered stream each round so it is eventually visible.
     let since: string | null = null;

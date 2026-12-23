@@ -18,6 +18,7 @@ const TABLES = [
   'institutions',
   'guardias',
   'cobros',
+  'pagos',
   'holidays',
   'validatedCalendars',
   'outbox',

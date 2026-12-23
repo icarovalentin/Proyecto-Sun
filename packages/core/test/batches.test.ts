@@ -136,3 +136,51 @@ describe('R12 lock', () => {
     expect(canMoveGuardia(g('2026-12-03'), { date: '2026-12-04' }, cobros)).toBe(true);
   });
 });
+
+describe('V2-3 partial payments', () => {
+  const guardias = [g('2026-11-03'), g('2026-11-08', '19:00', '07:00')];
+  const pago = (amount: number, paidOn: string, deleted = false) => {
+    const p = createRecord(
+      { institutionId: IPS.id, period: '2026-11', paidOn, amount, note: '' },
+      fixedClock(),
+      seqIds(),
+    );
+    return deleted ? softDelete(p, fixedClock()) : p;
+  };
+
+  it('lists live payments oldest first and sums them, keeping the batch open', () => {
+    const [nov] = buildBatches({
+      guardias,
+      cobros: [],
+      pagos: [
+        pago(500_000, '2026-12-16'),
+        pago(400_000, '2026-12-02'),
+        pago(9, '2026-12-03', true),
+      ],
+      institutions: [IPS],
+      today: '2026-12-20',
+    });
+    expect(nov!.pagos.map((p) => p.paidOn)).toEqual(['2026-12-02', '2026-12-16']);
+    expect(nov!.paidSoFar).toBe(900_000);
+    expect(nov!.status).toBe('atrasado');
+    expect(isGuardiaLocked(guardias[0]!, [])).toBe(false);
+  });
+
+  it('counts only what is left in the debt', () => {
+    const batches = buildBatches({
+      guardias,
+      cobros: [],
+      pagos: [pago(500_000, '2026-12-02')],
+      institutions: [IPS],
+      today: '2026-12-20',
+    });
+    expect(totalDebt(batches)).toBe(batches[0]!.total - 500_000);
+    expect(overdueDebt(batches)).toBe(batches[0]!.total - 500_000);
+  });
+
+  it('keeps older callers without pagos working', () => {
+    const [nov] = buildBatches({ guardias, cobros: [], institutions: [IPS], today: '2026-12-02' });
+    expect(nov!.pagos).toEqual([]);
+    expect(nov!.paidSoFar).toBe(0);
+  });
+});
