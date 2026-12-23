@@ -652,6 +652,7 @@ export const ptBR: Catalog = {
   'error.cobro.paidOnInvalid': 'A data de pagamento não é válida.',
   'error.cobro.amountInvalid': 'Informe um valor válido maior que zero.',
   'error.cobro.alreadyPaid': 'Este lote já está recebido.',
+  'error.cobro.amountOverRemaining': 'O pagamento passa do que falta receber deste lote.',
   'error.recalculate.cobroExists': 'Já existe cobrança para {period}. Recálculo não permitido.',
   'error.recalculate.concurrentEdit':
     'Um plantão foi editado por outra sessão. Recarregue e tente novamente.',

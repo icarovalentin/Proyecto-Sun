@@ -95,6 +95,46 @@ describe('V2-3 partial payments', () => {
     ).rejects.toBeInstanceOf(ValidationException);
   });
 
+  it('refuses a payment above what is left, so the payments never pass the total', async () => {
+    const { store, inst, batch } = await setup();
+    const total = batch().total;
+    await expect(
+      store.addBatchPayment(inst.id, '2026-11', { paidOn: '2026-12-02', amount: total + 1 }),
+    ).rejects.toMatchObject({ errors: ['error.cobro.amountOverRemaining'] });
+    await store.addBatchPayment(inst.id, '2026-11', { paidOn: '2026-12-02', amount: 200_000 });
+    await expect(
+      store.addBatchPayment(inst.id, '2026-11', {
+        paidOn: '2026-12-03',
+        amount: total - 200_000 + 1,
+      }),
+    ).rejects.toMatchObject({ errors: ['error.cobro.amountOverRemaining'] });
+    await expect(
+      store.addBatchPayment(inst.id, '2026-10', { paidOn: '2026-12-03', amount: 1 }),
+    ).rejects.toMatchObject({ errors: ['error.cobro.amountOverRemaining'] });
+    expect(batch().paidSoFar).toBe(200_000);
+  });
+
+  it('reopens the batch whole when a cobro closed by payments is unmarked', async () => {
+    const { store, inst, batch } = await setup();
+    const total = batch().total;
+    await store.addBatchPayment(inst.id, '2026-11', { paidOn: '2026-12-02', amount: 200_000 });
+    const { cobro } = await store.addBatchPayment(inst.id, '2026-11', {
+      paidOn: '2026-12-16',
+      amount: total - 200_000,
+    });
+    await store.unmarkBatchPaid(cobro!);
+    expect(batch()).toMatchObject({ cobro: null, paidSoFar: 0, pagos: [] });
+    expect(batch().status).not.toBe('cobrado');
+  });
+
+  it('drops partial payments that an older backup does not have when it is restored', async () => {
+    const { store, inst, batch } = await setup();
+    const older = await store.exportBackupJson();
+    await store.addBatchPayment(inst.id, '2026-11', { paidOn: '2026-12-02', amount: 200_000 });
+    await store.importBackupJson(older, { replace: true });
+    expect(batch().paidSoFar).toBe(0);
+  });
+
   it('travels in the JSON backup', async () => {
     const source = await setup();
     await source.store.addBatchPayment(source.inst.id, '2026-11', {

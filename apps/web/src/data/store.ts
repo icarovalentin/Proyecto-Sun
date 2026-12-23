@@ -33,6 +33,8 @@ import {
   touch,
   validateCobro,
   validatePago,
+  batchRemaining,
+  findPagos,
   validateGuardia,
   validateInstitution,
   checkRateThreshold,
@@ -1607,14 +1609,18 @@ export class SunStore {
     const batch = this.state.batches.find(
       (b) => b.institutionId === institutionId && b.period === period,
     );
+    // A payment can never take the batch past its total: that is a typo, not a payment.
+    if (!batch || draft.amount > batchRemaining(batch)) {
+      throw new ValidationException(['error.cobro.amountOverRemaining']);
+    }
     const pago = createRecord(
       { institutionId, period, paidOn: draft.paidOn, amount: draft.amount, note: draft.note ?? '' },
       this.clock,
       this.ids,
     );
     await this.repo.save('pagos', pago);
-    const paid = (batch?.paidSoFar ?? 0) + draft.amount;
-    const total = batch?.total ?? 0;
+    const paid = batch.paidSoFar + draft.amount;
+    const total = batch.total;
     let cobro: Cobro | null = null;
     if (opts.close || paid >= total) {
       await this.refresh();
@@ -1639,6 +1645,11 @@ export class SunStore {
 
   async unmarkBatchPaid(cobro: Cobro): Promise<void> {
     await this.repo.unmarkPaid(cobro);
+    // The partial payments were folded into that cobro: unmarking reopens the batch whole,
+    // so it never shows as pending with nothing left to pay.
+    for (const pago of findPagos(this.state.pagos, cobro.institutionId, cobro.period)) {
+      await this.repo.remove('pagos', pago.id);
+    }
     await this.refreshAndPersist();
   }
 
