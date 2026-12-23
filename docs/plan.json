@@ -430,7 +430,7 @@
    "id": "F3-7",
    "phase": "F3",
    "title": "Apagar conta e dados",
-   "what": "A função de exclusão está ativa em produção. A suíte SQL verificou isolamento e exclusão em cascata com contas sintéticas revertidas. Falta validar a exclusão pelo app com sessão de teste e a limpeza no Android, somente com a conta do app sunshift.app@gmail.com, nunca icarovalentin.md.",
+   "what": "A função de exclusão está ativa em produção. A suíte SQL verificou isolamento e exclusão em cascata com contas sintéticas revertidas. Falta validar a exclusão da conta do aplicativo e a limpeza no Android com sessão fictícia, usando somente a conta do app criada com sunshift.app@gmail.com. Preservar integralmente a conta Gmail e o serviço SMTP associados a sunshift.app@gmail.com. A conta icarovalentin.md nunca pode ser apagada.",
    "doneWhen": "a exclusão remove os dados.",
    "status": "andamento"
   },
