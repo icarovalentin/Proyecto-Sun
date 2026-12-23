@@ -33,6 +33,8 @@ export interface LoteDesktopProps {
   comparison: BatchComparison | null;
   pdfBusy: boolean;
   shiftRows: ReactNode;
+  /** V2-3: partial payments of the lote, above its guardias. */
+  partialSlot?: ReactNode;
   /** V12-1: the receipt card of a paid lote, under the actions. */
   photoSlot?: ReactNode;
   onBack: () => void;
@@ -110,6 +112,7 @@ export function LoteDesktop({
   comparison,
   pdfBusy,
   shiftRows,
+  partialSlot,
   photoSlot,
   onBack,
   onTogglePaid,
@@ -255,6 +258,7 @@ export function LoteDesktop({
           </div>
         </div>
 
+        {partialSlot}
         <h2 style={{ margin: '6px 0 0', ...eyebrow }}>{t.t('lote.guardiasHeading')}</h2>
         {shiftRows}
       </section>

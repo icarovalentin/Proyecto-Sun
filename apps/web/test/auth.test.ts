@@ -287,11 +287,11 @@ describe('additional debug account confirmed by the server', () => {
     const ctrl = createAuthController(client, { debugGuard });
     const listener = vi.fn();
     ctrl.subscribe(listener);
-    return { auth, emit, getUser, ctrl, listener };
+    return { auth, client, emit, getUser, ctrl, listener };
   }
 
-  it('opens login, restore and events only after one server confirmation per token', async () => {
-    const { ctrl, emit, getUser, listener } = setup();
+  it('opens login, restore and events only after a server confirmation each time', async () => {
+    const { auth, ctrl, emit, getUser, listener } = setup();
     emit('SIGNED_IN', extraSession);
     expect(listener).not.toHaveBeenCalled();
     expect(await ctrl.signInWithEmail('extra@example.invalid', 'example-pass')).toEqual({
@@ -302,8 +302,10 @@ describe('additional debug account confirmed by the server', () => {
       expect.objectContaining({ id: 'extra-1' }),
       'SIGNED_IN',
     );
-    expect(getUser).toHaveBeenCalledExactlyOnceWith('token-1');
-    emit('TOKEN_REFRESHED', { ...extraSession, access_token: 'token-2' });
+    expect(getUser.mock.calls).toEqual([['token-1'], ['token-1'], ['token-1']]);
+    const refreshed = { ...extraSession, access_token: 'token-2' };
+    auth.getSession.mockResolvedValue({ data: { session: refreshed } });
+    emit('TOKEN_REFRESHED', refreshed);
     await vi.waitFor(() => expect(listener).toHaveBeenCalledTimes(2));
     expect(getUser).toHaveBeenLastCalledWith('token-2');
   });
@@ -332,6 +334,38 @@ describe('additional debug account confirmed by the server', () => {
       emit(event, extraSession);
       await vi.waitFor(() => expect(listener).toHaveBeenCalledExactlyOnceWith(null, event));
     }
+  });
+
+  it.each([
+    ['connection lost', () => Promise.reject(new Error('offline'))],
+    [
+      'session revoked',
+      () => Promise.resolve({ data: { user: null }, error: { message: 'session_not_found' } }),
+    ],
+  ])('does not reuse an earlier confirmation of the same token: %s', async (_case, fail) => {
+    const { client, ctrl, emit, getUser, listener } = setup();
+    expect(await ctrl.getUser()).toEqual(expect.objectContaining({ id: 'extra-1' }));
+    getUser.mockImplementation(fail);
+    expect(await ctrl.getUser()).toBeNull();
+    emit('SIGNED_IN', extraSession);
+    await vi.waitFor(() => expect(listener).toHaveBeenLastCalledWith(null, 'SIGNED_IN'));
+    expect(await createAuthController(client, { debugGuard }).getUser()).toBeNull();
+    expect(getUser).toHaveBeenCalledTimes(4);
+  });
+
+  it.each([
+    ['signed out', null],
+    ['changed to another account', session],
+    ['replaced by another token', { ...extraSession, access_token: 'token-2' }],
+  ])('keeps a pending restore closed when the session is %s', async (_case, next) => {
+    const { auth, ctrl, getUser } = setup();
+    let answer!: (value: unknown) => void;
+    getUser.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const pending = ctrl.getUser();
+    await vi.waitFor(() => expect(getUser).toHaveBeenCalledOnce());
+    auth.getSession.mockResolvedValue({ data: { session: next } } as never);
+    answer({ data: { user: serverUser }, error: null });
+    expect(await pending).toBeNull();
   });
 
   it('never opens a locally declared identity without a token', async () => {

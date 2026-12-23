@@ -170,22 +170,27 @@ export function createAuthController(
     access_token?: string;
     user: { id: string; email?: string | null };
   } | null;
-  let serverCheck: { key: string; result: Promise<boolean> } | null = null;
 
-  /** Asks the Auth server who owns the token; any mismatch or failure keeps the account closed. */
+  /**
+   * Asks the Auth server who owns the token; any mismatch or failure keeps the account closed.
+   * The answer is never reused: a later restore must notice a lost connection or a revoked session.
+   */
   async function confirmWithServer(token: string, id: string, email: string): Promise<boolean> {
     if (!client) return false;
     try {
       const { data, error } = await client.auth.getUser(token);
       const owner = data?.user;
-      return (
+      const confirmed =
         !error &&
         !!owner &&
         owner.id === id &&
         owner.email?.trim().toLowerCase() === email.trim().toLowerCase() &&
         !!owner.email_confirmed_at &&
-        debugGuard.needsServerCheck(owner)
-      );
+        debugGuard.needsServerCheck(owner);
+      if (!confirmed) return false;
+      // The session may have ended or changed while the server was answering.
+      const current = (await client.auth.getSession()).data.session;
+      return current?.access_token === token && current.user.id === id;
     } catch {
       return false;
     }
@@ -197,14 +202,7 @@ export function createAuthController(
     if (debugGuard.isAllowed(raw)) return true;
     const token = session?.access_token;
     if (!raw?.email || !token || !debugGuard.needsServerCheck(raw)) return false;
-    const key = JSON.stringify([token, raw.id, raw.email]);
-    if (serverCheck?.key === key) return serverCheck.result;
-    const current = { key, result: confirmWithServer(token, raw.id, raw.email) };
-    serverCheck = current;
-    void current.result.then((ok) => {
-      if (!ok && serverCheck === current) serverCheck = null;
-    });
-    return current.result;
+    return confirmWithServer(token, raw.id, raw.email);
   }
 
   function rememberBounded(set: Set<string>, value: string, max = 64) {
