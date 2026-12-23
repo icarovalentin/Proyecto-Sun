@@ -635,6 +635,14 @@
    "status": "andamento"
   },
   {
+   "id": "EX-21",
+   "phase": "EX",
+   "title": "Política de privacidade cita o Sentry",
+   "what": "A política pública (/privacidad) passa a dizer que o app envia relatórios de erro ao Sentry e quais dados técnicos podem ir junto. Texto aprovado pelo Icaro em 23/12, para entrar antes do envio da v5 ao teste fechado.",
+   "doneWhen": "o texto está na main e aparece em sunguardias.vercel.app/privacidad.",
+   "status": "andamento"
+  },
+  {
    "id": "V11-1",
    "phase": "V11",
    "title": "Lembretes push 2 h antes",
@@ -2473,6 +2481,10 @@
   {
    "date": "2026-12-23",
    "text": "EX-20 (ajuste pedido pelo Robin no PR #240): a conta adicional do build de teste só abre depois que o servidor confirma a identidade; o que está salvo no aparelho não é mais aceito como prova. A confirmação não é reaproveitada (sem conexão ou com a sessão revogada, a conta fecha) e uma saída durante a consulta mantém a conta fechada."
+  },
+  {
+   "date": "2026-12-23",
+   "text": "EX-21: a política de privacidade passa a citar o Sentry (relatórios de erro). O texto foi comparado com o código: medições de rendimento e versão do app ficaram fora porque o app não as envia; idioma, fuso horário e ações recentes entraram porque vão junto com o erro."
   }
  ]
 }
