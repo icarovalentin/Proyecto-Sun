@@ -2340,6 +2340,10 @@
   {
    "date": "2026-12-23",
    "text": "Icaro aprovou os desenhos de V12-1 (foto do comprovante), V11-5 (widget) e V2-3 (pagamentos parciais). V12-1 em andamento: a foto fica guardada no aparelho, junto do cobro, e entra na cópia de segurança JSON; não vai para a nuvem."
+  },
+  {
+   "date": "2026-12-23",
+   "text": "V12-1 telas como no desenho aprovado: campo opcional de foto na folha de cobro, cartão Comprobante no lote cobrado (celular e PC) e foto em tela cheia com Compartir e Quitar foto."
   }
  ]
 }
