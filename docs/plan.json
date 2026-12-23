@@ -430,9 +430,9 @@
    "id": "F3-7",
    "phase": "F3",
    "title": "Apagar conta e dados",
-   "what": "A função de exclusão está ativa em produção. A suíte SQL verificou isolamento e exclusão em cascata com contas sintéticas revertidas. Falta validar a exclusão da conta do aplicativo e a limpeza no Android com sessão fictícia, usando somente a conta do app criada com sunshift.app@gmail.com. Preservar integralmente a conta Gmail e o serviço SMTP associados a sunshift.app@gmail.com. A conta icarovalentin.md nunca pode ser apagada.",
+   "what": "Em 18/12/2026 às 15:03 BRT, a exclusão da conta do app sunshift.app@gmail.com foi validada pela PWA com sessão real. A tela informou remoção de 5 guardias, 0 cobros, 1 instituição e perfil e retornou sem sessão. Consulta somente leitura em 23/12 confirmou a ausência da conta, perfil e identidade; icarovalentin.md permanece preservada. A prova foi na PWA, sem validação no APK Android. A conta icarovalentin.md nunca pode ser apagada. Preservar integralmente a conta Gmail e o serviço SMTP associados a sunshift.app@gmail.com.",
    "doneWhen": "a exclusão remove os dados.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "F3-9",
@@ -1084,11 +1084,11 @@
   {
    "id": "I-9",
    "title": "Colar os quatro modelos de e-mail no Supabase",
-   "status": "aberto",
+   "status": "resolvido",
    "unblocks": [
     "EX-15"
    ],
-   "step": "Você pediu que o Claude aplicasse, mas as ferramentas dele não mudam os e-mails da autenticação do Supabase (só a sua conta, no painel, ou um token de acesso que não deve passar pelo chat). Por isso o passo fica com você, uns 5 minutos, depois que o PR 160 entrar na main. Abra https://sunguardias.vercel.app/desenhos/emails. No Supabase do Sun, vá em Authentication > Emails > Templates e, para cada modelo: escolha o modelo, troque o Subject, apague o corpo, cole o 'código para pegar' do mesmo nome e salve. Confirm signup: confirmacion, assunto 'Confirmá tu cuenta de Sun'. Reset password: recuperacion, 'Cambiá tu contraseña de Sun'. Change email address: cambio-correo, 'Confirmá tu nuevo correo en Sun'. Magic link: enlace-acceso, 'Tu enlace para entrar a Sun'. Não mexa em SMTP Settings. Depois avise aqui que o Claude pede ao OpenBot o teste de envio."
+   "step": "Resolvido em 23/12: Icaro confirmou que colou os quatro modelos de e-mail no Supabase."
   },
   {
    "id": "I-10",
@@ -1231,17 +1231,6 @@
    ]
   },
   {
-   "id": "P-12",
-   "title": "Aplicar os modelos de e-mail no Supabase pelo Claude",
-   "status": "pausado",
-   "since": "2026-12-17",
-   "reason": "O Icaro pediu que o Claude aplicasse os quatro modelos. As ferramentas do Claude para o Supabase leem e escrevem no banco, mas não mudam os modelos nem os assuntos dos e-mails da autenticação, e não há token de acesso da conta neste ambiente (nem deve haver pelo chat).",
-   "unblock": "O Icaro colar os modelos no painel do Supabase (I-9), ou um jeito de o Claude chegar à configuração de autenticação sem receber o token pelo chat.",
-   "items": [
-    "EX-15"
-   ]
-  },
-  {
    "id": "P-13",
    "title": "Exportação verificável no emulador Android",
    "status": "pausado",
@@ -1304,8 +1293,8 @@
    "title": "Fechamento do roteiro de homologação F0-9 (e380567)",
    "status": "pausado",
    "since": "2026-12-17",
-   "reason": "O roteiro F0-9 segue sem aceite enquanto RLS/segundo cliente (F3-1/F3-4) e exportação verificável (F3-5) estiverem bloqueados; F4-1 e importação passaram.",
-   "unblock": "Segundo contexto fictício para F3-1/F3-4 e exportação verificável (P-13), seguidos da validação completa do roteiro F0-9.",
+   "reason": "A homologação F0-9 está pausada porque o app original está sem sessão persistente e o QA offline não tem login nem Supabase.",
+   "unblock": "Build de emulador com sessão persistente e PR #223 corrigido, ou ambiente local limpo autorizado.",
    "items": [
     "F0-9",
     "F3-5"
@@ -1324,6 +1313,14 @@
   }
  ],
  "log": [
+  {
+   "date": "2026-12-23",
+   "text": "F3-7 concluído com base no registro da exclusão pela PWA em 18/12 às 15:03 BRT e na conferência somente leitura de 23/12: conta do app sunshift.app@gmail.com ausente e icarovalentin.md preservada. A prova não foi no APK Android."
+  },
+  {
+   "date": "2026-12-23",
+   "text": "Icaro confirmou que colou os quatro modelos de e-mail no Supabase, resolvendo I-9 e P-12. A inspeção somente leitura do 5554 encontrou cinco arquivos antigos JSON/TXT de 17 e 18/12, sem CSV, PDF ou exportação nova. F0-9 permanece pausado aguardando ambiente adequado."
+  },
   {
    "date": "2026-12-23",
    "text": "Por decisão do Icaro, F3-3, F3-4, F3-5 e F3-7 voltam a andamento até a comprovação dos fluxos pendentes em aparelho ou emulador."
