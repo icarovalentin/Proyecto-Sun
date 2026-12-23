@@ -1047,17 +1047,6 @@
    "step": "Feito em 17/12: você ligou o SMTP do Supabase com o Gmail do Sun (sunshift.app@gmail.com, remetente Sun Shift). Falta só o teste de envio (F3-2), pedido ao OpenBot."
   },
   {
-   "id": "I-3",
-   "title": "Abrir o app no seu celular",
-   "status": "aberto",
-   "unblocks": [
-    "F2-1",
-    "F2-4",
-    "F1-12"
-   ],
-   "step": "Quando sair o próximo APK de teste, instalar no seu Android e conferir que o app abre, que o ícone aparece certo e que os gestos e a barra de status ficam bem. Se tiver um iPhone por perto, abrir o site no Safari e usar Adicionar à Tela de Início."
-  },
-  {
    "id": "I-4",
    "title": "Teste fechado na Play com 12 testadores",
    "status": "aberto",
@@ -2342,7 +2331,12 @@
   },
   {
    "date": "2026-12-22",
+   "text": "I-3 saiu de Precisa do Icaro por decisão do Icaro de testar o MVP no emulator-5554. Em 18/12, o APK de depuração de e2e2a24 abriu na configuração inicial sem sessão restaurada (PR #216). As exportações de P-13 aguardam validação. A decisão não comprova testes em aparelho físico de F2-1, F2-4 ou F1-12."
+  },
+  {
+   "date": "2026-12-22",
    "text": "V11-1: bloco AVISOS no desenho aprovado, em Ajustes e no Perfil do computador (próximo aviso, horário silencioso opcional e estado da permissão do navegador dentro do bloco). Falta o aviso nativo do Android."
+
   }
  ]
 }
