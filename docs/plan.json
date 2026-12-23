@@ -1315,6 +1315,10 @@
  "log": [
   {
    "date": "2026-12-23",
+   "text": "F4-1 / P-13: 7 testes automáticos da entrega do PDF com dados fictícios e Android simulado: compartilhar, cancelar, baixar quando não dá para compartilhar, erro do aparelho e navegador sem suporte. Não comprova a exportação no aparelho; P-13 segue pausado."
+  },
+  {
+   "date": "2026-12-23",
    "text": "F3-7 concluído com base no registro da exclusão pela PWA em 18/12 às 15:03 BRT e na conferência somente leitura de 23/12: conta do app sunshift.app@gmail.com ausente e icarovalentin.md preservada. A prova não foi no APK Android."
   },
   {
