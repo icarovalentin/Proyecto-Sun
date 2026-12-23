@@ -152,6 +152,26 @@ describe('V2-3 partial payment screens', () => {
     expect(batch()).toMatchObject({ paidSoFar: 0, cobro: null });
   });
 
+  it('saves once when the person retries after a save that wrote but then failed', async () => {
+    const { store, batch } = await setup();
+    const original = store.addBatchPayment.bind(store);
+    vi.spyOn(store, 'addBatchPayment').mockImplementationOnce(async (...args) => {
+      await original(...args);
+      throw new Error('reload failed');
+    });
+    openSheetWith('200.000');
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Guardar pago/ }));
+    });
+    expect(screen.getByText('No se pudo guardar el cobro. Intentá de nuevo.')).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Guardar pago/ }));
+    });
+    await vi.waitFor(() => expect(screen.queryByLabelText('MONTO RECIBIDO')).toBeNull());
+    expect(batch()).toMatchObject({ paidSoFar: 200_000 });
+    expect(batch().pagos).toHaveLength(1);
+  });
+
   it('says so when unmarking the cobro fails', async () => {
     const { store, inst, batch } = await setup();
     await act(async () => {
