@@ -132,6 +132,55 @@ describe('V12-1 receipt photo', () => {
     expect(cobro.id).toBeTruthy();
   });
 
+  it('drops the current receipt when an older backup is restored', async () => {
+    const store = createStore();
+    await store.refresh();
+    const inst = await store.saveInstitution({
+      name: 'Hospital Ficticio',
+      color: '#0D9488',
+      rates: RATES,
+      times: DEFAULT_TIMES,
+      diaPago: 10,
+    });
+    await store.saveGuardia(inst.id, {
+      date: '2026-11-03',
+      start: '07:00',
+      end: '19:00',
+      holidayOverride: null,
+    });
+    const beforePaid = await store.exportBackupJson();
+    const cobro = await store.markBatchPaid(inst.id, '2026-11', {
+      paidOn: '2026-12-02',
+      amountReceived: null,
+    });
+    const paidNoPhoto = await store.exportBackupJson();
+    await store.saveCobroPhoto(cobro.id, PHOTO);
+    const listener = vi.fn();
+    store.subscribeCobroPhotos(listener);
+
+    // The cobro itself did not exist yet: restoring takes it away and its receipt too.
+    await store.importBackupJson(beforePaid, { replace: true });
+    expect(await store.getCobroPhoto(cobro.id)).toBeNull();
+    expect(listener).toHaveBeenCalled();
+
+    // The cobro existed but had no receipt: a restore returns to exactly that.
+    const again = createStore();
+    await again.refresh();
+    await again.importBackupJson(paidNoPhoto, { replace: true });
+    await again.saveCobroPhoto(cobro.id, PHOTO);
+    await again.importBackupJson(paidNoPhoto, { replace: true });
+    expect(await again.getCobroPhoto(cobro.id)).toBeNull();
+  });
+
+  it('keeps a receipt on a merge import that does not touch its cobro', async () => {
+    const store = createStore();
+    const cobro = await paidCobro(store);
+    const json = await store.exportBackupJson();
+    await store.saveCobroPhoto(cobro.id, PHOTO);
+    await store.importBackupJson(json);
+    expect(await store.getCobroPhoto(cobro.id)).toMatchObject(PHOTO);
+  });
+
   it('is cleared when the local data is wiped', async () => {
     const store = createStore();
     const cobro = await paidCobro(store);

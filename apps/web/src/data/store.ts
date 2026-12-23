@@ -1889,8 +1889,23 @@ export class SunStore {
             await this.repo.save(entity, next as never);
           }
         }
+        // A restore brings back the backup's own receipts: with replace, any photo the
+        // backup does not carry goes, and in every mode a photo whose cobro is no longer
+        // marked paid goes, so an older backup never leaves a stale receipt behind.
+        const keptPhotoIds = new Set((backup.cobroPhotos ?? []).map((p) => p.cobroId));
+        const activeCobroIds = new Set(
+          (await this.db.cobros.toArray()).filter((c) => !c.deletedAt).map((c) => c.id),
+        );
+        const stalePhotoIds = (await this.db.cobroPhotos.toArray())
+          .map((p) => p.cobroId)
+          .filter(
+            (id) => !activeCobroIds.has(id) || (opts?.replace === true && !keptPhotoIds.has(id)),
+          );
+        if (stalePhotoIds.length) await this.db.cobroPhotos.bulkDelete(stalePhotoIds);
         if (backup.cobroPhotos?.length) {
-          await this.db.cobroPhotos.bulkPut(backup.cobroPhotos);
+          await this.db.cobroPhotos.bulkPut(
+            backup.cobroPhotos.filter((p) => activeCobroIds.has(p.cobroId)),
+          );
         }
         if (backup.prefs) {
           const merged = { ...this.state.prefs, ...backup.prefs };
