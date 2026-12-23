@@ -319,6 +319,15 @@ export const ptBR: Catalog = {
   'reminders.notifTitle': 'Plantão em 2 horas',
   'reminders.notifBody': '{inst} · {start} → {end}',
   'reminders.unknownInst': 'Plantão',
+  'widget.next': 'PRÓXIMO PLANTÃO',
+  'widget.owed': 'A RECEBER',
+  'widget.add': 'Registrar plantão',
+  'widget.empty': 'Sem plantões marcados',
+  'widget.emptySub': 'Registre o próximo por aqui',
+  'widget.openLots':
+    '{count, plural, =0 {Nada pendente} one {# lote aberto} other {# lotes abertos}}',
+  'widget.until': 'até {time}',
+  'widget.when': '{day} · {time}',
   'ajustes.dataSection': 'SEUS DADOS',
   'ajustes.cloudTitle': 'Cópia local pronta',
   'ajustes.exportJson': 'Exportar backup (JSON)',
@@ -850,6 +859,7 @@ export const ptBR: Catalog = {
     'O lote de <b>{inst} · {month}</b> volta a pendente e {count, plural, one {seu plantão pode ser editado de novo} other {seus # plantões podem ser editados de novo}}. O registro do pagamento de {date} é apagado.',
   'cobro.unmarkConfirm': 'Desmarcar pagamento',
   'cobro.keepPaid': 'Manter recebido',
+  'cobro.photoError': 'Não foi possível guardar a foto. Tente com outra.',
   'guardia.deleteTitle': 'Excluir este plantão?',
   'guardia.deleteText':
     '{jornada} em <b>{inst}</b> em {date} · {amount}. Sai do calendário e dos totais.',
