@@ -96,6 +96,9 @@ end $$;
 -- Bruno cannot see or touch Ana's data
 set request.jwt.claim.sub = 'bbbbbbbb-0000-4000-8000-000000000002';
 do $$ begin
+  assert (select count(*) from public.profiles) = 1, 'Bruno sees only his own profile';
+  assert not exists (select 1 from public.profiles where id = 'aaaaaaaa-0000-4000-8000-000000000001'),
+    'Bruno sees no profile of Ana';
   assert (select count(*) from public.institutions) = 0, 'Bruno sees no institutions of Ana';
   assert (select count(*) from public.guardias) = 0, 'Bruno sees no guardias of Ana';
   assert (select count(*) from public.cobros) = 0, 'Bruno sees no cobros of Ana';
@@ -104,6 +107,10 @@ end $$;
 update public.guardias set amount = 0, holiday_override = 'feriado'
   where id = '22222222-2222-4222-8222-222222222222';
 update public.validated_calendars set version = 'bruno' where id = '77777777-7777-4777-8777-777777777777';
+update public.profiles set display_name = 'Bruno', updated_at = '2026-12-02T00:00:00Z'
+  where id = 'aaaaaaaa-0000-4000-8000-000000000001';
+update public.institutions set name = 'Bruno', updated_at = '2026-12-02T00:00:00Z'
+  where id = '11111111-1111-4111-8111-111111111111';
 
 do $$
 begin
@@ -122,6 +129,13 @@ begin
     values (gen_random_uuid(), 'aaaaaaaa-0000-4000-8000-000000000001', 'x', '#000000',
       '{"diurna":{"semana":1}}', '{}', 5, now(), now());
     raise exception 'insert with another user_id should fail';
+  exception when insufficient_privilege then null;
+  end;
+  -- nor create a profile for another account
+  begin
+    insert into public.profiles (id, display_name)
+    values ('aaaaaaaa-0000-4000-8000-000000000001', 'fake');
+    raise exception 'insert profile for another user should fail';
   exception when insufficient_privilege then null;
   end;
   -- nor write holidays
@@ -148,6 +162,10 @@ do $$ begin
   assert (select amount from public.guardias) = 1000000, 'Bruno''s update did not reach Ana''s row';
   assert (select holiday_override from public.guardias) is null, 'Bruno''s holiday override did not reach Ana''s row';
   assert (select version from public.validated_calendars) = 'v2', 'Bruno''s update did not reach Ana''s calendar';
+  assert (select display_name from public.profiles where id = 'aaaaaaaa-0000-4000-8000-000000000001') = 'Ana',
+    'Bruno''s update did not reach Ana''s profile';
+  assert (select name from public.institutions where id = '11111111-1111-4111-8111-111111111111') = 'IPS Ingavi',
+    'Bruno''s update did not reach Ana''s institution';
 end $$;
 insert into public.cobros (id, institution_id, period, paid_on, created_at, updated_at)
 values (gen_random_uuid(), '11111111-1111-4111-8111-111111111111', '2026-12', '2027-01-05', now(), now());
@@ -218,6 +236,27 @@ begin
 exception when insufficient_privilege then null;
 end $$;
 
+do $$
+begin
+  perform public.sync_cobro(jsonb_build_object(
+    'id', gen_random_uuid(), 'institution_id', '11111111-1111-4111-8111-111111111111',
+    'period', '2027-06', 'paid_on', '2027-07-05',
+    'created_at', now(), 'updated_at', now()
+  ));
+  raise exception 'must reject payments on another account''s institution';
+exception when insufficient_privilege then null;
+end $$;
+
+do $$ begin
+  assert (select count(*) from public.profiles) = 1, 'Bruno still sees only his own profile';
+  assert (select count(*) from public.institutions) = 0, 'Bruno still sees no institutions of Ana';
+  assert (select count(*) from public.guardias) = 0, 'Bruno still sees no guardias of Ana';
+  assert (select count(*) from public.cobros) = 0, 'Bruno sees no cobros after Ana''s payments';
+  assert (select count(*) from public.validated_calendars) = 0, 'Bruno still sees no calendar of Ana';
+end $$;
+update public.cobros set note = 'Bruno' where institution_id = '11111111-1111-4111-8111-111111111111';
+update public.institutions set name = 'Bruno' where id = '11111111-1111-4111-8111-111111111111';
+
 reset role;
 
 -- Anonymous visitors read holidays and nothing else
@@ -228,6 +267,26 @@ begin
   begin
     perform 1 from public.institutions;
     raise exception 'anon must not read institutions';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform 1 from public.profiles;
+    raise exception 'anon must not read profiles';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform 1 from public.guardias;
+    raise exception 'anon must not read guardias';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform 1 from public.cobros;
+    raise exception 'anon must not read cobros';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform 1 from public.validated_calendars;
+    raise exception 'anon must not read validated calendars';
   exception when insufficient_privilege then null;
   end;
   begin
@@ -283,5 +342,8 @@ do $$ begin
   assert (select count(*) from public.cobros) = 6, 'Ana payments and tombstones remain';
   assert (select count(*) from public.validated_calendars) = 1, 'Ana validated calendar remains';
   assert (select id from public.profiles limit 1) = 'aaaaaaaa-0000-4000-8000-000000000001', 'Ana stays intact';
+  assert (select display_name from public.profiles limit 1) = 'Ana', 'Ana profile stays intact';
+  assert (select name from public.institutions limit 1) = 'IPS Ingavi', 'Ana institution stays intact';
+  assert not exists (select 1 from public.cobros where note = 'Bruno'), 'Bruno did not change Ana cobros';
 end $$;
 \echo 'RLS tests passed'
