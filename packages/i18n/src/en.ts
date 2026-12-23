@@ -661,6 +661,10 @@ export const en: Catalog = {
   'error.cobro.periodInvalid': 'The period is not valid.',
   'error.cobro.paidOnInvalid': 'The payment date is not valid.',
   'error.cobro.amountInvalid': 'Enter a valid amount greater than zero.',
+  'error.cobro.alreadyPaid': 'This batch is already paid.',
+  'error.cobro.amountOverRemaining': 'This payment is more than what is left on this batch.',
+  'error.cobro.savedBefore':
+    'This payment was already saved. Close and check the payments list before changing it.',
   'error.recalculate.cobroExists':
     'A cobro already exists for {period}. Recalculation not allowed.',
   'error.recalculate.concurrentEdit':
@@ -852,7 +856,26 @@ export const en: Catalog = {
   'cobro.unmarkText':
     'The <b>{inst} · {month}</b> batch goes back to pending and {count, plural, one {its shift can be edited again} other {its # shifts can be edited again}}. The payment record of {date} is deleted.',
   'cobro.unmarkConfirm': 'Unmark payment',
+  'cobro.unmarkConfirmPagos': 'Unmark and delete payments',
+  'cobro.unmarkPagosNote':
+    '{count, plural, one {<b>The partial payment you recorded is deleted too.</b> If you get paid again, you will need to record it again.} other {<b>The # partial payments you recorded are deleted too.</b> If you get paid again, you will need to record them again.}}',
   'cobro.keepPaid': 'Keep as paid',
+  'lote.partialBadge': 'Partly paid',
+  'lote.partialPaid': 'Received {amount}',
+  'lote.partialLeft': 'Left {amount}',
+  'lote.paymentsHeading': 'PAYMENTS RECEIVED',
+  'lote.paymentRow': 'Payment {n}',
+  'lote.addPayment': 'Log another payment',
+  'lote.partialNote': 'The shifts stay editable until the batch is fully paid.',
+  'cobro.lessThanTotal':
+    'This is less than what is left on the batch ({total}). How should we record it?',
+  'cobro.partialOption': 'It is a partial payment',
+  'cobro.partialOptionSub': '{left} left. The batch stays open.',
+  'cobro.closeOption': 'They paid less and no more will come',
+  'cobro.closeOptionSub': 'The batch closes and the difference is noted.',
+  'cobro.savePayment': 'Save payment',
+  'cobro.saveFailed': 'Could not save the payment. Try again.',
+  'cobro.unmarkFailed': 'Could not unmark the payment. Try again.',
   'cobro.photoError': "Couldn't save the photo. Try another one.",
   'cobro.photoLabel': 'RECEIPT · OPTIONAL',
   'cobro.photoAdd': 'Add a photo of the receipt',
