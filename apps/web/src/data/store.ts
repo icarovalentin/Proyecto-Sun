@@ -1597,12 +1597,17 @@ export class SunStore {
   async addBatchPayment(
     institutionId: string,
     period: Period,
-    draft: { paidOn: IsoDate; amount: Amount; note?: string },
+    draft: { paidOn: IsoDate; amount: Amount; note?: string; requestId?: string },
     opts: { close?: boolean } = {},
   ): Promise<{ pago: Pago; cobro: Cobro | null }> {
     return this.inBatchPaymentQueue(() =>
       this.addBatchPaymentNow(institutionId, period, draft, opts),
     );
+  }
+
+  /** A fresh id for one save on the payment sheet (see `requestId` above). */
+  newPaymentRequestId(): string {
+    return this.ids.newId();
   }
 
   private inBatchPaymentQueue<T>(work: () => Promise<T>): Promise<T> {
@@ -1617,7 +1622,7 @@ export class SunStore {
   private async addBatchPaymentNow(
     institutionId: string,
     period: Period,
-    draft: { paidOn: IsoDate; amount: Amount; note?: string },
+    draft: { paidOn: IsoDate; amount: Amount; note?: string; requestId?: string },
     opts: { close?: boolean },
   ): Promise<{ pago: Pago; cobro: Cobro | null }> {
     const errors = validatePago({
@@ -1632,12 +1637,15 @@ export class SunStore {
     );
     if (!batch) throw new ValidationException(['error.cobro.amountOverRemaining']);
     const total = batch.total;
+    // `requestId` names one save on the screen: the payment takes it as its id, so a retry after
+    // an unclear failure (written, but the screen could not reload) finds it and adds nothing.
+    const requestId = draft.requestId;
     const pago = createRecord(
       { institutionId, period, paidOn: draft.paidOn, amount: draft.amount, note: draft.note ?? '' },
       this.clock,
-      this.ids,
+      requestId ? { newId: () => requestId } : this.ids,
     );
-    const cobro = await this.db.transaction(
+    const saved = await this.db.transaction(
       'rw',
       [
         this.db.pagos,
@@ -1653,6 +1661,10 @@ export class SunStore {
         const cobros = await this.db.cobros
           .filter((c) => c.institutionId === institutionId && c.period === period)
           .toArray();
+        const prior = requestId ? await this.db.pagos.get(requestId) : undefined;
+        if (prior && !prior.deletedAt) {
+          return { pago: prior, cobro: findCobro(cobros, institutionId, period) };
+        }
         if (findCobro(cobros, institutionId, period)) {
           throw new ValidationException(['error.cobro.alreadyPaid']);
         }
@@ -1667,7 +1679,7 @@ export class SunStore {
         }
         await this.repo.save('pagos', pago);
         const paid = paidBefore + draft.amount;
-        if (!opts.close && paid < total) return null;
+        if (!opts.close && paid < total) return { pago, cobro: null };
         const amountReceived = paid === total ? null : paid;
         const cobroErrors = validateCobro({
           institutionId,
@@ -1684,11 +1696,11 @@ export class SunStore {
         // Same transaction: if the cobro is refused (e.g. holidays not validated), the payment
         // is not left behind either.
         await this.repo.saveCobroWithHolidayCheck(record);
-        return record;
+        return { pago, cobro: record };
       },
     );
     await this.refreshAndPersist();
-    return { pago, cobro };
+    return saved;
   }
 
   /** V2-3: removes a partial payment of a batch that is still open. */
