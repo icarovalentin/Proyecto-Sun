@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_TIMES } from '@sun/core';
 import { SunDatabase, syncOnce, type RemoteStore } from '@sun/data';
 import { SunStore, ValidationException } from '../src/data/store';
@@ -11,6 +11,7 @@ const dbs: SunDatabase[] = [];
 const NOW = '2026-12-20T12:00:00.000Z';
 
 afterEach(async () => {
+  vi.restoreAllMocks();
   for (const db of dbs.splice(0)) await db.delete();
 });
 
@@ -114,6 +115,68 @@ describe('V2-3 partial payments', () => {
     expect(batch().paidSoFar).toBe(200_000);
   });
 
+  it('saves a double tap once: the second payment of the full total is refused', async () => {
+    const { db, store, inst, batch } = await setup();
+    const total = batch().total;
+    const results = await Promise.allSettled([
+      store.addBatchPayment(inst.id, '2026-11', { paidOn: '2026-12-02', amount: total }),
+      store.addBatchPayment(inst.id, '2026-11', { paidOn: '2026-12-02', amount: total }),
+    ]);
+    expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+    const live = (await db.pagos.toArray()).filter((p) => !p.deletedAt);
+    expect(live).toHaveLength(1);
+    expect((await db.cobros.toArray()).filter((c) => !c.deletedAt)).toHaveLength(1);
+    expect(batch()).toMatchObject({ status: 'cobrado', paidSoFar: total });
+  });
+
+  it('never passes the total when two windows save at the same time', async () => {
+    const { db, store, inst, batch } = await setup();
+    const total = batch().total;
+    // A second store on the same database stands for a second tab: its queue is its own,
+    // so only the check inside the write transaction keeps the sum right.
+    const other = new SunStore({
+      db,
+      clock: { now: () => NOW },
+      nativeBridge: null,
+      nowDate: () => new Date(NOW),
+    });
+    await other.refresh();
+    const amount = total - 100_000;
+    const results = await Promise.allSettled([
+      store.addBatchPayment(inst.id, '2026-11', { paidOn: '2026-12-02', amount }),
+      other.addBatchPayment(inst.id, '2026-11', { paidOn: '2026-12-02', amount }),
+    ]);
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    const refused = results.find((r) => r.status === 'rejected') as PromiseRejectedResult;
+    expect(refused.reason).toBeInstanceOf(ValidationException);
+    const live = (await db.pagos.toArray()).filter((p) => !p.deletedAt);
+    expect(live.reduce((sum, p) => sum + p.amount, 0)).toBe(amount);
+    await store.refresh();
+    expect(batch().paidSoFar).toBe(amount);
+  });
+
+  it('keeps no payment behind when closing the batch fails', async () => {
+    const { db, store, inst, batch } = await setup();
+    const total = batch().total;
+    vi.spyOn(store.repo, 'saveCobroWithHolidayCheck').mockRejectedValueOnce(new Error('boom'));
+    await expect(
+      store.addBatchPayment(inst.id, '2026-11', { paidOn: '2026-12-02', amount: total }),
+    ).rejects.toThrow('boom');
+    expect((await db.pagos.toArray()).filter((p) => !p.deletedAt)).toHaveLength(0);
+    await store.refresh();
+    expect(batch()).toMatchObject({ paidSoFar: 0, cobro: null });
+  });
+
+  it('reports a failed read of the payments instead of showing the batch as unpaid', async () => {
+    const { store, inst } = await setup();
+    await store.addBatchPayment(inst.id, '2026-11', { paidOn: '2026-12-02', amount: 200_000 });
+    const list = store.repo.list.bind(store.repo);
+    vi.spyOn(store.repo, 'list').mockImplementation((entity, opts) =>
+      entity === 'pagos' ? Promise.reject(new Error('read failed')) : list(entity, opts),
+    );
+    await expect(store.refresh()).rejects.toThrow('read failed');
+  });
+
   it('reopens the batch whole when a cobro closed by payments is unmarked', async () => {
     const { store, inst, batch } = await setup();
     const total = batch().total;
@@ -125,6 +188,20 @@ describe('V2-3 partial payments', () => {
     await store.unmarkBatchPaid(cobro!);
     expect(batch()).toMatchObject({ cobro: null, paidSoFar: 0, pagos: [] });
     expect(batch().status).not.toBe('cobrado');
+  });
+
+  it('keeps the unmarked payments as soft deletions, so the removal syncs', async () => {
+    const { db, store, inst, batch } = await setup();
+    const total = batch().total;
+    await store.addBatchPayment(inst.id, '2026-11', { paidOn: '2026-12-02', amount: 200_000 });
+    const { cobro } = await store.addBatchPayment(inst.id, '2026-11', {
+      paidOn: '2026-12-16',
+      amount: total - 200_000,
+    });
+    await store.unmarkBatchPaid(cobro!);
+    const all = await db.pagos.toArray();
+    expect(all).toHaveLength(2);
+    expect(all.every((p) => p.deletedAt !== null)).toBe(true);
   });
 
   it('drops partial payments that an older backup does not have when it is restored', async () => {

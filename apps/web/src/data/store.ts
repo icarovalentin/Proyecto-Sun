@@ -33,8 +33,7 @@ import {
   touch,
   validateCobro,
   validatePago,
-  batchRemaining,
-  findPagos,
+  sumAmounts,
   validateGuardia,
   validateInstitution,
   checkRateThreshold,
@@ -372,6 +371,7 @@ export class SunStore {
   private refreshTail: Promise<void> = Promise.resolve();
   private listeners = new Set<() => void>();
   private readonly inFlightBatchKeys = new Map<string, Promise<Guardia[]>>();
+  private batchPaymentTail: Promise<void> = Promise.resolve();
 
   constructor(
     opts: {
@@ -497,7 +497,7 @@ export class SunStore {
       this.repo.list('institutions'),
       this.repo.list('guardias', { includeDeleted: true }),
       this.repo.list('cobros'),
-      this.repo.list('pagos').catch(() => [] as Pago[]),
+      this.repo.list('pagos'),
       this.repo.list('holidays', { includeDeleted: true }),
       this.repo.pendingChanges(),
       this.db.meta.get(PREFS_KEY),
@@ -1589,12 +1589,36 @@ export class SunStore {
   /**
    * V2-3: records a payment towards a batch. When the payments reach the total, or `close` is
    * set (paid less and no more will come), the batch is marked cobrado as before.
+   *
+   * Payment writes for batches run one at a time (a double tap queues, it never doubles), and
+   * each one re-reads the batch's payments and cobro inside the same IndexedDB transaction that
+   * writes, so two saves (two taps, two tabs) can never take a batch past its total.
    */
   async addBatchPayment(
     institutionId: string,
     period: Period,
     draft: { paidOn: IsoDate; amount: Amount; note?: string },
     opts: { close?: boolean } = {},
+  ): Promise<{ pago: Pago; cobro: Cobro | null }> {
+    return this.inBatchPaymentQueue(() =>
+      this.addBatchPaymentNow(institutionId, period, draft, opts),
+    );
+  }
+
+  private inBatchPaymentQueue<T>(work: () => Promise<T>): Promise<T> {
+    const run = this.batchPaymentTail.then(work, work);
+    this.batchPaymentTail = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  }
+
+  private async addBatchPaymentNow(
+    institutionId: string,
+    period: Period,
+    draft: { paidOn: IsoDate; amount: Amount; note?: string },
+    opts: { close?: boolean },
   ): Promise<{ pago: Pago; cobro: Cobro | null }> {
     const errors = validatePago({
       institutionId,
@@ -1603,54 +1627,112 @@ export class SunStore {
       amount: draft.amount,
     });
     if (errors.length) throw new ValidationException(errors);
-    if (findCobro(this.state.cobros, institutionId, period)) {
-      throw new ValidationException(['error.cobro.alreadyPaid']);
-    }
     const batch = this.state.batches.find(
       (b) => b.institutionId === institutionId && b.period === period,
     );
-    // A payment can never take the batch past its total: that is a typo, not a payment.
-    if (!batch || draft.amount > batchRemaining(batch)) {
-      throw new ValidationException(['error.cobro.amountOverRemaining']);
-    }
+    if (!batch) throw new ValidationException(['error.cobro.amountOverRemaining']);
+    const total = batch.total;
     const pago = createRecord(
       { institutionId, period, paidOn: draft.paidOn, amount: draft.amount, note: draft.note ?? '' },
       this.clock,
       this.ids,
     );
-    await this.repo.save('pagos', pago);
-    const paid = batch.paidSoFar + draft.amount;
-    const total = batch.total;
-    let cobro: Cobro | null = null;
-    if (opts.close || paid >= total) {
-      await this.refresh();
-      cobro = await this.markBatchPaid(institutionId, period, {
-        paidOn: draft.paidOn,
-        amountReceived: paid === total ? null : paid,
-      });
-    } else {
-      await this.refreshAndPersist();
-    }
+    const cobro = await this.db.transaction(
+      'rw',
+      [
+        this.db.pagos,
+        this.db.cobros,
+        this.db.guardias,
+        this.db.holidays,
+        this.db.profiles,
+        this.db.validatedCalendars,
+        this.db.outbox,
+        this.db.meta,
+      ],
+      async () => {
+        const cobros = await this.db.cobros
+          .filter((c) => c.institutionId === institutionId && c.period === period)
+          .toArray();
+        if (findCobro(cobros, institutionId, period)) {
+          throw new ValidationException(['error.cobro.alreadyPaid']);
+        }
+        const before = await this.db.pagos
+          .where('[institutionId+period]')
+          .equals([institutionId, period])
+          .toArray();
+        const paidBefore = sumAmounts(before.filter((p) => !p.deletedAt).map((p) => p.amount));
+        // A payment can never take the batch past its total: that is a typo, not a payment.
+        if (draft.amount > Math.max(0, total - paidBefore)) {
+          throw new ValidationException(['error.cobro.amountOverRemaining']);
+        }
+        await this.repo.save('pagos', pago);
+        const paid = paidBefore + draft.amount;
+        if (!opts.close && paid < total) return null;
+        const amountReceived = paid === total ? null : paid;
+        const cobroErrors = validateCobro({
+          institutionId,
+          period,
+          paidOn: draft.paidOn,
+          amountReceived,
+        });
+        if (cobroErrors.length) throw new ValidationException(cobroErrors);
+        const record: Cobro = createRecord(
+          { institutionId, period, paidOn: draft.paidOn, amountReceived, note: '' },
+          this.clock,
+          this.ids,
+        );
+        // Same transaction: if the cobro is refused (e.g. holidays not validated), the payment
+        // is not left behind either.
+        await this.repo.saveCobroWithHolidayCheck(record);
+        return record;
+      },
+    );
+    await this.refreshAndPersist();
     return { pago, cobro };
   }
 
   /** V2-3: removes a partial payment of a batch that is still open. */
   async removeBatchPayment(pago: Pago): Promise<void> {
-    if (findCobro(this.state.cobros, pago.institutionId, pago.period)) {
-      throw new ValidationException(['error.cobro.alreadyPaid']);
-    }
-    await this.repo.remove('pagos', pago.id);
-    await this.refreshAndPersist();
+    await this.inBatchPaymentQueue(async () => {
+      await this.db.transaction(
+        'rw',
+        [this.db.pagos, this.db.cobros, this.db.outbox, this.db.meta],
+        async () => {
+          const cobros = await this.db.cobros
+            .filter((c) => c.institutionId === pago.institutionId && c.period === pago.period)
+            .toArray();
+          if (findCobro(cobros, pago.institutionId, pago.period)) {
+            throw new ValidationException(['error.cobro.alreadyPaid']);
+          }
+          await this.repo.remove('pagos', pago.id);
+        },
+      );
+      await this.refreshAndPersist();
+    });
   }
 
+  /**
+   * Unmarks a cobro. Its partial payments were folded into it, so they are soft-deleted in the
+   * same transaction: the batch reopens whole and never shows as pending with nothing left.
+   */
   async unmarkBatchPaid(cobro: Cobro): Promise<void> {
-    await this.repo.unmarkPaid(cobro);
-    // The partial payments were folded into that cobro: unmarking reopens the batch whole,
-    // so it never shows as pending with nothing left to pay.
-    for (const pago of findPagos(this.state.pagos, cobro.institutionId, cobro.period)) {
-      await this.repo.remove('pagos', pago.id);
-    }
-    await this.refreshAndPersist();
+    await this.inBatchPaymentQueue(async () => {
+      await this.db.transaction(
+        'rw',
+        [this.db.cobros, this.db.pagos, this.db.outbox, this.db.meta],
+        async () => {
+          await this.repo.unmarkPaid(cobro);
+          const pagos = await this.db.pagos
+            .where('[institutionId+period]')
+            .equals([cobro.institutionId, cobro.period])
+            .toArray();
+          for (const pago of pagos) {
+            if (!pago.deletedAt) await this.repo.remove('pagos', pago.id);
+          }
+        },
+      );
+      await this.refreshAndPersist();
+    });
   }
 
   async saveSignupProgress(progress: SignupProgress): Promise<void> {
