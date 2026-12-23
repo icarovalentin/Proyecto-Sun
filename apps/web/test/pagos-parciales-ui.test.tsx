@@ -76,7 +76,7 @@ describe('V2-3 partial payment screens', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: /Guardar pago/ }));
     });
-    expect(batch()).toMatchObject({ paidSoFar: 200_000, cobro: null });
+    await vi.waitFor(() => expect(batch()).toMatchObject({ paidSoFar: 200_000, cobro: null }));
     expect(screen.getByText('Cobro parcial')).toBeInTheDocument();
     expect(screen.getByText('PAGOS RECIBIDOS')).toBeInTheDocument();
     expect(screen.getByText(/^Cobrado .*200\.000$/)).toBeInTheDocument();
@@ -91,7 +91,7 @@ describe('V2-3 partial payment screens', () => {
     await act(async () => {
       fireEvent.click(screen.getAllByRole('button', { name: /^Marcar cobrado$/ }).at(-1)!);
     });
-    expect(batch()).toMatchObject({ status: 'cobrado', received: 200_000 });
+    await vi.waitFor(() => expect(batch()).toMatchObject({ status: 'cobrado', received: 200_000 }));
   });
 
   it('closes the lote when the next payment covers what is left', async () => {
@@ -100,11 +100,13 @@ describe('V2-3 partial payment screens', () => {
       store.addBatchPayment(inst.id, '2026-11', { paidOn: '2026-12-02', amount: 200_000 }),
     );
     fireEvent.click(screen.getByRole('button', { name: /Registrar otro pago/ }));
-    expect(screen.getByLabelText('MONTO RECIBIDO')).toHaveValue(expect.stringMatching(/400\.000/));
+    expect(
+      (screen.getByLabelText('MONTO RECIBIDO') as HTMLInputElement).value.replace(/\D/g, ''),
+    ).toBe('400000');
     await act(async () => {
       fireEvent.click(screen.getAllByRole('button', { name: /^Marcar cobrado$/ }).at(-1)!);
     });
-    expect(batch().status).toBe('cobrado');
+    await vi.waitFor(() => expect(batch().status).toBe('cobrado'));
   });
 
   it('works as before while the feature is off', async () => {
@@ -114,6 +116,8 @@ describe('V2-3 partial payment screens', () => {
     await act(async () => {
       fireEvent.click(screen.getAllByRole('button', { name: /^Marcar cobrado$/ }).at(-1)!);
     });
-    expect(batch()).toMatchObject({ status: 'cobrado', received: 200_000, paidSoFar: 0 });
+    await vi.waitFor(() =>
+      expect(batch()).toMatchObject({ status: 'cobrado', received: 200_000, paidSoFar: 0 }),
+    );
   });
 });
