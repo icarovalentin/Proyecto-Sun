@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Institution } from '@sun/core';
 import type { Translator } from '@sun/i18n';
 import { useCsvExport } from '../components/ExportCsvSheet';
@@ -21,6 +21,8 @@ export interface PerfilDesktopProps {
   onOpenGestureDemo?: () => void;
   onSelectTheme: (theme: ThemeMode) => void;
   onConfirmLogout: () => void;
+  /** The AVISOS controls (V11-1), shown between Apariencia and Tus datos. */
+  alertsSlot?: ReactNode;
 }
 
 /** Desktop layout for Perfil y ajustes (ref 49-escritorio-perfil.html). */
@@ -36,6 +38,7 @@ export function PerfilDesktop({
   onOpenGestureDemo,
   onSelectTheme,
   onConfirmLogout,
+  alertsSlot,
 }: PerfilDesktopProps) {
   const { openCsv, csvFeedback, csvSheet } = useCsvExport();
   const [logoutOpen, setLogoutOpen] = useState(false);
@@ -348,6 +351,22 @@ export function PerfilDesktop({
             })}
           </div>
         </div>
+
+        {alertsSlot && (
+          <div
+            style={{
+              padding: 18,
+              borderRadius: 24,
+              background: 'var(--cell)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 8,
+            }}
+          >
+            <span style={eyebrow}>{t.t('ajustes.alertsSection')}</span>
+            {alertsSlot}
+          </div>
+        )}
 
         <div
           style={{
