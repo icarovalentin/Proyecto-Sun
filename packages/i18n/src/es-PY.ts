@@ -313,6 +313,11 @@ export const esPY = {
     'Notificaciones bloqueadas en este navegador. Habilitalas en los ajustes del sitio (el candado al lado de la dirección).',
   'reminders.permUnsupported':
     'Este navegador no admite notificaciones. Tu preferencia queda guardada para cuando uses un dispositivo compatible.',
+  'reminders.permDefaultTitleAndroid': 'Falta permitir los avisos en este dispositivo',
+  'reminders.permDeniedAndroid':
+    'Notificaciones bloqueadas. Habilitá los avisos de Sun en los ajustes del dispositivo.',
+  'reminders.permUnsupportedAndroid':
+    'Este dispositivo no admite avisos de Sun. Tu preferencia queda guardada para cuando uses un dispositivo compatible.',
   'reminders.notifTitle': 'Guardia en 2 horas',
   'reminders.notifBody': '{inst} · {start} → {end}',
   'reminders.unknownInst': 'Guardia',

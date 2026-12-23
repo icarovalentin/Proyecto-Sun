@@ -310,6 +310,11 @@ export const en: Catalog = {
     'Notifications are blocked in this browser. Allow them in the site settings (the lock next to the address).',
   'reminders.permUnsupported':
     'This browser does not support notifications. Your preference is saved for a compatible device.',
+  'reminders.permDefaultTitleAndroid': 'Reminders are not allowed on this device yet',
+  'reminders.permDeniedAndroid':
+    'Notifications are blocked. Allow Sun reminders in the device settings.',
+  'reminders.permUnsupportedAndroid':
+    'This device does not support Sun reminders. Your preference is saved for a compatible device.',
   'reminders.notifTitle': 'Shift in 2 hours',
   'reminders.notifBody': '{inst} · {start} → {end}',
   'reminders.unknownInst': 'Shift',
