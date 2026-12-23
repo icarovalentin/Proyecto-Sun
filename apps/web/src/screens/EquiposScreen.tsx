@@ -55,6 +55,7 @@ import {
 } from '../equipos/TeamStage';
 import { DISPLAY, PATH, Svg } from '../ui/sol';
 import { useOnline } from '../ui/useOnline';
+import { useDesktop } from '../ui/useDesktop';
 
 export interface EquiposScreenProps {
   previewOnly?: boolean;
@@ -99,9 +100,15 @@ const LOCK = (
 function EquiposHero({
   t,
   pillText,
+  desktop = false,
+  action,
 }: {
   t: ReturnType<typeof useSun>['state']['t'];
   pillText?: string;
+  /** Approved desktop layout: the sun on the left, the invitation on the right. */
+  desktop?: boolean;
+  /** Desktop only: the call to action under the features. */
+  action?: React.ReactNode;
 }) {
   const featureIcon = (children: React.ReactNode) => (
     <span
@@ -129,12 +136,15 @@ function EquiposHero({
     fontWeight: 700,
   };
 
-  return (
+  const copy = (
     <>
-      <TeamSunTeaser />
-
       <section
-        style={{ padding: '20px 22px 0px', display: 'flex', flexDirection: 'column', gap: 10 }}
+        style={{
+          padding: desktop ? 0 : '20px 22px 0px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: desktop ? 14 : 10,
+        }}
       >
         {pillText && (
           <span
@@ -162,9 +172,9 @@ function EquiposHero({
           style={{
             margin: 0,
             fontFamily: DISPLAY,
-            fontSize: 34,
+            fontSize: desktop ? 56 : 34,
             fontWeight: 800,
-            letterSpacing: -1.1,
+            letterSpacing: desktop ? -2 : -1.1,
             lineHeight: '1',
           }}
         >
@@ -186,7 +196,7 @@ function EquiposHero({
       <ul
         style={{
           listStyle: 'none',
-          margin: '14px 22px 0px',
+          margin: desktop ? '18px 0px 0px' : '14px 22px 0px',
           padding: 0,
           display: 'flex',
           flexDirection: 'column',
@@ -218,6 +228,44 @@ function EquiposHero({
       </ul>
     </>
   );
+
+  if (desktop) {
+    return (
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'minmax(0px, 1.1fr) minmax(0px, 1fr)',
+          gap: 32,
+          alignItems: 'stretch',
+          padding: '28px 32px',
+          flex: '1 1 0%',
+        }}
+      >
+        <TeamSunTeaser
+          size={440}
+          style={{ margin: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+        />
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
+            padding: '0px 12px',
+          }}
+        >
+          {copy}
+          {action && <div style={{ marginTop: 24 }}>{action}</div>}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <TeamSunTeaser />
+      {copy}
+    </>
+  );
 }
 
 /**
@@ -236,6 +284,7 @@ export function EquiposScreen({
   initialUser = null,
 }: EquiposScreenProps = {}) {
   const { store, state, auth } = useSun();
+  const desktop = useDesktop();
   const { t, prefs, today } = state;
   const online = useOnline();
   const notified = prefs.equiposNotify;
@@ -403,36 +452,47 @@ export function EquiposScreen({
       !onOpenAccount);
 
   if (showUnconfiguredPreview) {
+    const notifyButton = (
+      <button
+        type="button"
+        aria-pressed={notified}
+        onClick={() => void store.savePrefs({ equiposNotify: !notified })}
+        style={{
+          ...eqControlBtn,
+          width: desktop ? 'fit-content' : '100%',
+          padding: desktop ? '0px 32px' : undefined,
+          height: 56,
+          borderRadius: 22,
+          border: notified ? '2px solid var(--ok)' : 'none',
+          background: notified ? 'transparent' : 'rgb(255, 122, 26)',
+          color: notified ? 'var(--ok-ink)' : '#1D1B2C',
+          font: '800 15px Manrope, sans-serif',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 8,
+        }}
+      >
+        {notified && (
+          <Svg size={18} sw={2.6}>
+            {PATH.check}
+          </Svg>
+        )}
+        {notified ? t.t('equipos.notified') : t.t('equipos.notify')}
+      </button>
+    );
+    if (desktop) {
+      return (
+        <div style={pageShellStyle}>
+          <EquiposHero t={t} pillText={t.t('equipos.pill')} desktop action={notifyButton} />
+        </div>
+      );
+    }
     return (
       <div style={pageShellStyle}>
         <EquiposHero t={t} pillText={t.t('equipos.pill')} />
         <div style={{ marginTop: 'auto', padding: '22px 16px 0px', marginBottom: -8 }}>
-          <button
-            type="button"
-            aria-pressed={notified}
-            onClick={() => void store.savePrefs({ equiposNotify: !notified })}
-            style={{
-              ...eqControlBtn,
-              width: '100%',
-              height: 56,
-              borderRadius: 22,
-              border: notified ? '2px solid var(--ok)' : 'none',
-              background: notified ? 'transparent' : 'rgb(255, 122, 26)',
-              color: notified ? 'var(--ok-ink)' : '#1D1B2C',
-              font: '800 15px Manrope, sans-serif',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 8,
-            }}
-          >
-            {notified && (
-              <Svg size={18} sw={2.6}>
-                {PATH.check}
-              </Svg>
-            )}
-            {notified ? t.t('equipos.notified') : t.t('equipos.notify')}
-          </button>
+          {notifyButton}
         </div>
       </div>
     );
@@ -440,6 +500,36 @@ export function EquiposScreen({
 
   if (!currentUser) {
     const hasInvite = inviteToken !== null;
+    const accountCard = (
+      <section
+        style={{
+          margin: desktop ? 0 : '18px 16px 0px',
+          padding: 18,
+          borderRadius: 24,
+          background: 'var(--cell)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 10,
+        }}
+      >
+        <strong style={{ fontFamily: DISPLAY, fontSize: 18, fontWeight: 800 }}>
+          {t.t('equipos.accountTitle')}
+        </strong>
+        <span style={{ fontSize: 13.5, fontWeight: 600, lineHeight: 1.45, color: 'var(--muted)' }}>
+          {t.t('equipos.accountSub')}
+        </span>
+        {!online && (
+          <SolBanner kind="amb" icon="wifi_off" margin="0px">
+            {t.t('equipos.err.offline')}
+          </SolBanner>
+        )}
+        {onOpenAccount && (
+          <SolBtn kind="sun" h={54} onClick={onOpenAccount}>
+            {t.t('equipos.accountCta')}
+          </SolBtn>
+        )}
+      </section>
+    );
 
     return (
       <div style={pageShellStyle}>
@@ -496,37 +586,8 @@ export function EquiposScreen({
           </section>
         ) : (
           <>
-            <EquiposHero t={t} />
-            <section
-              style={{
-                margin: '18px 16px 0px',
-                padding: 18,
-                borderRadius: 24,
-                background: 'var(--cell)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 10,
-              }}
-            >
-              <strong style={{ fontFamily: DISPLAY, fontSize: 18, fontWeight: 800 }}>
-                {t.t('equipos.accountTitle')}
-              </strong>
-              <span
-                style={{ fontSize: 13.5, fontWeight: 600, lineHeight: 1.45, color: 'var(--muted)' }}
-              >
-                {t.t('equipos.accountSub')}
-              </span>
-              {!online && (
-                <SolBanner kind="amb" icon="wifi_off" margin="0px">
-                  {t.t('equipos.err.offline')}
-                </SolBanner>
-              )}
-              {onOpenAccount && (
-                <SolBtn kind="sun" h={54} onClick={onOpenAccount}>
-                  {t.t('equipos.accountCta')}
-                </SolBtn>
-              )}
-            </section>
+            <EquiposHero t={t} desktop={desktop} action={desktop ? accountCard : undefined} />
+            {!desktop && accountCard}
           </>
         )}
       </div>
@@ -752,12 +813,43 @@ export function EquiposScreen({
     await loadSnapshot(activeTeam.id);
   };
 
+  // Approved desktop layout: the team sun stays fixed on the left and the tabs
+  // only change the right column. On the phone both wrappers are transparent.
+  const contentsStyle: CSSProperties = { display: 'contents' };
+  const desktopGrid: CSSProperties = {
+    display: 'grid',
+    gridTemplateColumns: 'minmax(0px, 1.05fr) minmax(0px, 1fr)',
+    gap: 24,
+    alignItems: 'start',
+  };
+  const desktopSunColumn: CSSProperties = { position: 'sticky', top: 16 };
+  const desktopPanelColumn: CSSProperties = {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 14,
+    minWidth: 0,
+  };
+
   return (
-    <div style={{ ...pageShellStyle, padding: '16px 16px 24px', gap: 14 }}>
+    <div
+      style={{
+        ...pageShellStyle,
+        padding: desktop ? '28px 32px 32px' : '16px 16px 24px',
+        gap: desktop ? 18 : 14,
+      }}
+    >
       <header
         style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}
       >
-        <h1 style={{ margin: 0, fontFamily: DISPLAY, fontSize: 30, fontWeight: 800 }}>
+        <h1
+          style={{
+            margin: 0,
+            fontFamily: DISPLAY,
+            fontSize: desktop ? 44 : 30,
+            fontWeight: 800,
+            letterSpacing: desktop ? -1.6 : undefined,
+          }}
+        >
           {t.t('equipos.heading')}
         </h1>
         <div style={{ display: 'flex', gap: 8 }}>
@@ -819,16 +911,28 @@ export function EquiposScreen({
       {inviteToken !== null && (
         <section
           style={{
-            padding: 16,
+            padding: desktop ? 20 : 16,
             borderRadius: 24,
             background: 'var(--cell)',
             border: '1.5px solid var(--sol)',
-            display: 'flex',
-            flexDirection: 'column',
             gap: 10,
+            ...(desktop
+              ? {
+                  display: 'grid',
+                  gridTemplateColumns: 'minmax(0px, 1.05fr) minmax(0px, 1fr)',
+                  columnGap: 24,
+                  alignContent: 'start',
+                }
+              : { display: 'flex', flexDirection: 'column' }),
           }}
         >
-          <TeamStage style={{ borderRadius: 20, padding: '14px 0px' }}>
+          <TeamStage
+            style={{
+              borderRadius: 20,
+              padding: '14px 0px',
+              ...(desktop ? { gridRow: '1 / span 4', alignSelf: 'stretch' } : {}),
+            }}
+          >
             <InviteStage youLabel={t.t('equipos.you')} />
           </TeamStage>
           <strong style={{ fontFamily: DISPLAY, fontSize: 19, fontWeight: 800 }}>
@@ -927,284 +1031,289 @@ export function EquiposScreen({
       )}
 
       {snapshot && activeTeam && (
-        <>
-          <TeamHeroCard
-            t={t}
-            teamName={activeTeam.name}
-            role={isAdmin ? 'admin' : 'member'}
-            period={period}
-            members={snapshot.members}
-            shifts={snapshot.shifts}
-            currentUserId={currentUser.id}
-            nowMs={Date.now()}
-          />
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-            {snapshot.teams.map((tm) => {
-              const on = tm.id === activeTeam.id;
-              return (
-                <button
-                  key={tm.id}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => {
-                    setLastCreatedInvite(null);
-                    void loadSnapshot(tm.id);
-                  }}
-                  style={{
-                    ...eqControlBtn,
-                    height: 38,
-                    padding: '0px 14px',
-                    borderRadius: 19,
-                    border: on ? 'none' : '1.5px solid var(--line)',
-                    background: on ? 'var(--ink)' : 'var(--cell)',
-                    color: on ? 'var(--bg)' : 'var(--ink)',
-                    font: '800 13px Manrope, sans-serif',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
-                  }}
-                >
-                  <span>{tm.name}</span>
-                  <span style={{ opacity: 0.75, fontSize: 11 }}>
-                    {t.t(tm.role === 'admin' ? 'equipos.roleAdmin' : 'equipos.roleMember')}
-                  </span>
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              onClick={() => {
-                setSheetError(null);
-                setCreateOpen(true);
-              }}
+        <div style={desktop ? desktopGrid : contentsStyle}>
+          <div style={desktop ? desktopSunColumn : contentsStyle}>
+            <TeamHeroCard
+              t={t}
+              teamName={activeTeam.name}
+              role={isAdmin ? 'admin' : 'member'}
+              period={period}
+              members={snapshot.members}
+              shifts={snapshot.shifts}
+              currentUserId={currentUser.id}
+              nowMs={Date.now()}
+              sunSize={desktop ? 420 : 250}
+            />
+          </div>
+          <div style={desktop ? desktopPanelColumn : contentsStyle}>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              {snapshot.teams.map((tm) => {
+                const on = tm.id === activeTeam.id;
+                return (
+                  <button
+                    key={tm.id}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => {
+                      setLastCreatedInvite(null);
+                      void loadSnapshot(tm.id);
+                    }}
+                    style={{
+                      ...eqControlBtn,
+                      height: 38,
+                      padding: '0px 14px',
+                      borderRadius: 19,
+                      border: on ? 'none' : '1.5px solid var(--line)',
+                      background: on ? 'var(--ink)' : 'var(--cell)',
+                      color: on ? 'var(--bg)' : 'var(--ink)',
+                      font: '800 13px Manrope, sans-serif',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                    }}
+                  >
+                    <span>{tm.name}</span>
+                    <span style={{ opacity: 0.75, fontSize: 11 }}>
+                      {t.t(tm.role === 'admin' ? 'equipos.roleAdmin' : 'equipos.roleMember')}
+                    </span>
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => {
+                  setSheetError(null);
+                  setCreateOpen(true);
+                }}
+                style={{
+                  ...eqControlBtn,
+                  height: 38,
+                  padding: '0px 12px',
+                  borderRadius: 19,
+                  border: '1.5px dashed var(--line)',
+                  background: 'transparent',
+                  color: 'var(--ink)',
+                  font: '700 12.5px Manrope, sans-serif',
+                }}
+              >
+                + {t.t('equipos.createTeamCta')}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSheetError(null);
+                  setJoinOpen(true);
+                }}
+                style={{
+                  ...eqControlBtn,
+                  height: 38,
+                  padding: '0px 12px',
+                  borderRadius: 19,
+                  border: '1.5px solid var(--line)',
+                  background: 'transparent',
+                  color: 'var(--ink)',
+                  font: '700 12.5px Manrope, sans-serif',
+                }}
+              >
+                {t.t('equipos.joinInviteCta')}
+              </button>
+            </div>
+
+            <div
+              role="tablist"
+              aria-label={t.t('equipos.heading')}
               style={{
-                ...eqControlBtn,
-                height: 38,
-                padding: '0px 12px',
-                borderRadius: 19,
-                border: '1.5px dashed var(--line)',
-                background: 'transparent',
-                color: 'var(--ink)',
-                font: '700 12.5px Manrope, sans-serif',
+                display: 'grid',
+                gridTemplateColumns: 'repeat(4, minmax(max-content, 1fr))',
+                minWidth: 0,
+                overflowX: 'auto',
+                padding: 4,
+                gap: 4,
+                borderRadius: 18,
+                background: 'var(--soft)',
               }}
             >
-              + {t.t('equipos.createTeamCta')}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setSheetError(null);
-                setJoinOpen(true);
-              }}
-              style={{
-                ...eqControlBtn,
-                height: 38,
-                padding: '0px 12px',
-                borderRadius: 19,
-                border: '1.5px solid var(--line)',
-                background: 'transparent',
-                color: 'var(--ink)',
-                font: '700 12.5px Manrope, sans-serif',
-              }}
+              {(
+                [
+                  {
+                    id: 'calendario',
+                    label: t.t('equipos.tabCalendario'),
+                    icon: TAB_ICONS.calendario,
+                  },
+                  {
+                    id: 'swaps',
+                    label:
+                      incomingPendingCount > 0
+                        ? `${t.t('equipos.tabSwaps')} (${incomingPendingCount})`
+                        : t.t('equipos.tabSwaps'),
+                    icon: TAB_ICONS.swaps,
+                  },
+                  { id: 'team', label: t.t('equipos.tabTeam'), icon: TAB_ICONS.team },
+                  { id: 'closing', label: t.t('equipos.tabClosing'), icon: TAB_ICONS.closing },
+                ] as const
+              ).map((item, index, items) => {
+                const on = tab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    id={`${tabGroupId}-${item.id}-tab`}
+                    aria-controls={`${tabGroupId}-${item.id}-panel`}
+                    aria-selected={on}
+                    tabIndex={on ? 0 : -1}
+                    onClick={() => setTab(item.id)}
+                    onKeyDown={(event) => {
+                      const nextIndex = equiposTabIndexForKey(event, index, items.length);
+                      if (nextIndex === null) return;
+                      const next = items[nextIndex];
+                      if (!next) return;
+                      event.preventDefault();
+                      setTab(next.id);
+                      event.currentTarget.ownerDocument
+                        .getElementById(`${tabGroupId}-${next.id}-tab`)
+                        ?.focus();
+                    }}
+                    style={{
+                      ...eqControlBtn,
+                      minHeight: 44,
+                      padding: '0px 8px',
+                      borderRadius: 14,
+                      border: 'none',
+                      background: on ? 'var(--ink)' : 'transparent',
+                      color: on ? 'var(--bg)' : 'var(--ink)',
+                      font: `${on ? 800 : 700} 12px Manrope, sans-serif`,
+                      whiteSpace: 'nowrap',
+                      outlineOffset: -3,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 6,
+                    }}
+                  >
+                    <Svg size={15} sw={2.2}>
+                      {item.icon}
+                    </Svg>
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div
+              role="tabpanel"
+              id={`${tabGroupId}-calendario-panel`}
+              aria-labelledby={`${tabGroupId}-calendario-tab`}
+              hidden={tab !== 'calendario'}
             >
-              {t.t('equipos.joinInviteCta')}
-            </button>
-          </div>
-
-          <div
-            role="tablist"
-            aria-label={t.t('equipos.heading')}
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(4, minmax(max-content, 1fr))',
-              minWidth: 0,
-              overflowX: 'auto',
-              padding: 4,
-              gap: 4,
-              borderRadius: 18,
-              background: 'var(--soft)',
-            }}
-          >
-            {(
-              [
-                {
-                  id: 'calendario',
-                  label: t.t('equipos.tabCalendario'),
-                  icon: TAB_ICONS.calendario,
-                },
-                {
-                  id: 'swaps',
-                  label:
-                    incomingPendingCount > 0
-                      ? `${t.t('equipos.tabSwaps')} (${incomingPendingCount})`
-                      : t.t('equipos.tabSwaps'),
-                  icon: TAB_ICONS.swaps,
-                },
-                { id: 'team', label: t.t('equipos.tabTeam'), icon: TAB_ICONS.team },
-                { id: 'closing', label: t.t('equipos.tabClosing'), icon: TAB_ICONS.closing },
-              ] as const
-            ).map((item, index, items) => {
-              const on = tab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="tab"
-                  id={`${tabGroupId}-${item.id}-tab`}
-                  aria-controls={`${tabGroupId}-${item.id}-panel`}
-                  aria-selected={on}
-                  tabIndex={on ? 0 : -1}
-                  onClick={() => setTab(item.id)}
-                  onKeyDown={(event) => {
-                    const nextIndex = equiposTabIndexForKey(event, index, items.length);
-                    if (nextIndex === null) return;
-                    const next = items[nextIndex];
-                    if (!next) return;
-                    event.preventDefault();
-                    setTab(next.id);
-                    event.currentTarget.ownerDocument
-                      .getElementById(`${tabGroupId}-${next.id}-tab`)
-                      ?.focus();
+              {tab === 'calendario' && (
+                <TeamCalendarPanel
+                  t={t}
+                  period={period}
+                  selectedDate={selectedDate}
+                  cells={cells}
+                  shifts={snapshot.shifts}
+                  swaps={snapshot.swaps}
+                  members={snapshot.members}
+                  closings={snapshot.closings}
+                  myMember={myMember}
+                  isAdmin={isAdmin}
+                  busy={busy}
+                  onSelectDate={setSelectedDate}
+                  onChangePeriod={setPeriod}
+                  onOpenAssign={(d) => {
+                    setSheetError(null);
+                    setAssignDate(d);
                   }}
-                  style={{
-                    ...eqControlBtn,
-                    minHeight: 44,
-                    padding: '0px 8px',
-                    borderRadius: 14,
-                    border: 'none',
-                    background: on ? 'var(--ink)' : 'transparent',
-                    color: on ? 'var(--bg)' : 'var(--ink)',
-                    font: `${on ? 800 : 700} 12px Manrope, sans-serif`,
-                    whiteSpace: 'nowrap',
-                    outlineOffset: -3,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 6,
+                  onOpenSwap={(sh) => {
+                    setSheetError(null);
+                    setSwapShift(sh);
                   }}
-                >
-                  <Svg size={15} sw={2.2}>
-                    {item.icon}
-                  </Svg>
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
-          </div>
+                  onCancelShift={(sh) => void handleCancelShift(sh)}
+                />
+              )}
+            </div>
 
-          <div
-            role="tabpanel"
-            id={`${tabGroupId}-calendario-panel`}
-            aria-labelledby={`${tabGroupId}-calendario-tab`}
-            hidden={tab !== 'calendario'}
-          >
-            {tab === 'calendario' && (
-              <TeamCalendarPanel
-                t={t}
-                period={period}
-                selectedDate={selectedDate}
-                cells={cells}
-                shifts={snapshot.shifts}
-                swaps={snapshot.swaps}
-                members={snapshot.members}
-                closings={snapshot.closings}
-                myMember={myMember}
-                isAdmin={isAdmin}
-                busy={busy}
-                onSelectDate={setSelectedDate}
-                onChangePeriod={setPeriod}
-                onOpenAssign={(d) => {
-                  setSheetError(null);
-                  setAssignDate(d);
-                }}
-                onOpenSwap={(sh) => {
-                  setSheetError(null);
-                  setSwapShift(sh);
-                }}
-                onCancelShift={(sh) => void handleCancelShift(sh)}
-              />
-            )}
-          </div>
+            <div
+              role="tabpanel"
+              id={`${tabGroupId}-swaps-panel`}
+              aria-labelledby={`${tabGroupId}-swaps-tab`}
+              hidden={tab !== 'swaps'}
+              tabIndex={0}
+            >
+              {tab === 'swaps' && (
+                <SwapsPanel
+                  t={t}
+                  swaps={snapshot.swaps}
+                  shifts={snapshot.shifts}
+                  members={snapshot.members}
+                  closings={snapshot.closings}
+                  myMember={myMember}
+                  busy={busy}
+                  onResolve={(swapId, accept) => void handleResolveSwap(swapId, accept)}
+                />
+              )}
+            </div>
 
-          <div
-            role="tabpanel"
-            id={`${tabGroupId}-swaps-panel`}
-            aria-labelledby={`${tabGroupId}-swaps-tab`}
-            hidden={tab !== 'swaps'}
-            tabIndex={0}
-          >
-            {tab === 'swaps' && (
-              <SwapsPanel
-                t={t}
-                swaps={snapshot.swaps}
-                shifts={snapshot.shifts}
-                members={snapshot.members}
-                closings={snapshot.closings}
-                myMember={myMember}
-                busy={busy}
-                onResolve={(swapId, accept) => void handleResolveSwap(swapId, accept)}
-              />
-            )}
-          </div>
+            <div
+              role="tabpanel"
+              id={`${tabGroupId}-team-panel`}
+              aria-labelledby={`${tabGroupId}-team-tab`}
+              hidden={tab !== 'team'}
+              tabIndex={0}
+            >
+              {tab === 'team' && (
+                <TeamManagementPanel
+                  t={t}
+                  members={snapshot.members}
+                  shifts={snapshot.shifts}
+                  period={period}
+                  invites={snapshot.invites}
+                  myMember={myMember}
+                  isAdmin={isAdmin}
+                  busy={busy}
+                  expiryDays={inviteExpiryByTeam[activeTeam.id] ?? 7}
+                  onExpiryDaysChange={(days) =>
+                    setInviteExpiryByTeam((current) => ({ ...current, [activeTeam.id]: days }))
+                  }
+                  lastCreatedInvite={lastCreatedInvite}
+                  onDismissInvite={() => setLastCreatedInvite(null)}
+                  onCreateInvite={(days) => void handleCreateInvite(days)}
+                  onRevokeInvite={(inviteId) => void handleRevokeInvite(inviteId)}
+                  onTransferAdmin={(m) => void handleTransferAdmin(m)}
+                  teamName={activeTeam.name}
+                  onRemoveMember={(m) => void handleRemoveMember(m)}
+                  onLeaveTeam={() => void handleExitTeam('leave_team')}
+                  onArchiveTeam={() => void handleExitTeam('archive_team')}
+                />
+              )}
+            </div>
 
-          <div
-            role="tabpanel"
-            id={`${tabGroupId}-team-panel`}
-            aria-labelledby={`${tabGroupId}-team-tab`}
-            hidden={tab !== 'team'}
-            tabIndex={0}
-          >
-            {tab === 'team' && (
-              <TeamManagementPanel
-                t={t}
-                members={snapshot.members}
-                shifts={snapshot.shifts}
-                period={period}
-                invites={snapshot.invites}
-                myMember={myMember}
-                isAdmin={isAdmin}
-                busy={busy}
-                expiryDays={inviteExpiryByTeam[activeTeam.id] ?? 7}
-                onExpiryDaysChange={(days) =>
-                  setInviteExpiryByTeam((current) => ({ ...current, [activeTeam.id]: days }))
-                }
-                lastCreatedInvite={lastCreatedInvite}
-                onDismissInvite={() => setLastCreatedInvite(null)}
-                onCreateInvite={(days) => void handleCreateInvite(days)}
-                onRevokeInvite={(inviteId) => void handleRevokeInvite(inviteId)}
-                onTransferAdmin={(m) => void handleTransferAdmin(m)}
-                teamName={activeTeam.name}
-                onRemoveMember={(m) => void handleRemoveMember(m)}
-                onLeaveTeam={() => void handleExitTeam('leave_team')}
-                onArchiveTeam={() => void handleExitTeam('archive_team')}
-              />
-            )}
+            <div
+              role="tabpanel"
+              id={`${tabGroupId}-closing-panel`}
+              aria-labelledby={`${tabGroupId}-closing-tab`}
+              hidden={tab !== 'closing'}
+            >
+              {tab === 'closing' && (
+                <ClosingOrdersPanel
+                  t={t}
+                  period={period}
+                  shifts={snapshot.shifts}
+                  swaps={snapshot.swaps}
+                  closings={snapshot.closings}
+                  paymentOrders={snapshot.paymentOrders}
+                  members={snapshot.members}
+                  myMember={myMember}
+                  isAdmin={isAdmin}
+                  busy={busy}
+                  onChangePeriod={setPeriod}
+                  onCloseMonth={(m) => void handleCloseMonth(m)}
+                />
+              )}
+            </div>
           </div>
-
-          <div
-            role="tabpanel"
-            id={`${tabGroupId}-closing-panel`}
-            aria-labelledby={`${tabGroupId}-closing-tab`}
-            hidden={tab !== 'closing'}
-          >
-            {tab === 'closing' && (
-              <ClosingOrdersPanel
-                t={t}
-                period={period}
-                shifts={snapshot.shifts}
-                swaps={snapshot.swaps}
-                closings={snapshot.closings}
-                paymentOrders={snapshot.paymentOrders}
-                members={snapshot.members}
-                myMember={myMember}
-                isAdmin={isAdmin}
-                busy={busy}
-                onChangePeriod={setPeriod}
-                onCloseMonth={(m) => void handleCloseMonth(m)}
-              />
-            )}
-          </div>
-        </>
+        </div>
       )}
 
       {createOpen && (
