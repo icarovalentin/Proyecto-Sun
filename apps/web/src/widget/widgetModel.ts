@@ -1,4 +1,11 @@
-import { isHHMM, startMinute, type Batch, type Guardia, type Institution } from '@sun/core';
+import {
+  isHHMM,
+  startMinute,
+  totalDebt,
+  type Batch,
+  type Guardia,
+  type Institution,
+} from '@sun/core';
 import type { Translator } from '@sun/i18n';
 import { epochMsOfCivilMinute } from '../reminders/clock';
 
@@ -69,7 +76,8 @@ export function buildWidgetData(input: {
       };
     });
   const open = input.batches.filter((b) => b.status !== 'cobrado');
-  const owedTotal = open.reduce((sum, b) => sum + b.total, 0);
+  // Same figure as "Te deben" in the app, so partial payments (V2-3) count once they exist.
+  const owedTotal = totalDebt(input.batches);
   return {
     labels: {
       next: t.t('widget.next'),
