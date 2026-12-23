@@ -1,0 +1,119 @@
+// @vitest-environment jsdom
+import '@testing-library/jest-dom/vitest';
+import 'fake-indexeddb/auto';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { DEFAULT_TIMES } from '@sun/core';
+import { SunDatabase } from '@sun/data';
+import { SunProvider } from '../src/data/SunContext';
+import { SunStore } from '../src/data/store';
+import { LoteScreen } from '../src/screens/LoteScreen';
+
+// V2-3, approved drawing "Pagamentos parciais".
+
+const dbs: SunDatabase[] = [];
+
+afterEach(async () => {
+  cleanup();
+  vi.unstubAllGlobals();
+  for (const db of dbs.splice(0)) await db.delete();
+});
+
+async function setup(partialPayments = true) {
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn().mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })),
+  );
+  const db = new SunDatabase(`sun-pagos-ui-${crypto.randomUUID()}`);
+  dbs.push(db);
+  const store = new SunStore({
+    db,
+    nativeBridge: null,
+    nowDate: () => new Date('2026-12-03T12:00:00Z'),
+  });
+  await store.refresh();
+  const inst = await store.saveInstitution({
+    name: 'IPS Ingavi',
+    color: '#0F9D8A',
+    rates: {
+      diurna: { semana: 50_000, finde: 60_000, feriado: 80_000 },
+      nocturna: { semana: 65_000, finde: 75_000, feriado: 90_000 },
+    },
+    times: DEFAULT_TIMES,
+    diaPago: 10,
+  });
+  await store.saveGuardia(inst.id, { date: '2026-11-03', start: '07:00', end: '19:00' });
+  render(
+    <SunProvider store={store} remote={null}>
+      <LoteScreen
+        batchKey={`${inst.id}|2026-11`}
+        onNavigate={() => {}}
+        partialPayments={partialPayments}
+      />
+    </SunProvider>,
+  );
+  await act(async () => {});
+  const batch = () => store.getSnapshot().batches.find((b) => b.institutionId === inst.id)!;
+  return { store, inst, batch };
+}
+
+function openSheetWith(amount: string) {
+  fireEvent.click(screen.getByRole('button', { name: /Marcar cobrado/ }));
+  fireEvent.change(screen.getByLabelText('MONTO RECIBIDO'), { target: { value: amount } });
+}
+
+describe('V2-3 partial payment screens', () => {
+  it('asks whether a smaller amount is partial and keeps the lote open', async () => {
+    const { batch } = await setup();
+    openSheetWith('200.000');
+    expect(screen.getByText(/¿Cómo lo anotamos\?/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Es un pago parcial/)).toBeChecked();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Guardar pago/ }));
+    });
+    expect(batch()).toMatchObject({ paidSoFar: 200_000, cobro: null });
+    expect(screen.getByText('Cobro parcial')).toBeInTheDocument();
+    expect(screen.getByText('PAGOS RECIBIDOS')).toBeInTheDocument();
+    expect(screen.getByText(/^Cobrado .*200\.000$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Falta .*400\.000$/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Registrar otro pago/ })).toBeInTheDocument();
+  });
+
+  it('closes short when the person says no more will come', async () => {
+    const { batch } = await setup();
+    openSheetWith('200.000');
+    fireEvent.click(screen.getByLabelText(/Me pagaron menos y no va a haber más/));
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: /^Marcar cobrado$/ }).at(-1)!);
+    });
+    expect(batch()).toMatchObject({ status: 'cobrado', received: 200_000 });
+  });
+
+  it('closes the lote when the next payment covers what is left', async () => {
+    const { store, inst, batch } = await setup();
+    await act(() =>
+      store.addBatchPayment(inst.id, '2026-11', { paidOn: '2026-12-02', amount: 200_000 }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Registrar otro pago/ }));
+    expect(screen.getByLabelText('MONTO RECIBIDO')).toHaveValue(expect.stringMatching(/400\.000/));
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: /^Marcar cobrado$/ }).at(-1)!);
+    });
+    expect(batch().status).toBe('cobrado');
+  });
+
+  it('works as before while the feature is off', async () => {
+    const { batch } = await setup(false);
+    openSheetWith('200.000');
+    expect(screen.queryByText(/¿Cómo lo anotamos\?/)).not.toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: /^Marcar cobrado$/ }).at(-1)!);
+    });
+    expect(batch()).toMatchObject({ status: 'cobrado', received: 200_000, paidSoFar: 0 });
+  });
+});

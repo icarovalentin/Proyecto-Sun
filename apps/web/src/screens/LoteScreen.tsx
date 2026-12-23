@@ -3,6 +3,13 @@ import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { capitalize } from '../calendar/calendarModel';
 import { useSun } from '../data/SunContext';
 import { batchBreakdown, shortDayLower } from '../finanzas/finanzasModel';
+import {
+  PartialChoiceField,
+  PartialProgress,
+  PaymentsList,
+  type PartialChoice,
+} from '../finanzas/PagosParciales';
+import { PARTIAL_PAYMENTS_ENABLED } from '../features';
 import { LoteDesktop, summarizeBatchRates, type BatchComparison } from '../finanzas/LoteDesktop';
 import { useInforme } from '../pdf/useInforme';
 import type { AppRoute } from '../routes';
@@ -24,6 +31,8 @@ import { useDirtyForm } from '../pwa/swUpdate';
 
 export interface LoteScreenProps {
   batchKey?: string | null;
+  /** V2-3: defaults to the feature flag; tests turn it on. */
+  partialPayments?: boolean;
   onNavigate: (
     route: AppRoute,
     opts?: { editId?: string; guardiaId?: string; batchKey?: string; returnTo?: AppRoute },
@@ -39,7 +48,11 @@ function cleanShortDate(text: string): string {
  * Displays batch total, diurna/nocturna breakdown bar, locked banner (R12),
  * shift list, PDF/Share actions, and "Marcar cobrado" / "Desmarcar cobro".
  */
-export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
+export function LoteScreen({
+  batchKey,
+  onNavigate,
+  partialPayments = PARTIAL_PAYMENTS_ENABLED,
+}: LoteScreenProps) {
   const { store, state } = useSun();
   const { t, today, country, institutions, batches } = state;
   const currency = COUNTRIES[country].currency;
@@ -53,6 +66,7 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
     amount: string;
     dateError: boolean;
     amountError: boolean;
+    choice: PartialChoice;
   } | null>(null);
   const [confirmUnmark, setConfirmUnmark] = useState(false);
   const { status: pdfStatus, generate: generatePdf } = useInforme();
@@ -133,10 +147,13 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
   const instColor = inst?.color ?? '#0F9D8A';
   const monthLabel = capitalize(t.date(`${batch.period}-01`, { month: 'long' }));
   const isPaid = batch.status === 'cobrado';
+  const isPartial = partialPayments && !isPaid && batch.paidSoFar > 0;
+  const left = Math.max(0, batch.total - batch.paidSoFar);
   const breakdown = batchBreakdown(batch);
 
-  const statusLabel =
-    batch.status === 'cobrado'
+  const statusLabel = isPartial
+    ? t.t('lote.partialBadge')
+    : batch.status === 'cobrado'
       ? t.t('fin.statusCobrado')
       : batch.status === 'atrasado'
         ? t.t('fin.statusVencido')
@@ -163,9 +180,10 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
     } else {
       setPaySheet({
         date: today,
-        amount: formatNumber(batch.total, currency),
+        amount: formatNumber(isPartial ? left : batch.total, currency),
         dateError: false,
         amountError: false,
+        choice: 'partial',
       });
     }
   };
@@ -186,10 +204,22 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
       return;
     }
     if (amount === null) return;
-    await store.markBatchPaid(batch.institutionId, batch.period, {
-      paidOn: paySheet.date,
-      amountReceived: amount === batch.total ? null : amount,
-    });
+    if (
+      partialPayments &&
+      (batch.paidSoFar > 0 || (amount < left && paySheet.choice === 'partial'))
+    ) {
+      await store.addBatchPayment(
+        batch.institutionId,
+        batch.period,
+        { paidOn: paySheet.date, amount },
+        { close: amount < left && paySheet.choice === 'close' },
+      );
+    } else {
+      await store.markBatchPaid(batch.institutionId, batch.period, {
+        paidOn: paySheet.date,
+        amountReceived: amount === batch.total ? null : amount,
+      });
+    }
     setPaySheet(null);
   };
 
@@ -284,6 +314,16 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
     </div>
   );
 
+  const sheetAmount = paySheet ? parseMoney(paySheet.amount, currency) : null;
+  /** V2-3: this payment leaves the lote open (partial), so nothing gets locked yet. */
+  const sheetKeepsOpen =
+    partialPayments &&
+    paySheet !== null &&
+    sheetAmount !== null &&
+    sheetAmount > 0 &&
+    sheetAmount < left &&
+    paySheet.choice === 'partial';
+
   const overlaysEl = (
     <>
       {pdfStatus.kind !== 'idle' && (
@@ -350,14 +390,26 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
               />
             </div>
           </div>
-          <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
-            {t.t('cobro.diffHint')}
-          </span>
-          <SolNote icon="lock" margin="0px">
-            <Rich text={t.t('cobro.lockNote', { count: batch.count })} />
-          </SolNote>
+          {sheetAmount !== null && sheetAmount > 0 && sheetAmount < left && partialPayments ? (
+            <PartialChoiceField
+              t={t}
+              left={left}
+              amount={sheetAmount}
+              value={paySheet.choice}
+              onChange={(choice) => setPaySheet({ ...paySheet, choice })}
+            />
+          ) : (
+            <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
+              {t.t('cobro.diffHint')}
+            </span>
+          )}
+          {!sheetKeepsOpen && (
+            <SolNote icon="lock" margin="0px">
+              <Rich text={t.t('cobro.lockNote', { count: batch.count })} />
+            </SolNote>
+          )}
           <SolBtn kind="ink" icon="check" onClick={() => void handleMarkPaid()}>
-            {t.t('cobro.confirm')}
+            {sheetKeepsOpen ? t.t('cobro.savePayment') : t.t('cobro.confirm')}
           </SolBtn>
           <SolLink onClick={() => setPaySheet(null)}>{t.t('common.cancel')}</SolLink>
         </SolSheet>
@@ -435,6 +487,14 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
           comparison={comparison}
           pdfBusy={pdfStatus.kind === 'busy'}
           shiftRows={shiftRowsEl}
+          partialSlot={
+            partialPayments && batch.pagos.length ? (
+              <>
+                {isPartial && <PartialProgress t={t} batch={batch} />}
+                <PaymentsList t={t} batch={batch} inset={0} onAdd={handleTogglePaid} />
+              </>
+            ) : null
+          }
           onBack={() => onNavigate('finanzas')}
           onTogglePaid={handleTogglePaid}
           onDownloadPdf={handlePdf}
@@ -486,14 +546,16 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
               height: 26,
               padding: '0px 10px',
               borderRadius: 13,
-              background:
-                batch.status === 'cobrado'
+              background: isPartial
+                ? 'var(--amb-bg)'
+                : batch.status === 'cobrado'
                   ? 'var(--ok-bg)'
                   : batch.status === 'atrasado'
                     ? 'var(--bad-bg)'
                     : 'var(--sol-bg)',
-              color:
-                batch.status === 'cobrado'
+              color: isPartial
+                ? 'var(--amb-ink)'
+                : batch.status === 'cobrado'
                   ? 'var(--ok-ink)'
                   : batch.status === 'atrasado'
                     ? 'var(--bad-ink)'
@@ -525,49 +587,57 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
         <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--muted)' }}>
           {t.t('lote.counts', { count: batch.count, hours: batch.hours })} {whenSubtitle}
         </span>
-        <div
-          aria-hidden="true"
-          style={{
-            display: 'flex',
-            height: 10,
-            borderRadius: 5,
-            overflow: 'hidden',
-            gap: 3,
-            marginTop: 2,
-          }}
-        >
-          {breakdown.diurnaCount > 0 && (
-            <span
+        {isPartial ? (
+          <PartialProgress t={t} batch={batch} />
+        ) : (
+          <>
+            <div
+              aria-hidden="true"
               style={{
-                width: breakdown.nocturnaCount > 0 ? `${breakdown.diurnaPct}%` : '100%',
-                background: '#FFB27A',
+                display: 'flex',
+                height: 10,
+                borderRadius: 5,
+                overflow: 'hidden',
+                gap: 3,
+                marginTop: 2,
               }}
-            />
-          )}
-          {breakdown.nocturnaCount > 0 && <span style={{ flex: 1, background: 'var(--ink)' }} />}
-        </div>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            fontSize: 12,
-            fontWeight: 700,
-            color: 'var(--ink-2)',
-          }}
-        >
-          <span>
-            {t.t('lote.diurnasCount', {
-              count: breakdown.diurnaCount,
-              amount: t.money(breakdown.diurnaAmount),
-            })}
-          </span>
-          <span>
-            {t.t('lote.nocturnasCount', {
-              count: breakdown.nocturnaCount,
-              amount: t.money(breakdown.nocturnaAmount),
-            })}
-          </span>
-        </div>
+            >
+              {breakdown.diurnaCount > 0 && (
+                <span
+                  style={{
+                    width: breakdown.nocturnaCount > 0 ? `${breakdown.diurnaPct}%` : '100%',
+                    background: '#FFB27A',
+                  }}
+                />
+              )}
+              {breakdown.nocturnaCount > 0 && (
+                <span style={{ flex: 1, background: 'var(--ink)' }} />
+              )}
+            </div>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                fontSize: 12,
+                fontWeight: 700,
+                color: 'var(--ink-2)',
+              }}
+            >
+              <span>
+                {t.t('lote.diurnasCount', {
+                  count: breakdown.diurnaCount,
+                  amount: t.money(breakdown.diurnaAmount),
+                })}
+              </span>
+              <span>
+                {t.t('lote.nocturnasCount', {
+                  count: breakdown.nocturnaCount,
+                  amount: t.money(breakdown.nocturnaAmount),
+                })}
+              </span>
+            </div>
+          </>
+        )}
       </section>
 
       {isPaid && (
@@ -593,6 +663,8 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
           {t.t('lote.lockedBanner')}
         </section>
       )}
+
+      {partialPayments && <PaymentsList t={t} batch={batch} onAdd={handleTogglePaid} />}
 
       <h2 style={{ margin: '16px 20px 8px', ...eyebrow }}>{t.t('lote.guardiasHeading')}</h2>
       {shiftRowsEl}

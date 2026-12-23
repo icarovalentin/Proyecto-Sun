@@ -2344,6 +2344,10 @@
   {
    "date": "2026-12-23",
    "text": "V2-3 dados: um lote aceita mais de um pagamento; fecha sozinho quando a soma chega ao total ou quando a pessoa diz que não vem mais. Entra no backup. Desligado no app (features.ts) até a migração I-13."
+  },
+  {
+   "date": "2026-12-23",
+   "text": "V2-3 telas como no desenho aprovado: a folha de cobro pergunta se um valor menor é parcial ou final, e o lote mostra Cobro parcial, a barra do que entrou e os pagamentos. Desligado até a migração I-13."
   }
  ]
 }
