@@ -1,0 +1,138 @@
+import 'fake-indexeddb/auto';
+import { afterEach, describe, expect, it } from 'vitest';
+import { DEFAULT_TIMES } from '@sun/core';
+import { SunDatabase, syncOnce, type RemoteStore } from '@sun/data';
+import { SunStore, ValidationException } from '../src/data/store';
+
+// V2-3 (approved drawing): a batch takes several payments; it closes when they reach the total
+// or when the person says no more will come. Sync leaves them out until the table exists.
+
+const dbs: SunDatabase[] = [];
+const NOW = '2026-12-20T12:00:00.000Z';
+
+afterEach(async () => {
+  for (const db of dbs.splice(0)) await db.delete();
+});
+
+async function setup() {
+  const db = new SunDatabase(`sun-pagos-${crypto.randomUUID()}`);
+  dbs.push(db);
+  const store = new SunStore({
+    db,
+    clock: { now: () => NOW },
+    nativeBridge: null,
+    nowDate: () => new Date(NOW),
+  });
+  await store.refresh();
+  const inst = await store.saveInstitution({
+    name: 'IPS Ingavi',
+    color: '#0F9D8A',
+    rates: {
+      diurna: { semana: 50_000, finde: 60_000, feriado: 80_000 },
+      nocturna: { semana: 65_000, finde: 75_000, feriado: 90_000 },
+    },
+    times: DEFAULT_TIMES,
+    diaPago: 10,
+  });
+  await store.saveGuardia(inst.id, { date: '2026-11-03', start: '07:00', end: '19:00' });
+  const batch = () => store.getSnapshot().batches.find((b) => b.institutionId === inst.id)!;
+  return { db, store, inst, batch };
+}
+
+describe('V2-3 partial payments', () => {
+  it('keeps the batch open, and its guardias editable, after a partial payment', async () => {
+    const { store, inst, batch } = await setup();
+    const total = batch().total;
+    const { cobro } = await store.addBatchPayment(inst.id, '2026-11', {
+      paidOn: '2026-12-02',
+      amount: 200_000,
+    });
+    expect(cobro).toBeNull();
+    expect(batch()).toMatchObject({ paidSoFar: 200_000, cobro: null });
+    expect(batch().status).not.toBe('cobrado');
+    expect(total - batch().paidSoFar).toBe(total - 200_000);
+  });
+
+  it('closes the batch by itself when the payments reach the total', async () => {
+    const { store, inst, batch } = await setup();
+    const total = batch().total;
+    await store.addBatchPayment(inst.id, '2026-11', { paidOn: '2026-12-02', amount: 200_000 });
+    const { cobro } = await store.addBatchPayment(inst.id, '2026-11', {
+      paidOn: '2026-12-16',
+      amount: total - 200_000,
+    });
+    expect(cobro).toMatchObject({ paidOn: '2026-12-16', amountReceived: null });
+    expect(batch().status).toBe('cobrado');
+  });
+
+  it('closes short when no more will come, noting what was received', async () => {
+    const { store, inst, batch } = await setup();
+    await store.addBatchPayment(inst.id, '2026-11', { paidOn: '2026-12-02', amount: 200_000 });
+    const { cobro } = await store.addBatchPayment(
+      inst.id,
+      '2026-11',
+      { paidOn: '2026-12-16', amount: 100_000 },
+      { close: true },
+    );
+    expect(cobro).toMatchObject({ amountReceived: 300_000 });
+    expect(batch()).toMatchObject({ status: 'cobrado', received: 300_000, paidSoFar: 300_000 });
+  });
+
+  it('refuses a payment on a closed batch or of zero, and removes one on an open batch', async () => {
+    const { store, inst, batch } = await setup();
+    await expect(
+      store.addBatchPayment(inst.id, '2026-11', { paidOn: '2026-12-02', amount: 0 }),
+    ).rejects.toBeInstanceOf(ValidationException);
+    const { pago } = await store.addBatchPayment(inst.id, '2026-11', {
+      paidOn: '2026-12-02',
+      amount: 1,
+    });
+    await store.removeBatchPayment(pago);
+    expect(batch().paidSoFar).toBe(0);
+    await store.markBatchPaid(inst.id, '2026-11', { paidOn: '2026-12-03' });
+    await expect(
+      store.addBatchPayment(inst.id, '2026-11', { paidOn: '2026-12-04', amount: 1 }),
+    ).rejects.toBeInstanceOf(ValidationException);
+  });
+
+  it('travels in the JSON backup', async () => {
+    const source = await setup();
+    await source.store.addBatchPayment(source.inst.id, '2026-11', {
+      paidOn: '2026-12-02',
+      amount: 200_000,
+    });
+    const json = await source.store.exportBackupJson();
+    expect(JSON.parse(json).pagos).toHaveLength(1);
+    const target = await setup();
+    await target.store.importBackupJson(json, { replace: true });
+    const b = target.store.getSnapshot().batches.find((x) => x.institutionId === source.inst.id)!;
+    expect(b.paidSoFar).toBe(200_000);
+  });
+
+  it('leaves partial payments out of sync until the table exists', async () => {
+    const { db, store, inst } = await setup();
+    await store.addBatchPayment(inst.id, '2026-11', { paidOn: '2026-12-02', amount: 200_000 });
+    const pushed: string[] = [];
+    const pulled: string[] = [];
+    const remote: RemoteStore = {
+      push: async (entity, rows) => {
+        pushed.push(entity);
+        return rows;
+      },
+      pull: async (entity) => {
+        pulled.push(entity);
+        return { rows: [], cursor: null };
+      },
+    };
+    await syncOnce(db, remote);
+    expect(pushed).not.toContain('pagos');
+    expect(pulled).not.toContain('pagos');
+    expect(
+      await db.outbox.where('[entity+id]').between(['pagos', ''], ['pagos', '\uffff']).count(),
+    ).toBe(1);
+
+    await syncOnce(db, remote, undefined, { enabled: ['pagos'] });
+    expect(pushed).toContain('pagos');
+    expect(pulled).toContain('pagos');
+  });
+});

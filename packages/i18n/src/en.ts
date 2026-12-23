@@ -647,6 +647,7 @@ export const en: Catalog = {
   'error.cobro.periodInvalid': 'The period is not valid.',
   'error.cobro.paidOnInvalid': 'The payment date is not valid.',
   'error.cobro.amountInvalid': 'Enter a valid amount greater than zero.',
+  'error.cobro.alreadyPaid': 'This batch is already paid.',
   'error.recalculate.cobroExists':
     'A cobro already exists for {period}. Recalculation not allowed.',
   'error.recalculate.concurrentEdit':

@@ -653,6 +653,7 @@ export const esPY = {
   'error.cobro.periodInvalid': 'El período no es válido.',
   'error.cobro.paidOnInvalid': 'La fecha de pago no es válida.',
   'error.cobro.amountInvalid': 'Ingresá un monto válido mayor que cero.',
+  'error.cobro.alreadyPaid': 'Este lote ya está cobrado.',
   'error.recalculate.cobroExists': 'Ya existe cobro para {period}. Recálculo no permitido.',
   'error.recalculate.concurrentEdit':
     'Una guardia fue editada por otra sesión. Recargá e intentá de nuevo.',

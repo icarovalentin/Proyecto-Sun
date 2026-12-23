@@ -1,11 +1,20 @@
 import Dexie, { type Table } from 'dexie';
-import type { Cobro, Guardia, Holiday, Institution, Profile, ValidatedCalendar } from '@sun/core';
+import type {
+  Cobro,
+  Guardia,
+  Holiday,
+  Institution,
+  Pago,
+  Profile,
+  ValidatedCalendar,
+} from '@sun/core';
 
 export interface EntityMap {
   profiles: Profile;
   institutions: Institution;
   guardias: Guardia;
   cobros: Cobro;
+  pagos: Pago;
   holidays: Holiday;
   validatedCalendars: ValidatedCalendar;
 }
@@ -17,9 +26,15 @@ export const USER_ENTITIES = [
   'institutions',
   'guardias',
   'cobros',
+  'pagos',
   'validatedCalendars',
 ] as const;
 export type UserEntity = (typeof USER_ENTITIES)[number];
+/**
+ * Entities whose server table may not exist yet (its migration waits to be applied). Sync leaves
+ * them out unless the app turns them on; their local changes wait in the outbox meanwhile.
+ */
+export const OPTIONAL_ENTITIES: readonly Entity[] = ['pagos'];
 /** Everything pulled from the server. */
 export const ALL_ENTITIES: readonly Entity[] = [...USER_ENTITIES, 'holidays'];
 
@@ -54,6 +69,7 @@ export class SunDatabase extends Dexie {
   institutions!: Table<Institution, string>;
   guardias!: Table<Guardia, string>;
   cobros!: Table<Cobro, string>;
+  pagos!: Table<Pago, string>;
   holidays!: Table<Holiday, string>;
   validatedCalendars!: Table<ValidatedCalendar, string>;
   outbox!: Table<OutboxItem, number>;
@@ -80,6 +96,11 @@ export class SunDatabase extends Dexie {
       outbox: '++seq, [entity+id]',
       trash: '++seq, entity',
       meta: 'key',
+    });
+    // v5 adds cobroPhotos (V12-1); v6 repeats it so either change can ship first.
+    this.version(6).stores({
+      cobroPhotos: 'cobroId',
+      pagos: 'id, [institutionId+period], updatedAt',
     });
   }
 

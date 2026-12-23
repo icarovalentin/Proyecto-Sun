@@ -2340,7 +2340,10 @@
   {
    "date": "2026-12-22",
    "text": "V11-1: bloco AVISOS no desenho aprovado, em Ajustes e no Perfil do computador (próximo aviso, horário silencioso opcional e estado da permissão do navegador dentro do bloco). Falta o aviso nativo do Android."
-
+  },
+  {
+   "date": "2026-12-23",
+   "text": "V2-3 dados: um lote aceita mais de um pagamento; fecha sozinho quando a soma chega ao total ou quando a pessoa diz que não vem mais. Entra no backup. Desligado no app (features.ts) até a migração I-13."
   }
  ]
 }

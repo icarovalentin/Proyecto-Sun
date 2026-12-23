@@ -1,5 +1,5 @@
 import { sumAmounts } from './money';
-import type { Cobro, Guardia, Institution } from './schema';
+import type { Cobro, Guardia, Institution, Pago } from './schema';
 import { guardiaTipo } from './guardias';
 import { daysBetween, makeDate, periodOf } from './time';
 import type { Amount, GuardiaTipo, IsoDate, Period } from './types';
@@ -18,6 +18,10 @@ export interface Batch {
   cobro: Cobro | null;
   /** What was received: the cobro's amount, or the total when it was not entered. */
   received: Amount | null;
+  /** V2-3: live partial payments of this batch, oldest first. */
+  pagos: Pago[];
+  /** V2-3: sum of `pagos`; while not cobrado, what is left is `total - paidSoFar`. */
+  paidSoFar: Amount;
   dueDate: IsoDate;
   status: BatchStatus;
   /** > 0 only when atrasado. */
@@ -70,9 +74,18 @@ export function canMoveGuardia(
   return !isGuardiaLocked(guardia, cobros) && !isGuardiaLocked(to, cobros);
 }
 
+/** V2-3: live partial payments of one batch, oldest first. */
+export function findPagos(pagos: readonly Pago[], institutionId: string, period: Period): Pago[] {
+  return pagos
+    .filter((p) => !p.deletedAt && p.institutionId === institutionId && p.period === period)
+    .sort((a, b) => a.paidOn.localeCompare(b.paidOn) || a.createdAt.localeCompare(b.createdAt));
+}
+
 export interface BuildBatchesInput {
   guardias: readonly Guardia[];
   cobros: readonly Cobro[];
+  /** V2-3 partial payments; optional so older callers keep working. */
+  pagos?: readonly Pago[];
   institutions: readonly Pick<Institution, 'id' | 'diaPago'>[];
   today: IsoDate;
 }
@@ -83,6 +96,7 @@ const DEFAULT_DIA_PAGO = 5;
 export function buildBatches({
   guardias,
   cobros,
+  pagos = [],
   institutions,
   today,
 }: BuildBatchesInput): Batch[] {
@@ -103,6 +117,7 @@ export function buildBatches({
     list.sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
     const total = sumAmounts(list.map((g) => g.amount));
     const cobro = findCobro(cobros, institutionId, period);
+    const batchPagos = findPagos(pagos, institutionId, period);
     const due = dueDate(period, diaPago.get(institutionId) ?? DEFAULT_DIA_PAGO);
     const late = daysBetween(due, today);
     const status: BatchStatus = cobro ? 'cobrado' : late > 0 ? 'atrasado' : 'pendiente';
@@ -116,6 +131,8 @@ export function buildBatches({
       total,
       cobro,
       received: cobro ? (cobro.amountReceived ?? total) : null,
+      pagos: batchPagos,
+      paidSoFar: sumAmounts(batchPagos.map((p) => p.amount)),
       dueDate: due,
       status,
       daysOverdue: status === 'atrasado' ? late : 0,
@@ -127,14 +144,20 @@ export function buildBatches({
   );
 }
 
-/** "Te deben": sum of every batch not yet received. */
+/** What is still owed on a batch: nothing once cobrado, else the total minus partial payments. */
+export function batchRemaining(batch: Pick<Batch, 'status' | 'total' | 'paidSoFar'>): Amount {
+  if (batch.status === 'cobrado') return 0;
+  return Math.max(0, batch.total - (batch.paidSoFar ?? 0));
+}
+
+/** "Te deben": what is left on every batch not yet received. */
 export function totalDebt(batches: readonly Batch[]): Amount {
-  return sumAmounts(batches.filter((b) => b.status !== 'cobrado').map((b) => b.total));
+  return sumAmounts(batches.filter((b) => b.status !== 'cobrado').map(batchRemaining));
 }
 
 /** Overdue part of the debt. */
 export function overdueDebt(batches: readonly Batch[]): Amount {
-  return sumAmounts(batches.filter((b) => b.status === 'atrasado').map((b) => b.total));
+  return sumAmounts(batches.filter((b) => b.status === 'atrasado').map(batchRemaining));
 }
 
 /** Guardias esporádicas split by tipo, for the Finanzas dashboard (spec: regular + coberturas = total). */

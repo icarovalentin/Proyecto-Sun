@@ -32,6 +32,7 @@ import {
   todayIn,
   touch,
   validateCobro,
+  validatePago,
   validateGuardia,
   validateInstitution,
   checkRateThreshold,
@@ -43,6 +44,7 @@ import {
   type Batch,
   type Clock,
   type Cobro,
+  type Pago,
   type CountryCode,
   type Create24hOptions,
   type Guardia,
@@ -80,6 +82,7 @@ import {
   type TrashItem,
 } from '@sun/data';
 import { clearRegistroSubmission } from '../guardias/registroRecovery';
+import { PARTIAL_PAYMENTS_ENABLED } from '../features';
 import type { ThemeMode } from '../theme';
 import {
   getNativeSqliteBridge,
@@ -282,6 +285,8 @@ export interface SunBackup {
   institutions: Institution[];
   guardias: Guardia[];
   cobros: Cobro[];
+  /** V2-3 partial payments (optional; older backups have none). */
+  pagos?: Pago[];
   prefs?: Partial<DevicePrefs>;
 }
 
@@ -300,6 +305,8 @@ export interface SunState {
   guardias: Guardia[];
   deletedGuardias: Guardia[];
   cobros: Cobro[];
+  /** V2-3: live partial payments (empty while the feature is off). */
+  pagos: Pago[];
   holidays: Holiday[];
   validatedCalendar: ValidatedCalendar | null;
   validatedCalendars: ValidatedCalendar[];
@@ -337,6 +344,7 @@ function buildInitialState(nowDate: () => Date): SunState {
     guardias: [],
     deletedGuardias: [],
     cobros: [],
+    pagos: [],
     holidays: [],
     validatedCalendar: null,
     validatedCalendars: [],
@@ -475,6 +483,7 @@ export class SunStore {
       institutions,
       allGuardias,
       cobros,
+      pagos,
       holidays,
       pendingChanges,
       prefsItem,
@@ -486,6 +495,7 @@ export class SunStore {
       this.repo.list('institutions'),
       this.repo.list('guardias', { includeDeleted: true }),
       this.repo.list('cobros'),
+      this.repo.list('pagos').catch(() => [] as Pago[]),
       this.repo.list('holidays', { includeDeleted: true }),
       this.repo.pendingChanges(),
       this.db.meta.get(PREFS_KEY),
@@ -554,6 +564,7 @@ export class SunStore {
     const batches = buildBatches({
       guardias: sortedGuardias,
       cobros,
+      pagos,
       institutions: sortedInstitutions,
       today,
     });
@@ -576,6 +587,7 @@ export class SunStore {
       guardias: sortedGuardias,
       deletedGuardias,
       cobros,
+      pagos,
       holidays,
       validatedCalendar,
       validatedCalendars: userCalendars,
@@ -591,7 +603,9 @@ export class SunStore {
 
   /** Runs a full offline-first sync round (push outbox -> pull cursor) and refreshes state. */
   async syncWithRemote(remote: RemoteStore): Promise<SyncReport> {
-    const report = await syncOnce(this.db, remote, this.clock);
+    const report = await syncOnce(this.db, remote, this.clock, {
+      enabled: PARTIAL_PAYMENTS_ENABLED ? ['pagos'] : [],
+    });
     await this.refreshAndPersist();
     return report;
   }
@@ -1570,6 +1584,59 @@ export class SunStore {
     return record;
   }
 
+  /**
+   * V2-3: records a payment towards a batch. When the payments reach the total, or `close` is
+   * set (paid less and no more will come), the batch is marked cobrado as before.
+   */
+  async addBatchPayment(
+    institutionId: string,
+    period: Period,
+    draft: { paidOn: IsoDate; amount: Amount; note?: string },
+    opts: { close?: boolean } = {},
+  ): Promise<{ pago: Pago; cobro: Cobro | null }> {
+    const errors = validatePago({
+      institutionId,
+      period,
+      paidOn: draft.paidOn,
+      amount: draft.amount,
+    });
+    if (errors.length) throw new ValidationException(errors);
+    if (findCobro(this.state.cobros, institutionId, period)) {
+      throw new ValidationException(['error.cobro.alreadyPaid']);
+    }
+    const batch = this.state.batches.find(
+      (b) => b.institutionId === institutionId && b.period === period,
+    );
+    const pago = createRecord(
+      { institutionId, period, paidOn: draft.paidOn, amount: draft.amount, note: draft.note ?? '' },
+      this.clock,
+      this.ids,
+    );
+    await this.repo.save('pagos', pago);
+    const paid = (batch?.paidSoFar ?? 0) + draft.amount;
+    const total = batch?.total ?? 0;
+    let cobro: Cobro | null = null;
+    if (opts.close || paid >= total) {
+      await this.refresh();
+      cobro = await this.markBatchPaid(institutionId, period, {
+        paidOn: draft.paidOn,
+        amountReceived: paid === total ? null : paid,
+      });
+    } else {
+      await this.refreshAndPersist();
+    }
+    return { pago, cobro };
+  }
+
+  /** V2-3: removes a partial payment of a batch that is still open. */
+  async removeBatchPayment(pago: Pago): Promise<void> {
+    if (findCobro(this.state.cobros, pago.institutionId, pago.period)) {
+      throw new ValidationException(['error.cobro.alreadyPaid']);
+    }
+    await this.repo.remove('pagos', pago.id);
+    await this.refreshAndPersist();
+  }
+
   async unmarkBatchPaid(cobro: Cobro): Promise<void> {
     await this.repo.unmarkPaid(cobro);
     await this.refreshAndPersist();
@@ -1642,11 +1709,12 @@ export class SunStore {
   }
 
   async exportBackupJson(): Promise<string> {
-    const [profiles, institutions, guardias, cobros] = await Promise.all([
+    const [profiles, institutions, guardias, cobros, pagos] = await Promise.all([
       this.repo.list('profiles'),
       this.repo.list('institutions', { includeDeleted: true }),
       this.repo.list('guardias', { includeDeleted: true }),
       this.repo.list('cobros', { includeDeleted: true }),
+      this.repo.list('pagos', { includeDeleted: true }),
     ]);
     const payload: SunBackup = {
       version: 1,
@@ -1655,6 +1723,7 @@ export class SunStore {
       institutions,
       guardias,
       cobros,
+      ...(pagos.length ? { pagos } : {}),
       prefs: this.state.prefs,
     };
     return JSON.stringify(payload, null, 2);
@@ -1668,6 +1737,7 @@ export class SunStore {
         this.db.institutions,
         this.db.guardias,
         this.db.cobros,
+        this.db.pagos,
         this.db.holidays,
         this.db.validatedCalendars,
         this.db.outbox,
@@ -1680,6 +1750,7 @@ export class SunStore {
           this.db.institutions.clear(),
           this.db.guardias.clear(),
           this.db.cobros.clear(),
+          this.db.pagos.clear(),
           this.db.holidays.clear(),
           this.db.validatedCalendars.clear(),
           this.db.outbox.clear(),
@@ -1729,6 +1800,14 @@ export class SunStore {
           throw new ValidationException(['ajustes.importError']);
         }
       }
+      if (backup.pagos !== undefined && !Array.isArray(backup.pagos)) {
+        throw new ValidationException(['ajustes.importError']);
+      }
+      for (const p of backup.pagos ?? []) {
+        if (!p || typeof p !== 'object' || validatePago(p).length) {
+          throw new ValidationException(['ajustes.importError']);
+        }
+      }
     } catch (err) {
       if (err instanceof ValidationException) throw err;
       throw new ValidationException(['ajustes.importError']);
@@ -1744,6 +1823,7 @@ export class SunStore {
       ['institutions', backup.institutions],
       ['guardias', backup.guardias],
       ['cobros', backup.cobros],
+      ['pagos', backup.pagos ?? []],
     ] as const;
     for (const [, records] of groups) {
       if (records.some((record) => !validRecord(record))) {
@@ -1763,7 +1843,7 @@ export class SunStore {
           ...backup.institutions.map((record) => record.id),
         ]);
         if (
-          [...backup.guardias, ...backup.cobros].some(
+          [...backup.guardias, ...backup.cobros, ...(backup.pagos ?? [])].some(
             (record) => !institutionIds.has(record.institutionId),
           )
         ) {
