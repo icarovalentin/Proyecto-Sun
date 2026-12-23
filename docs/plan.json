@@ -1,6 +1,6 @@
 {
  "project": "Sun Shift",
- "updated": "2026-12-22",
+ "updated": "2026-12-23",
  "statuses": [
   {
    "id": "backlog",
@@ -398,25 +398,25 @@
    "id": "F3-3",
    "phase": "F3",
    "title": "Sincronização automática com o Supabase",
-   "what": "Cache, perfil e fila separados por conta. A releitura paginada recupera transações confirmadas fora de ordem. A função de conciliação de cobranças passou no banco de produção com dados sintéticos revertidos. Falta validar offline e online entre dois clientes autenticados no ambiente publicado. Em 17/12 o Icaro liberou a conta de homologação como conta real para estes testes; falta o OpenBot rodar o teste com ela no APK novo.",
+   "what": "Cache, perfil e fila separados por conta. A releitura paginada recupera transações confirmadas fora de ordem. A função de conciliação de cobranças passou no banco de produção com dados sintéticos revertidos. Falta validar a sincronização offline e online entre dois clientes autenticados no aparelho ou emulador.",
    "doneWhen": "registrar sem sinal e sincronizar depois não perde nada; mesma conta vê os mesmos dados em todo lugar.",
-   "status": "concluido"
+   "status": "andamento"
   },
   {
    "id": "F3-4",
    "phase": "F3",
    "title": "Conflitos e lixeira",
-   "what": "Empate mantém a versão do servidor. Somente uma edição local divergente confirmada como perdida entra na lixeira. As cobranças offline do mesmo lote convergem para um único pagamento ativo. Em 17/12 o Icaro liberou a conta de homologação como conta real para estes testes; falta o OpenBot rodar o teste com ela no APK novo.",
+   "what": "Empate mantém a versão do servidor. Somente uma edição local divergente confirmada como perdida entra na lixeira. Falta validar no aparelho os conflitos, a lixeira e a convergência de cobranças offline para um único pagamento ativo.",
    "doneWhen": "editar em dois aparelhos avisa o que mudou.",
-   "status": "concluido"
+   "status": "andamento"
   },
   {
    "id": "F3-5",
    "phase": "F3",
    "title": "Backup e exportação",
-   "what": "Importação local atômica preserva versões anteriores e sincroniza exclusões dos registros conhecidos no modo substituir. A recuperação apresenta dados sem conta para adoção explícita; backup JSON preserva a origem. Faltam provas com serviços e aparelho reais. O símbolo ₲ nas duas legendas do PDF foi corrigido e testado localmente. Falta verificar os arquivos no Android (P-13).",
+   "what": "Importação local atômica preserva versões anteriores e sincroniza exclusões dos registros conhecidos no modo substituir. A recuperação apresenta dados sem conta para adoção explícita; backup JSON preserva a origem. O símbolo ₲ nas duas legendas do PDF foi corrigido e testado localmente. Falta conferir o conteúdo dos arquivos JSON, CSV e PDF exportados no Android (P-13).",
    "doneWhen": "restaurar um backup deixa o app idêntico.",
-   "status": "concluido"
+   "status": "andamento"
   },
   {
    "id": "F3-6",
@@ -430,7 +430,7 @@
    "id": "F3-7",
    "phase": "F3",
    "title": "Apagar conta e dados",
-   "what": "A função de exclusão está ativa em produção. A suíte SQL verificou isolamento e exclusão em cascata com contas sintéticas revertidas. Falta validar a exclusão pelo app com uma sessão real e a limpeza no Android.",
+   "what": "Em 18/12/2026 às 15:03 BRT, a exclusão da conta do app sunshift.app@gmail.com foi validada pela PWA com sessão real. A tela informou remoção de 5 guardias, 0 cobros, 1 instituição e perfil e retornou sem sessão. Consulta somente leitura em 23/12 confirmou a ausência da conta, perfil e identidade; icarovalentin.md permanece preservada. A prova foi na PWA, sem validação no APK Android. A conta icarovalentin.md nunca pode ser apagada. Preservar integralmente a conta Gmail e o serviço SMTP associados a sunshift.app@gmail.com.",
    "doneWhen": "a exclusão remove os dados.",
    "status": "concluido"
   },
@@ -1047,17 +1047,6 @@
    "step": "Feito em 17/12: você ligou o SMTP do Supabase com o Gmail do Sun (sunshift.app@gmail.com, remetente Sun Shift). Falta só o teste de envio (F3-2), pedido ao OpenBot."
   },
   {
-   "id": "I-3",
-   "title": "Abrir o app no seu celular",
-   "status": "aberto",
-   "unblocks": [
-    "F2-1",
-    "F2-4",
-    "F1-12"
-   ],
-   "step": "Quando sair o próximo APK de teste, instalar no seu Android e conferir que o app abre, que o ícone aparece certo e que os gestos e a barra de status ficam bem. Se tiver um iPhone por perto, abrir o site no Safari e usar Adicionar à Tela de Início."
-  },
-  {
    "id": "I-4",
    "title": "Teste fechado na Play com 12 testadores",
    "status": "aberto",
@@ -1095,11 +1084,11 @@
   {
    "id": "I-9",
    "title": "Colar os quatro modelos de e-mail no Supabase",
-   "status": "aberto",
+   "status": "resolvido",
    "unblocks": [
     "EX-15"
    ],
-   "step": "Você pediu que o Claude aplicasse, mas as ferramentas dele não mudam os e-mails da autenticação do Supabase (só a sua conta, no painel, ou um token de acesso que não deve passar pelo chat). Por isso o passo fica com você, uns 5 minutos, depois que o PR 160 entrar na main. Abra https://sunguardias.vercel.app/desenhos/emails. No Supabase do Sun, vá em Authentication > Emails > Templates e, para cada modelo: escolha o modelo, troque o Subject, apague o corpo, cole o 'código para pegar' do mesmo nome e salve. Confirm signup: confirmacion, assunto 'Confirmá tu cuenta de Sun'. Reset password: recuperacion, 'Cambiá tu contraseña de Sun'. Change email address: cambio-correo, 'Confirmá tu nuevo correo en Sun'. Magic link: enlace-acceso, 'Tu enlace para entrar a Sun'. Não mexa em SMTP Settings. Depois avise aqui que o Claude pede ao OpenBot o teste de envio."
+   "step": "Resolvido em 23/12: Icaro confirmou que colou os quatro modelos de e-mail no Supabase."
   },
   {
    "id": "I-10",
@@ -1242,17 +1231,6 @@
    ]
   },
   {
-   "id": "P-12",
-   "title": "Aplicar os modelos de e-mail no Supabase pelo Claude",
-   "status": "pausado",
-   "since": "2026-12-17",
-   "reason": "O Icaro pediu que o Claude aplicasse os quatro modelos. As ferramentas do Claude para o Supabase leem e escrevem no banco, mas não mudam os modelos nem os assuntos dos e-mails da autenticação, e não há token de acesso da conta neste ambiente (nem deve haver pelo chat).",
-   "unblock": "O Icaro colar os modelos no painel do Supabase (I-9), ou um jeito de o Claude chegar à configuração de autenticação sem receber o token pelo chat.",
-   "items": [
-    "EX-15"
-   ]
-  },
-  {
    "id": "P-13",
    "title": "Exportação verificável no emulador Android",
    "status": "pausado",
@@ -1315,8 +1293,8 @@
    "title": "Fechamento do roteiro de homologação F0-9 (e380567)",
    "status": "pausado",
    "since": "2026-12-17",
-   "reason": "O roteiro F0-9 segue sem aceite enquanto RLS/segundo cliente (F3-1/F3-4) e exportação verificável (F3-5) estiverem bloqueados; F4-1 e importação passaram.",
-   "unblock": "Segundo contexto fictício para F3-1/F3-4 e exportação verificável (P-13), seguidos da validação completa do roteiro F0-9.",
+   "reason": "A homologação F0-9 está pausada porque o app original está sem sessão persistente e o QA offline não tem login nem Supabase.",
+   "unblock": "Build de emulador com sessão persistente e PR #223 corrigido, ou ambiente local limpo autorizado.",
    "items": [
     "F0-9",
     "F3-5"
@@ -1335,6 +1313,18 @@
   }
  ],
  "log": [
+  {
+   "date": "2026-12-23",
+   "text": "F3-7 concluído com base no registro da exclusão pela PWA em 18/12 às 15:03 BRT e na conferência somente leitura de 23/12: conta do app sunshift.app@gmail.com ausente e icarovalentin.md preservada. A prova não foi no APK Android."
+  },
+  {
+   "date": "2026-12-23",
+   "text": "Icaro confirmou que colou os quatro modelos de e-mail no Supabase, resolvendo I-9 e P-12. A inspeção somente leitura do 5554 encontrou cinco arquivos antigos JSON/TXT de 17 e 18/12, sem CSV, PDF ou exportação nova. F0-9 permanece pausado aguardando ambiente adequado."
+  },
+  {
+   "date": "2026-12-23",
+   "text": "Por decisão do Icaro, F3-3, F3-4, F3-5 e F3-7 voltam a andamento até a comprovação dos fluxos pendentes em aparelho ou emulador."
+  },
   {
    "date": "2026-12-22",
    "text": "F3-1 segue em andamento. A suíte de regras de acesso passou com dados fictícios em banco local isolado. Cobertura ampliada para perfis, instituições, cobranças e acesso anônimo. O Icaro confirmou o login fictício no Android. A conferência direta em Ajustes segue pendente."
@@ -2339,6 +2329,14 @@
   {
    "date": "2026-12-22",
    "text": "Icaro aprovou os desenhos de Equipos (Sol del equipo, celular e PC) e do bloco Avisos dos lembretes. Telas de Equipos na main (PRs 206 e 207), com a função ainda bloqueada; a migração I-10 segue esperando o OK dele."
+  },
+  {
+   "date": "2026-12-22",
+   "text": "I-3 saiu de Precisa do Icaro por decisão do Icaro de testar o MVP no emulator-5554. Em 18/12, o APK de depuração de e2e2a24 abriu na configuração inicial sem sessão restaurada (PR #216). As exportações de P-13 aguardam validação. A decisão não comprova testes em aparelho físico de F2-1, F2-4 ou F1-12."
+  },
+  {
+   "date": "2026-12-22",
+   "text": "V11-1: bloco AVISOS no desenho aprovado, em Ajustes e no Perfil do computador (próximo aviso, horário silencioso opcional e estado da permissão do navegador dentro do bloco). Falta o aviso nativo do Android."
   },
   {
    "date": "2026-12-22",
