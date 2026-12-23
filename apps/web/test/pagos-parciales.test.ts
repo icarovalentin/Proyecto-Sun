@@ -155,6 +155,23 @@ describe('V2-3 partial payments', () => {
     expect(batch().paidSoFar).toBe(amount);
   });
 
+  it('adds nothing when the same save is retried after an unclear failure', async () => {
+    const { db, store, inst, batch } = await setup();
+    const total = batch().total;
+    const draft = { paidOn: '2026-12-02', amount: 200_000, requestId: 'save-1' };
+    const first = await store.addBatchPayment(inst.id, '2026-11', draft);
+    const again = await store.addBatchPayment(inst.id, '2026-11', draft);
+    expect(again.pago.id).toBe(first.pago.id);
+    expect((await db.pagos.toArray()).filter((p) => !p.deletedAt)).toHaveLength(1);
+    expect(batch().paidSoFar).toBe(200_000);
+    // A retry of the save that closed the batch returns that cobro, not "already paid".
+    const close = { paidOn: '2026-12-16', amount: total - 200_000, requestId: 'save-2' };
+    const closed = await store.addBatchPayment(inst.id, '2026-11', close);
+    const retried = await store.addBatchPayment(inst.id, '2026-11', close);
+    expect(retried.cobro?.id).toBe(closed.cobro?.id);
+    expect(batch()).toMatchObject({ status: 'cobrado', paidSoFar: total });
+  });
+
   it('keeps no payment behind when closing the batch fails', async () => {
     const { db, store, inst, batch } = await setup();
     const total = batch().total;
