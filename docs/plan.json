@@ -222,7 +222,7 @@
    "id": "F0-9",
    "phase": "F0",
    "title": "Incluir segurança nas verificações de release",
-   "what": "Auditar dependências no CI, revisar permissões de dados e validar proteções web e Android antes do release. Auditoria, testes de acesso e CSP já estão no CI (PR #93); o roteiro de homologação de conta, sincronização e cópia de segurança com dados fictícios está em docs/homologacao.md e falta ser rodado. Em 17/12 o Icaro liberou a conta de homologação como conta real para estes testes; falta o OpenBot rodar o teste com ela no APK novo. A última parte espera uma decisão do Icaro, já perguntada no canal.",
+   "what": "Auditar dependências no CI, revisar permissões de dados e validar proteções web e Android antes do release. Auditoria, testes de acesso e CSP já estão no CI (PR #93); o roteiro de homologação de conta, sincronização e cópia de segurança com dados fictícios está em docs/homologacao.md e falta ser rodado. Em 17/12 o Icaro liberou a conta de homologação como conta real para estes testes; falta o OpenBot rodar o teste com ela no APK novo. Às 05:19 de 23/12 (Brasília), o Icaro autorizou a última parte: apagar só os 2 plantões de teste do emulador, depois dos outros testes. Em teste no emulador com o build novo, liberado pelo Icaro às 05:19 de 23/12 (Brasília); só fica concluído com o resultado da equipe.",
    "doneWhen": "a auditoria e os testes de acesso passam no CI; os fluxos de conta, sincronização e backup passam em homologação com dados de teste.",
    "status": "andamento"
   },
@@ -398,7 +398,7 @@
    "id": "F3-3",
    "phase": "F3",
    "title": "Sincronização automática com o Supabase",
-   "what": "Cache, perfil e fila separados por conta. A releitura paginada recupera transações confirmadas fora de ordem. A função de conciliação de cobranças passou no banco de produção com dados sintéticos revertidos. Falta validar a sincronização offline e online entre dois clientes autenticados no aparelho ou emulador.",
+   "what": "Cache, perfil e fila separados por conta. A releitura paginada recupera transações confirmadas fora de ordem. A função de conciliação de cobranças passou no banco de produção com dados sintéticos revertidos. Falta validar a sincronização offline e online entre dois clientes autenticados no aparelho ou emulador. Em teste no emulador com o build novo, liberado pelo Icaro às 05:19 de 23/12 (Brasília); só fica concluído com o resultado da equipe.",
    "doneWhen": "registrar sem sinal e sincronizar depois não perde nada; mesma conta vê os mesmos dados em todo lugar.",
    "status": "andamento"
   },
@@ -406,7 +406,7 @@
    "id": "F3-4",
    "phase": "F3",
    "title": "Conflitos e lixeira",
-   "what": "Empate mantém a versão do servidor. Somente uma edição local divergente confirmada como perdida entra na lixeira. Em 23/12 (Brasília), a equipe do OpenBot conferiu no emulador os conflitos e a lixeira. Falta provar no emulador o caso de cobros feitos offline em dois aparelhos que precisam virar um só pagamento ativo.",
+   "what": "Empate mantém a versão do servidor. Somente uma edição local divergente confirmada como perdida entra na lixeira. Em 23/12 (Brasília), a equipe do OpenBot conferiu no emulador os conflitos e a lixeira. Falta provar no emulador o caso de cobros feitos offline em dois aparelhos que precisam virar um só pagamento ativo. Em teste no emulador com o build novo, liberado pelo Icaro às 05:19 de 23/12 (Brasília); só fica concluído com o resultado da equipe.",
    "doneWhen": "editar em dois aparelhos avisa o que mudou.",
    "status": "andamento"
   },
@@ -414,7 +414,7 @@
    "id": "F3-5",
    "phase": "F3",
    "title": "Backup e exportação",
-   "what": "Importação local atômica preserva versões anteriores e sincroniza exclusões dos registros conhecidos no modo substituir. Backup JSON preserva a origem. Em 23/12 (Brasília), a equipe do OpenBot conferiu no emulador o backup com login e sessão reais. Falta provar no emulador a entrega dos arquivos exportados (JSON, CSV e PDF): a geração foi auditada só no QA offline, e os testes do PR #233 (PDF) são simulados, segundo o Robin. Essa prova espera o build novo (P-21).",
+   "what": "Importação local atômica preserva versões anteriores e sincroniza exclusões dos registros conhecidos no modo substituir. Backup JSON preserva a origem. Em 23/12 (Brasília), a equipe do OpenBot conferiu no emulador o backup com login e sessão reais. Falta provar no emulador a entrega dos arquivos exportados (JSON, CSV e PDF): a geração foi auditada só no QA offline, e os testes do PR #233 (PDF) são simulados, segundo o Robin. Em teste no emulador com o build novo, liberado pelo Icaro às 05:19 de 23/12 (Brasília); só fica concluído com o resultado da equipe.",
    "doneWhen": "restaurar um backup deixa o app idêntico.",
    "status": "andamento"
   },
@@ -430,7 +430,7 @@
    "id": "F3-7",
    "phase": "F3",
    "title": "Apagar conta e dados",
-   "what": "Em 18/12/2026 às 15:03 BRT, a exclusão da conta do app sunshift.app@gmail.com foi provada pela PWA com sessão real. Leitura em 23/12 confirmou a ausência da conta, perfil e identidade. Falta a prova no APK, no emulador. Ela espera uma decisão do Icaro, já perguntada no canal. Somente a conta do aplicativo sunshift.app@gmail.com pode ser apagada. A conta icarovalentin.md nunca pode ser apagada. Preservar integralmente a conta Gmail e o serviço SMTP associados a sunshift.app@gmail.com.",
+   "what": "Em 18/12/2026 às 15:03 BRT, a exclusão da conta do app sunshift.app@gmail.com foi provada pela PWA com sessão real. Leitura em 23/12 confirmou a ausência da conta, perfil e identidade. Falta a prova no APK, no emulador. O build novo aceita a conta sunshift.app@gmail.com para esse teste. Somente a conta do aplicativo sunshift.app@gmail.com pode ser apagada. A conta icarovalentin.md nunca pode ser apagada. Preservar integralmente a conta Gmail e o serviço SMTP associados a sunshift.app@gmail.com. Em teste no emulador com o build novo, liberado pelo Icaro às 05:19 de 23/12 (Brasília); só fica concluído com o resultado da equipe.",
    "doneWhen": "a exclusão remove os dados.",
    "status": "andamento"
   },
@@ -446,7 +446,7 @@
    "id": "F4-1",
    "phase": "F4",
    "title": "QA dos fluxos principais",
-   "what": "Registrar, mover, cobrar, desmarcar, editar bloqueado, exportar e sincronizar. O Icaro confirmou as opções de exportação em Ajustes. Em 23/12 (Brasília), a equipe do OpenBot conferiu no emulador registrar, mover, cobrar, desmarcar, editar bloqueado e sincronizar. Falta provar no emulador a exportação dos arquivos (P-13), que espera o build novo (P-21).",
+   "what": "Registrar, mover, cobrar, desmarcar, editar bloqueado, exportar e sincronizar. O Icaro confirmou as opções de exportação em Ajustes. Em 23/12 (Brasília), a equipe do OpenBot conferiu no emulador registrar, mover, cobrar, desmarcar, editar bloqueado e sincronizar. Falta provar no emulador a exportação dos arquivos (P-13). Em teste no emulador com o build novo, liberado pelo Icaro às 05:19 de 23/12 (Brasília); só fica concluído com o resultado da equipe.",
    "doneWhen": "os fluxos passam na web e no emulador Android.",
    "status": "andamento"
   },
@@ -678,7 +678,7 @@
    "id": "V12-1",
    "phase": "V12",
    "title": "Foto do comprovante",
-   "what": "Anexar foto do comprovante ao cobro.",
+   "what": "Anexar foto do comprovante ao cobro. Ideia para depois: pôr um teto no tamanho da foto salva (hoje ela fica em 1600 px e qualidade 0,8, sem limite em KB), como propunha o rascunho #196, substituído pelo #226.",
    "doneWhen": "a foto fica no cobro e no backup.",
    "status": "andamento"
   },
@@ -1342,18 +1342,25 @@
   {
    "id": "P-21",
    "title": "Build novo do emulador com a reconexão (PR #237) e a exportação",
-   "status": "pausado",
+   "status": "retomado",
    "since": "2026-12-23",
-   "reason": "O Icaro disse \"Agora não\" ao build novo às 04:56 de 23/12 (horário de Brasília). Sem esse build, o emulador fica sem o PR #237, então a reconexão do F3-3 e a prova da exportação no emulador (F3-5 e F4-1) não podem ser refeitas.",
-   "unblock": "O Icaro pedir o build novo. Aí a equipe do OpenBot gera o APK com a main atual, refaz a reconexão do F3-3 e prova a exportação do F3-5 e do F4-1.",
+   "reason": "O Icaro tinha dito \"Agora não\" ao build novo às 04:56 de 23/12 (horário de Brasília). Às 05:19 ele liberou o build de teste, que também aceita a conta sunshift.app@gmail.com.",
+   "unblock": "Retomado: a equipe do OpenBot gera o APK com a main atual e testa no emulador F3-3, F3-4, F3-5, F4-1, F3-7 e o fim do F0-9.",
    "items": [
     "F3-3",
+    "F3-4",
     "F3-5",
-    "F4-1"
+    "F4-1",
+    "F3-7",
+    "F0-9"
    ]
   }
  ],
  "log": [
+  {
+   "date": "2026-12-23",
+   "text": "Às 05:19 (Brasília) o Icaro liberou o build novo de teste, com a conta sunshift.app@gmail.com aceita, e o fim do F0-9 (apagar só os 2 plantões de teste). P-21 retomado; F3-3, F3-4, F3-5, F4-1, F3-7 e F0-9 em teste no emulador. O rascunho #196 foi fechado, substituído pelo #226."
+  },
   {
    "date": "2026-12-23",
    "text": "Painel corrigido a pedido do Robin: F3-4, F3-5 e F4-1 dizem só o que falta provar no emulador (não haverá teste em Android físico). C3 (lembrete depois de reiniciar o emulador) passou às 05:00 (Brasília). F3-7 e a última parte do F0-9 esperam decisão do Icaro."
