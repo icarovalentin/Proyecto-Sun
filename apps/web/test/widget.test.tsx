@@ -133,6 +133,14 @@ describe('widget sync in the app', () => {
     const calls = (api.update as ReturnType<typeof vi.fn>).mock.calls;
     expect(calls.length).toBeGreaterThan(before);
     expect(calls.at(-1)![0].data.upcoming[0].inst).toBe('IPS Ingavi');
+
+    // Deleting the account (or leaving it) wipes the local data: the widget must not keep it.
+    await act(async () => {
+      await store.wipeLocalData();
+    });
+    const last = (api.update as ReturnType<typeof vi.fn>).mock.calls.at(-1)![0].data;
+    expect(last.upcoming).toEqual([]);
+    expect(JSON.stringify(last)).not.toContain('IPS Ingavi');
   });
 
   it('opens Registrar guardia when the widget button asked for it', async () => {
