@@ -7,6 +7,25 @@
 -- it in the phone's queue and stop every later sync. The phone gets the deleted row back as the
 -- answer and keeps its own version in "recuperados", as sync_cobro does for repeated cobros.
 
+-- One write of payments at a time per account, so two phones syncing together see each other.
+-- It runs once per statement, before any row is touched (removals included): a request with payments
+-- of several institutions takes a single lock, whatever their order, so two requests cannot deadlock.
+-- The key is the signed-in account, never a user_id sent by the client. Without a signed-in account
+-- (SQL Editor, service role) there is no lock; the sum is still checked.
+create function sun_private.pagos_lock_account()
+returns trigger language plpgsql set search_path = '' as $$
+declare
+  account constant uuid := auth.uid();
+begin
+  if account is not null then
+    perform pg_advisory_xact_lock(hashtextextended('sun.pagos:' || account::text, 0));
+  end if;
+  return null;
+end $$;
+
+create trigger pagos_account_lock before insert or update on public.pagos
+  for each statement execute function sun_private.pagos_lock_account();
+
 create function sun_private.pagos_within_total()
 returns trigger language plpgsql set search_path = '' as $$
 declare
@@ -16,14 +35,6 @@ declare
 begin
   if new.deleted_at is not null then
     return new;
-  end if;
-
-  -- One payment at a time per institution, so two phones syncing together see each other.
-  perform 1 from public.institutions
-  where id = new.institution_id and user_id = new.user_id
-  for no key update;
-  if not found then
-    return new; -- not the user's institution: the row level security policies reject the write
   end if;
 
   -- Also covers the insert half of an upsert, where the row may already exist.

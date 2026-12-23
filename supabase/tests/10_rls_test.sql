@@ -492,6 +492,13 @@ begin
     where id = phone_b returning * into got;
   assert got.deleted_at is not null, 'a refused payment does not return while there is no room';
 
+  -- Raising an accepted payment counts its new amount only, not the old one too.
+  insert into public.pagos (id, institution_id, period, paid_on, amount, created_at, updated_at)
+  values ('66666666-6666-4666-8666-666666666666', ips, '2027-05', '2027-06-02', 500, now(), '2027-06-02T10:00:00Z');
+  update public.pagos set amount = 900, updated_at = '2027-06-02T11:00:00Z'
+    where id = '66666666-6666-4666-8666-666666666666' returning * into got;
+  assert got.deleted_at is null and got.amount = 900, 'raising a payment that still fits is accepted';
+
   -- One request that removes a payment first and adds two others after.
   insert into public.pagos (id, institution_id, period, paid_on, amount, created_at, updated_at, deleted_at)
   values
