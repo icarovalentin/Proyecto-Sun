@@ -859,6 +859,7 @@ export const ptBR: Catalog = {
     'O lote de <b>{inst} · {month}</b> volta a pendente e {count, plural, one {seu plantão pode ser editado de novo} other {seus # plantões podem ser editados de novo}}. O registro do pagamento de {date} é apagado.',
   'cobro.unmarkConfirm': 'Desmarcar pagamento',
   'cobro.keepPaid': 'Manter recebido',
+  'cobro.photoError': 'Não foi possível guardar a foto. Tente com outra.',
   'guardia.deleteTitle': 'Excluir este plantão?',
   'guardia.deleteText':
     '{jornada} em <b>{inst}</b> em {date} · {amount}. Sai do calendário e dos totais.',
