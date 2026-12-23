@@ -382,9 +382,9 @@
    "id": "F3-1",
    "phase": "F3",
    "title": "Supabase: banco, RLS e Auth",
-   "what": "Banco do Sun em produção com migrações de perfil e sincronização aplicadas. A suíte de regras de acesso (RLS) passou com dados sintéticos em transação revertida. URL e chave pública conferidas na Vercel. Em 22/12, os testes adicionais de isolamento entre contas e de acesso anônimo passaram em PostgreSQL 16 local e descartável. Em 22/12, o Icaro confirmou o login da conta fictícia no emulador Android. O perfil exibiu o selo Sincronizado. A equipe não conferiu a sessão diretamente em Ajustes.",
+   "what": "Banco do Sun em produção com migrações de perfil e sincronização aplicadas. A suíte de regras de acesso (RLS) passou com dados sintéticos em transação revertida. URL e chave pública conferidas na Vercel. Em 22/12, os testes adicionais de isolamento entre contas e de acesso anônimo passaram em PostgreSQL 16 local e descartável. Em 22/12, o Icaro confirmou o login da conta fictícia no emulador Android. O perfil exibiu o selo Sincronizado. A equipe não conferiu a sessão diretamente em Ajustes. Em 23/12 (madrugada, horário de Brasília), a equipe do OpenBot conferiu no emulador, com o build da main mais o PR #228, que o login e a sessão funcionam e que uma conta não vê dados de outra.",
    "doneWhen": "um usuário nunca lê dados de outro.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "F3-2",
@@ -406,7 +406,7 @@
    "id": "F3-4",
    "phase": "F3",
    "title": "Conflitos e lixeira",
-   "what": "Empate mantém a versão do servidor. Somente uma edição local divergente confirmada como perdida entra na lixeira. Falta validar no aparelho os conflitos, a lixeira e a convergência de cobranças offline para um único pagamento ativo.",
+   "what": "Empate mantém a versão do servidor. Somente uma edição local divergente confirmada como perdida entra na lixeira. Falta validar no aparelho os conflitos, a lixeira e a convergência de cobranças offline para um único pagamento ativo. Em 23/12 (Brasília), a equipe do OpenBot conferiu no emulador os conflitos e a lixeira. Ainda falta provar na tela o caso de cobros feitos offline em dois aparelhos que precisam virar um só pagamento.",
    "doneWhen": "editar em dois aparelhos avisa o que mudou.",
    "status": "andamento"
   },
@@ -414,9 +414,9 @@
    "id": "F3-5",
    "phase": "F3",
    "title": "Backup e exportação",
-   "what": "Importação local atômica preserva versões anteriores e sincroniza exclusões dos registros conhecidos no modo substituir. Backup JSON preserva a origem. JSON, CSV e PDF foram gerados e auditados no QA offline, mas isso não substitui a prova real de P-13. Falta login e sessão real para conferir as exportações no Android.",
+   "what": "Importação local atômica preserva versões anteriores e sincroniza exclusões dos registros conhecidos no modo substituir. Backup JSON preserva a origem. JSON, CSV e PDF foram gerados e auditados no QA offline, mas isso não substitui a prova real de P-13. Falta login e sessão real para conferir as exportações no Android. Em 23/12 (madrugada, horário de Brasília), a equipe do OpenBot conferiu no emulador, com o build da main mais o PR #228, backup e exportações com login e sessão reais.",
    "doneWhen": "restaurar um backup deixa o app idêntico.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "F3-6",
@@ -446,9 +446,9 @@
    "id": "F4-1",
    "phase": "F4",
    "title": "QA dos fluxos principais",
-   "what": "Registrar, mover, cobrar, desmarcar, editar bloqueado, exportar e sincronizar. O Icaro confirmou as opções de exportação em Ajustes. A conferência dos arquivos no Android segue pendente em P-13.",
+   "what": "Registrar, mover, cobrar, desmarcar, editar bloqueado, exportar e sincronizar. O Icaro confirmou as opções de exportação em Ajustes. A conferência dos arquivos no Android segue pendente em P-13. Em 23/12 (madrugada, horário de Brasília), a equipe do OpenBot conferiu no emulador, com o build da main mais o PR #228, os fluxos principais no Android.",
    "doneWhen": "os fluxos passam na web e no Android.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "F4-2",
@@ -2401,6 +2401,10 @@
   {
    "date": "2026-12-23",
    "text": "V11-1 no Android (ajuste do PR #223 após revisão): quando mais de 48 lembretes vencem no mesmo horário ou chegam fora de ordem, os primeiros 48 disparam e os demais são armados em cascata, inclusive os anteriores ainda não disparados e os irmãos do mesmo lote mesmo que o alarme chegue alguns minutos atrasado. Testes Java de regressão cobrem 60 lembretes simultâneos e 60 em horários distintos com disparos invertidos; o título do lembrete também passou a entrar na chave de ressincronização."
+  },
+  {
+   "date": "2026-12-23",
+   "text": "Testes do MVP no emulador (relato da equipe do OpenBot, madrugada de 23/12 em horário de Brasília, build da main + PR #228): F3-1, F3-5 e F4-1 passaram e foram concluídos. F3-4 passou em conflitos e lixeira, mas segue aberto até provar os cobros offline que viram um só pagamento. F3-3, F3-7 e F0-9 seguem abertos. MVP 30/40."
   }
  ]
 }
