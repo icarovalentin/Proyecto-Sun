@@ -85,7 +85,10 @@ export function ReminderSwitches({
   const body: CSSProperties = { flex: '1 1 0%', display: 'flex', flexDirection: 'column' };
 
   const askPermission = () => {
-    void platform.request().then(() => refresh());
+    void platform.request().then(
+      () => refresh(),
+      () => refresh(),
+    );
   };
 
   const toggleReminder = () => {
@@ -110,6 +113,8 @@ export function ReminderSwitches({
   };
 
   const next = plan.next;
+  // The app is not a browser: on Android the settings live in the system, not behind a lock icon.
+  const suffix = platform.native ? 'Android' : '';
   const status = (() => {
     const box: CSSProperties = {
       borderRadius: 16,
@@ -124,21 +129,21 @@ export function ReminderSwitches({
     if (permission === 'unsupported') {
       return (
         <div style={{ ...box, background: 'var(--soft)', color: 'var(--muted)' }}>
-          {t.t('reminders.permUnsupported')}
+          {t.t(`reminders.permUnsupported${suffix}`)}
         </div>
       );
     }
     if (permission === 'denied') {
       return (
         <div style={{ ...box, background: 'var(--warn-bg)', color: 'var(--warn-ink)' }}>
-          {t.t('reminders.permDenied')}
+          {t.t(`reminders.permDenied${suffix}`)}
         </div>
       );
     }
     if (permission === 'default') {
       return (
         <div style={{ ...box, background: 'var(--soft)', color: 'var(--ink)' }}>
-          <span>{t.t('reminders.permDefaultTitle')}</span>
+          <span>{t.t(`reminders.permDefaultTitle${suffix}`)}</span>
           <button
             type="button"
             onClick={askPermission}

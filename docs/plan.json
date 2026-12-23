@@ -390,7 +390,7 @@
    "id": "F3-2",
    "phase": "F3",
    "title": "Criar conta e entrar",
-   "what": "Cadastro no app, entrada e recuperação por e-mail e senha. Após confirmar o cadastro, editar perfil e registrar a primeira guardia. A conta é obrigatória (decisão do Icaro, 15/12): sem conta, só dá para ver, exportar e migrar os dados locais. Confirmação, recuperação e sincronização validadas no Supabase local. Icaro confirmou receber o e-mail de produção. Falta validar entrega para endereços fora da equipe (SMTP próprio). Login com Google adiado.",
+   "what": "Cadastro no app, entrada e recuperação por e-mail e senha. Após confirmar o cadastro, editar perfil e registrar a primeira guardia. A conta é obrigatória (decisão do Icaro, 15/12): sem conta, só dá para ver, exportar e migrar os dados locais. Confirmação, recuperação e sincronização validadas no Supabase local. Icaro confirmou receber o e-mail de produção. Em 23/12 o e-mail de trocar senha chegou a uma caixa Gmail pelo SMTP próprio do Sun, com o modelo novo. Falta testar no Android e no iPhone pelo Safari, e entregar a endereços fora da equipe. Login com Google adiado.",
    "doneWhen": "cadastro, confirmação, entrada por e-mail e recuperação funcionam na web, no Android e no iPhone pelo Safari.",
    "status": "andamento"
   },
@@ -590,9 +590,9 @@
    "id": "EX-15",
    "phase": "EX",
    "title": "E-mails da conta com o visual do app",
-   "what": "Os quatro e-mails do Supabase Auth (confirmar cadastro, trocar senha, trocar correo e enlace para entrar) ganharam o visual do app: logo, faixa escura com o título em Bricolage, botão laranja, link de reserva e aviso para quem não pediu. Em espanhol, HTML de e-mail com tabelas e estilos inline. Prévia em /desenhos/emails. Pedido do Icaro em 17/12.",
+   "what": "Os quatro e-mails do Supabase Auth (confirmar cadastro, trocar senha, trocar correo e enlace para entrar) ganharam o visual do app: logo, faixa escura com o título em Bricolage, botão laranja, link de reserva e aviso para quem não pediu. Em espanhol, HTML de e-mail com tabelas e estilos inline. Prévia em /desenhos/emails. Pedido do Icaro em 17/12. Prova em 23/12: o e-mail de trocar senha pedido às 00:27 chegou ao Gmail do celular do Icaro (00:50) com o visual novo, em espanhol.",
    "doneWhen": "os quatro modelos colados no Supabase (Authentication > Emails) e um e-mail real chega com o visual certo no Gmail do celular.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "EX-16",
@@ -617,6 +617,14 @@
    "what": "Bloquear o login de contas não autorizadas antes do envio das credenciais. Conferir a identidade na resposta, na restauração e nos eventos de sessão antes de abrir dados. Sem configuração válida, bloquear o acesso.",
    "doneWhen": "O JavaScript compilado aceita somente a identidade fictícia autorizada nos dois fluxos. O aplicativo de produção mantém o comportamento anterior.",
    "status": "concluido"
+  },
+  {
+   "id": "EX-19",
+   "phase": "EX",
+   "title": "Sessão persistente no build de teste do emulador",
+   "what": "No modo de depuração (build dedicado de teste), guardar a sessão no armazenamento local do WebView em vez de só na memória, mantendo a trava que aceita somente a conta fictícia configurada. Sem mudar o app de produção.",
+   "doneWhen": "a sessão da conta fictícia permitida continua aberta ao fechar e reabrir o app; conta não autorizada ou configuração inválida continua bloqueada e nada é gravado; testes passam.",
+   "status": "andamento"
   },
   {
    "id": "V11-1",
@@ -1342,6 +1350,10 @@
   }
  ],
  "log": [
+  {
+   "date": "2026-12-23",
+   "text": "EX-15 concluído: o e-mail de trocar senha chegou ao Gmail do celular do Icaro com o visual novo, em espanhol. F3-2 registra a entrega pelo SMTP do Sun; faltam Android, iPhone pelo Safari e endereços fora da equipe."
+  },
   {
    "date": "2026-12-23",
    "text": "Por decisão do Icaro, F3-7 voltou a andamento até a prova no APK Android. A fila ficou bloqueada pela ausência de sessão no app original e de login e Supabase no QA offline; JSON, CSV e PDF foram gerados e auditados offline, sem substituir a prova real."
@@ -2378,6 +2390,22 @@
   {
    "date": "2026-12-22",
    "text": "V2-2 (cópia no Google Drive) pausado até existir o ID de cliente OAuth do Google (I-12 em Precisa do Icaro). V12-1 (foto do comprovante): desenho pronto, esperando a aprovação do Icaro antes de codificar."
+  },
+  {
+   "date": "2026-12-22",
+   "text": "V11-1 no Android: plugin nativo SunReminders arma um alarme do sistema por lembrete, então o aviso de 2 horas antes chega com o app fechado e volta depois de reiniciar o celular ou atualizar o app. Falta a equipe testar no emulador."
+  },
+  {
+   "date": "2026-12-23",
+   "text": "V11-1 no Android (correções do PR #223): a lista é salva antes de armar, com cópia de segurança que nunca restaura a conta antiga depois de uma troca; cada alarme tem identidade própria no Android por conta, id e geração, então alarme antigo ou de outra conta não notifica nem remove lembrete novo com o mesmo id; a trava fica presa entre a validação e a notificação; os 48 alarmes mais próximos dentro de 30 dias são armados e o restante fica guardado como reserva, reabastecida sozinha quando um alarme dispara ou o aparelho reinicia. Alarme exato só quando o sistema permite, com fallback inexato compatível com o Play; no Android 13+ o diálogo dispensado mantém a opção de permitir de novo e os textos falam do aparelho. Testes Java de identidade, concorrência, persistência, conta antiga, reserva e reboot, teste instrumentado Android compilado, e testes JS de abertura, troca de conta, reserva nativa e nova tentativa. Falta rodar o teste instrumentado e o build no emulador."
+  },
+  {
+   "date": "2026-12-23",
+   "text": "Build de teste do emulador: a sessão do modo de depuração passa a ficar guardada no armazenamento local do WebView (chave sun-debug-auth), em vez de só na memória, então a conta fictícia permitida entra uma vez e continua ao reabrir; a trava de conta de teste continua filtrando antes de gravar e ao restaurar. O app de produção não muda."
+  },
+  {
+   "date": "2026-12-23",
+   "text": "V11-1 no Android (ajuste do PR #223 após revisão): quando mais de 48 lembretes vencem no mesmo horário ou chegam fora de ordem, os primeiros 48 disparam e os demais são armados em cascata, inclusive os anteriores ainda não disparados e os irmãos do mesmo lote mesmo que o alarme chegue alguns minutos atrasado. Testes Java de regressão cobrem 60 lembretes simultâneos e 60 em horários distintos com disparos invertidos; o título do lembrete também passou a entrar na chave de ressincronização."
   },
   {
    "date": "2026-12-23",

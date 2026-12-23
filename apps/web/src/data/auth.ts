@@ -50,6 +50,26 @@ function mapSupabaseUser(
   };
 }
 
+function debugStorageArea(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+function isAllowedDebugSession(value: string, debugGuard: DebugAccountGuard): boolean {
+  try {
+    const parsed = JSON.parse(value) as {
+      user?: { id?: string; email?: string | null };
+    };
+    const raw = parsed.user;
+    return !!raw?.id && debugGuard.isAllowed({ id: raw.id, email: raw.email });
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Creates a browser Supabase client when VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY are configured.
  * Returns null in offline builds and unit tests so the app never fails without env vars.
@@ -64,7 +84,6 @@ export function createBrowserSupabaseClient(
   if (!cleanUrl || !cleanKey) return null;
   const native = isAndroidApp();
   const debugGuard = createEnvironmentDebugAccountGuard();
-  const debugStorage = new Map<string, string>();
   return createClient(cleanUrl, cleanKey, {
     auth: {
       persistSession: true,
@@ -73,20 +92,30 @@ export function createBrowserSupabaseClient(
         ? {
             storageKey: 'sun-debug-auth',
             storage: {
-              getItem: async (key: string) => debugStorage.get(key) ?? null,
-              setItem: async (key: string, value: string) => {
+              getItem: async (key: string) => {
                 try {
-                  const parsed = JSON.parse(value) as {
-                    user?: { id?: string; email?: string | null };
-                  };
-                  const raw = parsed.user;
-                  if (!raw?.id || !debugGuard.isAllowed({ id: raw.id, email: raw.email })) return;
+                  const value = debugStorageArea()?.getItem(key);
+                  if (!value) return null;
+                  return isAllowedDebugSession(value, debugGuard) ? value : null;
                 } catch {
-                  return;
+                  return null;
                 }
-                debugStorage.set(key, value);
               },
-              removeItem: async (key: string) => void debugStorage.delete(key),
+              setItem: async (key: string, value: string) => {
+                if (!isAllowedDebugSession(value, debugGuard)) return;
+                try {
+                  debugStorageArea()?.setItem(key, value);
+                } catch {
+                  // Storage full or unavailable: the session simply is not persisted.
+                }
+              },
+              removeItem: async (key: string) => {
+                try {
+                  debugStorageArea()?.removeItem(key);
+                } catch {
+                  // Storage unavailable: nothing to remove.
+                }
+              },
             },
           }
         : {}),
