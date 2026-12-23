@@ -110,7 +110,7 @@ export function routeHref(route: AppRoute): string {
   return `#/${route}`;
 }
 
-export const equiposV2Enabled = import.meta.env.VITE_SUN_EQUIPOS_V2 === 'true';
+export const equiposV2Enabled = true; // TEMP preview only, do not merge
 
 export function equiposInviteFromHash(hash: string): string | null {
   if (parseHashRoute(hash) !== 'equipos') return null;
