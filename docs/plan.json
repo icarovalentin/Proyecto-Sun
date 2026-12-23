@@ -2396,7 +2396,7 @@
   },
   {
    "date": "2026-12-23",
-   "text": "V11-1 no Android (ajuste do PR #223 após revisão): quando mais de 48 lembretes vencem no mesmo horário, os primeiros 48 disparam e os irmãos do mesmo lote são armados em cascata mesmo que o alarme chegue alguns minutos atrasado; os vencidos mais antigos continuam descartados. Teste Java de regressão cobre 60 lembretes simultâneos; o título do lembrete também passou a entrar na chave de ressincronização."
+   "text": "V11-1 no Android (ajuste do PR #223 após revisão): quando mais de 48 lembretes vencem no mesmo horário ou chegam fora de ordem, os primeiros 48 disparam e os demais são armados em cascata, inclusive os anteriores ainda não disparados e os irmãos do mesmo lote mesmo que o alarme chegue alguns minutos atrasado. Testes Java de regressão cobrem 60 lembretes simultâneos e 60 em horários distintos com disparos invertidos; o título do lembrete também passou a entrar na chave de ressincronização."
   }
  ]
 }

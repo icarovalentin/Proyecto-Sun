@@ -315,6 +315,64 @@ public class SunReminderLedgerTest {
     }
 
     @Test
+    public void outOfOrderDeliveryRearmsEarlierRemindersFromReserve() throws Exception {
+        MemoryStore store = new MemoryStore();
+        FakeAlarms alarms = new FakeAlarms(store.events);
+        FixedClock clock = new FixedClock(NOW);
+        SunReminderLedger ledger = new SunReminderLedger(store, alarms, clock);
+
+        // 60 reminders at distinct hourly times: 1..48 armed, 49..60 held in reserve.
+        assertTrue(ledger.replace("a", listOf(60, NOW + HOUR, HOUR)).ok);
+        long generation = ledger.load().generation;
+        assertEquals(48, alarms.armed.size());
+        assertEquals(1, alarms.armed.get(0).id);
+        assertEquals(48, alarms.armed.get(47).id);
+
+        // The alarm for 48 arrives first, before the earlier 1..47: those earlier reminders are
+        // already due but still stored, so the refill must rearm them instead of skipping to 49.
+        clock.now = NOW + 48 * HOUR + 5 * MIN;
+        alarms.armed.clear();
+        SunReminderLedger.Claim late = ledger.claim(48, "a", generation);
+        assertNotNull(late.entry);
+        assertTrue(late.saved);
+        assertEquals(SunReminderLedger.MAX_ARMED, alarms.armed.size());
+        for (int id = 1; id <= 47; id++) {
+            assertTrue("earlier reminder " + id + " must be rearmed", containsId(alarms.armed, id));
+        }
+        assertTrue("next reserve reminder 49 must be armed", containsId(alarms.armed, 49));
+        assertFalse("50 must still wait in reserve", containsId(alarms.armed, 50));
+
+        // Now the system delivers the earlier alarms in reverse order. Every step must keep the
+        // remaining earlier reminders in the armed window until all due reminders drain.
+        for (int id = 47; id >= 1; id--) {
+            alarms.armed.clear();
+            SunReminderLedger.Claim claim = ledger.claim(id, "a", generation);
+            assertNotNull("reminder " + id + " should still fire", claim.entry);
+            assertTrue(claim.saved);
+            assertEquals(Math.min(SunReminderLedger.MAX_ARMED, 11 + id), alarms.armed.size());
+            for (int earlier = 1; earlier < id; earlier++) {
+                assertTrue(
+                        "reminder " + earlier + " must stay armed after " + id,
+                        containsId(alarms.armed, earlier));
+            }
+        }
+        assertEquals(12, ledger.load().entries.size());
+        for (int id = 49; id <= 60; id++) {
+            assertNotNull(
+                    "reserve reminder " + id + " must fire",
+                    ledger.claim(id, "a", generation).entry);
+        }
+        assertTrue(ledger.load().entries.isEmpty());
+    }
+
+    private static boolean containsId(List<SunReminderEntry> entries, int id) {
+        for (SunReminderEntry entry : entries) {
+            if (entry.id == id) return true;
+        }
+        return false;
+    }
+
+    @Test
     public void rearmRefillsWindowFromStoredReserveAfterReboot() throws Exception {
         MemoryStore store = new MemoryStore();
         FakeAlarms alarms = new FakeAlarms(store.events);

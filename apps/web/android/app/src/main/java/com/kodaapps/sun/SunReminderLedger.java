@@ -277,10 +277,14 @@ final class SunReminderLedger {
         }
         if (saved) {
             long now = clock.now();
-            // Entries from the same due batch (at == found.at) may be past relative to now when
-            // the alarm is delivered a little late, but they still must be armed and notified in
-            // cascade instead of being discarded. Older overdue entries stay dropped.
-            long minAt = Math.min(found.at, now);
+            // Deliveries can arrive out of order (or slightly late), and every reminder still
+            // stored is unclaimed. Rearm from the earliest remaining reminder so an earlier
+            // reminder in reserve is never skipped just because a later alarm fired first; a
+            // batch larger than 48 then drains in cascade without losing any due reminder.
+            long minAt = now;
+            for (SunReminderEntry entry : remaining) {
+                if (entry.at < minAt) minAt = entry.at;
+            }
             boolean exact = alarms.canScheduleExact();
             for (SunReminderEntry entry : armedEntries(remaining, now, minAt)) {
                 alarms.arm(entry, exact);
@@ -322,11 +326,11 @@ final class SunReminderLedger {
     /**
      * Reminders that should currently be armed: the nearest entries with {@code at >= minAt} and
      * inside the 30-day horizon, up to 48. In normal sync/rearm {@code minAt} is now, so only
-     * future reminders are armed. After a claim, {@code minAt} is the fired reminder's time so
-     * siblings of the same due batch stay eligible even if the alarm was delivered slightly late,
-     * letting a batch larger than 48 drain in cascade. When the horizon window is empty but a
-     * future reserve exists, the earliest eligible reminder is armed at its own time so the
-     * reserve still fires and refills.
+     * future reminders are armed. After a claim, {@code minAt} is the earliest remaining
+     * reminder's time, so earlier unclaimed reminders delivered out of order and siblings of the
+     * same due batch (even when the alarm arrives late) stay eligible and are armed in cascade.
+     * When the horizon window is empty but a future reserve exists, the earliest eligible
+     * reminder is armed at its own time so the reserve still fires and refills.
      */
     static List<SunReminderEntry> armedEntries(
             List<SunReminderEntry> entries, long now, long minAt) {
