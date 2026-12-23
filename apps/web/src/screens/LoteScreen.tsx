@@ -2,6 +2,12 @@ import { COUNTRIES, formatNumber, parseMoney } from '@sun/core';
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { capitalize } from '../calendar/calendarModel';
 import { useSun } from '../data/SunContext';
+import {
+  ComprobanteCard,
+  ComprobantePicker,
+  useCobroPhoto,
+  type PickedPhoto,
+} from '../finanzas/ComprobantePhoto';
 import { batchBreakdown, shortDayLower } from '../finanzas/finanzasModel';
 import { LoteDesktop, summarizeBatchRates, type BatchComparison } from '../finanzas/LoteDesktop';
 import { useInforme } from '../pdf/useInforme';
@@ -48,11 +54,13 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
   const dateInput = useRef<HTMLInputElement>(null);
   const amountInput = useRef<HTMLInputElement>(null);
   const [shareToast, setShareToast] = useState(false);
+  const [photoFailed, setPhotoFailed] = useState(false);
   const [paySheet, setPaySheet] = useState<{
     date: string;
     amount: string;
     dateError: boolean;
     amountError: boolean;
+    photo: PickedPhoto | null;
   } | null>(null);
   const [confirmUnmark, setConfirmUnmark] = useState(false);
   const { status: pdfStatus, generate: generatePdf } = useInforme();
@@ -68,6 +76,7 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
     () => (batch ? institutions.find((i) => i.id === batch.institutionId) : undefined),
     [batch, institutions],
   );
+  const cobroPhoto = useCobroPhoto(batch?.cobro?.id ?? null);
 
   const header = (
     <header
@@ -166,6 +175,7 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
         amount: formatNumber(batch.total, currency),
         dateError: false,
         amountError: false,
+        photo: null,
       });
     }
   };
@@ -186,12 +196,35 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
       return;
     }
     if (amount === null) return;
-    await store.markBatchPaid(batch.institutionId, batch.period, {
+    const cobro = await store.markBatchPaid(batch.institutionId, batch.period, {
       paidOn: paySheet.date,
       amountReceived: amount === batch.total ? null : amount,
     });
+    if (paySheet.photo) {
+      // The cobro is already saved; a photo that fails here can still be added from the card,
+      // so say so instead of losing it without a word.
+      try {
+        await store.saveCobroPhoto(cobro.id, paySheet.photo);
+      } catch {
+        setPhotoFailed(true);
+        setTimeout(() => setPhotoFailed(false), 5000);
+      }
+    }
     setPaySheet(null);
   };
+
+  const photoCard = (inset: number) =>
+    batch.cobro ? (
+      <ComprobanteCard
+        t={t}
+        cobroId={batch.cobro.id}
+        inset={inset}
+        paidLabel={cleanShortDate(t.date(batch.cobro.paidOn, { day: 'numeric', month: 'short' }))}
+        viewerSubtitle={`${instName} · ${monthLabel} · ${t.t('lote.paidTodayNote', {
+          date: cleanShortDate(t.date(batch.cobro.paidOn, { day: 'numeric', month: 'short' })),
+        })}`}
+      />
+    ) : null;
 
   const handleShare = async () => {
     const lines = [
@@ -306,6 +339,12 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
         </div>
       )}
 
+      {photoFailed && (
+        <div role="alert" className="sol-undo-toast">
+          <span>{t.t('photo.saveFailed')}</span>
+        </div>
+      )}
+
       {paySheet && (
         <SolSheet gap={12} onClose={() => setPaySheet(null)} label={t.t('cobro.sheetTitle')}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -353,6 +392,11 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
           <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
             {t.t('cobro.diffHint')}
           </span>
+          <ComprobantePicker
+            t={t}
+            value={paySheet.photo}
+            onChange={(photo) => setPaySheet({ ...paySheet, photo })}
+          />
           <SolNote icon="lock" margin="0px">
             <Rich text={t.t('cobro.lockNote', { count: batch.count })} />
           </SolNote>
@@ -370,16 +414,19 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
           onClose={() => setConfirmUnmark(false)}
           title={t.t('cobro.unmarkTitle')}
           text={
-            <Rich
-              text={t.t('cobro.unmarkText', {
-                inst: instName,
-                month: monthLabel.toLowerCase(),
-                count: batch.count,
-                date: t
-                  .date(batch.cobro.paidOn, { day: 'numeric', month: 'short' })
-                  .replace(/\./g, ''),
-              })}
-            />
+            <>
+              <Rich
+                text={t.t('cobro.unmarkText', {
+                  inst: instName,
+                  month: monthLabel.toLowerCase(),
+                  count: batch.count,
+                  date: t
+                    .date(batch.cobro.paidOn, { day: 'numeric', month: 'short' })
+                    .replace(/\./g, ''),
+                })}
+              />
+              {cobroPhoto && <> {t.t('cobro.unmarkPhotoNote')}</>}
+            </>
           }
           actions={
             <>
@@ -435,6 +482,7 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
           comparison={comparison}
           pdfBusy={pdfStatus.kind === 'busy'}
           shiftRows={shiftRowsEl}
+          photoSlot={isPaid ? photoCard(0) : null}
           onBack={() => onNavigate('finanzas')}
           onTogglePaid={handleTogglePaid}
           onDownloadPdf={handlePdf}
@@ -593,6 +641,8 @@ export function LoteScreen({ batchKey, onNavigate }: LoteScreenProps) {
           {t.t('lote.lockedBanner')}
         </section>
       )}
+
+      {isPaid && batch.cobro && photoCard(16)}
 
       <h2 style={{ margin: '16px 20px 8px', ...eyebrow }}>{t.t('lote.guardiasHeading')}</h2>
       {shiftRowsEl}

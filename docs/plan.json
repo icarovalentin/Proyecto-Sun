@@ -2416,6 +2416,14 @@
   },
   {
    "date": "2026-12-23",
+   "text": "V12-1 telas como no desenho aprovado: campo opcional de foto na folha de cobro, cartão Comprobante no lote cobrado (celular e PC) e foto em tela cheia com Compartir e Quitar foto."
+  },
+  {
+   "date": "2026-12-23",
+   "text": "V12-1 telas (ajuste pedido pelo Robin no PR #226): se a foto do comprovante não puder ser salva depois que o cobro foi marcado, a tela avisa que o cobro ficou salvo e que a foto pode ser adicionada pelo cobro, em vez de perder a foto em silêncio."
+  },
+  {
+   "date": "2026-12-23",
    "text": "Testes do MVP no emulador (relato da equipe do OpenBot, madrugada de 23/12 em horário de Brasília, build da main + PR #228): F3-1 concluído. F3-5 e F4-1 passaram no emulador, mas seguem abertos até provar no aparelho a entrega dos arquivos exportados (ressalva do Robin: os testes do PR #233 são simulados). F3-4 passou em conflitos e lixeira e segue aberto até provar os cobros offline que viram um só pagamento. F3-3, F3-7 e F0-9 seguem abertos. MVP 28/40."
   }
  ]
