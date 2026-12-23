@@ -2,7 +2,7 @@
 import '@testing-library/jest-dom/vitest';
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { DEFAULT_TIMES } from '@sun/core';
 import { SunDatabase } from '@sun/data';
 import { SunProvider } from '../src/data/SunContext';
@@ -98,9 +98,9 @@ describe('V12-1 receipt photo screens', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ver' }));
     const viewer = screen.getByRole('dialog', { name: 'Comprobante' });
     expect(viewer).toHaveTextContent('IPS Ingavi · Noviembre · cobrado el 2 dic');
-    expect(screen.getByRole('button', { name: /Compartir/ })).toBeInTheDocument();
+    expect(within(viewer).getByRole('button', { name: /Compartir/ })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Quitar foto/ }));
+    fireEvent.click(within(viewer).getByRole('button', { name: /Quitar foto/ }));
     expect(screen.getByText('¿Quitar la foto del comprobante?')).toBeInTheDocument();
     expect(await store.getCobroPhoto(cobro.id)).not.toBeNull();
 
