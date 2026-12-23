@@ -866,6 +866,9 @@ export const esPY = {
   'cobro.unmarkText':
     'El lote de <b>{inst} · {month}</b> vuelve a pendiente y {count, plural, one {tu guardia se puede editar otra vez} other {tus # guardias se pueden editar otra vez}}. Se borra el registro del cobro del {date}.',
   'cobro.unmarkConfirm': 'Desmarcar cobro',
+  'cobro.unmarkConfirmPagos': 'Desmarcar y borrar pagos',
+  'cobro.unmarkPagosNote':
+    '{count, plural, one {<b>También se borra el pago parcial</b> que anotaste. Si lo volvés a cobrar, vas a tener que anotarlo de nuevo.} other {<b>También se borran los # pagos parciales</b> que anotaste. Si los volvés a cobrar, vas a tener que anotarlos de nuevo.}}',
   'cobro.keepPaid': 'Mantener cobrado',
   'lote.partialBadge': 'Cobro parcial',
   'lote.partialPaid': 'Cobrado {amount}',

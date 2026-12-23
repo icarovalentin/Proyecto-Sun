@@ -543,10 +543,45 @@ export function LoteScreen({
               {cobroPhoto && <> {t.t('cobro.unmarkPhotoNote')}</>}
             </>
           }
+          extra={
+            batch.pagos.length ? (
+              // V2-3 (approved drawing): the partial payments go with the cobro, so say which.
+              <div
+                style={{
+                  background: 'var(--amb-bg)',
+                  borderRadius: 18,
+                  padding: '12px 14px',
+                  fontSize: 13,
+                  fontWeight: 600,
+                  lineHeight: 1.45,
+                  color: 'var(--ink)',
+                }}
+              >
+                <Rich text={t.t('cobro.unmarkPagosNote', { count: batch.pagos.length })} />
+                <ul style={{ margin: '8px 0 0', padding: 0, listStyle: 'none' }}>
+                  {batch.pagos.map((p, idx) => (
+                    <li
+                      key={p.id}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        padding: '4px 0',
+                        fontWeight: 700,
+                        borderTop: idx ? '1px solid var(--line)' : 'none',
+                      }}
+                    >
+                      <span>{shortDayLower(p.paidOn, t.locale)}</span>
+                      <span>{t.money(p.amount)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : undefined
+          }
           actions={
             <>
               <SolBtn kind="ink" h={54} disabled={saving} onClick={() => void handleUnmark()}>
-                {t.t('cobro.unmarkConfirm')}
+                {batch.pagos.length ? t.t('cobro.unmarkConfirmPagos') : t.t('cobro.unmarkConfirm')}
               </SolBtn>
               <SolBtn kind="ghost" h={54} onClick={() => setConfirmUnmark(false)}>
                 {t.t('cobro.keepPaid')}
