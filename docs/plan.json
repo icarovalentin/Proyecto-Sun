@@ -2486,6 +2486,10 @@
   {
    "date": "2026-12-23",
    "text": "V2-3 (pagamentos parciais): em 23/12, a pedido do Icaro, o Robin aplicou no Supabase a migração da tabela pagos (I-13) e a registrou no repositório. A tabela está vazia, com acesso só do dono, e os dados que já existiam não mudaram. A função continua desligada no app (features.ts) até ser testada com sincronização real em conta de teste."
+  },
+  {
+   "date": "2026-12-23",
+   "text": "V2-3 checagem no servidor: dois celulares sem internet podiam registrar pagamentos parciais que, somados, passavam do total do lote. Agora o banco confere a soma e guarda como excluído o pagamento que não cabe; o celular recebe essa resposta e a versão dele fica em recuperados, sem travar a sincronização. Migração 20261223010000_pagos_within_total testada em Postgres 16 local, ainda não aplicada no Supabase. A função continua desligada no app."
   }
  ]
 }

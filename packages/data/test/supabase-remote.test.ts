@@ -218,4 +218,31 @@ describe('SupabaseRemote', () => {
     expect(request).toHaveBeenCalledTimes(1);
     expect(String(request.mock.calls[0]?.[0])).toContain('/rpc/sync_cobro');
   });
+
+  it('sends removed partial payments first and returns the one the server refused as deleted', async () => {
+    const at = new Date(timestamp).toISOString();
+    const pago: EntityMap['pagos'] = {
+      id: first,
+      institutionId: third,
+      period: '2026-12',
+      paidOn: '2026-12-02',
+      amount: 600,
+      note: '',
+      createdAt: at,
+      updatedAt: at,
+      deletedAt: null,
+    };
+    const removed = { ...pago, id: second, deletedAt: at };
+    const sent: unknown[] = [];
+    const { client } = clientWithFetch(async (_url, init) => {
+      const rows = JSON.parse(String(init?.body)) as Record<string, unknown>[];
+      sent.push(...rows.map((row) => row.id));
+      return Response.json(rows.map((row) => ({ ...row, deleted_at: row.updated_at })));
+    });
+
+    const answer = await new SupabaseRemote(client, accountA).push('pagos', [pago, removed]);
+
+    expect(sent).toEqual([second, first]);
+    expect(answer.find((row) => row.id === first)).toEqual({ ...pago, deletedAt: at });
+  });
 });
