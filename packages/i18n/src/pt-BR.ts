@@ -311,6 +311,11 @@ export const ptBR: Catalog = {
     'Notificações bloqueadas neste navegador. Libere nas configurações do site (o cadeado ao lado do endereço).',
   'reminders.permUnsupported':
     'Este navegador não aceita notificações. Sua preferência fica salva para quando usar um aparelho compatível.',
+  'reminders.permDefaultTitleAndroid': 'Falta permitir os avisos neste aparelho',
+  'reminders.permDeniedAndroid':
+    'Notificações bloqueadas. Ative os avisos do Sun nas configurações do aparelho.',
+  'reminders.permUnsupportedAndroid':
+    'Este aparelho não aceita avisos do Sun. Sua preferência fica salva para quando usar um aparelho compatível.',
   'reminders.notifTitle': 'Plantão em 2 horas',
   'reminders.notifBody': '{inst} · {start} → {end}',
   'reminders.unknownInst': 'Plantão',
