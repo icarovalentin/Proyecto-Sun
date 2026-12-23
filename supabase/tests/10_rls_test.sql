@@ -374,4 +374,35 @@ do $$ begin
     'an older copy of a payment never overwrites a newer one';
 end $$;
 reset role;
+
+-- Isolated fictional accounts: ownership and institution checks for partial payments.
+insert into auth.users (id, raw_user_meta_data) values ('bbbbbbbb-0000-4000-8000-000000000002', '{}');
+set role authenticated;
+set request.jwt.claim.sub = 'bbbbbbbb-0000-4000-8000-000000000002';
+insert into public.institutions (id,name,color,rates,times,dia_pago,created_at,updated_at)
+values ('33333333-3333-4333-8333-333333333333','Bruno','#0D9488','{}','{}',5,now(),now());
+insert into public.pagos (id,institution_id,period,paid_on,amount,created_at,updated_at)
+values ('88888888-8888-4888-8888-888888888888','33333333-3333-4333-8333-333333333333','2027-02','2027-03-02',42,now(),now());
+do $$ begin
+  assert (select count(*) from public.pagos)=1, 'Bruno sees only his payment';
+  assert not exists (select 1 from public.pagos where id='77777777-7777-4777-8777-777777777771'), 'Bruno cannot read Ana payment';
+  update public.pagos set amount=99,updated_at=now()+interval '1 day' where id='77777777-7777-4777-8777-777777777771';
+  assert not found, 'Bruno cannot update Ana payment';
+  begin
+    insert into public.pagos(id,institution_id,period,paid_on,amount,created_at,updated_at)
+    values(gen_random_uuid(),'11111111-1111-4111-8111-111111111111','2027-02','2027-03-02',1,now(),now());
+    raise exception 'foreign institution insert should fail';
+  exception when insufficient_privilege then null; end;
+  begin
+    update public.pagos set institution_id='11111111-1111-4111-8111-111111111111',updated_at=now()+interval '1 day'
+    where id='88888888-8888-4888-8888-888888888888';
+    raise exception 'foreign institution update should fail';
+  exception when insufficient_privilege then null; end;
+end $$;
+set request.jwt.claim.sub = 'aaaaaaaa-0000-4000-8000-000000000001';
+do $$ begin
+  assert (select count(*) from public.pagos)=2, 'Ana sees only her payments';
+  assert not exists (select 1 from public.pagos where id='88888888-8888-4888-8888-888888888888'), 'Ana cannot read Bruno payment';
+end $$;
+reset role;
 \echo 'RLS tests passed'
