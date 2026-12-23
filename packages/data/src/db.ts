@@ -63,6 +63,19 @@ export interface MetaItem {
 
 export const ACCOUNT_DELETION_KEY = 'account:deleted';
 
+/**
+ * V12-1: photo of the payment receipt for one cobro. Kept only on this device and in the JSON
+ * backup; it is not synced (no outbox), so cobros stay small on the server.
+ */
+export interface CobroPhoto {
+  cobroId: string;
+  /** JPEG data URL, already reduced (longest side 1600 px). */
+  dataUrl: string;
+  width: number;
+  height: number;
+  createdAt: string;
+}
+
 /** The device database (IndexedDB through Dexie). Same schema on web and in the Android WebView. */
 export class SunDatabase extends Dexie {
   profiles!: Table<Profile, string>;
@@ -75,6 +88,7 @@ export class SunDatabase extends Dexie {
   outbox!: Table<OutboxItem, number>;
   trash!: Table<TrashItem, number>;
   meta!: Table<MetaItem, string>;
+  cobroPhotos!: Table<CobroPhoto, string>;
 
   static forAccount(accountId: string): SunDatabase {
     return new SunDatabase(`sun:account:${accountId}`, accountId);
@@ -97,7 +111,9 @@ export class SunDatabase extends Dexie {
       trash: '++seq, entity',
       meta: 'key',
     });
-    // v5 adds cobroPhotos (V12-1); v6 repeats it so either change can ship first.
+    this.version(5).stores({ cobroPhotos: 'cobroId' });
+    // v6 adds pagos (V2-3) and repeats cobroPhotos, so a database at v5 or one that skipped it
+    // both end with the two tables.
     this.version(6).stores({
       cobroPhotos: 'cobroId',
       pagos: 'id, [institutionId+period], updatedAt',

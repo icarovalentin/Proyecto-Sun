@@ -664,7 +664,7 @@
    "title": "Widget Android",
    "what": "Módulo nativo Kotlin dentro do app Capacitor: próxima guardia, pendente do mês, atalho.",
    "doneWhen": "o widget atualiza com o app fechado.",
-   "status": "backlog"
+   "status": "andamento"
   },
   {
    "id": "V11-6",
@@ -680,7 +680,7 @@
    "title": "Foto do comprovante",
    "what": "Anexar foto do comprovante ao cobro.",
    "doneWhen": "a foto fica no cobro e no backup.",
-   "status": "backlog"
+   "status": "andamento"
   },
   {
    "id": "V12-2",
@@ -1341,6 +1341,10 @@
   }
  ],
  "log": [
+  {
+   "date": "2026-12-23",
+   "text": "F3-3: no emulador a sincronização não voltou sozinha depois da reconexão. Agora uma sincronização que falha tenta de novo sozinha (5 s, 10 s, 20 s, 30 s, depois a cada minuto) e o app sincroniza ao voltar para a frente."
+  },
   {
    "date": "2026-12-23",
    "text": "EX-15 concluído: o e-mail de trocar senha chegou ao Gmail do celular do Icaro com o visual novo, em espanhol. F3-2 registra a entrega pelo SMTP do Sun; faltam Android, iPhone pelo Safari e endereços fora da equipe."
@@ -2383,6 +2387,10 @@
    "text": "V2-2 (cópia no Google Drive) pausado até existir o ID de cliente OAuth do Google (I-12 em Precisa do Icaro). V12-1 (foto do comprovante): desenho pronto, esperando a aprovação do Icaro antes de codificar."
   },
   {
+   "date": "2026-12-23",
+   "text": "V11-5 widget Android como no desenho aprovado: grande (4 × 2) e pequeno (2 × 2), tema claro e escuro, próxima guardia, quanto falta cobrar e Registrar guardia. Ele passa sozinho para a guardia seguinte com o app fechado. Falta a equipe testar no emulador."
+  },
+  {
    "date": "2026-12-22",
    "text": "V11-1 no Android: plugin nativo SunReminders arma um alarme do sistema por lembrete, então o aviso de 2 horas antes chega com o app fechado e volta depois de reiniciar o celular ou atualizar o app. Falta a equipe testar no emulador."
   },
@@ -2397,6 +2405,10 @@
   {
    "date": "2026-12-23",
    "text": "V11-1 no Android (ajuste do PR #223 após revisão): quando mais de 48 lembretes vencem no mesmo horário ou chegam fora de ordem, os primeiros 48 disparam e os demais são armados em cascata, inclusive os anteriores ainda não disparados e os irmãos do mesmo lote mesmo que o alarme chegue alguns minutos atrasado. Testes Java de regressão cobrem 60 lembretes simultâneos e 60 em horários distintos com disparos invertidos; o título do lembrete também passou a entrar na chave de ressincronização."
+  },
+  {
+   "date": "2026-12-23",
+   "text": "Icaro aprovou os desenhos de V12-1 (foto do comprovante), V11-5 (widget) e V2-3 (pagamentos parciais). V12-1 em andamento: a foto fica guardada no aparelho, junto do cobro, e entra na cópia de segurança JSON; não vai para a nuvem."
   },
   {
    "date": "2026-12-23",
