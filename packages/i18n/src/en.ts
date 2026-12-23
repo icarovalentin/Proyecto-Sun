@@ -663,6 +663,8 @@ export const en: Catalog = {
   'error.cobro.amountInvalid': 'Enter a valid amount greater than zero.',
   'error.cobro.alreadyPaid': 'This batch is already paid.',
   'error.cobro.amountOverRemaining': 'This payment is more than what is left on this batch.',
+  'error.cobro.savedBefore':
+    'This payment was already saved. Close and check the payments list before changing it.',
   'error.recalculate.cobroExists':
     'A cobro already exists for {period}. Recalculation not allowed.',
   'error.recalculate.concurrentEdit':
