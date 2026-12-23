@@ -16,6 +16,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SunAppInfoPlugin.class);
         registerPlugin(SunDownloadPlugin.class);
         registerPlugin(SunWidgetPlugin.class);
+        registerPlugin(SunRemindersPlugin.class);
         super.onCreate(savedInstanceState);
         rememberWidgetRoute(getIntent());
         EdgeToEdge.enable(this);

@@ -9,4 +9,6 @@
     <string name="widget_open_app">Open Sun to see your shifts</string>
     <string name="widget_next_default">NEXT SHIFT</string>
     <string name="widget_add_default">Log a shift</string>
+    <string name="reminder_channel_name">Shift reminders</string>
+    <string name="reminder_channel_desc">Alerts before each shift starts</string>
 </resources>

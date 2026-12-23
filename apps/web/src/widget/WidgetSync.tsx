@@ -43,7 +43,6 @@ export function WidgetSync({ api = getWidgetPlugin() }: { api?: SunWidgetPluginA
             nowMinute: minute,
           })
         : null,
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [state.ready, state.guardias, state.institutions, state.batches, state.t, minute],
   );
   const last = useRef('');

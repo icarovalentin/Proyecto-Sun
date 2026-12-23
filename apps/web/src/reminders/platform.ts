@@ -1,3 +1,5 @@
+import { defaultNativeReminderPlatform } from './nativePlatform';
+
 /** V11-1: where reminders are delivered. Web uses the Notification API while the app is open. */
 export type ReminderPermission = 'granted' | 'denied' | 'default' | 'unsupported';
 
@@ -10,12 +12,19 @@ export interface ScheduledReminder {
   body: string;
 }
 
+export interface ReminderSyncOptions {
+  /** Account that owns this list; native alarms from another owner are never shown. */
+  owner?: string;
+}
+
 export interface ReminderPlatform {
+  /** True when reminders are delivered by the Android app instead of the browser. */
+  readonly native?: boolean;
   permission(): Promise<ReminderPermission>;
   /** Asks the user; call it from a click. */
   request(): Promise<ReminderPermission>;
   /** Replaces every pending reminder with this list. */
-  sync(reminders: readonly ScheduledReminder[]): Promise<void>;
+  sync(reminders: readonly ScheduledReminder[], options?: ReminderSyncOptions): Promise<void>;
   /** Called when the permission may have changed; returns the unsubscribe. */
   subscribe(listener: () => void): () => void;
 }
@@ -146,9 +155,9 @@ function defaultWebEnv(): WebReminderEnv {
 
 let active: ReminderPlatform | null = null;
 
-/** The platform in use (web by default; the Android plugin replaces it). */
+/** The platform in use: system alarms in the Android app, the Notification API on the web. */
 export function getReminderPlatform(): ReminderPlatform {
-  active ??= webReminderPlatform();
+  active ??= defaultNativeReminderPlatform() ?? webReminderPlatform();
   return active;
 }
 
