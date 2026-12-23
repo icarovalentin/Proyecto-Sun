@@ -414,7 +414,7 @@
    "id": "F3-5",
    "phase": "F3",
    "title": "Backup e exportação",
-   "what": "Importação local atômica preserva versões anteriores e sincroniza exclusões dos registros conhecidos no modo substituir. A recuperação apresenta dados sem conta para adoção explícita; backup JSON preserva a origem. O símbolo ₲ nas duas legendas do PDF foi corrigido e testado localmente. Falta conferir o conteúdo dos arquivos JSON, CSV e PDF exportados no Android (P-13).",
+   "what": "Importação local atômica preserva versões anteriores e sincroniza exclusões dos registros conhecidos no modo substituir. Backup JSON preserva a origem. JSON, CSV e PDF foram gerados e auditados no QA offline, mas isso não substitui a prova real de P-13. Falta login e sessão real para conferir as exportações no Android.",
    "doneWhen": "restaurar um backup deixa o app idêntico.",
    "status": "andamento"
   },
@@ -430,9 +430,9 @@
    "id": "F3-7",
    "phase": "F3",
    "title": "Apagar conta e dados",
-   "what": "Em 18/12/2026 às 15:03 BRT, a exclusão da conta do app sunshift.app@gmail.com foi validada pela PWA com sessão real. A tela informou remoção de 5 guardias, 0 cobros, 1 instituição e perfil e retornou sem sessão. Consulta somente leitura em 23/12 confirmou a ausência da conta, perfil e identidade; icarovalentin.md permanece preservada. A prova foi na PWA, sem validação no APK Android. A conta icarovalentin.md nunca pode ser apagada. Preservar integralmente a conta Gmail e o serviço SMTP associados a sunshift.app@gmail.com.",
+   "what": "Em 18/12/2026 às 15:03 BRT, a exclusão da conta do app sunshift.app@gmail.com foi provada pela PWA com sessão real. Leitura em 23/12 confirmou a ausência da conta, perfil e identidade. Falta prova no APK Android. Somente a conta do aplicativo sunshift.app@gmail.com pode ser apagada. A conta icarovalentin.md nunca pode ser apagada. Preservar integralmente a conta Gmail e o serviço SMTP associados a sunshift.app@gmail.com.",
    "doneWhen": "a exclusão remove os dados.",
-   "status": "concluido"
+   "status": "andamento"
   },
   {
    "id": "F3-9",
@@ -1195,10 +1195,10 @@
   {
    "id": "P-9",
    "title": "Entrar com a conta de teste no emulador",
-   "status": "retomado",
+   "status": "pausado",
    "since": "2026-12-17",
-   "reason": "O APK de homologação 8e59549 chega à tela de entrar no emulador limpo, mas o cofre do OpenBot não consegue preencher a senha dentro do app Android, e os agentes não digitam senhas. A conta não chegou a ser testada; nenhuma senha foi usada nem recusada. As capturas com conta dos PRs 119 a 122 esperam pelo mesmo motivo.",
-   "unblock": "Alguém digitar a senha uma vez no emulador (por exemplo o Icaro, pelo PC do OpenBot) ou um jeito seguro de o agente preencher o campo.",
+   "reason": "App original na tela de recuperação de senha, sem sessão; QA offline sem login ou Supabase.",
+   "unblock": "Build de emulador com sessão fictícia persistente e acesso seguro autorizado, ou ambiente local limpo autorizado.",
    "items": [
     "F0-9",
     "F3-1",
@@ -1235,8 +1235,8 @@
    "title": "Exportação verificável no emulador Android",
    "status": "pausado",
    "since": "2026-12-18",
-   "reason": "O Icaro confirmou o login fictício e viu JSON, CSV e PDF em Ajustes no emulator-5554. A equipe não tem acesso à tela para conferir os arquivos.",
-   "unblock": "Retomar com acesso à tela e sessão fictícia confirmada no mesmo APK, sem reiniciar ou reinstalar. Conferir o conteúdo de novas exportações JSON, CSV e PDF com os dados fictícios exibidos.",
+   "reason": "JSON, CSV e PDF foram gerados e auditados no QA offline, sem login ou Supabase. A prova real no Android continua pendente.",
+   "unblock": "Login e sessão fictícia confirmada no Android para gerar e conferir o conteúdo das exportações reais de JSON, CSV e PDF.",
    "items": [
     "F3-5",
     "F4-1"
@@ -1278,10 +1278,10 @@
   {
    "id": "P-17",
    "title": "Isolamento RLS e conflitos multi-cliente (F3-1 / F3-4)",
-   "status": "retomado",
+   "status": "pausado",
    "since": "2026-12-17",
-   "reason": "Na homologação do APK e380567 (emulator-5554), a sessão fictícia autenticada não dispõe de segundo contexto seguro para isolamento RLS (F3-1) nem conflitos/reconexão entre dois clientes (F3-4, F3-3 parcial).",
-   "unblock": "Segundo contexto fictício controlado ou suíte RLS local autorizada, sem sair da sessão original nem tocar 5580/5584.",
+   "reason": "O app original está sem sessão e o QA offline não tem login ou Supabase; F3-1, F3-3 e F3-4 dependem de validação entre clientes ou contexto controlado.",
+   "unblock": "Dois clientes autenticados ou contexto fictício controlado autorizado para isolamento, sincronização e conflitos.",
    "items": [
     "F3-1",
     "F3-4",
@@ -1293,8 +1293,8 @@
    "title": "Fechamento do roteiro de homologação F0-9 (e380567)",
    "status": "pausado",
    "since": "2026-12-17",
-   "reason": "A homologação F0-9 está pausada porque o app original está sem sessão persistente e o QA offline não tem login nem Supabase.",
-   "unblock": "Build de emulador com sessão persistente e PR #223 corrigido, ou ambiente local limpo autorizado.",
+   "reason": "App original sem sessão, na recuperação de senha; QA offline sem login ou Supabase. Exportações JSON, CSV e PDF foram auditadas offline, sem substituir a prova real.",
+   "unblock": "Build de emulador com sessão persistente e PR #223 corrigido, ou ambiente local limpo autorizado, seguido das provas pendentes do roteiro.",
    "items": [
     "F0-9",
     "F3-5"
@@ -1313,6 +1313,10 @@
   }
  ],
  "log": [
+  {
+   "date": "2026-12-23",
+   "text": "Por decisão do Icaro, F3-7 voltou a andamento até a prova no APK Android. A fila ficou bloqueada pela ausência de sessão no app original e de login e Supabase no QA offline; JSON, CSV e PDF foram gerados e auditados offline, sem substituir a prova real."
+  },
   {
    "date": "2026-12-23",
    "text": "F3-7 concluído com base no registro da exclusão pela PWA em 18/12 às 15:03 BRT e na conferência somente leitura de 23/12: conta do app sunshift.app@gmail.com ausente e icarovalentin.md preservada. A prova não foi no APK Android."
