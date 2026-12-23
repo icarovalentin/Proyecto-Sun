@@ -32,6 +32,8 @@ import {
   todayIn,
   touch,
   validateCobro,
+  validatePago,
+  sumAmounts,
   validateGuardia,
   validateInstitution,
   checkRateThreshold,
@@ -43,6 +45,7 @@ import {
   type Batch,
   type Clock,
   type Cobro,
+  type Pago,
   type CountryCode,
   type Create24hOptions,
   type Guardia,
@@ -81,6 +84,7 @@ import {
   type TrashItem,
 } from '@sun/data';
 import { clearRegistroSubmission } from '../guardias/registroRecovery';
+import { PARTIAL_PAYMENTS_ENABLED } from '../features';
 import type { ThemeMode } from '../theme';
 import {
   getNativeSqliteBridge,
@@ -283,6 +287,8 @@ export interface SunBackup {
   institutions: Institution[];
   guardias: Guardia[];
   cobros: Cobro[];
+  /** V2-3 partial payments (optional; older backups have none). */
+  pagos?: Pago[];
   prefs?: Partial<DevicePrefs>;
   /** V12-1: receipt photos of the cobros above (optional; older backups have none). */
   cobroPhotos?: CobroPhoto[];
@@ -325,6 +331,8 @@ export interface SunState {
   guardias: Guardia[];
   deletedGuardias: Guardia[];
   cobros: Cobro[];
+  /** V2-3: live partial payments (empty while the feature is off). */
+  pagos: Pago[];
   holidays: Holiday[];
   validatedCalendar: ValidatedCalendar | null;
   validatedCalendars: ValidatedCalendar[];
@@ -362,6 +370,7 @@ function buildInitialState(nowDate: () => Date): SunState {
     guardias: [],
     deletedGuardias: [],
     cobros: [],
+    pagos: [],
     holidays: [],
     validatedCalendar: null,
     validatedCalendars: [],
@@ -387,6 +396,7 @@ export class SunStore {
   private refreshTail: Promise<void> = Promise.resolve();
   private listeners = new Set<() => void>();
   private readonly inFlightBatchKeys = new Map<string, Promise<Guardia[]>>();
+  private batchPaymentTail: Promise<void> = Promise.resolve();
 
   constructor(
     opts: {
@@ -500,6 +510,7 @@ export class SunStore {
       institutions,
       allGuardias,
       cobros,
+      pagos,
       holidays,
       pendingChanges,
       prefsItem,
@@ -511,6 +522,7 @@ export class SunStore {
       this.repo.list('institutions'),
       this.repo.list('guardias', { includeDeleted: true }),
       this.repo.list('cobros'),
+      this.repo.list('pagos'),
       this.repo.list('holidays', { includeDeleted: true }),
       this.repo.pendingChanges(),
       this.db.meta.get(PREFS_KEY),
@@ -579,6 +591,7 @@ export class SunStore {
     const batches = buildBatches({
       guardias: sortedGuardias,
       cobros,
+      pagos,
       institutions: sortedInstitutions,
       today,
     });
@@ -601,6 +614,7 @@ export class SunStore {
       guardias: sortedGuardias,
       deletedGuardias,
       cobros,
+      pagos,
       holidays,
       validatedCalendar,
       validatedCalendars: userCalendars,
@@ -616,7 +630,9 @@ export class SunStore {
 
   /** Runs a full offline-first sync round (push outbox -> pull cursor) and refreshes state. */
   async syncWithRemote(remote: RemoteStore): Promise<SyncReport> {
-    const report = await syncOnce(this.db, remote, this.clock);
+    const report = await syncOnce(this.db, remote, this.clock, {
+      enabled: PARTIAL_PAYMENTS_ENABLED ? ['pagos'] : [],
+    });
     await this.refreshAndPersist();
     return report;
   }
@@ -1595,12 +1611,177 @@ export class SunStore {
     return record;
   }
 
-  async unmarkBatchPaid(cobro: Cobro): Promise<void> {
-    await this.repo.unmarkPaid(cobro);
-    // The receipt belongs to the cobro record that unmarking erases.
-    await this.db.cobroPhotos.delete(cobro.id);
-    this.notifyCobroPhotos();
+  /**
+   * V2-3: records a payment towards a batch. When the payments reach the total, or `close` is
+   * set (paid less and no more will come), the batch is marked cobrado as before.
+   *
+   * Payment writes for batches run one at a time (a double tap queues, it never doubles), and
+   * each one re-reads the batch's payments and cobro inside the same IndexedDB transaction that
+   * writes, so two saves (two taps, two tabs) can never take a batch past its total.
+   */
+  async addBatchPayment(
+    institutionId: string,
+    period: Period,
+    draft: { paidOn: IsoDate; amount: Amount; note?: string; requestId?: string },
+    opts: { close?: boolean } = {},
+  ): Promise<{ pago: Pago; cobro: Cobro | null }> {
+    return this.inBatchPaymentQueue(() =>
+      this.addBatchPaymentNow(institutionId, period, draft, opts),
+    );
+  }
+
+  /** A fresh id for one save on the payment sheet (see `requestId` above). */
+  newPaymentRequestId(): string {
+    return this.ids.newId();
+  }
+
+  private inBatchPaymentQueue<T>(work: () => Promise<T>): Promise<T> {
+    const run = this.batchPaymentTail.then(work, work);
+    this.batchPaymentTail = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  }
+
+  private async addBatchPaymentNow(
+    institutionId: string,
+    period: Period,
+    draft: { paidOn: IsoDate; amount: Amount; note?: string; requestId?: string },
+    opts: { close?: boolean },
+  ): Promise<{ pago: Pago; cobro: Cobro | null }> {
+    const errors = validatePago({
+      institutionId,
+      period,
+      paidOn: draft.paidOn,
+      amount: draft.amount,
+    });
+    if (errors.length) throw new ValidationException(errors);
+    const batch = this.state.batches.find(
+      (b) => b.institutionId === institutionId && b.period === period,
+    );
+    if (!batch) throw new ValidationException(['error.cobro.amountOverRemaining']);
+    const total = batch.total;
+    // `requestId` names one save on the screen: the payment takes it as its id, so a retry after
+    // an unclear failure (written, but the screen could not reload) finds it and adds nothing.
+    const requestId = draft.requestId;
+    const pago = createRecord(
+      { institutionId, period, paidOn: draft.paidOn, amount: draft.amount, note: draft.note ?? '' },
+      this.clock,
+      requestId ? { newId: () => requestId } : this.ids,
+    );
+    const saved = await this.db.transaction(
+      'rw',
+      [
+        this.db.pagos,
+        this.db.cobros,
+        this.db.guardias,
+        this.db.holidays,
+        this.db.profiles,
+        this.db.validatedCalendars,
+        this.db.outbox,
+        this.db.meta,
+      ],
+      async () => {
+        const cobros = await this.db.cobros
+          .filter((c) => c.institutionId === institutionId && c.period === period)
+          .toArray();
+        const prior = requestId ? await this.db.pagos.get(requestId) : undefined;
+        if (prior && !prior.deletedAt) {
+          const priorCobro = findCobro(cobros, institutionId, period);
+          // The same save sent again: hand back what was written. If the person changed the
+          // amount, the date or chose to close after that first write, never drop the change
+          // in silence and never add a second payment: say the first one is already saved.
+          const changed =
+            prior.amount !== draft.amount ||
+            prior.paidOn !== draft.paidOn ||
+            (opts.close === true && !priorCobro);
+          if (changed) throw new ValidationException(['error.cobro.savedBefore']);
+          return { pago: prior, cobro: priorCobro };
+        }
+        if (findCobro(cobros, institutionId, period)) {
+          throw new ValidationException(['error.cobro.alreadyPaid']);
+        }
+        const before = await this.db.pagos
+          .where('[institutionId+period]')
+          .equals([institutionId, period])
+          .toArray();
+        const paidBefore = sumAmounts(before.filter((p) => !p.deletedAt).map((p) => p.amount));
+        // A payment can never take the batch past its total: that is a typo, not a payment.
+        if (draft.amount > Math.max(0, total - paidBefore)) {
+          throw new ValidationException(['error.cobro.amountOverRemaining']);
+        }
+        await this.repo.save('pagos', pago);
+        const paid = paidBefore + draft.amount;
+        if (!opts.close && paid < total) return { pago, cobro: null };
+        const amountReceived = paid === total ? null : paid;
+        const cobroErrors = validateCobro({
+          institutionId,
+          period,
+          paidOn: draft.paidOn,
+          amountReceived,
+        });
+        if (cobroErrors.length) throw new ValidationException(cobroErrors);
+        const record: Cobro = createRecord(
+          { institutionId, period, paidOn: draft.paidOn, amountReceived, note: '' },
+          this.clock,
+          this.ids,
+        );
+        // Same transaction: if the cobro is refused (e.g. holidays not validated), the payment
+        // is not left behind either.
+        await this.repo.saveCobroWithHolidayCheck(record);
+        return { pago, cobro: record };
+      },
+    );
     await this.refreshAndPersist();
+    return saved;
+  }
+
+  /** V2-3: removes a partial payment of a batch that is still open. */
+  async removeBatchPayment(pago: Pago): Promise<void> {
+    await this.inBatchPaymentQueue(async () => {
+      await this.db.transaction(
+        'rw',
+        [this.db.pagos, this.db.cobros, this.db.outbox, this.db.meta],
+        async () => {
+          const cobros = await this.db.cobros
+            .filter((c) => c.institutionId === pago.institutionId && c.period === pago.period)
+            .toArray();
+          if (findCobro(cobros, pago.institutionId, pago.period)) {
+            throw new ValidationException(['error.cobro.alreadyPaid']);
+          }
+          await this.repo.remove('pagos', pago.id);
+        },
+      );
+      await this.refreshAndPersist();
+    });
+  }
+
+  /**
+   * Unmarks a cobro. Its partial payments were folded into it, so they are soft-deleted in the
+   * same transaction: the batch reopens whole and never shows as pending with nothing left.
+   */
+  async unmarkBatchPaid(cobro: Cobro): Promise<void> {
+    await this.inBatchPaymentQueue(async () => {
+      await this.db.transaction(
+        'rw',
+        [this.db.cobros, this.db.pagos, this.db.cobroPhotos, this.db.outbox, this.db.meta],
+        async () => {
+          await this.repo.unmarkPaid(cobro);
+          // The receipt belongs to the cobro record that unmarking erases.
+          await this.db.cobroPhotos.delete(cobro.id);
+          const pagos = await this.db.pagos
+            .where('[institutionId+period]')
+            .equals([cobro.institutionId, cobro.period])
+            .toArray();
+          for (const pago of pagos) {
+            if (!pago.deletedAt) await this.repo.remove('pagos', pago.id);
+          }
+        },
+      );
+      this.notifyCobroPhotos();
+      await this.refreshAndPersist();
+    });
   }
 
   private readonly cobroPhotoListeners = new Set<() => void>();
@@ -1703,11 +1884,12 @@ export class SunStore {
   }
 
   async exportBackupJson(): Promise<string> {
-    const [profiles, institutions, guardias, cobros] = await Promise.all([
+    const [profiles, institutions, guardias, cobros, pagos] = await Promise.all([
       this.repo.list('profiles'),
       this.repo.list('institutions', { includeDeleted: true }),
       this.repo.list('guardias', { includeDeleted: true }),
       this.repo.list('cobros', { includeDeleted: true }),
+      this.repo.list('pagos', { includeDeleted: true }),
     ]);
     const liveCobros = new Set(cobros.filter((c) => !c.deletedAt).map((c) => c.id));
     const cobroPhotos = (await this.db.cobroPhotos.toArray()).filter((p) =>
@@ -1720,6 +1902,7 @@ export class SunStore {
       institutions,
       guardias,
       cobros,
+      ...(pagos.length ? { pagos } : {}),
       prefs: this.state.prefs,
       ...(cobroPhotos.length ? { cobroPhotos } : {}),
     };
@@ -1734,6 +1917,7 @@ export class SunStore {
         this.db.institutions,
         this.db.guardias,
         this.db.cobros,
+        this.db.pagos,
         this.db.holidays,
         this.db.validatedCalendars,
         this.db.outbox,
@@ -1748,6 +1932,7 @@ export class SunStore {
           this.db.institutions.clear(),
           this.db.guardias.clear(),
           this.db.cobros.clear(),
+          this.db.pagos.clear(),
           this.db.holidays.clear(),
           this.db.validatedCalendars.clear(),
           this.db.outbox.clear(),
@@ -1797,6 +1982,14 @@ export class SunStore {
           throw new ValidationException(['ajustes.importError']);
         }
       }
+      if (backup.pagos !== undefined && !Array.isArray(backup.pagos)) {
+        throw new ValidationException(['ajustes.importError']);
+      }
+      for (const p of backup.pagos ?? []) {
+        if (!p || typeof p !== 'object' || validatePago(p).length) {
+          throw new ValidationException(['ajustes.importError']);
+        }
+      }
       if (backup.cobroPhotos !== undefined) {
         const cobroIds = new Set(backup.cobros.map((c) => c.id));
         if (
@@ -1821,6 +2014,7 @@ export class SunStore {
       ['institutions', backup.institutions],
       ['guardias', backup.guardias],
       ['cobros', backup.cobros],
+      ['pagos', backup.pagos ?? []],
     ] as const;
     for (const [, records] of groups) {
       if (records.some((record) => !validRecord(record))) {
@@ -1840,7 +2034,7 @@ export class SunStore {
           ...backup.institutions.map((record) => record.id),
         ]);
         if (
-          [...backup.guardias, ...backup.cobros].some(
+          [...backup.guardias, ...backup.cobros, ...(backup.pagos ?? [])].some(
             (record) => !institutionIds.has(record.institutionId),
           )
         ) {

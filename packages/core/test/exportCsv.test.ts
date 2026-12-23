@@ -39,6 +39,8 @@ function batch(overrides: Partial<Batch> = {}): Batch {
     total: 2_400_000,
     cobro: null,
     received: null,
+    pagos: [],
+    paidSoFar: 0,
     dueDate: '2026-12-05',
     status: 'pendiente',
     daysOverdue: 0,

@@ -17,6 +17,8 @@ function batch(
     total: fields.total,
     cobro: fields.cobro ?? null,
     received: fields.cobro ? fields.total : null,
+    pagos: [],
+    paidSoFar: 0,
     dueDate: fields.dueDate,
     status: fields.status ?? 'pendiente',
     daysOverdue: 0,

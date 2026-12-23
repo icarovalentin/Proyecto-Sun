@@ -2449,6 +2449,10 @@
   {
    "date": "2026-12-23",
    "text": "Testes do MVP no emulador (relato da equipe do OpenBot, madrugada de 23/12 em horário de Brasília, build da main + PR #228): F3-1 concluído. F3-5 e F4-1 passaram no emulador, mas seguem abertos até provar no aparelho a entrega dos arquivos exportados (ressalva do Robin: os testes do PR #233 são simulados). F3-4 passou em conflitos e lixeira e segue aberto até provar os cobros offline que viram um só pagamento. F3-3, F3-7 e F0-9 seguem abertos. MVP 28/40. O build novo, que leva o PR #237 e permite refazer F3-3, F3-5 e F4-1, ficou em Pausados (P-21) até o Icaro pedir."
+  },
+  {
+   "date": "2026-12-23",
+   "text": "V2-3 dados: um lote aceita mais de um pagamento; fecha sozinho quando a soma chega ao total ou quando a pessoa diz que não vem mais. Entra no backup. Desligado no app (features.ts) até a migração I-13. Gravações de pagamento passam uma de cada vez e conferem a soma na mesma transação que grava (toque duplo ou duas abas não passam do total); desmarcar o cobro tira os parciais por exclusão lógica na mesma transação; erro ao ler os pagamentos agora aparece, em vez de mostrar o lote como não pago; cada gravação leva um código da tela, então repetir depois de uma falha duvidosa não duplica o pagamento; se a pessoa repete com outro valor, outra data ou pedindo para fechar, o app recusa e avisa que o primeiro já foi salvo, sem descartar a mudança em silêncio nem duplicar."
   }
  ]
 }
