@@ -1343,6 +1343,10 @@
  "log": [
   {
    "date": "2026-12-23",
+   "text": "F3-3: no emulador a sincronização não voltou sozinha depois da reconexão. Agora uma sincronização que falha tenta de novo sozinha (5 s, 10 s, 20 s, 30 s, depois a cada minuto) e o app sincroniza ao voltar para a frente."
+  },
+  {
+   "date": "2026-12-23",
    "text": "EX-15 concluído: o e-mail de trocar senha chegou ao Gmail do celular do Icaro com o visual novo, em espanhol. F3-2 registra a entrega pelo SMTP do Sun; faltam Android, iPhone pelo Safari e endereços fora da equipe."
   },
   {
