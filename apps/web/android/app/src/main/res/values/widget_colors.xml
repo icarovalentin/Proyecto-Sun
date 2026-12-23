@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- V11-5 home-screen widget (approved drawing): light theme. -->
+    <color name="widget_bg">#F6F1E7</color>
+    <color name="widget_cell">#FFFFFF</color>
+    <color name="widget_ink">#1D1B2C</color>
+    <color name="widget_muted">#665F73</color>
+    <color name="widget_add">#FF7A1A</color>
+    <color name="widget_add_ink">#1D1B2C</color>
+</resources>

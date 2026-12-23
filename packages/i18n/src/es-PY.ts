@@ -321,6 +321,15 @@ export const esPY = {
   'reminders.notifTitle': 'Guardia en 2 horas',
   'reminders.notifBody': '{inst} · {start} → {end}',
   'reminders.unknownInst': 'Guardia',
+  'widget.next': 'PRÓXIMA GUARDIA',
+  'widget.owed': 'POR COBRAR',
+  'widget.add': 'Registrar guardia',
+  'widget.empty': 'Sin guardias próximas',
+  'widget.emptySub': 'Registrá la próxima desde acá',
+  'widget.openLots':
+    '{count, plural, =0 {Nada pendiente} one {# lote abierto} other {# lotes abiertos}}',
+  'widget.until': 'hasta {time}',
+  'widget.when': '{day} · {time}',
   'ajustes.dataSection': 'TUS DATOS',
   'ajustes.cloudTitle': 'Copia local lista',
   'ajustes.exportJson': 'Exportar copia de seguridad (JSON)',
@@ -856,6 +865,7 @@ export const esPY = {
     'El lote de <b>{inst} · {month}</b> vuelve a pendiente y {count, plural, one {tu guardia se puede editar otra vez} other {tus # guardias se pueden editar otra vez}}. Se borra el registro del cobro del {date}.',
   'cobro.unmarkConfirm': 'Desmarcar cobro',
   'cobro.keepPaid': 'Mantener cobrado',
+  'cobro.photoError': 'No se pudo guardar la foto. Probá con otra.',
   'guardia.deleteTitle': '¿Eliminar esta guardia?',
   'guardia.deleteText':
     '{jornada} en <b>{inst}</b> el {date} · {amount}. Sale del calendario y de los totales.',
