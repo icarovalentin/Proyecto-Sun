@@ -87,3 +87,22 @@ anotada para revisão. Ficou assim:
    Icaro para a escrita. Se o decreto excluir os serviços de saúde, isso vai no nome do feriado.
 4. **Para rever:** se o Icaro preferir que o app sugira feriado nos dias dos decretos de 2026, a
    mudança é aplicar os traslados na tabela com o contrato V5; os testes acima mostram o que muda.
+
+## Revisão de 23/12/2026
+
+- As 13 datas de 2027 da tabela e do seed batem, uma a uma, com a lista publicada pela imprensa em
+  21/12/2026, que segue a Lei 7544/2025
+  ([ABC Color, 21/12/2026](https://www.abc.com.py/nacionales/2026/12/21/feriados-paraguay-2027-cuando-caen-y-cuantos-findes-largos-habra/)).
+  Nada muda na tabela.
+- O decreto anual que traslada os feriados móveis de 2027 (12/06, 20/06 e 29/09) ainda não saiu.
+  A mesma matéria diz que "esa disposición anual aún no fue emitida", e nenhum decreto adicional
+  de 2027 foi anunciado.
+- No [Portal de Normas y Decretos](https://decretos.presidencia.gov.py/), os decretos mais recentes
+  listados em 23/12 (até o 7385/2026, de 22/12/2026) não tratam de feriados de 2027. O último sobre
+  dias de descanso é o asueto de 24/12/2026 para o setor público, que não é feriado nacional. A busca
+  por texto do portal não funcionou (devolve resultados sem relação), então a conferência foi pela
+  lista dos decretos mais recentes.
+- Ainda pode sair decreto até 31/12 ou já em 2027, como nos anos anteriores. Por isso o item não
+  fecha: repetir a consulta em 30/12/2026 e, se não houver decreto, de novo quando sair. Como de
+  2027 em diante o feriado no Registro é manual, um decreto novo não muda valores sozinho; ele só
+  entra na tela de Feriados como informação, com a autorização do Icaro.
