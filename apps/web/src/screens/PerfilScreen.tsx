@@ -7,6 +7,7 @@ import { initialsFrom } from '../ui/names';
 import { DISPLAY, PATH, Svg, circleBtn } from '../ui/sol';
 import { useDesktop } from '../ui/useDesktop';
 import { PerfilDesktop } from './PerfilDesktop';
+import { ReminderSwitches } from '../reminders/RemindersSettings';
 
 export interface PerfilScreenProps {
   onNavigate: (route: AppRoute, opts?: { institutionId?: string }) => void;
@@ -56,6 +57,7 @@ export function PerfilScreen({ onNavigate, onOpenGestureDemo }: PerfilScreenProp
   if (desktop) {
     return (
       <PerfilDesktop
+        alertsSlot={<ReminderSwitches inset={0} />}
         t={t}
         displayName={displayName}
         prefs={prefs}

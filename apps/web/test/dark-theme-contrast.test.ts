@@ -126,7 +126,11 @@ describe('V11-2 lote 2: seletor, sobreposições e feriados', () => {
   });
 
   it('vincula o seletor ao estado ARIA e a borda de feriado ao token Solsticio', () => {
-    const settings = readFileSync(resolve(__dirname, '../src/screens/AjustesScreen.tsx'), 'utf8');
+    // The AVISOS switches moved to the shared ReminderSwitches block (V11-1).
+    const settings = readFileSync(
+      resolve(__dirname, '../src/reminders/RemindersSettings.tsx'),
+      'utf8',
+    );
     const registro = readFileSync(resolve(__dirname, '../src/screens/RegistroScreen.tsx'), 'utf8');
     expect(settings).toMatch(/role="switch"\s+aria-checked=\{on\}[\s\S]*?className="sol-switch"/);
     expect(styles).toMatch(/\.sol-switch\s*\{[^}]*background: var\(--track\)/);
