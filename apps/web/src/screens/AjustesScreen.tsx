@@ -8,6 +8,7 @@ import { ValidationException } from '../data/store';
 import type { AppRoute } from '../routes';
 import type { ThemeMode } from '../theme';
 import { DISPLAY, PATH, Svg, circleBtn, eyebrow } from '../ui/sol';
+import { ReminderSwitches } from '../reminders/RemindersSettings';
 
 export interface AjustesScreenProps {
   onNavigate: (route: AppRoute) => void;
@@ -82,34 +83,6 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
   const rowBody: CSSProperties = { flex: '1 1 0%', display: 'flex', flexDirection: 'column' };
   const sub: CSSProperties = { fontSize: 12, fontWeight: 600, color: 'var(--muted)' };
   const line = '1px solid var(--line-soft)';
-
-  const switchRow = (title: string, subtitle: string, on: boolean, toggle: () => void) => (
-    <div
-      style={{
-        minHeight: 63,
-        padding: '0px 14px',
-        display: 'flex',
-        alignItems: 'center',
-        gap: 12,
-        borderBottom: line,
-      }}
-    >
-      <span style={rowBody}>
-        <b style={{ fontSize: 14.5 }}>{title}</b>
-        <span style={sub}>{subtitle}</span>
-      </span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={on}
-        aria-label={title}
-        onClick={toggle}
-        className="sol-switch"
-      >
-        <span className="sol-switch-knob" aria-hidden="true" />
-      </button>
-    </div>
-  );
 
   const actionRow = (icon: ReactNode, text: string, onClick: () => void, last: boolean) => (
     <button
@@ -322,18 +295,7 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
       <section style={sec}>
         <span style={label}>{t.t('ajustes.alertsSection')}</span>
         <div style={group}>
-          {switchRow(
-            t.t('ajustes.remShift'),
-            t.t('ajustes.remShiftSub'),
-            prefs.reminderBefore2h,
-            () => void store.savePrefs({ reminderBefore2h: !prefs.reminderBefore2h }),
-          )}
-          {switchRow(
-            t.t('ajustes.remDue'),
-            t.t('ajustes.remDueSub'),
-            prefs.reminderOverdue,
-            () => void store.savePrefs({ reminderOverdue: !prefs.reminderOverdue }),
-          )}
+          <ReminderSwitches />
         </div>
       </section>
 

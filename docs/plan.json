@@ -2339,6 +2339,10 @@
   {
    "date": "2026-12-22",
    "text": "Icaro aprovou os desenhos de Equipos (Sol del equipo, celular e PC) e do bloco Avisos dos lembretes. Telas de Equipos na main (PRs 206 e 207), com a função ainda bloqueada; a migração I-10 segue esperando o OK dele."
+  },
+  {
+   "date": "2026-12-22",
+   "text": "V11-1: bloco AVISOS no desenho aprovado, em Ajustes e no Perfil do computador (próximo aviso, horário silencioso opcional e estado da permissão do navegador dentro do bloco). Falta o aviso nativo do Android."
   }
  ]
 }
