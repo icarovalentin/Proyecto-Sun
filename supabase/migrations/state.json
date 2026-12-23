@@ -10,7 +10,8 @@
     "20261204010000_pin_sync_trigger_search_path",
     "20261204020000_holiday_previous_date",
     "20261204020001_validated_calendar",
-    "20261208000000_guardia_cobertura"
+    "20261208000000_guardia_cobertura",
+    "20261223000000_pagos_parciales"
   ],
-  "updatedAt": "2026-12-08T00:00:00.000Z"
+  "updatedAt": "2026-12-23T09:26:56.218Z"
 }

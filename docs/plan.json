@@ -632,7 +632,7 @@
    "title": "Segunda conta de teste no build de teste",
    "what": "O build dedicado de teste pode liberar uma conta adicional por e-mail, para testar criar e apagar conta. Como o id dela só existe depois do cadastro, a conta só abre quando o servidor de login confirma o dono do token (id, e-mail e e-mail confirmado), no login, na restauração e nos eventos. Dado salvo no aparelho não basta e, sem conexão, a conta adicional fica fechada. O par principal e o app de produção não mudam (PR #240).",
    "doneWhen": "os testes provam o bloqueio de token de outra conta, e-mail diferente, token inválido, falta de conexão e identidade só declarada; o Robin aprova o PR.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "V11-1",
@@ -736,7 +736,7 @@
    "title": "Pagamentos parciais",
    "what": "Registrar parciais de um lote de verdade (no MVP, só nota).",
    "doneWhen": "um lote aceita mais de um pagamento.",
-   "status": "backlog"
+   "status": "andamento"
   }
  ],
  "rules": [
@@ -1132,6 +1132,15 @@
     "V2-2"
    ],
    "step": "Uns 15 minutos, no PC, com a conta sunshift.app@gmail.com. No Google Cloud Console, crie um projeto \"Sun\", ative a Google Drive API e preencha a tela de consentimento OAuth (app Sun, e-mail de suporte sunshift.app@gmail.com, permissão só da pasta do app no Drive). Em Credenciais, crie um ID de cliente OAuth do tipo Aplicativo da Web com a origem https://sunguardias.vercel.app. Depois mande aqui só o ID de cliente (termina em .apps.googleusercontent.com); ele não é senha. Nunca mande a chave secreta. O ID do Android (pacote com.kodaapps.sun) a equipe do OpenBot cria depois com a impressão SHA-1 do build."
+  },
+  {
+   "id": "I-13",
+   "title": "Aplicar a migração de pagamentos parciais no Supabase",
+   "status": "resolvido",
+   "unblocks": [
+    "V2-3"
+   ],
+   "step": "Resolvido em 23/12: a pedido do Icaro, o Robin aplicou a migração no Supabase e conferiu a tabela, as regras de acesso e os totais dos dados existentes. Falta testar com sincronização real antes de ligar a função no app."
   }
  ],
  "paused": [
@@ -2473,6 +2482,10 @@
   {
    "date": "2026-12-23",
    "text": "EX-20 (ajuste pedido pelo Robin no PR #240): a conta adicional do build de teste só abre depois que o servidor confirma a identidade; o que está salvo no aparelho não é mais aceito como prova. A confirmação não é reaproveitada (sem conexão ou com a sessão revogada, a conta fecha) e uma saída durante a consulta mantém a conta fechada."
+  },
+  {
+   "date": "2026-12-23",
+   "text": "V2-3 (pagamentos parciais): em 23/12, a pedido do Icaro, o Robin aplicou no Supabase a migração da tabela pagos (I-13) e a registrou no repositório. A tabela está vazia, com acesso só do dono, e os dados que já existiam não mudaram. A função continua desligada no app (features.ts) até ser testada com sincronização real em conta de teste."
   }
  ]
 }

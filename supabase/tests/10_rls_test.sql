@@ -346,4 +346,91 @@ do $$ begin
   assert (select name from public.institutions limit 1) = 'IPS Ingavi', 'Ana institution stays intact';
   assert not exists (select 1 from public.cobros where note = 'Bruno'), 'Bruno did not change Ana cobros';
 end $$;
+-- V2-3 pagos parciales: Ana records partial payments; anonymous visitors see none.
+do $$ begin
+  assert has_table_privilege('authenticated', 'public.pagos', 'INSERT'), 'authenticated can add pagos';
+  assert not has_table_privilege('authenticated', 'public.pagos', 'DELETE'), 'pagos are soft-deleted only';
+  assert not has_table_privilege('anon', 'public.pagos', 'SELECT'), 'anon cannot read pagos';
+end $$;
+set role authenticated;
+set request.jwt.claim.sub = 'aaaaaaaa-0000-4000-8000-000000000001';
+insert into public.pagos (id, institution_id, period, paid_on, amount, created_at, updated_at) values
+  ('77777777-7777-4777-8777-777777777771', '11111111-1111-4111-8111-111111111111', '2027-02',
+   '2027-03-02', 2000000, now(), now()),
+  ('77777777-7777-4777-8777-777777777772', '11111111-1111-4111-8111-111111111111', '2027-02',
+   '2027-03-16', 1456000, now(), now());
+do $$ begin
+  assert (select count(*) from public.pagos) = 2, 'Ana sees her two partial payments';
+  begin
+    insert into public.pagos (id, institution_id, period, paid_on, amount, created_at, updated_at)
+    values (gen_random_uuid(), '11111111-1111-4111-8111-111111111111', '2027-02', '2027-03-20', 0,
+            now(), now());
+    raise exception 'a partial payment must be more than zero';
+  exception when check_violation then null;
+  end;
+  update public.pagos set amount = 1, updated_at = now() - interval '1 day'
+    where id = '77777777-7777-4777-8777-777777777771';
+  assert (select amount from public.pagos where id = '77777777-7777-4777-8777-777777777771') = 2000000,
+    'an older copy of a payment never overwrites a newer one';
+end $$;
+reset role;
+
+-- Isolated fictional accounts: ownership and institution checks for partial payments.
+insert into auth.users (id, raw_user_meta_data) values ('bbbbbbbb-0000-4000-8000-000000000002', '{}');
+set role authenticated;
+set request.jwt.claim.sub = 'bbbbbbbb-0000-4000-8000-000000000002';
+insert into public.institutions (id,name,color,rates,times,dia_pago,created_at,updated_at)
+values ('33333333-3333-4333-8333-333333333333','Bruno','#0D9488','{}','{}',5,now(),now());
+insert into public.pagos (id,institution_id,period,paid_on,amount,created_at,updated_at)
+values ('88888888-8888-4888-8888-888888888888','33333333-3333-4333-8333-333333333333','2027-02','2027-03-02',42,now(),now());
+do $$ begin
+  assert (select count(*) from public.pagos)=1, 'Bruno sees only his payment';
+  assert not exists (select 1 from public.pagos where id='77777777-7777-4777-8777-777777777771'), 'Bruno cannot read Ana payment';
+  update public.pagos set amount=99,updated_at=now()+interval '1 day' where id='77777777-7777-4777-8777-777777777771';
+  assert not found, 'Bruno cannot update Ana payment';
+  begin
+    insert into public.pagos(id,institution_id,period,paid_on,amount,created_at,updated_at)
+    values(gen_random_uuid(),'11111111-1111-4111-8111-111111111111','2027-02','2027-03-02',1,now(),now());
+    raise exception 'foreign institution insert should fail';
+  exception when insufficient_privilege then null; end;
+  begin
+    update public.pagos set institution_id='11111111-1111-4111-8111-111111111111',updated_at=now()+interval '1 day'
+    where id='88888888-8888-4888-8888-888888888888';
+    raise exception 'foreign institution update should fail';
+  exception when insufficient_privilege then null; end;
+end $$;
+-- Bruno cannot write rows owned by Ana, nor move his own row to Ana, nor delete anything.
+do $$ begin
+  begin
+    insert into public.pagos(id,user_id,institution_id,period,paid_on,amount,created_at,updated_at)
+    values(gen_random_uuid(),'aaaaaaaa-0000-4000-8000-000000000001','33333333-3333-4333-8333-333333333333','2027-02','2027-03-02',1,now(),now());
+    raise exception 'insert with foreign user_id should fail';
+  exception when insufficient_privilege then null; end;
+  begin
+    insert into public.pagos(id,user_id,institution_id,period,paid_on,amount,created_at,updated_at)
+    values(gen_random_uuid(),'aaaaaaaa-0000-4000-8000-000000000001','11111111-1111-4111-8111-111111111111','2027-02','2027-03-02',1,now(),now());
+    raise exception 'insert with foreign user_id and institution should fail';
+  exception when insufficient_privilege then null; end;
+  begin
+    update public.pagos set user_id='aaaaaaaa-0000-4000-8000-000000000001',updated_at=now()+interval '1 day'
+    where id='88888888-8888-4888-8888-888888888888';
+    raise exception 'moving a payment to another account should fail';
+  exception when insufficient_privilege then null; end;
+  begin
+    delete from public.pagos where id='77777777-7777-4777-8777-777777777771';
+    raise exception 'delete of a foreign payment should fail';
+  exception when insufficient_privilege then null; end;
+  begin
+    delete from public.pagos where id='88888888-8888-4888-8888-888888888888';
+    raise exception 'delete of an own payment should fail (soft delete only)';
+  exception when insufficient_privilege then null; end;
+  assert (select count(*) from public.pagos)=1, 'Bruno still has exactly his one payment';
+end $$;
+set request.jwt.claim.sub = 'aaaaaaaa-0000-4000-8000-000000000001';
+do $$ begin
+  assert (select count(*) from public.pagos)=2, 'Ana sees only her payments';
+  assert (select amount from public.pagos where id='77777777-7777-4777-8777-777777777771')=2000000, 'Ana payment unchanged after Bruno attempts';
+  assert not exists (select 1 from public.pagos where id='88888888-8888-4888-8888-888888888888'), 'Ana cannot read Bruno payment';
+end $$;
+reset role;
 \echo 'RLS tests passed'
