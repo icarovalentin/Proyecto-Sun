@@ -163,7 +163,12 @@ describe('V2-3 partial payment screens', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: /Guardar pago/ }));
     });
-    expect(screen.getByText('No se pudo guardar el cobro. Intentá de nuevo.')).toBeInTheDocument();
+    // The real write runs on IndexedDB first, so the message comes a moment later.
+    await vi.waitFor(() =>
+      expect(
+        screen.getByText('No se pudo guardar el cobro. Intentá de nuevo.'),
+      ).toBeInTheDocument(),
+    );
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: /Guardar pago/ }));
     });
