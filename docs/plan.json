@@ -2338,6 +2338,10 @@
    "date": "2026-12-22",
    "text": "V11-1: bloco AVISOS no desenho aprovado, em Ajustes e no Perfil do computador (próximo aviso, horário silencioso opcional e estado da permissão do navegador dentro do bloco). Falta o aviso nativo do Android."
 
+  },
+  {
+   "date": "2026-12-22",
+   "text": "Equipos no computador como no desenho aprovado: o sol do equipo fica fixo à esquerda e as abas mudam só a coluna da direita; tela bloqueada e convite também em duas colunas. A função continua bloqueada."
   }
  ]
 }
