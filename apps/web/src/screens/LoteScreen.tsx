@@ -2,6 +2,7 @@ import { COUNTRIES, formatNumber, parseMoney } from '@sun/core';
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { capitalize } from '../calendar/calendarModel';
 import { useSun } from '../data/SunContext';
+import { ValidationException } from '../data/store';
 import { batchBreakdown, shortDayLower } from '../finanzas/finanzasModel';
 import {
   PartialChoiceField,
@@ -66,6 +67,8 @@ export function LoteScreen({
     amount: string;
     dateError: boolean;
     amountError: boolean;
+    /** V2-3: message key when the payment cannot be saved (more than what is left, etc.). */
+    amountMsg?: string;
     choice: PartialChoice;
   } | null>(null);
   const [confirmUnmark, setConfirmUnmark] = useState(false);
@@ -208,12 +211,24 @@ export function LoteScreen({
       partialPayments &&
       (batch.paidSoFar > 0 || (amount < left && paySheet.choice === 'partial'))
     ) {
-      await store.addBatchPayment(
-        batch.institutionId,
-        batch.period,
-        { paidOn: paySheet.date, amount },
-        { close: amount < left && paySheet.choice === 'close' },
-      );
+      if (amount > left) {
+        setPaySheet({ ...paySheet, amountMsg: 'error.cobro.amountOverRemaining' });
+        amountInput.current?.focus();
+        return;
+      }
+      try {
+        await store.addBatchPayment(
+          batch.institutionId,
+          batch.period,
+          { paidOn: paySheet.date, amount },
+          { close: amount < left && paySheet.choice === 'close' },
+        );
+      } catch (err) {
+        // E.g. another device closed this batch meanwhile: say so instead of failing silently.
+        const key = err instanceof ValidationException ? err.errors[0] : undefined;
+        setPaySheet({ ...paySheet, amountMsg: key ?? 'error.cobro.amountInvalid' });
+        return;
+      }
     } else {
       await store.markBatchPaid(batch.institutionId, batch.period, {
         paidOn: paySheet.date,
@@ -385,8 +400,16 @@ export function LoteScreen({
                 prefix={currency.symbol}
                 inputMode="numeric"
                 value={paySheet.amount}
-                onChange={(v) => setPaySheet({ ...paySheet, amount: v, amountError: false })}
-                error={paySheet.amountError ? t.t('error.cobro.amountInvalid') : undefined}
+                onChange={(v) =>
+                  setPaySheet({ ...paySheet, amount: v, amountError: false, amountMsg: undefined })
+                }
+                error={
+                  paySheet.amountError
+                    ? t.t('error.cobro.amountInvalid')
+                    : paySheet.amountMsg
+                      ? t.t(paySheet.amountMsg)
+                      : undefined
+                }
               />
             </div>
           </div>

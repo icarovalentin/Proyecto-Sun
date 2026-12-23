@@ -109,6 +109,22 @@ describe('V2-3 partial payment screens', () => {
     await vi.waitFor(() => expect(batch().status).toBe('cobrado'));
   });
 
+  it('says so, and saves nothing, when the next payment goes past what is left', async () => {
+    const { store, inst, batch } = await setup();
+    await act(() =>
+      store.addBatchPayment(inst.id, '2026-11', { paidOn: '2026-12-02', amount: 200_000 }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Registrar otro pago/ }));
+    fireEvent.change(screen.getByLabelText('MONTO RECIBIDO'), { target: { value: '500.000' } });
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: /^Marcar cobrado$/ }).at(-1)!);
+    });
+    expect(
+      screen.getByText('El pago supera lo que falta cobrar de este lote.'),
+    ).toBeInTheDocument();
+    expect(batch()).toMatchObject({ paidSoFar: 200_000, cobro: null });
+  });
+
   it('works as before while the feature is off', async () => {
     const { batch } = await setup(false);
     openSheetWith('200.000');
