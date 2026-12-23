@@ -311,9 +311,23 @@ export const ptBR: Catalog = {
     'Notificações bloqueadas neste navegador. Libere nas configurações do site (o cadeado ao lado do endereço).',
   'reminders.permUnsupported':
     'Este navegador não aceita notificações. Sua preferência fica salva para quando usar um aparelho compatível.',
+  'reminders.permDefaultTitleAndroid': 'Falta permitir os avisos neste aparelho',
+  'reminders.permDeniedAndroid':
+    'Notificações bloqueadas. Ative os avisos do Sun nas configurações do aparelho.',
+  'reminders.permUnsupportedAndroid':
+    'Este aparelho não aceita avisos do Sun. Sua preferência fica salva para quando usar um aparelho compatível.',
   'reminders.notifTitle': 'Plantão em 2 horas',
   'reminders.notifBody': '{inst} · {start} → {end}',
   'reminders.unknownInst': 'Plantão',
+  'widget.next': 'PRÓXIMO PLANTÃO',
+  'widget.owed': 'A RECEBER',
+  'widget.add': 'Registrar plantão',
+  'widget.empty': 'Sem plantões marcados',
+  'widget.emptySub': 'Registre o próximo por aqui',
+  'widget.openLots':
+    '{count, plural, =0 {Nada pendente} one {# lote aberto} other {# lotes abertos}}',
+  'widget.until': 'até {time}',
+  'widget.when': '{day} · {time}',
   'ajustes.dataSection': 'SEUS DADOS',
   'ajustes.cloudTitle': 'Cópia local pronta',
   'ajustes.exportJson': 'Exportar backup (JSON)',
@@ -845,6 +859,7 @@ export const ptBR: Catalog = {
     'O lote de <b>{inst} · {month}</b> volta a pendente e {count, plural, one {seu plantão pode ser editado de novo} other {seus # plantões podem ser editados de novo}}. O registro do pagamento de {date} é apagado.',
   'cobro.unmarkConfirm': 'Desmarcar pagamento',
   'cobro.keepPaid': 'Manter recebido',
+  'cobro.photoError': 'Não foi possível guardar a foto. Tente com outra.',
   'guardia.deleteTitle': 'Excluir este plantão?',
   'guardia.deleteText':
     '{jornada} em <b>{inst}</b> em {date} · {amount}. Sai do calendário e dos totais.',

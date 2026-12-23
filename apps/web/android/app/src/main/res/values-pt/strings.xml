@@ -2,4 +2,13 @@
 <resources>
     <string name="app_name">Sun</string>
     <string name="title_activity_main">Sun - Gestão de Plantões</string>
+    <string name="widget_large_label">Sun · próximo plantão</string>
+    <string name="widget_small_label">Sun · próximo plantão (pequeno)</string>
+    <string name="widget_large_desc">Seu próximo plantão, o que falta receber e um botão para registrar.</string>
+    <string name="widget_small_desc">Seu próximo plantão e um atalho para registrar.</string>
+    <string name="widget_open_app">Abra o Sun para ver seus plantões</string>
+    <string name="widget_next_default">PRÓXIMO PLANTÃO</string>
+    <string name="widget_add_default">Registrar plantão</string>
+    <string name="reminder_channel_name">Lembretes de plantão</string>
+    <string name="reminder_channel_desc">Avisos antes de começar cada plantão</string>
 </resources>

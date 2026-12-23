@@ -4,4 +4,13 @@
     <string name="title_activity_main">Sun - Gestor de guardias</string>
     <string name="package_name" translatable="false">com.kodaapps.sun</string>
     <string name="custom_url_scheme" translatable="false">com.kodaapps.sun</string>
+    <string name="widget_large_label">Sun · próxima guardia</string>
+    <string name="widget_small_label">Sun · próxima guardia (chico)</string>
+    <string name="widget_large_desc">Tu próxima guardia, lo que falta cobrar y un botón para registrar.</string>
+    <string name="widget_small_desc">Tu próxima guardia y un atajo para registrar.</string>
+    <string name="widget_open_app">Abrí Sun para ver tus guardias</string>
+    <string name="widget_next_default">PRÓXIMA GUARDIA</string>
+    <string name="widget_add_default">Registrar guardia</string>
+    <string name="reminder_channel_name">Recordatorios de guardia</string>
+    <string name="reminder_channel_desc">Avisos antes de empezar cada guardia</string>
 </resources>

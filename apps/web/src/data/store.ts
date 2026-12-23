@@ -74,6 +74,7 @@ import {
   SunDatabase,
   syncOnce,
   withSyncLock,
+  type CobroPhoto,
   type MetaItem,
   type RemoteStore,
   type SyncReport,
@@ -283,6 +284,30 @@ export interface SunBackup {
   guardias: Guardia[];
   cobros: Cobro[];
   prefs?: Partial<DevicePrefs>;
+  /** V12-1: receipt photos of the cobros above (optional; older backups have none). */
+  cobroPhotos?: CobroPhoto[];
+}
+
+/** About 3 MB of JPEG once decoded; the app saves far smaller photos (longest side 1600 px). */
+export const COBRO_PHOTO_MAX_CHARS = 4_000_000;
+const COBRO_PHOTO_DATA_URL = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+
+export function isValidCobroPhoto(value: unknown): value is CobroPhoto {
+  if (!value || typeof value !== 'object') return false;
+  const p = value as Partial<CobroPhoto>;
+  return (
+    typeof p.cobroId === 'string' &&
+    p.cobroId.length > 0 &&
+    typeof p.dataUrl === 'string' &&
+    p.dataUrl.length <= COBRO_PHOTO_MAX_CHARS &&
+    COBRO_PHOTO_DATA_URL.test(p.dataUrl) &&
+    typeof p.width === 'number' &&
+    typeof p.height === 'number' &&
+    p.width > 0 &&
+    p.height > 0 &&
+    typeof p.createdAt === 'string' &&
+    Number.isFinite(Date.parse(p.createdAt))
+  );
 }
 
 export interface SunState {
@@ -1572,7 +1597,43 @@ export class SunStore {
 
   async unmarkBatchPaid(cobro: Cobro): Promise<void> {
     await this.repo.unmarkPaid(cobro);
+    // The receipt belongs to the cobro record that unmarking erases.
+    await this.db.cobroPhotos.delete(cobro.id);
+    this.notifyCobroPhotos();
     await this.refreshAndPersist();
+  }
+
+  private readonly cobroPhotoListeners = new Set<() => void>();
+
+  /** V12-1: the receipt photo of a cobro, if one was saved on this device. */
+  async getCobroPhoto(cobroId: string): Promise<CobroPhoto | null> {
+    return (await this.db.cobroPhotos.get(cobroId)) ?? null;
+  }
+
+  async saveCobroPhoto(
+    cobroId: string,
+    photo: Pick<CobroPhoto, 'dataUrl' | 'width' | 'height'>,
+  ): Promise<CobroPhoto> {
+    const record: CobroPhoto = { cobroId, ...photo, createdAt: this.clock.now() };
+    if (!isValidCobroPhoto(record)) throw new ValidationException(['cobro.photoError']);
+    await this.db.cobroPhotos.put(record);
+    this.notifyCobroPhotos();
+    return record;
+  }
+
+  async removeCobroPhoto(cobroId: string): Promise<void> {
+    await this.db.cobroPhotos.delete(cobroId);
+    this.notifyCobroPhotos();
+  }
+
+  /** Called whenever a receipt photo is saved or removed; returns the unsubscribe. */
+  subscribeCobroPhotos(listener: () => void): () => void {
+    this.cobroPhotoListeners.add(listener);
+    return () => this.cobroPhotoListeners.delete(listener);
+  }
+
+  private notifyCobroPhotos(): void {
+    for (const listener of this.cobroPhotoListeners) listener();
   }
 
   async saveSignupProgress(progress: SignupProgress): Promise<void> {
@@ -1648,6 +1709,10 @@ export class SunStore {
       this.repo.list('guardias', { includeDeleted: true }),
       this.repo.list('cobros', { includeDeleted: true }),
     ]);
+    const liveCobros = new Set(cobros.filter((c) => !c.deletedAt).map((c) => c.id));
+    const cobroPhotos = (await this.db.cobroPhotos.toArray()).filter((p) =>
+      liveCobros.has(p.cobroId),
+    );
     const payload: SunBackup = {
       version: 1,
       exportedAt: this.clock.now(),
@@ -1656,6 +1721,7 @@ export class SunStore {
       guardias,
       cobros,
       prefs: this.state.prefs,
+      ...(cobroPhotos.length ? { cobroPhotos } : {}),
     };
     return JSON.stringify(payload, null, 2);
   }
@@ -1673,9 +1739,11 @@ export class SunStore {
         this.db.outbox,
         this.db.trash,
         this.db.meta,
+        this.db.cobroPhotos,
       ],
       async () => {
         await Promise.all([
+          this.db.cobroPhotos.clear(),
           this.db.profiles.clear(),
           this.db.institutions.clear(),
           this.db.guardias.clear(),
@@ -1726,6 +1794,15 @@ export class SunStore {
       }
       for (const c of backup.cobros) {
         if (!c || typeof c !== 'object' || validateCobro(c).length) {
+          throw new ValidationException(['ajustes.importError']);
+        }
+      }
+      if (backup.cobroPhotos !== undefined) {
+        const cobroIds = new Set(backup.cobros.map((c) => c.id));
+        if (
+          !Array.isArray(backup.cobroPhotos) ||
+          backup.cobroPhotos.some((p) => !isValidCobroPhoto(p) || !cobroIds.has(p.cobroId))
+        ) {
           throw new ValidationException(['ajustes.importError']);
         }
       }
@@ -1812,6 +1889,24 @@ export class SunStore {
             await this.repo.save(entity, next as never);
           }
         }
+        // A restore brings back the backup's own receipts: with replace, any photo the
+        // backup does not carry goes, and in every mode a photo whose cobro is no longer
+        // marked paid goes, so an older backup never leaves a stale receipt behind.
+        const keptPhotoIds = new Set((backup.cobroPhotos ?? []).map((p) => p.cobroId));
+        const activeCobroIds = new Set(
+          (await this.db.cobros.toArray()).filter((c) => !c.deletedAt).map((c) => c.id),
+        );
+        const stalePhotoIds = (await this.db.cobroPhotos.toArray())
+          .map((p) => p.cobroId)
+          .filter(
+            (id) => !activeCobroIds.has(id) || (opts?.replace === true && !keptPhotoIds.has(id)),
+          );
+        if (stalePhotoIds.length) await this.db.cobroPhotos.bulkDelete(stalePhotoIds);
+        if (backup.cobroPhotos?.length) {
+          await this.db.cobroPhotos.bulkPut(
+            backup.cobroPhotos.filter((p) => activeCobroIds.has(p.cobroId)),
+          );
+        }
         if (backup.prefs) {
           const merged = { ...this.state.prefs, ...backup.prefs };
           merged.theme = normalizeThemeMode(merged.theme);
@@ -1820,6 +1915,7 @@ export class SunStore {
         }
       }),
     );
+    this.notifyCobroPhotos();
     await this.refreshAndPersist();
     return {
       institutions: backup.institutions.filter((i) => !i.deletedAt).length,

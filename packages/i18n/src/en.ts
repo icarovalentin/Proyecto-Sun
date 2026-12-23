@@ -310,9 +310,23 @@ export const en: Catalog = {
     'Notifications are blocked in this browser. Allow them in the site settings (the lock next to the address).',
   'reminders.permUnsupported':
     'This browser does not support notifications. Your preference is saved for a compatible device.',
+  'reminders.permDefaultTitleAndroid': 'Reminders are not allowed on this device yet',
+  'reminders.permDeniedAndroid':
+    'Notifications are blocked. Allow Sun reminders in the device settings.',
+  'reminders.permUnsupportedAndroid':
+    'This device does not support Sun reminders. Your preference is saved for a compatible device.',
   'reminders.notifTitle': 'Shift in 2 hours',
   'reminders.notifBody': '{inst} · {start} → {end}',
   'reminders.unknownInst': 'Shift',
+  'widget.next': 'NEXT SHIFT',
+  'widget.owed': 'TO COLLECT',
+  'widget.add': 'Log a shift',
+  'widget.empty': 'No upcoming shifts',
+  'widget.emptySub': 'Log the next one from here',
+  'widget.openLots':
+    '{count, plural, =0 {Nothing pending} one {# open batch} other {# open batches}}',
+  'widget.until': 'until {time}',
+  'widget.when': '{day} · {time}',
   'ajustes.dataSection': 'YOUR DATA',
   'ajustes.cloudTitle': 'Local backup ready',
   'ajustes.exportJson': 'Export backup (JSON)',
@@ -839,6 +853,7 @@ export const en: Catalog = {
     'The <b>{inst} · {month}</b> batch goes back to pending and {count, plural, one {its shift can be edited again} other {its # shifts can be edited again}}. The payment record of {date} is deleted.',
   'cobro.unmarkConfirm': 'Unmark payment',
   'cobro.keepPaid': 'Keep as paid',
+  'cobro.photoError': "Couldn't save the photo. Try another one.",
   'guardia.deleteTitle': 'Delete this shift?',
   'guardia.deleteText':
     '{jornada} at <b>{inst}</b> on {date} · {amount}. It leaves the calendar and the totals.',
