@@ -2400,11 +2400,11 @@
   },
   {
    "date": "2026-12-23",
-   "text": "V2-3 dados: um lote aceita mais de um pagamento; fecha sozinho quando a soma chega ao total ou quando a pessoa diz que não vem mais. Entra no backup. Desligado no app (features.ts) até a migração I-13. Gravações de pagamento passam uma de cada vez e conferem a soma na mesma transação que grava (toque duplo ou duas abas não passam do total); desmarcar o cobro tira os parciais por exclusão lógica na mesma transação; erro ao ler os pagamentos agora aparece, em vez de mostrar o lote como não pago."
+   "text": "V2-3 dados: um lote aceita mais de um pagamento; fecha sozinho quando a soma chega ao total ou quando a pessoa diz que não vem mais. Entra no backup. Desligado no app (features.ts) até a migração I-13. Gravações de pagamento passam uma de cada vez e conferem a soma na mesma transação que grava (toque duplo ou duas abas não passam do total); desmarcar o cobro tira os parciais por exclusão lógica na mesma transação; erro ao ler os pagamentos agora aparece, em vez de mostrar o lote como não pago; cada gravação leva um código da tela, então repetir depois de uma falha duvidosa não duplica o pagamento."
   },
   {
    "date": "2026-12-23",
-   "text": "V2-3 telas como no desenho aprovado: a folha de cobro pergunta se um valor menor é parcial ou final, e o lote mostra Cobro parcial, a barra do que entrou e os pagamentos. Desligado até a migração I-13. Toque duplo em Guardar pago grava uma vez só; se gravar ou desmarcar falhar, a tela diz \"No se pudo…\" e mantém o que foi digitado."
+   "text": "V2-3 telas como no desenho aprovado: a folha de cobro pergunta se um valor menor é parcial ou final, e o lote mostra Cobro parcial, a barra do que entrou e os pagamentos. Desligado até a migração I-13. Toque duplo em Guardar pago grava uma vez só; se gravar ou desmarcar falhar, a tela diz \"No se pudo…\" e mantém o que foi digitado; tentar de novo depois de uma falha não duplica o pagamento."
   },
   {
    "date": "2026-12-23",

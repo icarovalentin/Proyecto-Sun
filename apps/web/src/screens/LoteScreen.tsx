@@ -70,6 +70,8 @@ export function LoteScreen({
     /** V2-3: message key when the payment cannot be saved (more than what is left, etc.). */
     amountMsg?: string;
     choice: PartialChoice;
+    /** V2-3: one id per open sheet, so a retry after an unclear failure saves nothing twice. */
+    requestId: string;
   } | null>(null);
   const [confirmUnmark, setConfirmUnmark] = useState(false);
   /** A write in flight: a second tap waits for it instead of saving twice. */
@@ -191,6 +193,7 @@ export function LoteScreen({
         dateError: false,
         amountError: false,
         choice: 'partial',
+        requestId: store.newPaymentRequestId(),
       });
     }
   };
@@ -248,7 +251,7 @@ export function LoteScreen({
           await store.addBatchPayment(
             batch.institutionId,
             batch.period,
-            { paidOn: paySheet.date, amount },
+            { paidOn: paySheet.date, amount, requestId: paySheet.requestId },
             { close: amount < left && paySheet.choice === 'close' },
           );
         } else {
