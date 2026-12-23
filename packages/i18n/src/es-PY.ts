@@ -869,6 +869,8 @@ export const esPY = {
   'cobro.closeOption': 'Me pagaron menos y no va a haber más',
   'cobro.closeOptionSub': 'Se cierra el lote y la diferencia queda anotada.',
   'cobro.savePayment': 'Guardar pago',
+  'cobro.saveFailed': 'No se pudo guardar el cobro. Intentá de nuevo.',
+  'cobro.unmarkFailed': 'No se pudo desmarcar el cobro. Intentá de nuevo.',
   'guardia.deleteTitle': '¿Eliminar esta guardia?',
   'guardia.deleteText':
     '{jornada} en <b>{inst}</b> el {date} · {amount}. Sale del calendario y de los totales.',

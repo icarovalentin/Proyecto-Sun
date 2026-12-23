@@ -860,6 +860,8 @@ export const en: Catalog = {
   'cobro.closeOption': 'They paid less and no more will come',
   'cobro.closeOptionSub': 'The batch closes and the difference is noted.',
   'cobro.savePayment': 'Save payment',
+  'cobro.saveFailed': 'Could not save the payment. Try again.',
+  'cobro.unmarkFailed': 'Could not unmark the payment. Try again.',
   'guardia.deleteTitle': 'Delete this shift?',
   'guardia.deleteText':
     '{jornada} at <b>{inst}</b> on {date} · {amount}. It leaves the calendar and the totals.',

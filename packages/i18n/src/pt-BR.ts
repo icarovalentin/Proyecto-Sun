@@ -865,6 +865,8 @@ export const ptBR: Catalog = {
   'cobro.closeOption': 'Pagaram menos e não vai ter mais',
   'cobro.closeOptionSub': 'O lote fecha e a diferença fica anotada.',
   'cobro.savePayment': 'Guardar pagamento',
+  'cobro.saveFailed': 'Não foi possível salvar o pagamento. Tente de novo.',
+  'cobro.unmarkFailed': 'Não foi possível desmarcar o pagamento. Tente de novo.',
   'guardia.deleteTitle': 'Excluir este plantão?',
   'guardia.deleteText':
     '{jornada} em <b>{inst}</b> em {date} · {amount}. Sai do calendário e dos totais.',

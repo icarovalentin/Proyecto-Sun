@@ -72,6 +72,10 @@ export function LoteScreen({
     choice: PartialChoice;
   } | null>(null);
   const [confirmUnmark, setConfirmUnmark] = useState(false);
+  /** A write in flight: a second tap waits for it instead of saving twice. */
+  const savingRef = useRef(false);
+  const [saving, setSaving] = useState(false);
+  const [unmarkFailed, setUnmarkFailed] = useState(false);
   const { status: pdfStatus, generate: generatePdf } = useInforme();
 
   useDirtyForm(paySheet !== null);
@@ -191,52 +195,76 @@ export function LoteScreen({
     }
   };
 
-  const handleUnmark = async () => {
-    setConfirmUnmark(false);
-    if (batch.cobro) await store.unmarkBatchPaid(batch.cobro);
+  const runSaving = async (work: () => Promise<void>) => {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      await work();
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
   };
 
-  const handleMarkPaid = async () => {
-    if (!paySheet) return;
-    const amount = parseMoney(paySheet.amount, currency);
-    const dateError = !/^\d{4}-\d{2}-\d{2}$/.test(paySheet.date);
-    const amountError = amount === null || amount <= 0;
-    if (dateError || amountError) {
-      setPaySheet({ ...paySheet, dateError, amountError });
-      (dateError ? dateInput : amountInput).current?.focus();
-      return;
-    }
-    if (amount === null) return;
-    if (
-      partialPayments &&
-      (batch.paidSoFar > 0 || (amount < left && paySheet.choice === 'partial'))
-    ) {
-      if (amount > left) {
-        setPaySheet({ ...paySheet, amountMsg: 'error.cobro.amountOverRemaining' });
-        amountInput.current?.focus();
-        return;
-      }
+  const handleUnmark = () =>
+    runSaving(async () => {
+      setConfirmUnmark(false);
+      if (!batch.cobro) return;
       try {
-        await store.addBatchPayment(
-          batch.institutionId,
-          batch.period,
-          { paidOn: paySheet.date, amount },
-          { close: amount < left && paySheet.choice === 'close' },
-        );
-      } catch (err) {
-        // E.g. another device closed this batch meanwhile: say so instead of failing silently.
-        const key = err instanceof ValidationException ? err.errors[0] : undefined;
-        setPaySheet({ ...paySheet, amountMsg: key ?? 'error.cobro.amountInvalid' });
+        await store.unmarkBatchPaid(batch.cobro);
+      } catch {
+        setUnmarkFailed(true);
+        setTimeout(() => setUnmarkFailed(false), 4000);
+      }
+    });
+
+  /** Message for a refused or failed save: the store's reason, or a plain "try again". */
+  const saveErrorKey = (err: unknown) =>
+    err instanceof ValidationException ? (err.errors[0] ?? 'cobro.saveFailed') : 'cobro.saveFailed';
+
+  const handleMarkPaid = () =>
+    runSaving(async () => {
+      if (!paySheet) return;
+      const amount = parseMoney(paySheet.amount, currency);
+      const dateError = !/^\d{4}-\d{2}-\d{2}$/.test(paySheet.date);
+      const amountError = amount === null || amount <= 0;
+      if (dateError || amountError) {
+        setPaySheet({ ...paySheet, dateError, amountError });
+        (dateError ? dateInput : amountInput).current?.focus();
         return;
       }
-    } else {
-      await store.markBatchPaid(batch.institutionId, batch.period, {
-        paidOn: paySheet.date,
-        amountReceived: amount === batch.total ? null : amount,
-      });
-    }
-    setPaySheet(null);
-  };
+      if (amount === null) return;
+      try {
+        if (
+          partialPayments &&
+          (batch.paidSoFar > 0 || (amount < left && paySheet.choice === 'partial'))
+        ) {
+          if (amount > left) {
+            setPaySheet({ ...paySheet, amountMsg: 'error.cobro.amountOverRemaining' });
+            amountInput.current?.focus();
+            return;
+          }
+          await store.addBatchPayment(
+            batch.institutionId,
+            batch.period,
+            { paidOn: paySheet.date, amount },
+            { close: amount < left && paySheet.choice === 'close' },
+          );
+        } else {
+          await store.markBatchPaid(batch.institutionId, batch.period, {
+            paidOn: paySheet.date,
+            amountReceived: amount === batch.total ? null : amount,
+          });
+        }
+      } catch (err) {
+        // E.g. another device closed this batch meanwhile, or the write failed: say so in the
+        // sheet, which stays open with what was typed, instead of failing silently.
+        setPaySheet({ ...paySheet, amountMsg: saveErrorKey(err) });
+        return;
+      }
+      setPaySheet(null);
+    });
 
   const handleShare = async () => {
     const lines = [
@@ -361,6 +389,12 @@ export function LoteScreen({
         </div>
       )}
 
+      {unmarkFailed && (
+        <div role="alert" className="sol-undo-toast">
+          <span>{t.t('cobro.unmarkFailed')}</span>
+        </div>
+      )}
+
       {paySheet && (
         <SolSheet gap={12} onClose={() => setPaySheet(null)} label={t.t('cobro.sheetTitle')}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -431,7 +465,7 @@ export function LoteScreen({
               <Rich text={t.t('cobro.lockNote', { count: batch.count })} />
             </SolNote>
           )}
-          <SolBtn kind="ink" icon="check" onClick={() => void handleMarkPaid()}>
+          <SolBtn kind="ink" icon="check" disabled={saving} onClick={() => void handleMarkPaid()}>
             {sheetKeepsOpen ? t.t('cobro.savePayment') : t.t('cobro.confirm')}
           </SolBtn>
           <SolLink onClick={() => setPaySheet(null)}>{t.t('common.cancel')}</SolLink>
@@ -458,7 +492,7 @@ export function LoteScreen({
           }
           actions={
             <>
-              <SolBtn kind="ink" h={54} onClick={() => void handleUnmark()}>
+              <SolBtn kind="ink" h={54} disabled={saving} onClick={() => void handleUnmark()}>
                 {t.t('cobro.unmarkConfirm')}
               </SolBtn>
               <SolBtn kind="ghost" h={54} onClick={() => setConfirmUnmark(false)}>

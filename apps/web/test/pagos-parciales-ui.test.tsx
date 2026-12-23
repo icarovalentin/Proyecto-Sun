@@ -15,6 +15,7 @@ const dbs: SunDatabase[] = [];
 
 afterEach(async () => {
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   for (const db of dbs.splice(0)) await db.delete();
 });
@@ -123,6 +124,48 @@ describe('V2-3 partial payment screens', () => {
       screen.getByText('El pago supera lo que falta cobrar de este lote.'),
     ).toBeInTheDocument();
     expect(batch()).toMatchObject({ paidSoFar: 200_000, cobro: null });
+  });
+
+  it('saves once when the save button is tapped twice', async () => {
+    const { store, batch } = await setup();
+    const spy = vi.spyOn(store, 'addBatchPayment');
+    openSheetWith('200.000');
+    const save = screen.getByRole('button', { name: /Guardar pago/ });
+    await act(async () => {
+      fireEvent.click(save);
+      fireEvent.click(save);
+    });
+    await vi.waitFor(() => expect(batch()).toMatchObject({ paidSoFar: 200_000 }));
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(batch().pagos).toHaveLength(1);
+  });
+
+  it('keeps the sheet open with a message when the save fails', async () => {
+    const { store, batch } = await setup();
+    vi.spyOn(store, 'addBatchPayment').mockRejectedValueOnce(new Error('disk full'));
+    openSheetWith('200.000');
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Guardar pago/ }));
+    });
+    expect(screen.getByText('No se pudo guardar el cobro. Intentá de nuevo.')).toBeInTheDocument();
+    expect(screen.getByLabelText('MONTO RECIBIDO')).toBeInTheDocument();
+    expect(batch()).toMatchObject({ paidSoFar: 0, cobro: null });
+  });
+
+  it('says so when unmarking the cobro fails', async () => {
+    const { store, inst, batch } = await setup();
+    await act(async () => {
+      await store.markBatchPaid(inst.id, '2026-11', { paidOn: '2026-12-02', amountReceived: null });
+    });
+    vi.spyOn(store, 'unmarkBatchPaid').mockRejectedValueOnce(new Error('disk full'));
+    fireEvent.click(screen.getAllByRole('button', { name: /Desmarcar cobro/ }).at(0)!);
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: /Desmarcar cobro/ }).at(-1)!);
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'No se pudo desmarcar el cobro. Intentá de nuevo.',
+    );
+    expect(batch().status).toBe('cobrado');
   });
 
   it('works as before while the feature is off', async () => {
