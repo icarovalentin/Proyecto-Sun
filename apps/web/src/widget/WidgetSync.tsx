@@ -27,33 +27,12 @@ export function setWidgetPlugin(next: SunWidgetPluginApi | null | undefined): vo
   plugin = next;
 }
 
-/** Sends the widget's data whenever what it shows changes (Android app only). */
-export function WidgetSync({ api = getWidgetPlugin() }: { api?: SunWidgetPluginApi | null }) {
-  const { state } = useSun();
-  // The next guardia changes as time passes, so recompute every 10 minutes.
-  const minute = useNowMinute(10 * 60_000);
-  const data = useMemo(
-    () =>
-      state.ready
-        ? buildWidgetData({
-            guardias: state.guardias,
-            institutions: state.institutions,
-            batches: state.batches,
-            t: state.t,
-            nowMinute: minute,
-          })
-        : // Not ready yet (loading, sign-out or account switch): clear any data from a
-          // previous account before the app paints instead of keeping it on the home screen.
-          buildWidgetData({
-            guardias: [],
-            institutions: [],
-            batches: [],
-            t: state.t,
-            nowMinute: minute,
-          }),
-    [state.ready, state.guardias, state.institutions, state.batches, state.t, minute],
-  );
-
+/**
+ * Sends one snapshot at a time to the Android widget. Only the newest pending snapshot is kept,
+ * and a snapshot equal to the last completed one is only skipped when nothing else is in flight,
+ * so returning to A while B is still being written queues A again instead of leaving B on screen.
+ */
+export function useWidgetDataSync(api: SunWidgetPluginApi | null, data: WidgetData): void {
   const lastSent = useRef('');
   const queued = useRef<{ key: string; data: WidgetData } | null>(null);
   const sending = useRef(false);
@@ -63,7 +42,9 @@ export function WidgetSync({ api = getWidgetPlugin() }: { api?: SunWidgetPluginA
   useEffect(() => {
     if (!apiRef.current) return;
     const key = JSON.stringify(data);
-    if (key === lastSent.current) return;
+    // While a write is in flight (or queued), equal-to-last is not a no-op: returning to the
+    // previous snapshot must supersede the newer snapshot that is still being written.
+    if (!sending.current && !queued.current && key === lastSent.current) return;
     // Keep only the newest snapshot; one plugin write runs at a time so a slow older
     // update can never finish after a newer one and overwrite the widget with stale data.
     queued.current = { key, data };
@@ -93,6 +74,35 @@ export function WidgetSync({ api = getWidgetPlugin() }: { api?: SunWidgetPluginA
     };
     flush();
   }, [api, data]);
+}
+
+/** Sends the widget's data whenever what it shows changes (Android app only). */
+export function WidgetSync({ api = getWidgetPlugin() }: { api?: SunWidgetPluginApi | null }) {
+  const { state } = useSun();
+  // The next guardia changes as time passes, so recompute every 10 minutes.
+  const minute = useNowMinute(10 * 60_000);
+  const data = useMemo(
+    () =>
+      state.ready
+        ? buildWidgetData({
+            guardias: state.guardias,
+            institutions: state.institutions,
+            batches: state.batches,
+            t: state.t,
+            nowMinute: minute,
+          })
+        : // Not ready yet (loading, sign-out or account switch): clear any data from a
+          // previous account before the app paints instead of keeping it on the home screen.
+          buildWidgetData({
+            guardias: [],
+            institutions: [],
+            batches: [],
+            t: state.t,
+            nowMinute: minute,
+          }),
+    [state.ready, state.guardias, state.institutions, state.batches, state.t, minute],
+  );
+  useWidgetDataSync(api, data);
   return null;
 }
 

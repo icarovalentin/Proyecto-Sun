@@ -11,6 +11,7 @@ import { SunProvider } from '../src/data/SunContext';
 import { SunStore } from '../src/data/store';
 import { buildWidgetData, WIDGET_UPCOMING_MAX } from '../src/widget/widgetModel';
 import {
+  useWidgetDataSync,
   useWidgetLaunchRoute,
   WidgetSync,
   type SunWidgetPluginApi,
@@ -234,6 +235,64 @@ describe('widget sync in the app', () => {
       await Promise.resolve();
     });
     expect(api.update).toHaveBeenCalledTimes(2);
+  });
+
+  it('queues A again when returning to A while B is still being written', async () => {
+    const a = buildWidgetData({
+      guardias: [],
+      institutions: [],
+      batches: [],
+      t,
+      nowMinute: startMinute('2026-12-18', '12:00'),
+    });
+    const b = buildWidgetData({
+      guardias: [g('a', '2026-12-19', '19:00', '07:00')],
+      institutions: [inst],
+      batches: [batch('pendiente', 1_000)],
+      t,
+      nowMinute: startMinute('2026-12-18', '12:00'),
+    });
+    const pending: Array<{ resolve: () => void; data: unknown }> = [];
+    const api: SunWidgetPluginApi = {
+      update: vi.fn(
+        ({ data }: { data: unknown }) =>
+          new Promise<void>((resolve) => pending.push({ resolve, data })),
+      ),
+      takeLaunchRoute: vi.fn(async () => ({ route: null })),
+    };
+    const { rerender } = renderHook(
+      ({ data }: { data: typeof a }) => useWidgetDataSync(api, data),
+      { initialProps: { data: a } },
+    );
+    await act(async () => {});
+    expect(api.update).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      pending[0]!.resolve();
+      await Promise.resolve();
+    });
+    expect(pending).toHaveLength(1);
+
+    // B starts writing and stays pending; returning to A must not be skipped.
+    rerender({ data: b });
+    await act(async () => {});
+    expect(api.update).toHaveBeenCalledTimes(2);
+    expect(pending).toHaveLength(2);
+
+    rerender({ data: a });
+    await act(async () => {});
+    expect(api.update).toHaveBeenCalledTimes(2);
+
+    await act(async () => {
+      pending[1]!.resolve();
+      await Promise.resolve();
+    });
+    expect(api.update).toHaveBeenCalledTimes(3);
+    expect(pending[2]!.data).toEqual(a);
+    await act(async () => {
+      pending[2]!.resolve();
+      await Promise.resolve();
+    });
+    expect(api.update).toHaveBeenCalledTimes(3);
   });
 
   it('opens Registrar guardia when the widget button asked for it', async () => {
