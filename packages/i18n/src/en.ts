@@ -318,6 +318,15 @@ export const en: Catalog = {
   'reminders.notifTitle': 'Shift in 2 hours',
   'reminders.notifBody': '{inst} · {start} → {end}',
   'reminders.unknownInst': 'Shift',
+  'widget.next': 'NEXT SHIFT',
+  'widget.owed': 'TO COLLECT',
+  'widget.add': 'Log a shift',
+  'widget.empty': 'No upcoming shifts',
+  'widget.emptySub': 'Log the next one from here',
+  'widget.openLots':
+    '{count, plural, =0 {Nothing pending} one {# open batch} other {# open batches}}',
+  'widget.until': 'until {time}',
+  'widget.when': '{day} · {time}',
   'ajustes.dataSection': 'YOUR DATA',
   'ajustes.cloudTitle': 'Local backup ready',
   'ajustes.exportJson': 'Export backup (JSON)',
@@ -865,6 +874,7 @@ export const en: Catalog = {
   'cobro.savePayment': 'Save payment',
   'cobro.saveFailed': 'Could not save the payment. Try again.',
   'cobro.unmarkFailed': 'Could not unmark the payment. Try again.',
+  'cobro.photoError': "Couldn't save the photo. Try another one.",
   'guardia.deleteTitle': 'Delete this shift?',
   'guardia.deleteText':
     '{jornada} at <b>{inst}</b> on {date} · {amount}. It leaves the calendar and the totals.',

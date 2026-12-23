@@ -64,6 +64,12 @@ interface SyncState {
   lastAttempt: string | null;
 }
 
+/**
+ * Waits between automatic retries after a failed sync. The Android WebView does not always fire
+ * `online` when the connection comes back, so a failed sync retries by itself as well.
+ */
+export const SYNC_RETRY_DELAYS_MS = [5_000, 10_000, 20_000, 30_000, 60_000] as const;
+
 function nowHHMM(): string {
   const d = new Date();
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -73,11 +79,14 @@ export function SunProvider({
   store: providedStore,
   auth: providedAuth,
   remote: providedRemote,
+  retryDelaysMs = SYNC_RETRY_DELAYS_MS,
   children,
 }: {
   store?: SunStore;
   auth?: AuthController;
   remote?: RemoteStore | null;
+  /** Test seam: waits between automatic retries after a failed sync. */
+  retryDelaysMs?: readonly number[];
   children: ReactNode;
 }) {
   const authCtrl = useMemo(
@@ -301,6 +310,39 @@ export function SunProvider({
     window.addEventListener('online', onOnline);
     return () => window.removeEventListener('online', onOnline);
   }, [user, remote, syncNow]);
+
+  // Sync again when the app comes back to the front (reopened from the background).
+  useEffect(() => {
+    if (typeof document === 'undefined' || !user || !remote) return;
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void syncNow();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [user, remote, syncNow]);
+
+  // Retry by itself after a failed sync, waiting a little longer each time.
+  const failedRetries = useRef(0);
+  const [retryTick, setRetryTick] = useState(0);
+  useEffect(() => {
+    if (!syncState || syncState.store !== store) return;
+    if (syncState.status === 'synced') {
+      failedRetries.current = 0;
+      return;
+    }
+    if (syncState.status !== 'error' || !user || !remote || !retryDelaysMs.length) return;
+    const delay = retryDelaysMs[Math.min(failedRetries.current, retryDelaysMs.length - 1)];
+    const id = window.setTimeout(() => {
+      failedRetries.current++;
+      // Still offline: wait again instead of giving up until an `online` event that may not come.
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        setRetryTick((tick) => tick + 1);
+        return;
+      }
+      void syncNow();
+    }, delay);
+    return () => window.clearTimeout(id);
+  }, [syncState, store, user, remote, retryDelaysMs, retryTick, syncNow]);
 
   // Debounced sync after local mutations queued in outbox
   useEffect(() => {

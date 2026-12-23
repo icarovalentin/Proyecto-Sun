@@ -67,6 +67,7 @@ import {
 } from './screens/DatosScreens';
 import { EquiposScreen } from './screens/EquiposScreen';
 import { ReminderScheduler } from './reminders/ReminderScheduler';
+import { useWidgetLaunchRoute, WidgetSync } from './widget/WidgetSync';
 import type { PeriodFilter } from './finanzas/finanzasModel';
 import { FinanzasScreen } from './screens/FinanzasScreen';
 import { GuardiaDetalleScreen } from './screens/GuardiaDetalleScreen';
@@ -532,6 +533,9 @@ function SunShellRouter({
       setOnboardingFlow(false);
     }
   }, [needsOnboarding, auth.user, state.institutions.length, state.guardias.length]);
+
+  // V11-5: "Registrar guardia" on the home-screen widget opens the registro screen.
+  useWidgetLaunchRoute(navigate, state.ready && !needsOnboarding && !onboardingFlow);
 
   const signupAccount = auth.user?.signupOnboarding ? auth.user.id : null;
   const hasGuardiaHistory = state.guardias.length > 0 || state.deletedGuardias.length > 0;
@@ -1149,6 +1153,7 @@ export function SunApp({
       <SwUpdateGate t={t} />
       <PostCommitRecoveryGate />
       <ReminderScheduler />
+      <WidgetSync />
     </SunProvider>
   );
 }

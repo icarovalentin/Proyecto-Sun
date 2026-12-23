@@ -319,6 +319,15 @@ export const ptBR: Catalog = {
   'reminders.notifTitle': 'Plantão em 2 horas',
   'reminders.notifBody': '{inst} · {start} → {end}',
   'reminders.unknownInst': 'Plantão',
+  'widget.next': 'PRÓXIMO PLANTÃO',
+  'widget.owed': 'A RECEBER',
+  'widget.add': 'Registrar plantão',
+  'widget.empty': 'Sem plantões marcados',
+  'widget.emptySub': 'Registre o próximo por aqui',
+  'widget.openLots':
+    '{count, plural, =0 {Nada pendente} one {# lote aberto} other {# lotes abertos}}',
+  'widget.until': 'até {time}',
+  'widget.when': '{day} · {time}',
   'ajustes.dataSection': 'SEUS DADOS',
   'ajustes.cloudTitle': 'Cópia local pronta',
   'ajustes.exportJson': 'Exportar backup (JSON)',
@@ -870,6 +879,7 @@ export const ptBR: Catalog = {
   'cobro.savePayment': 'Guardar pagamento',
   'cobro.saveFailed': 'Não foi possível salvar o pagamento. Tente de novo.',
   'cobro.unmarkFailed': 'Não foi possível desmarcar o pagamento. Tente de novo.',
+  'cobro.photoError': 'Não foi possível guardar a foto. Tente com outra.',
   'guardia.deleteTitle': 'Excluir este plantão?',
   'guardia.deleteText':
     '{jornada} em <b>{inst}</b> em {date} · {amount}. Sai do calendário e dos totais.',
