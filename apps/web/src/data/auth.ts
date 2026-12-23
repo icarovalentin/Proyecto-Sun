@@ -50,6 +50,26 @@ function mapSupabaseUser(
   };
 }
 
+function debugStorageArea(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+function isAllowedDebugSession(value: string, debugGuard: DebugAccountGuard): boolean {
+  try {
+    const parsed = JSON.parse(value) as {
+      user?: { id?: string; email?: string | null };
+    };
+    const raw = parsed.user;
+    return !!raw?.id && debugGuard.isAllowed({ id: raw.id, email: raw.email });
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Creates a browser Supabase client when VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY are configured.
  * Returns null in offline builds and unit tests so the app never fails without env vars.
@@ -73,33 +93,29 @@ export function createBrowserSupabaseClient(
             storageKey: 'sun-debug-auth',
             storage: {
               getItem: async (key: string) => {
-                const value = window.localStorage.getItem(key);
-                if (!value) return null;
                 try {
-                  const parsed = JSON.parse(value) as {
-                    user?: { id?: string; email?: string | null };
-                  };
-                  const raw = parsed.user;
-                  return raw?.id && debugGuard.isAllowed({ id: raw.id, email: raw.email })
-                    ? value
-                    : null;
+                  const value = debugStorageArea()?.getItem(key);
+                  if (!value) return null;
+                  return isAllowedDebugSession(value, debugGuard) ? value : null;
                 } catch {
                   return null;
                 }
               },
               setItem: async (key: string, value: string) => {
+                if (!isAllowedDebugSession(value, debugGuard)) return;
                 try {
-                  const parsed = JSON.parse(value) as {
-                    user?: { id?: string; email?: string | null };
-                  };
-                  const raw = parsed.user;
-                  if (!raw?.id || !debugGuard.isAllowed({ id: raw.id, email: raw.email })) return;
+                  debugStorageArea()?.setItem(key, value);
                 } catch {
-                  return;
+                  // Storage full or unavailable: the session simply is not persisted.
                 }
-                window.localStorage.setItem(key, value);
               },
-              removeItem: async (key: string) => window.localStorage.removeItem(key),
+              removeItem: async (key: string) => {
+                try {
+                  debugStorageArea()?.removeItem(key);
+                } catch {
+                  // Storage unavailable: nothing to remove.
+                }
+              },
             },
           }
         : {}),

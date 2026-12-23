@@ -65,4 +65,16 @@ describe('debug session storage', () => {
     expect(createClient.mock.lastCall![2].auth.storage).toBeUndefined();
     expect(createClient.mock.lastCall![2].auth.storageKey).toBeUndefined();
   });
+
+  it('blocks the session when the debug build has no valid test account configured', async () => {
+    vi.stubEnv('MODE', 'sun-debug');
+    vi.stubEnv('VITE_SUN_DEBUG_ALLOWED_USER_IDS', '');
+    vi.stubEnv('VITE_SUN_DEBUG_ALLOWED_EMAILS', '');
+    const { storage, storageKey } = openClient();
+    const value = JSON.stringify({ user: { id: 'fictional-a', email: 'a@example.invalid' } });
+    await storage.setItem(storageKey, value);
+    expect(localStorage.getItem(storageKey)).toBeNull();
+    localStorage.setItem(storageKey, value);
+    expect(await storage.getItem(storageKey)).toBeNull();
+  });
 });
