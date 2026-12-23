@@ -1338,6 +1338,19 @@
    "items": [
     "V2-2"
    ]
+  },
+  {
+   "id": "P-21",
+   "title": "Build novo do emulador com a reconexão (PR #237) e a exportação",
+   "status": "pausado",
+   "since": "2026-12-23",
+   "reason": "O Icaro disse \"Agora não\" ao build novo às 04:56 de 23/12 (horário de Brasília). Sem esse build, o emulador fica sem o PR #237, então a reconexão do F3-3 e a prova da exportação no aparelho (F3-5 e F4-1) não podem ser refeitas.",
+   "unblock": "O Icaro pedir o build novo. Aí a equipe do OpenBot gera o APK com a main atual, refaz a reconexão do F3-3 e prova a exportação do F3-5 e do F4-1.",
+   "items": [
+    "F3-3",
+    "F3-5",
+    "F4-1"
+   ]
   }
  ],
  "log": [
@@ -2424,7 +2437,7 @@
   },
   {
    "date": "2026-12-23",
-   "text": "Testes do MVP no emulador (relato da equipe do OpenBot, madrugada de 23/12 em horário de Brasília, build da main + PR #228): F3-1 concluído. F3-5 e F4-1 passaram no emulador, mas seguem abertos até provar no aparelho a entrega dos arquivos exportados (ressalva do Robin: os testes do PR #233 são simulados). F3-4 passou em conflitos e lixeira e segue aberto até provar os cobros offline que viram um só pagamento. F3-3, F3-7 e F0-9 seguem abertos. MVP 28/40."
+   "text": "Testes do MVP no emulador (relato da equipe do OpenBot, madrugada de 23/12 em horário de Brasília, build da main + PR #228): F3-1 concluído. F3-5 e F4-1 passaram no emulador, mas seguem abertos até provar no aparelho a entrega dos arquivos exportados (ressalva do Robin: os testes do PR #233 são simulados). F3-4 passou em conflitos e lixeira e segue aberto até provar os cobros offline que viram um só pagamento. F3-3, F3-7 e F0-9 seguem abertos. MVP 28/40. O build novo, que leva o PR #237 e permite refazer F3-3, F3-5 e F4-1, ficou em Pausados (P-21) até o Icaro pedir."
   }
  ]
 }
