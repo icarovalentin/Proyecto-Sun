@@ -414,9 +414,9 @@
    "id": "F3-5",
    "phase": "F3",
    "title": "Backup e exportação",
-   "what": "Importação local atômica preserva versões anteriores e sincroniza exclusões dos registros conhecidos no modo substituir. Backup JSON preserva a origem. JSON, CSV e PDF foram gerados e auditados no QA offline, mas isso não substitui a prova real de P-13. Falta login e sessão real para conferir as exportações no Android. Em 23/12 (madrugada, horário de Brasília), a equipe do OpenBot conferiu no emulador, com o build da main mais o PR #228, backup e exportações com login e sessão reais.",
+   "what": "Importação local atômica preserva versões anteriores e sincroniza exclusões dos registros conhecidos no modo substituir. Backup JSON preserva a origem. JSON, CSV e PDF foram gerados e auditados no QA offline, mas isso não substitui a prova real de P-13. Falta login e sessão real para conferir as exportações no Android. Em 23/12 (Brasília), a equipe do OpenBot conferiu no emulador o backup com login e sessão reais. A entrega dos arquivos exportados no aparelho ainda não está provada: os testes do PR #233 (PDF) são simulados, segundo o Robin.",
    "doneWhen": "restaurar um backup deixa o app idêntico.",
-   "status": "concluido"
+   "status": "andamento"
   },
   {
    "id": "F3-6",
@@ -446,9 +446,9 @@
    "id": "F4-1",
    "phase": "F4",
    "title": "QA dos fluxos principais",
-   "what": "Registrar, mover, cobrar, desmarcar, editar bloqueado, exportar e sincronizar. O Icaro confirmou as opções de exportação em Ajustes. A conferência dos arquivos no Android segue pendente em P-13. Em 23/12 (madrugada, horário de Brasília), a equipe do OpenBot conferiu no emulador, com o build da main mais o PR #228, os fluxos principais no Android.",
+   "what": "Registrar, mover, cobrar, desmarcar, editar bloqueado, exportar e sincronizar. O Icaro confirmou as opções de exportação em Ajustes. A conferência dos arquivos no Android segue pendente em P-13. Em 23/12 (Brasília), a equipe do OpenBot conferiu no emulador registrar, mover, cobrar, desmarcar, editar bloqueado e sincronizar. Falta provar no aparelho a exportação dos arquivos (P-13).",
    "doneWhen": "os fluxos passam na web e no Android.",
-   "status": "concluido"
+   "status": "andamento"
   },
   {
    "id": "F4-2",
@@ -2416,7 +2416,7 @@
   },
   {
    "date": "2026-12-23",
-   "text": "Testes do MVP no emulador (relato da equipe do OpenBot, madrugada de 23/12 em horário de Brasília, build da main + PR #228): F3-1, F3-5 e F4-1 passaram e foram concluídos. F3-4 passou em conflitos e lixeira, mas segue aberto até provar os cobros offline que viram um só pagamento. F3-3, F3-7 e F0-9 seguem abertos. MVP 30/40."
+   "text": "Testes do MVP no emulador (relato da equipe do OpenBot, madrugada de 23/12 em horário de Brasília, build da main + PR #228): F3-1 concluído. F3-5 e F4-1 passaram no emulador, mas seguem abertos até provar no aparelho a entrega dos arquivos exportados (ressalva do Robin: os testes do PR #233 são simulados). F3-4 passou em conflitos e lixeira e segue aberto até provar os cobros offline que viram um só pagamento. F3-3, F3-7 e F0-9 seguem abertos. MVP 28/40."
   }
  ]
 }
