@@ -667,6 +667,8 @@ export const ptBR: Catalog = {
   'error.cobro.amountInvalid': 'Informe um valor válido maior que zero.',
   'error.cobro.alreadyPaid': 'Este lote já está recebido.',
   'error.cobro.amountOverRemaining': 'O pagamento passa do que falta receber deste lote.',
+  'error.cobro.savedBefore':
+    'Este pagamento já foi salvo. Feche e confira a lista de pagamentos antes de mudar.',
   'error.recalculate.cobroExists': 'Já existe cobrança para {period}. Recálculo não permitido.',
   'error.recalculate.concurrentEdit':
     'Um plantão foi editado por outra sessão. Recarregue e tente novamente.',

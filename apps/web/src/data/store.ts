@@ -1688,7 +1688,16 @@ export class SunStore {
           .toArray();
         const prior = requestId ? await this.db.pagos.get(requestId) : undefined;
         if (prior && !prior.deletedAt) {
-          return { pago: prior, cobro: findCobro(cobros, institutionId, period) };
+          const priorCobro = findCobro(cobros, institutionId, period);
+          // The same save sent again: hand back what was written. If the person changed the
+          // amount, the date or chose to close after that first write, never drop the change
+          // in silence and never add a second payment: say the first one is already saved.
+          const changed =
+            prior.amount !== draft.amount ||
+            prior.paidOn !== draft.paidOn ||
+            (opts.close === true && !priorCobro);
+          if (changed) throw new ValidationException(['error.cobro.savedBefore']);
+          return { pago: prior, cobro: priorCobro };
         }
         if (findCobro(cobros, institutionId, period)) {
           throw new ValidationException(['error.cobro.alreadyPaid']);

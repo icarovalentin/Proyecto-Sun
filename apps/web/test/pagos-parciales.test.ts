@@ -172,6 +172,34 @@ describe('V2-3 partial payments', () => {
     expect(batch()).toMatchObject({ status: 'cobrado', paidSoFar: total });
   });
 
+  it('refuses, and keeps one payment, when a retried save comes back with another amount', async () => {
+    const { db, store, inst, batch } = await setup();
+    await store.addBatchPayment(inst.id, '2026-11', {
+      paidOn: '2026-12-02',
+      amount: 200_000,
+      requestId: 'save-1',
+    });
+    await expect(
+      store.addBatchPayment(inst.id, '2026-11', {
+        paidOn: '2026-12-02',
+        amount: 250_000,
+        requestId: 'save-1',
+      }),
+    ).rejects.toMatchObject({ errors: ['error.cobro.savedBefore'] });
+    await expect(
+      store.addBatchPayment(
+        inst.id,
+        '2026-11',
+        { paidOn: '2026-12-02', amount: 200_000, requestId: 'save-1' },
+        { close: true },
+      ),
+    ).rejects.toMatchObject({ errors: ['error.cobro.savedBefore'] });
+    const live = (await db.pagos.toArray()).filter((p) => !p.deletedAt);
+    expect(live).toHaveLength(1);
+    expect(live[0]!.amount).toBe(200_000);
+    expect(batch()).toMatchObject({ paidSoFar: 200_000, cobro: null });
+  });
+
   it('keeps no payment behind when closing the batch fails', async () => {
     const { db, store, inst, batch } = await setup();
     const total = batch().total;
