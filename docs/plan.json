@@ -680,7 +680,7 @@
    "title": "Foto do comprovante",
    "what": "Anexar foto do comprovante ao cobro.",
    "doneWhen": "a foto fica no cobro e no backup.",
-   "status": "backlog"
+   "status": "andamento"
   },
   {
    "id": "V12-2",
@@ -2405,6 +2405,10 @@
   {
    "date": "2026-12-23",
    "text": "V11-1 no Android (ajuste do PR #223 após revisão): quando mais de 48 lembretes vencem no mesmo horário ou chegam fora de ordem, os primeiros 48 disparam e os demais são armados em cascata, inclusive os anteriores ainda não disparados e os irmãos do mesmo lote mesmo que o alarme chegue alguns minutos atrasado. Testes Java de regressão cobrem 60 lembretes simultâneos e 60 em horários distintos com disparos invertidos; o título do lembrete também passou a entrar na chave de ressincronização."
+  },
+  {
+   "date": "2026-12-23",
+   "text": "Icaro aprovou os desenhos de V12-1 (foto do comprovante), V11-5 (widget) e V2-3 (pagamentos parciais). V12-1 em andamento: a foto fica guardada no aparelho, junto do cobro, e entra na cópia de segurança JSON; não vai para a nuvem."
   }
  ]
 }
