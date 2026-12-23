@@ -619,6 +619,14 @@
    "status": "concluido"
   },
   {
+   "id": "EX-19",
+   "phase": "EX",
+   "title": "Sessão persistente no build de teste do emulador",
+   "what": "No modo de depuração (build dedicado de teste), guardar a sessão no armazenamento local do WebView em vez de só na memória, mantendo a trava que aceita somente a conta fictícia configurada. Sem mudar o app de produção.",
+   "doneWhen": "a sessão da conta fictícia permitida continua aberta ao fechar e reabrir o app; conta não autorizada ou configuração inválida continua bloqueada e nada é gravado; testes passam.",
+   "status": "andamento"
+  },
+  {
    "id": "V11-1",
    "phase": "V11",
    "title": "Lembretes push 2 h antes",
@@ -2381,6 +2389,10 @@
   {
    "date": "2026-12-23",
    "text": "V11-1 no Android (correções do PR #223): a lista é salva antes de armar, com cópia de segurança que nunca restaura a conta antiga depois de uma troca; cada alarme tem identidade própria no Android por conta, id e geração, então alarme antigo ou de outra conta não notifica nem remove lembrete novo com o mesmo id; a trava fica presa entre a validação e a notificação; os 48 alarmes mais próximos dentro de 30 dias são armados e o restante fica guardado como reserva, reabastecida sozinha quando um alarme dispara ou o aparelho reinicia. Alarme exato só quando o sistema permite, com fallback inexato compatível com o Play; no Android 13+ o diálogo dispensado mantém a opção de permitir de novo e os textos falam do aparelho. Testes Java de identidade, concorrência, persistência, conta antiga, reserva e reboot, teste instrumentado Android compilado, e testes JS de abertura, troca de conta, reserva nativa e nova tentativa. Falta rodar o teste instrumentado e o build no emulador."
+  },
+  {
+   "date": "2026-12-23",
+   "text": "Build de teste do emulador: a sessão do modo de depuração passa a ficar guardada no armazenamento local do WebView (chave sun-debug-auth), em vez de só na memória, então a conta fictícia permitida entra uma vez e continua ao reabrir; a trava de conta de teste continua filtrando antes de gravar e ao restaurar. O app de produção não muda."
   }
  ]
 }
