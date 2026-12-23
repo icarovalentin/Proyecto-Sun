@@ -399,9 +399,37 @@ do $$ begin
     raise exception 'foreign institution update should fail';
   exception when insufficient_privilege then null; end;
 end $$;
+-- Bruno cannot write rows owned by Ana, nor move his own row to Ana, nor delete anything.
+do $$ begin
+  begin
+    insert into public.pagos(id,user_id,institution_id,period,paid_on,amount,created_at,updated_at)
+    values(gen_random_uuid(),'aaaaaaaa-0000-4000-8000-000000000001','33333333-3333-4333-8333-333333333333','2027-02','2027-03-02',1,now(),now());
+    raise exception 'insert with foreign user_id should fail';
+  exception when insufficient_privilege then null; end;
+  begin
+    insert into public.pagos(id,user_id,institution_id,period,paid_on,amount,created_at,updated_at)
+    values(gen_random_uuid(),'aaaaaaaa-0000-4000-8000-000000000001','11111111-1111-4111-8111-111111111111','2027-02','2027-03-02',1,now(),now());
+    raise exception 'insert with foreign user_id and institution should fail';
+  exception when insufficient_privilege then null; end;
+  begin
+    update public.pagos set user_id='aaaaaaaa-0000-4000-8000-000000000001',updated_at=now()+interval '1 day'
+    where id='88888888-8888-4888-8888-888888888888';
+    raise exception 'moving a payment to another account should fail';
+  exception when insufficient_privilege then null; end;
+  begin
+    delete from public.pagos where id='77777777-7777-4777-8777-777777777771';
+    raise exception 'delete of a foreign payment should fail';
+  exception when insufficient_privilege then null; end;
+  begin
+    delete from public.pagos where id='88888888-8888-4888-8888-888888888888';
+    raise exception 'delete of an own payment should fail (soft delete only)';
+  exception when insufficient_privilege then null; end;
+  assert (select count(*) from public.pagos)=1, 'Bruno still has exactly his one payment';
+end $$;
 set request.jwt.claim.sub = 'aaaaaaaa-0000-4000-8000-000000000001';
 do $$ begin
   assert (select count(*) from public.pagos)=2, 'Ana sees only her payments';
+  assert (select amount from public.pagos where id='77777777-7777-4777-8777-777777777771')=2000000, 'Ana payment unchanged after Bruno attempts';
   assert not exists (select 1 from public.pagos where id='88888888-8888-4888-8888-888888888888'), 'Ana cannot read Bruno payment';
 end $$;
 reset role;
