@@ -2405,6 +2405,10 @@
   {
    "date": "2026-12-23",
    "text": "V2-3 telas como no desenho aprovado: a folha de cobro pergunta se um valor menor é parcial ou final, e o lote mostra Cobro parcial, a barra do que entrou e os pagamentos. Desligado até a migração I-13. Toque duplo em Guardar pago grava uma vez só; se gravar ou desmarcar falhar, a tela diz \"No se pudo…\" e mantém o que foi digitado."
+  },
+  {
+   "date": "2026-12-23",
+   "text": "V2-3 aviso ao desmarcar (desenho aprovado pelo Icaro em 23/12): quando o lote foi fechado por pagamentos parciais, o diálogo de desmarcar lista cada pagamento que sai, com dia e valor, e o botão vira \"Desmarcar y borrar pagos\". Cobro marcado de uma vez fica igual. Desligado até a migração I-13."
   }
  ]
 }

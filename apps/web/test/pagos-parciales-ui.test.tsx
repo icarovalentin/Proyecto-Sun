@@ -168,6 +168,34 @@ describe('V2-3 partial payment screens', () => {
     expect(batch().status).toBe('cobrado');
   });
 
+  it('lists the partial payments that go before unmarking a cobro they closed', async () => {
+    const { store, inst, batch } = await setup();
+    await act(async () => {
+      await store.addBatchPayment(inst.id, '2026-11', { paidOn: '2026-12-02', amount: 200_000 });
+      await store.addBatchPayment(inst.id, '2026-11', { paidOn: '2026-12-03', amount: 400_000 });
+    });
+    expect(batch().status).toBe('cobrado');
+    fireEvent.click(screen.getAllByRole('button', { name: /Desmarcar cobro/ }).at(0)!);
+    const dialog = screen.getByRole('alertdialog');
+    expect(dialog).toHaveTextContent('También se borran los 2 pagos parciales');
+    expect(dialog).toHaveTextContent(/200\.000/);
+    expect(dialog).toHaveTextContent(/400\.000/);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Desmarcar y borrar pagos' }));
+    });
+    await vi.waitFor(() => expect(batch()).toMatchObject({ cobro: null, paidSoFar: 0, pagos: [] }));
+  });
+
+  it('keeps the usual unmark dialog for a cobro marked at once', async () => {
+    const { store, inst } = await setup();
+    await act(async () => {
+      await store.markBatchPaid(inst.id, '2026-11', { paidOn: '2026-12-02', amountReceived: null });
+    });
+    fireEvent.click(screen.getAllByRole('button', { name: /Desmarcar cobro/ }).at(0)!);
+    expect(screen.getByRole('alertdialog')).not.toHaveTextContent('pagos parciales');
+    expect(screen.queryByRole('button', { name: 'Desmarcar y borrar pagos' })).toBeNull();
+  });
+
   it('works as before while the feature is off', async () => {
     const { batch } = await setup(false);
     openSheetWith('200.000');

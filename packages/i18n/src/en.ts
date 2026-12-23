@@ -845,6 +845,9 @@ export const en: Catalog = {
   'cobro.unmarkText':
     'The <b>{inst} · {month}</b> batch goes back to pending and {count, plural, one {its shift can be edited again} other {its # shifts can be edited again}}. The payment record of {date} is deleted.',
   'cobro.unmarkConfirm': 'Unmark payment',
+  'cobro.unmarkConfirmPagos': 'Unmark and delete payments',
+  'cobro.unmarkPagosNote':
+    '{count, plural, one {<b>The partial payment you recorded is deleted too.</b> If you get paid again, you will need to record it again.} other {<b>The # partial payments you recorded are deleted too.</b> If you get paid again, you will need to record them again.}}',
   'cobro.keepPaid': 'Keep as paid',
   'lote.partialBadge': 'Partly paid',
   'lote.partialPaid': 'Received {amount}',

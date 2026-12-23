@@ -851,6 +851,9 @@ export const ptBR: Catalog = {
   'cobro.unmarkText':
     'O lote de <b>{inst} · {month}</b> volta a pendente e {count, plural, one {seu plantão pode ser editado de novo} other {seus # plantões podem ser editados de novo}}. O registro do pagamento de {date} é apagado.',
   'cobro.unmarkConfirm': 'Desmarcar pagamento',
+  'cobro.unmarkConfirmPagos': 'Desmarcar e apagar pagamentos',
+  'cobro.unmarkPagosNote':
+    '{count, plural, one {<b>O pagamento parcial que você anotou também é apagado.</b> Se receber de novo, vai precisar anotá-lo outra vez.} other {<b>Os # pagamentos parciais que você anotou também são apagados.</b> Se receber de novo, vai precisar anotá-los outra vez.}}',
   'cobro.keepPaid': 'Manter recebido',
   'lote.partialBadge': 'Recebimento parcial',
   'lote.partialPaid': 'Recebido {amount}',
