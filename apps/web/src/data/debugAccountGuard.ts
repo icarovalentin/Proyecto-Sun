@@ -5,7 +5,13 @@ export interface DebugAccountIdentity {
 
 export interface DebugAccountGuard {
   readonly enabled: boolean;
+  /** True only for the exact id+email pair pinned in the build. */
   isAllowed(identity: DebugAccountIdentity | null): boolean;
+  /**
+   * True for an additional test email. This is only a claim: the caller must confirm the identity
+   * with the Auth server before opening the account.
+   */
+  needsServerCheck(identity: DebugAccountIdentity | null): boolean;
   isAllowedEmail(email: string): boolean;
 }
 
@@ -23,8 +29,8 @@ function clean(value: string): string {
 }
 
 export function createDebugAccountGuard(options: DebugAccountGuardOptions): DebugAccountGuard {
-  // One explicit id+email pair per debug build; extra emails cover accounts created inside the app,
-  // whose user id is only known after sign-up.
+  // One explicit id+email pair per debug build. Extra emails cover accounts created inside the app,
+  // whose user id is only known after sign-up, so they never pass isAllowed on their own.
   const {
     enabled,
     allowedUserIds: ids = [],
@@ -47,9 +53,15 @@ export function createDebugAccountGuard(options: DebugAccountGuardOptions): Debu
     isAllowed(identity) {
       if (!enabled) return true;
       if (!configured || !identity || typeof identity.email !== 'string') return false;
-      const identityEmail = clean(identity.email);
-      if (identity.id === id && identityEmail === email) return true;
-      return identity.id.trim() !== '' && isAllowedExtraEmail(identityEmail);
+      return identity.id === id && clean(identity.email) === email;
+    },
+    needsServerCheck(identity) {
+      if (!enabled || !configured || !identity || typeof identity.email !== 'string') return false;
+      return (
+        identity.id.trim() !== '' &&
+        identity.id !== id &&
+        isAllowedExtraEmail(clean(identity.email))
+      );
     },
     isAllowedEmail(value) {
       if (!enabled) return true;

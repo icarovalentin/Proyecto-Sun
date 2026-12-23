@@ -263,6 +263,109 @@ describe('debug fictional-account guard', () => {
     expect(await ctrl.signInWithEmail('any@example.invalid', 'example-pass')).toEqual({ ok: true });
   });
 });
+
+describe('additional debug account confirmed by the server', () => {
+  const extraUser = { id: 'extra-1', email: 'extra@example.invalid' };
+  const extraSession = { access_token: 'token-1', user: extraUser };
+  const serverUser = { ...extraUser, email_confirmed_at: '2026-01-01T00:00:00Z' };
+  const debugGuard = createDebugAccountGuard({
+    enabled: true,
+    allowedUserIds: ['u-1'],
+    allowedEmails: ['test@example.invalid'],
+    allowedExtraEmails: ['extra@example.invalid'],
+  });
+
+  function setup() {
+    const { auth, client, emit } = fakeSessionClient();
+    const getUser = vi.fn().mockResolvedValue({ data: { user: serverUser }, error: null });
+    Object.assign(auth, { getUser });
+    auth.getSession.mockResolvedValue({ data: { session: extraSession } });
+    auth.signInWithPassword.mockResolvedValue({
+      data: { user: extraUser, session: extraSession },
+      error: null,
+    });
+    const ctrl = createAuthController(client, { debugGuard });
+    const listener = vi.fn();
+    ctrl.subscribe(listener);
+    return { auth, emit, getUser, ctrl, listener };
+  }
+
+  it('opens login, restore and events only after one server confirmation per token', async () => {
+    const { ctrl, emit, getUser, listener } = setup();
+    emit('SIGNED_IN', extraSession);
+    expect(listener).not.toHaveBeenCalled();
+    expect(await ctrl.signInWithEmail('extra@example.invalid', 'example-pass')).toEqual({
+      ok: true,
+    });
+    expect(await ctrl.getUser()).toEqual(expect.objectContaining({ id: 'extra-1' }));
+    expect(listener).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ id: 'extra-1' }),
+      'SIGNED_IN',
+    );
+    expect(getUser).toHaveBeenCalledExactlyOnceWith('token-1');
+    emit('TOKEN_REFRESHED', { ...extraSession, access_token: 'token-2' });
+    await vi.waitFor(() => expect(listener).toHaveBeenCalledTimes(2));
+    expect(getUser).toHaveBeenLastCalledWith('token-2');
+  });
+
+  it.each([
+    ['token of another account', { data: { user: { ...serverUser, id: 'u-1' } }, error: null }],
+    [
+      'another email',
+      { data: { user: { ...serverUser, email: 'test@example.invalid' } }, error: null },
+    ],
+    ['unconfirmed email', { data: { user: extraUser }, error: null }],
+    ['invalid token', { data: { user: null }, error: { message: 'bad_jwt' } }],
+    ['no connection', new Error('offline')],
+  ])('blocks login, restore and events: %s', async (_case, response) => {
+    const { auth, ctrl, emit, getUser, listener } = setup();
+    if (response instanceof Error) getUser.mockRejectedValue(response);
+    else getUser.mockResolvedValue(response);
+    const denied = { ok: false, message: 'debug_identity_blocked' };
+    expect(await ctrl.getUser()).toBeNull();
+    expect(await ctrl.signInWithEmail('extra@example.invalid', 'example-pass')).toEqual(denied);
+    auth.signUp.mockResolvedValueOnce({ data: { session: extraSession }, error: null } as never);
+    expect(await ctrl.signUpWithEmail('extra@example.invalid', 'example-pass')).toEqual(denied);
+    expect(await ctrl.updatePassword('example-pass')).toEqual(denied);
+    for (const event of ['INITIAL_SESSION', 'SIGNED_IN', 'TOKEN_REFRESHED']) {
+      listener.mockClear();
+      emit(event, extraSession);
+      await vi.waitFor(() => expect(listener).toHaveBeenCalledExactlyOnceWith(null, event));
+    }
+  });
+
+  it('never opens a locally declared identity without a token', async () => {
+    const { auth, ctrl, emit, getUser, listener } = setup();
+    auth.getSession.mockResolvedValue({ data: { session: { user: extraUser } } } as never);
+    expect(await ctrl.getUser()).toBeNull();
+    emit('INITIAL_SESSION', { user: extraUser });
+    expect(listener).toHaveBeenCalledExactlyOnceWith(null, 'INITIAL_SESSION');
+    expect(getUser).not.toHaveBeenCalled();
+  });
+
+  it('closes the previous account while checking and ignores a late answer after sign-out', async () => {
+    const { emit, getUser, listener } = setup();
+    let answer!: (value: unknown) => void;
+    getUser.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    emit('SIGNED_IN', session);
+    expect(listener).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'u-1' }), 'SIGNED_IN');
+    emit('SIGNED_IN', extraSession);
+    expect(listener).toHaveBeenLastCalledWith(null, 'SIGNED_IN');
+    emit('SIGNED_OUT', null);
+    answer({ data: { user: serverUser }, error: null });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(listener).toHaveBeenCalledTimes(3);
+    expect(listener).toHaveBeenLastCalledWith(null, 'SIGNED_OUT');
+  });
+
+  it('keeps the pinned account working without a server call', async () => {
+    const { auth, ctrl, getUser } = setup();
+    auth.getSession.mockResolvedValue({ data: { session } } as never);
+    expect(await ctrl.getUser()).toEqual(expect.objectContaining({ id: 'u-1' }));
+    expect(getUser).not.toHaveBeenCalled();
+  });
+});
+
 describe('Android and web authentication callbacks', () => {
   it('opens native Google sign-in outside the WebView and supplies the same redirect for all emails', async () => {
     const { auth, client } = fakeSessionClient();
