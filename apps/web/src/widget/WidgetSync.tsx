@@ -52,9 +52,12 @@ export function WidgetSync({ api = getWidgetPlugin() }: { api?: SunWidgetPluginA
     const key = JSON.stringify(data);
     if (key === last.current) return;
     last.current = key;
-    api.update({ data }).catch(() => {
-      last.current = '';
-    });
+    // A plugin that is missing or older than this app rejects; the next change tries again.
+    Promise.resolve()
+      .then(() => api.update({ data }))
+      .catch(() => {
+        last.current = '';
+      });
   }, [api, data]);
   return null;
 }
@@ -70,8 +73,8 @@ export function useWidgetLaunchRoute(
   useEffect(() => {
     if (!api || !enabled || typeof document === 'undefined') return;
     const check = () => {
-      api
-        .takeLaunchRoute()
+      Promise.resolve()
+        .then(() => api.takeLaunchRoute())
         .then(({ route }) => {
           if (route === 'registro') go.current('registro');
         })
