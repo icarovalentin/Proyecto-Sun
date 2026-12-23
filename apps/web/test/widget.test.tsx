@@ -143,6 +143,99 @@ describe('widget sync in the app', () => {
     expect(JSON.stringify(last)).not.toContain('IPS Ingavi');
   });
 
+  it('clears the widget when the app is not ready, keeping no previous data', async () => {
+    const db = new SunDatabase(`sun-widget-${crypto.randomUUID()}`);
+    dbs.push(db);
+    const store = new SunStore({
+      db,
+      nativeBridge: null,
+      nowDate: () => new Date('2026-12-03T12:00:00Z'),
+    });
+    // Keep the store loading so state.ready stays false, as on sign-out/account switch.
+    vi.spyOn(store, 'init').mockImplementation(() => new Promise<never>(() => {}));
+    const api: SunWidgetPluginApi = {
+      update: vi.fn(async () => {}),
+      takeLaunchRoute: vi.fn(async () => ({ route: null })),
+    };
+    render(
+      <SunProvider store={store} remote={null}>
+        <WidgetSync api={api} />
+      </SunProvider>,
+    );
+    await act(async () => {});
+    expect(api.update).toHaveBeenCalledTimes(1);
+    const data = (api.update as ReturnType<typeof vi.fn>).mock.calls[0]![0].data;
+    expect(data.upcoming).toEqual([]);
+    expect(data.owed).toBe(t.money(0));
+    expect(data.openLots).toBe('Nada pendiente');
+  });
+
+  it('serializes widget updates and sends only the latest snapshot', async () => {
+    const db = new SunDatabase(`sun-widget-${crypto.randomUUID()}`);
+    dbs.push(db);
+    const store = new SunStore({
+      db,
+      nativeBridge: null,
+      nowDate: () => new Date('2026-12-03T12:00:00Z'),
+    });
+    await store.refresh();
+    const pending: Array<{
+      resolve: () => void;
+      reject: (error: unknown) => void;
+      data: unknown;
+    }> = [];
+    const api: SunWidgetPluginApi = {
+      update: vi.fn(
+        ({ data }: { data: unknown }) =>
+          new Promise<void>((resolve, reject) => {
+            pending.push({ resolve, reject, data });
+          }),
+      ),
+      takeLaunchRoute: vi.fn(async () => ({ route: null })),
+    };
+    render(
+      <SunProvider store={store} remote={null}>
+        <WidgetSync api={api} />
+      </SunProvider>,
+    );
+    await act(async () => {});
+    expect(api.update).toHaveBeenCalledTimes(1);
+    expect(pending).toHaveLength(1);
+
+    // Two quick changes while the first write is still in flight.
+    await act(async () => {
+      await store.saveInstitution({
+        name: 'IPS Ingavi',
+        color: '#0F9D8A',
+        rates: {
+          diurna: { semana: 50_000, finde: 60_000, feriado: 80_000 },
+          nocturna: { semana: 65_000, finde: 75_000, feriado: 90_000 },
+        },
+        times: DEFAULT_TIMES,
+        diaPago: 10,
+      });
+    });
+    await act(async () => {
+      const i = store.getSnapshot().institutions[0]!;
+      await store.saveGuardia(i.id, { date: '2099-01-02', start: '07:00', end: '19:00' });
+    });
+    // Still only the first write is running; the newest snapshot waits its turn.
+    expect(api.update).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      pending[0]!.resolve();
+      await Promise.resolve();
+    });
+    expect(api.update).toHaveBeenCalledTimes(2);
+    const second = pending[1]!.data as { upcoming: Array<{ inst: string }> };
+    expect(second.upcoming[0]!.inst).toBe('IPS Ingavi');
+    await act(async () => {
+      pending[1]!.resolve();
+      await Promise.resolve();
+    });
+    expect(api.update).toHaveBeenCalledTimes(2);
+  });
+
   it('opens Registrar guardia when the widget button asked for it', async () => {
     const navigate = vi.fn();
     const api: SunWidgetPluginApi = {

@@ -42,21 +42,56 @@ export function WidgetSync({ api = getWidgetPlugin() }: { api?: SunWidgetPluginA
             t: state.t,
             nowMinute: minute,
           })
-        : null,
+        : // Not ready yet (loading, sign-out or account switch): clear any data from a
+          // previous account before the app paints instead of keeping it on the home screen.
+          buildWidgetData({
+            guardias: [],
+            institutions: [],
+            batches: [],
+            t: state.t,
+            nowMinute: minute,
+          }),
     [state.ready, state.guardias, state.institutions, state.batches, state.t, minute],
   );
-  const last = useRef('');
+
+  const lastSent = useRef('');
+  const queued = useRef<{ key: string; data: WidgetData } | null>(null);
+  const sending = useRef(false);
+  const apiRef = useRef(api);
+  apiRef.current = api;
+
   useEffect(() => {
-    if (!api || !data) return;
+    if (!apiRef.current) return;
     const key = JSON.stringify(data);
-    if (key === last.current) return;
-    last.current = key;
-    // A plugin that is missing or older than this app rejects; the next change tries again.
-    Promise.resolve()
-      .then(() => api.update({ data }))
-      .catch(() => {
-        last.current = '';
-      });
+    if (key === lastSent.current) return;
+    // Keep only the newest snapshot; one plugin write runs at a time so a slow older
+    // update can never finish after a newer one and overwrite the widget with stale data.
+    queued.current = { key, data };
+    if (sending.current) return;
+    sending.current = true;
+    const flush = (): void => {
+      const plugin = apiRef.current;
+      const next = queued.current;
+      if (!plugin || !next) {
+        sending.current = false;
+        return;
+      }
+      queued.current = null;
+      Promise.resolve()
+        .then(() => plugin.update({ data: next.data }))
+        .then(
+          () => {
+            lastSent.current = next.key;
+            flush();
+          },
+          () => {
+            // A plugin that is missing or older than this app rejects; the next change tries again.
+            lastSent.current = '';
+            flush();
+          },
+        );
+    };
+    flush();
   }, [api, data]);
   return null;
 }
