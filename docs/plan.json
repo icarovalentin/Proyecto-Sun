@@ -656,7 +656,7 @@
    "title": "Widget Android",
    "what": "Módulo nativo Kotlin dentro do app Capacitor: próxima guardia, pendente do mês, atalho.",
    "doneWhen": "o widget atualiza com o app fechado.",
-   "status": "backlog"
+   "status": "andamento"
   },
   {
    "id": "V11-6",
@@ -2336,7 +2336,10 @@
   {
    "date": "2026-12-22",
    "text": "V11-1: bloco AVISOS no desenho aprovado, em Ajustes e no Perfil do computador (próximo aviso, horário silencioso opcional e estado da permissão do navegador dentro do bloco). Falta o aviso nativo do Android."
-
+  },
+  {
+   "date": "2026-12-23",
+   "text": "V11-5 widget Android como no desenho aprovado: grande (4 × 2) e pequeno (2 × 2), tema claro e escuro, próxima guardia, quanto falta cobrar e Registrar guardia. Ele passa sozinho para a guardia seguinte com o app fechado. Falta a equipe testar no emulador."
   }
  ]
 }

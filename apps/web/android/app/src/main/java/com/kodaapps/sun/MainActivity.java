@@ -1,5 +1,6 @@
 package com.kodaapps.sun;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
@@ -14,7 +15,9 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SunAuthPlugin.class);
         registerPlugin(SunAppInfoPlugin.class);
         registerPlugin(SunDownloadPlugin.class);
+        registerPlugin(SunWidgetPlugin.class);
         super.onCreate(savedInstanceState);
+        rememberWidgetRoute(getIntent());
         EdgeToEdge.enable(this);
         // BridgeActivity registers no back callback, so without this the hardware back finishes the activity.
         getOnBackPressedDispatcher().addCallback(
@@ -30,5 +33,20 @@ public class MainActivity extends BridgeActivity {
                         finish();
                     }
                 });
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        rememberWidgetRoute(intent);
+    }
+
+    /** V11-5: a widget button opened Sun; the web app asks for this route when it shows. */
+    private void rememberWidgetRoute(Intent intent) {
+        String route = intent == null ? null : intent.getStringExtra(SunWidgetRenderer.EXTRA_ROUTE);
+        if (route != null) {
+            SunWidgetRenderer.setPendingRoute(this, route);
+            intent.removeExtra(SunWidgetRenderer.EXTRA_ROUTE);
+        }
     }
 }
