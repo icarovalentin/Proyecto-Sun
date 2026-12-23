@@ -839,6 +839,7 @@ export const en: Catalog = {
     'The <b>{inst} · {month}</b> batch goes back to pending and {count, plural, one {its shift can be edited again} other {its # shifts can be edited again}}. The payment record of {date} is deleted.',
   'cobro.unmarkConfirm': 'Unmark payment',
   'cobro.keepPaid': 'Keep as paid',
+  'cobro.photoError': "Couldn't save the photo. Try another one.",
   'guardia.deleteTitle': 'Delete this shift?',
   'guardia.deleteText':
     '{jornada} at <b>{inst}</b> on {date} · {amount}. It leaves the calendar and the totals.',

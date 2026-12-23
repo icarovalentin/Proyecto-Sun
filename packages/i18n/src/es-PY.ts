@@ -849,6 +849,7 @@ export const esPY = {
     'El lote de <b>{inst} · {month}</b> vuelve a pendiente y {count, plural, one {tu guardia se puede editar otra vez} other {tus # guardias se pueden editar otra vez}}. Se borra el registro del cobro del {date}.',
   'cobro.unmarkConfirm': 'Desmarcar cobro',
   'cobro.keepPaid': 'Mantener cobrado',
+  'cobro.photoError': 'No se pudo guardar la foto. Probá con otra.',
   'guardia.deleteTitle': '¿Eliminar esta guardia?',
   'guardia.deleteText':
     '{jornada} en <b>{inst}</b> el {date} · {amount}. Sale del calendario y de los totales.',
