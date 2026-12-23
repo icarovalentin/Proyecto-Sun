@@ -72,9 +72,9 @@ public class SunReminderLedgerTest {
         }
 
         @Override
-        public void cancel(int id) {
-            events.add("cancel:" + id);
-            cancelled.add(id);
+        public void cancel(SunReminderEntry entry) {
+            events.add("cancel:" + entry.id + ":" + entry.generation + ":" + entry.owner);
+            cancelled.add(entry.id);
         }
     }
 
@@ -158,7 +158,9 @@ public class SunReminderLedgerTest {
         SunReminderLedger.Result second =
                 ledger.replace("acct-a", list(item(1, NOW + 4 * HOUR, "moved")));
         assertTrue(second.ok);
-        assertEquals(Collections.singletonList(2), alarms.cancelled);
+        // Every old alarm has the old generation identity and is cancelled; the new list is
+        // then armed with the new identity (the reused id 1 included).
+        assertEquals(java.util.Arrays.asList(1, 2), alarms.cancelled);
         assertEquals(1, alarms.armed.size());
         assertEquals("moved", alarms.armed.get(0).title);
         assertTrue(alarms.armed.get(0).generation > saved.generation);
@@ -175,34 +177,148 @@ public class SunReminderLedgerTest {
     }
 
     @Test
-    public void enforcesThirtyDayHorizonAndFortyEightLimit() throws Exception {
+    public void storesFullReserveAndArmsOnlyFortyEightInsideHorizon() throws Exception {
         MemoryStore store = new MemoryStore();
         FakeAlarms alarms = new FakeAlarms(store.events);
         SunReminderLedger ledger = new SunReminderLedger(store, alarms, new FixedClock(NOW));
 
         JSONArray input = listOf(60, NOW + HOUR, HOUR);
-        input.put(item(999, NOW + 31 * DAY, "too far"));
+        input.put(item(999, NOW + 31 * DAY, "beyond horizon"));
         input.put(item(998, NOW + 30 * DAY, "boundary"));
 
         SunReminderLedger.Result result = ledger.replace("a", input);
         assertTrue(result.ok);
-        assertEquals(48, result.count);
-        assertEquals(48, alarms.armed.size());
+        // The full upcoming list is kept as reserve; only 48 alarms inside 30 days are armed.
+        assertEquals(62, result.count);
         SunReminderLedger.Load load = ledger.load();
-        assertEquals(48, load.entries.size());
+        assertEquals(62, load.entries.size());
+        assertEquals(48, alarms.armed.size());
+        assertEquals(1, alarms.armed.get(0).id);
+        assertEquals(48, alarms.armed.get(47).id);
         long previous = 0;
-        for (SunReminderEntry entry : load.entries) {
+        for (SunReminderEntry entry : alarms.armed) {
             assertTrue(entry.at <= NOW + 30 * DAY);
             assertTrue(entry.at >= previous);
             previous = entry.at;
         }
-        boolean boundaryKept = false;
+        boolean hasBoundary = false;
+        boolean hasFar = false;
         for (SunReminderEntry entry : load.entries) {
-            if (entry.id == 998) boundaryKept = true;
-            assertFalse(entry.id == 999);
+            if (entry.id == 998) hasBoundary = true;
+            if (entry.id == 999) hasFar = true;
         }
-        // The boundary item is far away, so the 48 nearest reminders win.
-        assertFalse(boundaryKept);
+        assertTrue(hasBoundary);
+        assertTrue(hasFar);
+    }
+
+    @Test
+    public void refillsReserveWhenAlarmFiresWithAppClosed() throws Exception {
+        MemoryStore store = new MemoryStore();
+        FakeAlarms alarms = new FakeAlarms(store.events);
+        FixedClock clock = new FixedClock(NOW);
+        SunReminderLedger ledger = new SunReminderLedger(store, alarms, clock);
+        assertTrue(ledger.replace("a", listOf(60, NOW + HOUR, HOUR)).ok);
+        long generation = ledger.load().generation;
+        assertEquals(48, alarms.armed.size());
+
+        // First alarm fires at its own time; reminder 49 enters the armed window without the app.
+        clock.now = NOW + HOUR;
+        alarms.armed.clear();
+        SunReminderLedger.Claim claim = ledger.claim(1, "a", generation);
+        assertNotNull(claim.entry);
+        assertTrue(claim.saved);
+        assertEquals(59, ledger.load().entries.size());
+        boolean refilled49 = false;
+        boolean refilled50 = false;
+        for (SunReminderEntry entry : alarms.armed) {
+            if (entry.id == 49) refilled49 = true;
+            if (entry.id == 50) refilled50 = true;
+        }
+        // The first 48 future reminders after id 1 are 2..49; id 50 stays in reserve.
+        assertTrue(refilled49);
+        assertFalse(refilled50);
+        assertEquals(SunReminderLedger.MAX_ARMED, alarms.armed.size());
+    }
+
+    @Test
+    public void earliestReserveBeyondHorizonIsArmedSoRemoteListKeepsFiring() throws Exception {
+        MemoryStore store = new MemoryStore();
+        FakeAlarms alarms = new FakeAlarms(store.events);
+        FixedClock clock = new FixedClock(NOW);
+        SunReminderLedger ledger = new SunReminderLedger(store, alarms, clock);
+
+        // Both are beyond 30 days; the earliest one is armed at its own time as the refill wake.
+        assertTrue(
+                ledger.replace(
+                                "a",
+                                list(
+                                        item(1, NOW + 40 * DAY, "far1"),
+                                        item(2, NOW + 71 * DAY, "far2")))
+                        .ok);
+        assertEquals(2, ledger.load().entries.size());
+        assertEquals(1, alarms.armed.size());
+        assertEquals(1, alarms.armed.get(0).id);
+        long generation = ledger.load().generation;
+
+        // When it fires 40 days later, the next reserve is armed with the app still closed.
+        clock.now = NOW + 40 * DAY;
+        alarms.armed.clear();
+        SunReminderLedger.Claim first = ledger.claim(1, "a", generation);
+        assertNotNull(first.entry);
+        assertEquals(1, alarms.armed.size());
+        assertEquals(2, alarms.armed.get(0).id);
+
+        clock.now = NOW + 71 * DAY;
+        alarms.armed.clear();
+        SunReminderLedger.Claim second = ledger.claim(2, "a", generation);
+        assertNotNull(second.entry);
+        assertTrue(ledger.load().entries.isEmpty());
+    }
+
+    @Test
+    public void rearmRefillsWindowFromStoredReserveAfterReboot() throws Exception {
+        MemoryStore store = new MemoryStore();
+        FakeAlarms alarms = new FakeAlarms(store.events);
+        FixedClock clock = new FixedClock(NOW);
+        SunReminderLedger ledger = new SunReminderLedger(store, alarms, clock);
+        assertTrue(ledger.replace("a", listOf(60, NOW + HOUR, HOUR)).ok);
+
+        // Simulate a reboot ten hours later: the first ten reminders are already past.
+        clock.now = NOW + 10 * HOUR + MIN;
+        alarms.armed.clear();
+        SunReminderLedger.Result result = ledger.rearm();
+        assertTrue(result.ok);
+        assertEquals(50, result.count);
+        assertEquals(50, ledger.load().entries.size());
+        assertEquals(48, alarms.armed.size());
+        assertEquals(11, alarms.armed.get(0).id);
+        assertEquals(58, alarms.armed.get(47).id);
+    }
+
+    @Test
+    public void sameAccountReusedIdWithOldGenerationCannotNotifyOrRemoveNewReminder()
+            throws Exception {
+        MemoryStore store = new MemoryStore();
+        FakeAlarms alarms = new FakeAlarms(store.events);
+        SunReminderLedger ledger = new SunReminderLedger(store, alarms, new FixedClock(NOW));
+
+        assertTrue(ledger.replace("a", list(item(7, NOW + 2 * HOUR, "old"))).ok);
+        SunReminderEntry old = ledger.load().entries.get(0);
+        assertTrue(ledger.replace("a", list(item(7, NOW + 5 * HOUR, "new"))).ok);
+        SunReminderEntry current = ledger.load().entries.get(0);
+        assertTrue(current.generation > old.generation);
+
+        // The old alarm reusing id 7 with the old generation is ignored and removes nothing.
+        assertNull(ledger.claim(7, "a", old.generation).entry);
+        assertEquals(1, ledger.load().entries.size());
+        assertEquals("new", ledger.load().entries.get(0).title);
+        assertEquals(current.generation, ledger.load().generation);
+
+        // Only the exact new account + id + generation claims and removes the new reminder.
+        SunReminderLedger.Claim ok = ledger.claim(7, "a", current.generation);
+        assertNotNull(ok.entry);
+        assertEquals("new", ok.entry.title);
+        assertTrue(ledger.load().entries.isEmpty());
     }
 
     @Test
@@ -367,6 +483,71 @@ public class SunReminderLedgerTest {
         assertTrue(ledger.replace("acct-b", new JSONArray()).ok);
         assertNull(ledger.claim(8, "acct-b", armed.generation).entry);
         assertTrue(alarms.cancelled.contains(8));
+    }
+
+    @Test
+    public void accountSwitchBackupNeverRestoresOldAccount() throws Exception {
+        MemoryStore store = new MemoryStore();
+        FakeAlarms alarms = new FakeAlarms(store.events);
+        SunReminderLedger ledger = new SunReminderLedger(store, alarms, new FixedClock(NOW));
+
+        assertTrue(ledger.replace("acct-a", list(item(7, NOW + 2 * HOUR, "a"))).ok);
+        long oldGenA = ledger.load().generation;
+        assertTrue(
+                ledger.replace(
+                                "acct-b",
+                                list(item(8, NOW + 3 * HOUR, "b"), item(9, NOW + 4 * HOUR, "b2")))
+                        .ok);
+        long genB = ledger.load().generation;
+
+        // Primary damaged after the switch: the backup must be acct-b's list, not acct-a's.
+        store.values.put(SunReminderLedger.KEY_PRIMARY, "{broken");
+        SunReminderLedger.Load recovered = ledger.load();
+        assertEquals(SunReminderLedger.LoadStatus.RECOVERED, recovered.status);
+        assertEquals("acct-b", recovered.owner);
+        assertEquals(genB, recovered.generation);
+        assertEquals(2, recovered.entries.size());
+        for (SunReminderEntry entry : recovered.entries) assertEquals("acct-b", entry.owner);
+        assertEquals(8, recovered.entries.get(0).id);
+
+        assertNull(ledger.claim(7, "acct-a", oldGenA).entry);
+        assertNull(ledger.claim(7, "acct-a", genB).entry);
+        assertEquals(2, ledger.load().entries.size());
+
+        SunReminderLedger.Claim ok = ledger.claim(8, "acct-b", genB);
+        assertNotNull(ok.entry);
+        assertEquals("b", ok.entry.title);
+        assertEquals(1, ledger.load().entries.size());
+        assertEquals(9, ledger.load().entries.get(0).id);
+    }
+
+    @Test
+    public void interruptedAccountSwitchNeverRestoresOldAccount() throws Exception {
+        MemoryStore store = new MemoryStore();
+        FakeAlarms alarms = new FakeAlarms(store.events);
+        SunReminderLedger ledger = new SunReminderLedger(store, alarms, new FixedClock(NOW));
+        assertTrue(ledger.replace("acct-a", list(item(7, NOW + 2 * HOUR, "a"))).ok);
+        long genA = ledger.load().generation;
+
+        // Crash after writing the active owner B but before the primary list committed: the
+        // primary still holds acct-a and the backup also holds acct-a.
+        store.values.put(SunReminderLedger.KEY_ACTIVE_OWNER, "acct-b");
+        SunReminderLedger.Load blocked = ledger.load();
+        assertEquals(SunReminderLedger.LoadStatus.CORRUPT, blocked.status);
+        assertNull(ledger.claim(7, "acct-a", genA).entry);
+        assertNull(ledger.claim(7, "acct-b", genA).entry);
+        assertTrue(ledger.load().entries.isEmpty());
+
+        // A new sync for B recovers the store with a generation newer than the rejected A list.
+        assertTrue(ledger.replace("acct-b", list(item(8, NOW + 3 * HOUR, "b"))).ok);
+        SunReminderLedger.Load fresh = ledger.load();
+        assertEquals(SunReminderLedger.LoadStatus.OK, fresh.status);
+        assertEquals("acct-b", fresh.owner);
+        assertTrue(fresh.generation > genA);
+        assertEquals(1, fresh.entries.size());
+        assertEquals(8, fresh.entries.get(0).id);
+        assertNull(ledger.claim(7, "acct-a", genA).entry);
+        assertEquals(1, ledger.load().entries.size());
     }
 
     @Test

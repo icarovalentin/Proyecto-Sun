@@ -80,8 +80,10 @@ final class SunReminderEntry {
         int id = ((Number) rawId).intValue();
         long at = ((Number) rawAt).longValue();
         long generation = ((Number) rawGeneration).longValue();
-        if (id < 0 || at <= 0 || generation < 0) return null;
-        return new SunReminderEntry(
-                id, at, (String) rawTitle, (String) rawBody, (String) rawOwner, generation);
+        String owner = (String) rawOwner;
+        if (id < 0 || at <= 0 || generation <= 0 || !SunReminderIdentity.validOwner(owner)) {
+            return null;
+        }
+        return new SunReminderEntry(id, at, (String) rawTitle, (String) rawBody, owner, generation);
     }
 }

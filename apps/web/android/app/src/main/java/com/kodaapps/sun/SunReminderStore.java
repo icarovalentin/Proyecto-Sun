@@ -5,12 +5,18 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.net.Uri;
 import android.os.Build;
+import android.util.Log;
 import org.json.JSONArray;
 
 /**
  * V11-1 Android bridge between the web layer and SunReminderLedger: system alarms so a
  * reminder shows with Sun closed, with the same account and a new generation on every sync.
+ * Every PendingIntent carries its account, id and generation in both the request code and the
+ * data URI, so an old alarm is a different identity and is cancelled selectively. Claiming a
+ * fired reminder and posting its notification happen under the same lock as a sync or account
+ * switch, so the old account cannot be shown after the new account replaced the list.
  */
 final class SunReminderStore {
     static final String EXTRA_ID = "sun.reminder.id";
@@ -20,9 +26,14 @@ final class SunReminderStore {
     static final String EXTRA_GENERATION = "sun.reminder.generation";
 
     private static final String PREFS = "sun_reminders";
+    private static final String TAG = "SunReminderStore";
     private static final String ACTION_REMINDER = "com.kodaapps.sun.REMINDER";
     /** Serializes every read-modify-write even when the plugin and receiver run at once. */
     private static final Object LOCK = new Object();
+
+    interface FiredListener {
+        void onCurrent(SunReminderEntry entry);
+    }
 
     private SunReminderStore() {}
 
@@ -38,9 +49,30 @@ final class SunReminderStore {
         }
     }
 
-    static SunReminderLedger.Claim claim(Context context, int id, String owner, long generation) {
+    static SunReminderLedger.Load load(Context context) {
         synchronized (LOCK) {
-            return ledger(context).claim(id, owner, generation);
+            return ledger(context).load();
+        }
+    }
+
+    /**
+     * Claims the fired alarm and, only if it still matches the stored account + id + generation,
+     * runs the notification listener before releasing the lock. A sync or account switch that
+     * arrives at the same time waits, so a stale alarm can never notify or remove a new reminder.
+     */
+    static void deliver(
+            Context context, int id, String owner, long generation, FiredListener listener) {
+        synchronized (LOCK) {
+            SunReminderLedger.Claim claim = ledger(context).claim(id, owner, generation);
+            if (claim.entry == null) return;
+            if (!claim.saved) {
+                Log.w(
+                        TAG,
+                        "Reminder "
+                                + claim.entry.id
+                                + " fired but could not be removed from storage");
+            }
+            listener.onCurrent(claim.entry);
         }
     }
 
@@ -93,20 +125,27 @@ final class SunReminderStore {
                     }
 
                     @Override
-                    public void cancel(int id) {
+                    public void cancel(SunReminderEntry entry) {
                         AlarmManager manager =
                                 (AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
                         if (manager == null) return;
-                        PendingIntent pending =
-                                PendingIntent.getBroadcast(
-                                        app,
-                                        id,
-                                        baseIntent(app),
-                                        PendingIntent.FLAG_NO_CREATE
-                                                | PendingIntent.FLAG_IMMUTABLE);
+                        PendingIntent pending = existingPending(app, entry);
                         if (pending != null) {
                             manager.cancel(pending);
                             pending.cancel();
+                        }
+                        // Alarms armed by the previous app version had no data URI; cancel that
+                        // legacy identity too so upgrading does not leave old alarms behind.
+                        PendingIntent legacy =
+                                PendingIntent.getBroadcast(
+                                        app,
+                                        entry.id,
+                                        baseIntent(app),
+                                        PendingIntent.FLAG_NO_CREATE
+                                                | PendingIntent.FLAG_IMMUTABLE);
+                        if (legacy != null) {
+                            manager.cancel(legacy);
+                            legacy.cancel();
                         }
                     }
                 };
@@ -127,17 +166,37 @@ final class SunReminderStore {
         return intent;
     }
 
-    private static PendingIntent pending(Context context, SunReminderEntry entry) {
+    static Intent intentFor(Context context, SunReminderEntry entry) {
         Intent intent = baseIntent(context);
+        intent.setData(
+                Uri.parse(
+                        SunReminderIdentity.dataUri(
+                                entry.owner, entry.id, entry.generation)));
         intent.putExtra(EXTRA_ID, entry.id);
         intent.putExtra(EXTRA_TITLE, entry.title);
         intent.putExtra(EXTRA_BODY, entry.body);
         intent.putExtra(EXTRA_OWNER, entry.owner);
         intent.putExtra(EXTRA_GENERATION, entry.generation);
+        return intent;
+    }
+
+    private static int requestCode(SunReminderEntry entry) {
+        return SunReminderIdentity.requestCode(entry.owner, entry.id, entry.generation);
+    }
+
+    static PendingIntent pending(Context context, SunReminderEntry entry) {
         return PendingIntent.getBroadcast(
                 context,
-                entry.id,
-                intent,
+                requestCode(entry),
+                intentFor(context, entry),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    static PendingIntent existingPending(Context context, SunReminderEntry entry) {
+        return PendingIntent.getBroadcast(
+                context,
+                requestCode(entry),
+                intentFor(context, entry),
+                PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
     }
 }

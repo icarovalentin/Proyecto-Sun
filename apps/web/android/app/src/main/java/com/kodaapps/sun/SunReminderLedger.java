@@ -12,17 +12,25 @@ import org.json.JSONObject;
 
 /**
  * V11-1: decides what is stored and which system alarms exist. Pure Java so the rules
- * (account owner, generation, horizon, limit, atomic save, recovery and stale-alarm rejection)
- * can be unit tested without the Android framework. Every public operation is synchronized:
- * concurrent sync, rearm and fired-alarm calls run one at a time.
+ * (account owner, generation, horizon, limit, atomic save, recovery, stale-alarm rejection and
+ * reserve refill) can be unit tested without the Android framework. Every public operation is
+ * synchronized: concurrent sync, rearm and fired-alarm calls run one at a time.
+ *
+ * <p>The whole upcoming list is kept in storage (up to {@link #MAX_STORED}) while at most
+ * {@link #MAX_ARMED} alarms inside the 30-day horizon are armed at once. When an alarm fires,
+ * the device reboots or the list is pruned, the nearest reserve reminders are armed without
+ * needing the app open. If nothing is inside the horizon yet, the earliest future reminder is
+ * armed at its own time so the reserve still wakes the app.
  */
 final class SunReminderLedger {
     static final long HORIZON_MS = 30L * 24 * 60 * 60 * 1000;
-    static final int MAX_REMINDERS = 48;
+    static final int MAX_ARMED = 48;
+    static final int MAX_STORED = 500;
 
     static final String KEY_PRIMARY = "pending";
     static final String KEY_BACKUP = "pending_backup";
     static final String KEY_CORRUPT = "pending_corrupt";
+    static final String KEY_ACTIVE_OWNER = "active_owner";
 
     private static final int VERSION = 1;
 
@@ -38,7 +46,8 @@ final class SunReminderLedger {
 
         void arm(SunReminderEntry entry, boolean exact);
 
-        void cancel(int id);
+        /** Cancels only the alarm with this exact account + id + generation identity. */
+        void cancel(SunReminderEntry entry);
     }
 
     interface Clock {
@@ -116,18 +125,27 @@ final class SunReminderLedger {
         this.clock = clock;
     }
 
-    /** Current stored state. Corrupt primary falls back to the last valid backup. */
+    /**
+     * Current stored state. The primary list is used only while it belongs to the active owner;
+     * a corrupt or foreign primary falls back to the backup only when the backup belongs to that
+     * same active owner, so switching accounts can never resurrect the old account's reminders.
+     */
     synchronized Load load() {
         String raw = persistence.read(KEY_PRIMARY);
         if (raw == null || raw.trim().isEmpty()) {
             return new Load(LoadStatus.EMPTY, "", 0L, Collections.<SunReminderEntry>emptyList());
         }
+        String activeOwner =
+                SunReminderIdentity.normalizeOwner(persistence.read(KEY_ACTIVE_OWNER));
         Load primary = parseEnvelope(raw);
-        if (primary != null) return primary;
+        if (primary != null && (activeOwner.isEmpty() || primary.owner.equals(activeOwner))) {
+            return primary;
+        }
         String backupRaw = persistence.read(KEY_BACKUP);
         if (backupRaw != null && !backupRaw.trim().isEmpty()) {
             Load backup = parseEnvelope(backupRaw);
-            if (backup != null) {
+            if (backup != null
+                    && (activeOwner.isEmpty() || backup.owner.equals(activeOwner))) {
                 return new Load(
                         LoadStatus.RECOVERED, backup.owner, backup.generation, backup.entries);
             }
@@ -136,14 +154,16 @@ final class SunReminderLedger {
     }
 
     /**
-     * Replaces the stored list and arms it. Malformed input is rejected without touching the
-     * old state. Past reminders and reminders beyond 30 days are dropped, the list is sorted by
-     * time and capped at 48. The new list is committed before any alarm is changed; if saving
-     * fails the old state and its alarms stay untouched.
+     * Replaces the stored list and arms its window. Malformed input or a missing account is
+     * rejected without touching the old state. Past reminders are dropped, the full upcoming
+     * reserve is kept sorted (capped at {@link #MAX_STORED}) and the nearest
+     * {@link #MAX_ARMED} inside 30 days are armed. The new list is committed before any alarm is
+     * changed; if saving fails the old state and its alarms stay untouched.
      */
     synchronized Result replace(String owner, JSONArray reminders) {
         if (reminders == null) return Result.fail("Invalid reminders");
-        String cleanOwner = owner == null ? "" : owner;
+        String cleanOwner = SunReminderIdentity.normalizeOwner(owner);
+        if (!SunReminderIdentity.validOwner(cleanOwner)) return Result.fail("Missing account");
         long now = clock.now();
         List<SunReminderEntry> incoming = new ArrayList<>();
         Set<Integer> seen = new HashSet<>();
@@ -152,25 +172,21 @@ final class SunReminderLedger {
             SunReminderEntry parsed = SunReminderEntry.fromIncoming(raw);
             if (parsed == null) return Result.fail("Invalid reminders");
             if (!seen.add(parsed.id)) return Result.fail("Duplicate reminder id");
-            if (parsed.at <= now || parsed.at > now + HORIZON_MS) continue;
+            if (parsed.at <= now) continue;
             incoming.add(parsed);
         }
-        Collections.sort(
-                incoming,
-                new Comparator<SunReminderEntry>() {
-                    @Override
-                    public int compare(SunReminderEntry a, SunReminderEntry b) {
-                        int byTime = Long.compare(a.at, b.at);
-                        return byTime != 0 ? byTime : Integer.compare(a.id, b.id);
-                    }
-                });
-        if (incoming.size() > MAX_REMINDERS) {
-            incoming = new ArrayList<>(incoming.subList(0, MAX_REMINDERS));
+        sortByTime(incoming);
+        if (incoming.size() > MAX_STORED) {
+            incoming = new ArrayList<>(incoming.subList(0, MAX_STORED));
         }
 
         Load previous = load();
         String previousRaw = persistence.read(KEY_PRIMARY);
         long previousGeneration = previous.usable() ? previous.generation : 0L;
+        Load parsedPrevious = previousRaw == null ? null : parseEnvelope(previousRaw);
+        if (parsedPrevious != null && parsedPrevious.generation > previousGeneration) {
+            previousGeneration = parsedPrevious.generation;
+        }
         long generation = Math.max(previousGeneration, now) + 1L;
         if (generation <= 0L) generation = 1L;
 
@@ -180,27 +196,28 @@ final class SunReminderLedger {
         }
         String serialized = serialize(cleanOwner, generation, stamped);
         if (serialized == null) return Result.fail("Could not encode reminders");
-        if (!persist(serialized, previousRaw)) return Result.fail("Could not save reminders");
+        if (!persist(serialized, cleanOwner, previousRaw)) {
+            return Result.fail("Could not save reminders");
+        }
 
-        // Only after the new list is safely saved change the alarms.
-        Set<Integer> newIds = new HashSet<>();
-        for (SunReminderEntry entry : stamped) newIds.add(entry.id);
-        if (previous.usable()) {
-            for (SunReminderEntry old : previous.entries) {
-                if (!newIds.contains(old.id)) alarms.cancel(old.id);
-            }
+        // Only after the new list is safely saved change the alarms. Old alarms use an older
+        // generation identity, so all of them are cancelled by their exact old identity; new
+        // alarms are armed with the new identity and can never be mistaken for the old ones.
+        for (SunReminderEntry old : alarmsToCancel(previous, previousRaw)) {
+            alarms.cancel(old);
         }
         boolean exact = alarms.canScheduleExact();
-        for (SunReminderEntry entry : stamped) {
+        for (SunReminderEntry entry : armedEntries(stamped, now)) {
             alarms.arm(entry, exact);
         }
         return Result.ok(stamped.size());
     }
 
     /**
-     * After a reboot or app update the system has dropped every alarm: arm the stored future
-     * reminders again with their original owner and generation. Expired entries are pruned.
-     * Corrupt storage is reported and left untouched instead of being treated as an empty list.
+     * After a reboot or app update the system has dropped every alarm: arm the stored window
+     * again with its original owner and generation. Expired entries are pruned and any reserve
+     * reminders that already entered the window are armed. Corrupt storage is reported and left
+     * untouched instead of being treated as an empty list.
      */
     synchronized Result rearm() {
         Load state = load();
@@ -215,10 +232,12 @@ final class SunReminderLedger {
             String serialized = serialize(state.owner, state.generation, future);
             if (serialized == null) return Result.fail("Could not encode reminders");
             String previousRaw = persistence.read(KEY_PRIMARY);
-            if (!persist(serialized, previousRaw)) return Result.fail("Could not save reminders");
+            if (!persist(serialized, state.owner, previousRaw)) {
+                return Result.fail("Could not save reminders");
+            }
         }
         boolean exact = alarms.canScheduleExact();
-        for (SunReminderEntry entry : future) {
+        for (SunReminderEntry entry : armedEntries(future, now)) {
             alarms.arm(entry, exact);
         }
         return Result.ok(future.size());
@@ -227,19 +246,22 @@ final class SunReminderLedger {
     /**
      * Called when an alarm fires. Only a reminder still stored with the same id, owner and
      * generation is returned and removed; an alarm from an old list, a previous account or a
-     * reused id is ignored. The removal is saved before the notification is shown.
+     * reused id is ignored. The removal is saved before the notification is shown, and the next
+     * reserve reminders are armed so the schedule keeps running with the app closed.
      */
     synchronized Claim claim(int id, String owner, long generation) {
         Load state = load();
         if (!state.usable()) return Claim.none();
-        String cleanOwner = owner == null ? "" : owner;
+        String cleanOwner = SunReminderIdentity.normalizeOwner(owner);
+        if (!SunReminderIdentity.validOwner(cleanOwner) || generation <= 0L) {
+            return Claim.none();
+        }
         SunReminderEntry found = null;
         List<SunReminderEntry> remaining = new ArrayList<>();
         for (SunReminderEntry entry : state.entries) {
             if (found == null
-                    && entry.id == id
-                    && entry.owner.equals(cleanOwner)
-                    && entry.generation == generation) {
+                    && SunReminderIdentity.same(
+                            entry.owner, entry.id, entry.generation, cleanOwner, id, generation)) {
                 found = entry;
             } else {
                 remaining.add(entry);
@@ -251,23 +273,90 @@ final class SunReminderLedger {
         boolean saved = false;
         if (serialized != null) {
             String previousRaw = persistence.read(KEY_PRIMARY);
-            saved = persist(serialized, previousRaw);
+            saved = persist(serialized, state.owner, previousRaw);
+        }
+        if (saved) {
+            boolean exact = alarms.canScheduleExact();
+            for (SunReminderEntry entry : armedEntries(remaining, clock.now())) {
+                alarms.arm(entry, exact);
+            }
         }
         return new Claim(found, saved);
     }
 
+    private static void sortByTime(List<SunReminderEntry> entries) {
+        Collections.sort(
+                entries,
+                new Comparator<SunReminderEntry>() {
+                    @Override
+                    public int compare(SunReminderEntry a, SunReminderEntry b) {
+                        int byTime = Long.compare(a.at, b.at);
+                        return byTime != 0 ? byTime : Integer.compare(a.id, b.id);
+                    }
+                });
+    }
+
     /**
-     * Saves the new envelope atomically from the caller's point of view: the last valid
-     * primary becomes the backup, then the new primary is committed synchronously. A corrupt
-     * primary is copied to the diagnostic key instead of being silently dropped.
+     * The alarms that belong to the old list and must be cancelled by their exact old identity:
+     * the active list plus, after a corrupt primary or an interrupted account switch, any valid
+     * envelope still present in the primary slot.
      */
-    private boolean persist(String newRaw, String previousRaw) {
+    private static List<SunReminderEntry> alarmsToCancel(Load previous, String previousRaw) {
+        List<SunReminderEntry> out = new ArrayList<>();
+        if (previous.usable()) out.addAll(previous.entries);
+        Load parsedPrimary = previousRaw == null ? null : parseEnvelope(previousRaw);
+        if (parsedPrimary != null
+                && (!previous.usable()
+                        || !previous.owner.equals(parsedPrimary.owner)
+                        || previous.generation != parsedPrimary.generation)) {
+            out.addAll(parsedPrimary.entries);
+        }
+        return out;
+    }
+
+    /**
+     * Reminders that should currently be armed: the nearest future entries inside the 30-day
+     * horizon, up to 48. When the horizon window is empty but a future reserve exists, the
+     * earliest future reminder is armed at its own time so the reserve still fires and refills.
+     */
+    static List<SunReminderEntry> armedEntries(List<SunReminderEntry> entries, long now) {
+        List<SunReminderEntry> window = new ArrayList<>();
+        long horizon = now + HORIZON_MS;
+        for (SunReminderEntry entry : entries) {
+            if (entry.at <= now) continue;
+            if (entry.at > horizon) break;
+            if (window.size() >= MAX_ARMED) break;
+            window.add(entry);
+        }
+        if (window.isEmpty()) {
+            for (SunReminderEntry entry : entries) {
+                if (entry.at > now) {
+                    window.add(entry);
+                    break;
+                }
+            }
+        }
+        return window;
+    }
+
+    /**
+     * Saves the new envelope atomically from the caller's point of view. The active owner is
+     * written first so switching accounts can never make the old account recoverable. For the
+     * same owner the last valid primary becomes the backup and then the new primary is committed
+     * synchronously; for a new owner or corrupt primary the backup is realigned with the new
+     * list after the primary commit. A corrupt primary is copied to the diagnostic key instead
+     * of being silently dropped.
+     */
+    private boolean persist(String newRaw, String newOwner, String previousRaw) {
         boolean hadPrevious = previousRaw != null && !previousRaw.trim().isEmpty();
-        if (hadPrevious && parseEnvelope(previousRaw) != null) {
+        Load previousParsed = hadPrevious ? parseEnvelope(previousRaw) : null;
+        boolean sameOwner = previousParsed != null && previousParsed.owner.equals(newOwner);
+        if (!persistence.write(KEY_ACTIVE_OWNER, newOwner)) return false;
+        if (sameOwner) {
             if (!persistence.write(KEY_BACKUP, previousRaw)) return false;
             return persistence.write(KEY_PRIMARY, newRaw);
         }
-        if (hadPrevious) {
+        if (hadPrevious && previousParsed == null) {
             persistence.write(KEY_CORRUPT, previousRaw);
         }
         if (!persistence.write(KEY_PRIMARY, newRaw)) return false;
@@ -288,8 +377,9 @@ final class SunReminderLedger {
             double generationValue = ((Number) rawGeneration).doubleValue();
             if (Math.rint(generationValue) != generationValue) return null;
             long generation = ((Number) rawGeneration).longValue();
-            if (generation < 0L) return null;
-            String owner = (String) rawOwner;
+            if (generation <= 0L) return null;
+            String owner = SunReminderIdentity.normalizeOwner((String) rawOwner);
+            if (!SunReminderIdentity.validOwner(owner)) return null;
             List<SunReminderEntry> entries = new ArrayList<>();
             Set<Integer> ids = new HashSet<>();
             for (int i = 0; i < list.length(); i++) {
@@ -299,7 +389,7 @@ final class SunReminderLedger {
                 if (!ids.add(entry.id)) return null;
                 entries.add(entry);
             }
-            if (entries.size() > MAX_REMINDERS) return null;
+            if (entries.size() > MAX_STORED) return null;
             return new Load(
                     LoadStatus.OK,
                     owner,

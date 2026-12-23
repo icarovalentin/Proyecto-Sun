@@ -64,3 +64,56 @@ it('does not clear or arm alarms before permission and account data finish loadi
   });
   expect(calls).toEqual([{ ids: [], owner: 'acct-a' }]);
 });
+
+function localDateAfter(days: number): string {
+  const date = new Date();
+  date.setHours(12, 0, 0, 0);
+  date.setDate(date.getDate() + days);
+  const mm = String(date.getMonth() + 1).padStart(2, '0');
+  const dd = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${mm}-${dd}`;
+}
+
+it('sends a wider native reserve so reminders beyond 48 and 30 days can refill', async () => {
+  const guardias = Array.from({ length: 60 }, (_, i) => ({
+    id: `reserve-${i}`,
+    institutionId: 'ips',
+    date: localDateAfter(i + 1),
+    start: '12:00',
+    end: '19:00',
+    deletedAt: null,
+  }));
+  const base = makeState(true);
+  sun.current = {
+    state: { ...base, guardias, institutions: [{ id: 'ips', name: 'IPS' }] },
+    store: { db: { accountId: 'acct-a' } },
+  };
+  const collect = (native: boolean) => {
+    const calls: number[][] = [];
+    const platform: ReminderPlatform = {
+      ...(native ? { native: true } : {}),
+      permission: async () => 'granted',
+      request: async () => 'granted',
+      sync: async (list) => void calls.push(list.map((r) => r.id)),
+      subscribe: () => () => {},
+    };
+    return { calls, platform };
+  };
+
+  const native = collect(true);
+  render(<ReminderScheduler platform={native.platform} />);
+  await act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+  expect(native.calls[0]).toHaveLength(60);
+  cleanup();
+
+  const web = collect(false);
+  render(<ReminderScheduler platform={web.platform} />);
+  await act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+  expect(web.calls[0]?.length ?? 0).toBeLessThan(60);
+});

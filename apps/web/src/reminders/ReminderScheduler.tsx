@@ -81,6 +81,14 @@ export function buildScheduledReminders(
 /** A failed sync keeps the last list and retries after this delay. */
 export const REMINDER_SYNC_RETRY_MS = 15_000;
 
+/**
+ * Native Android stores a wider reserve than the web UI shows. The system arms the nearest 48
+ * reminders inside 30 days and refills the window from this reserve when an alarm fires or the
+ * device reboots, so the schedule keeps working with the app closed for longer than 30 days.
+ */
+export const NATIVE_REMINDER_HORIZON_DAYS = 365;
+export const NATIVE_REMINDER_MAX = 500;
+
 function syncKey(owner: string, reminders: readonly ScheduledReminder[]): string {
   return `${owner}\u0000${reminders.map((r) => `${r.id}@${r.at}:${r.body}`).join('|')}`;
 }
@@ -181,6 +189,7 @@ export function ReminderScheduler({
   const nowMinute = useNowMinute();
   const { reminderQuietEnabled, reminderQuietStart, reminderQuietEnd } = prefs;
   const enabled = prefs.reminderBefore2h && permission === 'granted';
+  const native = platform.native === true;
 
   const reminders = useMemo(() => {
     if (!enabled) return [];
@@ -189,10 +198,12 @@ export function ReminderScheduler({
       institutions,
       nowMinute,
       quiet: quietHoursOf(reminderQuietEnabled, reminderQuietStart, reminderQuietEnd),
+      ...(native ? { horizonDays: NATIVE_REMINDER_HORIZON_DAYS, max: NATIVE_REMINDER_MAX } : {}),
     });
     return buildScheduledReminders(plan.scheduled, t);
   }, [
     enabled,
+    native,
     guardias,
     institutions,
     nowMinute,

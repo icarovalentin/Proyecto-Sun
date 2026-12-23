@@ -2380,7 +2380,7 @@
   },
   {
    "date": "2026-12-23",
-   "text": "V11-1 no Android (correções do PR #223): a lista é salva antes de armar, com cópia de segurança e recuperação de JSON inválido; lembretes fora do horizonte de 30 dias ou além de 48 são descartados; cada conta e cada lista recebem geração própria e alarme antigo ou de outra conta é ignorado; alarme exato só quando o sistema permite, com fallback inexato compatível com o Play; no Android 13+ o diálogo dispensado mantém a opção de permitir de novo e os textos falam do aparelho, não do navegador. Testes Java de concorrência, persistência, horizonte e reboot, e testes JS de abertura, troca de conta e nova tentativa. Falta testar no emulador."
+   "text": "V11-1 no Android (correções do PR #223): a lista é salva antes de armar, com cópia de segurança que nunca restaura a conta antiga depois de uma troca; cada alarme tem identidade própria no Android por conta, id e geração, então alarme antigo ou de outra conta não notifica nem remove lembrete novo com o mesmo id; a trava fica presa entre a validação e a notificação; os 48 alarmes mais próximos dentro de 30 dias são armados e o restante fica guardado como reserva, reabastecida sozinha quando um alarme dispara ou o aparelho reinicia. Alarme exato só quando o sistema permite, com fallback inexato compatível com o Play; no Android 13+ o diálogo dispensado mantém a opção de permitir de novo e os textos falam do aparelho. Testes Java de identidade, concorrência, persistência, conta antiga, reserva e reboot, teste instrumentado Android compilado, e testes JS de abertura, troca de conta, reserva nativa e nova tentativa. Falta rodar o teste instrumentado e o build no emulador."
   }
  ]
 }
