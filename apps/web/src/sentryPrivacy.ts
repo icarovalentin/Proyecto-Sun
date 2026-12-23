@@ -1,7 +1,7 @@
 import type { Breadcrumb, BreadcrumbHint, BrowserOptions, ErrorEvent } from '@sentry/react';
 
 /**
- * EX-22: error reports must not carry personal data. Everything that leaves for Sentry goes
+ * EX-23: error reports must not carry personal data. Everything that leaves for Sentry goes
  * through these functions: account ids, e-mails, tokens, institution names and amounts stay out,
  * while the error type, its stack and the technical trail remain.
  */
