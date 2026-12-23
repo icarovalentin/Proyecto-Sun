@@ -44,13 +44,43 @@ describe('V11-1 reminders in the Android app', () => {
     expect(plugin.sync).toHaveBeenNthCalledWith(2, { reminders: [] });
   });
 
-  it('treats a missing or failing plugin as unsupported and keeps going', async () => {
+  it('reports plugin failures instead of swallowing them', async () => {
     const plugin = fakePlugin();
+    const onError = vi.fn();
     plugin.permission.mockRejectedValueOnce(new Error('not implemented'));
     plugin.sync.mockRejectedValueOnce(new Error('boom'));
-    const platform = nativeReminderPlatform({ plugin });
+    const platform = nativeReminderPlatform({ plugin, onError });
+    expect(platform.native).toBe(true);
     expect(await platform.permission()).toBe('unsupported');
-    await expect(platform.sync([reminder])).resolves.toBeUndefined();
+    expect(onError).toHaveBeenCalledTimes(1);
+    await expect(platform.sync([reminder])).rejects.toThrow('boom');
+    expect(onError).toHaveBeenCalledTimes(2);
+  });
+
+  it('serializes syncs and lets the newest list replace one still waiting', async () => {
+    const resolvers: Array<() => void> = [];
+    const calls: Array<{ reminders: Array<{ id: number }>; owner?: string }> = [];
+    const plugin = {
+      state: 'granted',
+      permission: vi.fn(async () => ({ state: 'granted' })),
+      request: vi.fn(async () => ({ state: 'granted' })),
+      sync: vi.fn((options: { reminders: Array<{ id: number }>; owner?: string }) => {
+        calls.push(options);
+        return new Promise<void>((resolve) => resolvers.push(resolve));
+      }),
+    };
+    const platform = nativeReminderPlatform({ plugin });
+    const first = platform.sync([{ ...reminder, id: 1 }], { owner: 'acct-a' });
+    const second = platform.sync([{ ...reminder, id: 2 }], { owner: 'acct-a' });
+    const third = platform.sync([{ ...reminder, id: 3 }], { owner: 'acct-b' });
+    expect(calls.map((c) => c.reminders[0]?.id)).toEqual([1]);
+    expect(calls[0]?.owner).toBe('acct-a');
+    resolvers.shift()!();
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    expect(calls.map((c) => c.reminders[0]?.id)).toEqual([1, 3]);
+    expect(calls[1]?.owner).toBe('acct-b');
+    resolvers.shift()!();
+    await Promise.all([first, second, third]);
   });
 
   it('checks the permission again when the app comes back to the front', () => {

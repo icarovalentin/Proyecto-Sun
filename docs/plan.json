@@ -2373,6 +2373,10 @@
   {
    "date": "2026-12-22",
    "text": "V11-1 no Android: plugin nativo SunReminders arma um alarme do sistema por lembrete, então o aviso de 2 horas antes chega com o app fechado e volta depois de reiniciar o celular ou atualizar o app. Falta a equipe testar no emulador."
+  },
+  {
+   "date": "2026-12-23",
+   "text": "V11-1 no Android (correções do PR #223): a lista é salva antes de armar, com cópia de segurança e recuperação de JSON inválido; lembretes fora do horizonte de 30 dias ou além de 48 são descartados; cada conta e cada lista recebem geração própria e alarme antigo ou de outra conta é ignorado; alarme exato só quando o sistema permite, com fallback inexato compatível com o Play; no Android 13+ o diálogo dispensado mantém a opção de permitir de novo e os textos falam do aparelho, não do navegador. Testes Java de concorrência, persistência, horizonte e reboot, e testes JS de abertura, troca de conta e nova tentativa. Falta testar no emulador."
   }
  ]
 }

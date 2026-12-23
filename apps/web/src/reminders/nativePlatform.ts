@@ -1,17 +1,24 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import type { ReminderPermission, ReminderPlatform, ScheduledReminder } from './platform';
+import type {
+  ReminderPermission,
+  ReminderPlatform,
+  ReminderSyncOptions,
+  ScheduledReminder,
+} from './platform';
 
 /** SunRemindersPlugin.java: system alarms, so a reminder shows with Sun closed. */
 export interface SunRemindersPluginApi {
   permission(): Promise<{ state: string }>;
   request(): Promise<{ state: string }>;
-  sync(options: { reminders: ScheduledReminder[] }): Promise<void>;
+  sync(options: { reminders: ScheduledReminder[]; owner?: string }): Promise<void>;
 }
 
 export interface NativeReminderEnv {
   plugin: SunRemindersPluginApi;
   /** Fires when the app comes back to the front (the person may have changed the setting). */
   onResume?: (listener: () => void) => () => void;
+  /** Reports plugin failures instead of swallowing them. */
+  onError?: (error: unknown) => void;
 }
 
 function normalize(value: string | undefined): ReminderPermission {
@@ -24,27 +31,69 @@ export function nativeReminderPlatform(env: NativeReminderEnv): ReminderPlatform
   const notify = () => {
     for (const listener of listeners) listener();
   };
+  const report = (error: unknown) => {
+    env.onError?.(error);
+  };
   const read = async (call: () => Promise<{ state: string }>): Promise<ReminderPermission> => {
     try {
       return normalize((await call()).state);
-    } catch {
+    } catch (error) {
+      report(error);
       return 'unsupported';
     }
   };
 
+  // The bridge does not guarantee call order. Keep one plugin write in flight and let a newer
+  // sync replace a pending one, so a late account-A list can never overwrite account B.
+  let writes: {
+    task: () => Promise<void>;
+    waiters: { resolve: () => void; reject: (e: unknown) => void }[];
+  } | null = null;
+  let draining = false;
+  const drain = async () => {
+    if (draining) return;
+    draining = true;
+    try {
+      while (writes) {
+        const batch = writes;
+        writes = null;
+        try {
+          await batch.task();
+          for (const waiter of batch.waiters) waiter.resolve();
+        } catch (error) {
+          report(error);
+          for (const waiter of batch.waiters) waiter.reject(error);
+        }
+      }
+    } finally {
+      draining = false;
+    }
+  };
+
   return {
+    native: true,
     permission: () => read(() => env.plugin.permission()),
     async request() {
       const state = await read(() => env.plugin.request());
       notify();
       return state;
     },
-    async sync(reminders) {
-      try {
-        await env.plugin.sync({ reminders: reminders.map((r) => ({ ...r })) });
-      } catch {
-        // The next sync (any change of guardias or settings) tries again.
-      }
+    sync(reminders: readonly ScheduledReminder[], options?: ReminderSyncOptions) {
+      const task = () =>
+        env.plugin.sync({
+          reminders: reminders.map((r) => ({ ...r })),
+          ...(options?.owner ? { owner: options.owner } : {}),
+        });
+      return new Promise<void>((resolve, reject) => {
+        if (writes) {
+          // sync() replaces the whole list: the newest call makes the pending one obsolete.
+          writes.task = task;
+          writes.waiters.push({ resolve, reject });
+        } else {
+          writes = { task, waiters: [{ resolve, reject }] };
+        }
+        void drain();
+      });
     },
     subscribe(listener) {
       listeners.add(listener);
@@ -77,5 +126,8 @@ export function defaultNativeReminderPlatform(): ReminderPlatform | null {
   return nativeReminderPlatform({
     plugin: registerPlugin<SunRemindersPluginApi>('SunReminders'),
     onResume: onDocumentVisible,
+    onError: (error) => {
+      console.warn('Sun reminders:', error);
+    },
   });
 }

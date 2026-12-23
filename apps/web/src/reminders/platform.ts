@@ -12,12 +12,19 @@ export interface ScheduledReminder {
   body: string;
 }
 
+export interface ReminderSyncOptions {
+  /** Account that owns this list; native alarms from another owner are never shown. */
+  owner?: string;
+}
+
 export interface ReminderPlatform {
+  /** True when reminders are delivered by the Android app instead of the browser. */
+  readonly native?: boolean;
   permission(): Promise<ReminderPermission>;
   /** Asks the user; call it from a click. */
   request(): Promise<ReminderPermission>;
   /** Replaces every pending reminder with this list. */
-  sync(reminders: readonly ScheduledReminder[]): Promise<void>;
+  sync(reminders: readonly ScheduledReminder[], options?: ReminderSyncOptions): Promise<void>;
   /** Called when the permission may have changed; returns the unsubscribe. */
   subscribe(listener: () => void): () => void;
 }

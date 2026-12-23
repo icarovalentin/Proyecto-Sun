@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { planReminders, startMinute } from '@sun/core';
 import { createTranslator } from '@sun/i18n';
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import {
   buildScheduledReminders,
   quietHoursOf,
+  REMINDER_SYNC_RETRY_MS,
   useReminderSync,
 } from '../src/reminders/ReminderScheduler';
 import type { ReminderPlatform, ScheduledReminder } from '../src/reminders/platform';
@@ -163,6 +164,24 @@ describe('V11-1 web platform', () => {
 });
 
 describe('V11-1 account switch', () => {
+  it('does not clear reminders while permission is loading', () => {
+    const calls: number[][] = [];
+    const platform: ReminderPlatform = {
+      permission: async () => 'granted',
+      request: async () => 'granted',
+      sync: async (list) => void calls.push(list.map((r) => r.id)),
+      subscribe: () => () => {},
+    };
+    const scope = {};
+    const { rerender } = renderHook(
+      ({ ready }: { ready: boolean }) => useReminderSync(platform, scope, [], ready),
+      { initialProps: { ready: false } },
+    );
+    expect(calls).toEqual([]);
+    rerender({ ready: true });
+    expect(calls).toEqual([[]]);
+  });
+
   it('drops the previous account reminders as soon as the account changes', () => {
     const calls: number[][] = [];
     const platform: ReminderPlatform = {
@@ -182,5 +201,66 @@ describe('V11-1 account switch', () => {
     expect(calls).toEqual([[7], [], [7]]);
     rerender({ scope: { account: 'C' }, list: [] });
     expect(calls.at(-1)).toEqual([]);
+  });
+});
+
+describe('V11-1 startup and sync failures', () => {
+  const reminder: ScheduledReminder[] = [{ id: 7, at: 1, title: 'a', body: 'a' }];
+
+  it('writes nothing until permission and data are ready, then syncs with the owner', async () => {
+    const calls: Array<{ ids: number[]; owner?: string }> = [];
+    const platform: ReminderPlatform = {
+      permission: async () => 'granted',
+      request: async () => 'granted',
+      sync: async (list, options) =>
+        void calls.push({ ids: list.map((r) => r.id), owner: options?.owner }),
+      subscribe: () => () => {},
+    };
+    const scope = {};
+    const { rerender } = renderHook(
+      ({ ready }: { ready: boolean }) =>
+        useReminderSync(platform, scope, reminder, ready, 'acct-a'),
+      { initialProps: { ready: false } },
+    );
+    expect(calls).toEqual([]);
+    rerender({ ready: true });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(calls).toEqual([{ ids: [7], owner: 'acct-a' }]);
+  });
+
+  it('retries a failed sync and stops after it succeeds', async () => {
+    vi.useFakeTimers();
+    try {
+      const sync = vi.fn<ReminderPlatform['sync']>();
+      sync.mockRejectedValueOnce(new Error('bridge down')).mockResolvedValue(undefined);
+      const platform: ReminderPlatform = {
+        permission: async () => 'granted',
+        request: async () => 'granted',
+        sync,
+        subscribe: () => () => {},
+      };
+      const scope = {};
+      renderHook(() => useReminderSync(platform, scope, reminder, true, 'acct-a'));
+      expect(sync).toHaveBeenCalledTimes(1);
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(sync).toHaveBeenCalledTimes(1);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(REMINDER_SYNC_RETRY_MS);
+      });
+      expect(sync).toHaveBeenCalledTimes(2);
+      await act(async () => {
+        await Promise.resolve();
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(REMINDER_SYNC_RETRY_MS * 2);
+      });
+      expect(sync).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -1,0 +1,552 @@
+package com.kodaapps.sun;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+import org.junit.Test;
+
+/** JVM tests for the V11-1 reminder rules: no Android device or emulator needed. */
+public class SunReminderLedgerTest {
+    private static final long NOW = 1_800_000_000_000L;
+    private static final long MIN = 60_000L;
+    private static final long HOUR = 60 * MIN;
+    private static final long DAY = 24 * HOUR;
+
+    static final class MemoryStore implements SunReminderLedger.Persistence {
+        final Map<String, String> values = new ConcurrentHashMap<>();
+        final List<String> events = Collections.synchronizedList(new ArrayList<String>());
+        volatile boolean failWrites = false;
+        volatile String failKey = null;
+
+        @Override
+        public String read(String key) {
+            return values.get(key);
+        }
+
+        @Override
+        public boolean write(String key, String value) {
+            if (failWrites || (failKey != null && failKey.equals(key))) return false;
+            values.put(key, value);
+            events.add("write:" + key);
+            return true;
+        }
+    }
+
+    static final class FakeAlarms implements SunReminderLedger.Alarms {
+        final List<String> events;
+        final List<SunReminderEntry> armed = Collections.synchronizedList(new ArrayList<>());
+        final List<Integer> cancelled = Collections.synchronizedList(new ArrayList<>());
+        volatile boolean exact = true;
+
+        FakeAlarms(List<String> events) {
+            this.events = events;
+        }
+
+        @Override
+        public boolean canScheduleExact() {
+            return exact;
+        }
+
+        @Override
+        public void arm(SunReminderEntry entry, boolean useExact) {
+            events.add("arm:" + entry.id + ":" + entry.generation + ":" + entry.owner + ":" + useExact);
+            armed.add(entry);
+        }
+
+        @Override
+        public void cancel(int id) {
+            events.add("cancel:" + id);
+            cancelled.add(id);
+        }
+    }
+
+    static final class FixedClock implements SunReminderLedger.Clock {
+        volatile long now;
+
+        FixedClock(long now) {
+            this.now = now;
+        }
+
+        @Override
+        public long now() {
+            return now;
+        }
+    }
+
+    private static JSONObject item(int id, long at, String title) throws JSONException {
+        JSONObject out = new JSONObject();
+        out.put("id", id);
+        out.put("at", at);
+        out.put("title", title);
+        out.put("body", "body " + id);
+        return out;
+    }
+
+    private static JSONArray list(JSONObject... items) {
+        JSONArray out = new JSONArray();
+        for (JSONObject item : items) out.put(item);
+        return out;
+    }
+
+    private static JSONArray listOf(int count, long startAt, long step) throws JSONException {
+        JSONArray out = new JSONArray();
+        for (int i = 0; i < count; i++) out.put(item(i + 1, startAt + i * step, "r" + (i + 1)));
+        return out;
+    }
+
+    @Test
+    public void replacePersistsThenArmsFutureRemindersAndCancelsRemovedOnes() throws Exception {
+        MemoryStore store = new MemoryStore();
+        FakeAlarms alarms = new FakeAlarms(store.events);
+        FixedClock clock = new FixedClock(NOW);
+        SunReminderLedger ledger = new SunReminderLedger(store, alarms, clock);
+
+        JSONArray input =
+                list(
+                        item(2, NOW + 3 * HOUR, "later"),
+                        item(1, NOW + 2 * HOUR, "soon"),
+                        item(3, NOW - 1, "past"));
+        SunReminderLedger.Result first = ledger.replace("acct-a", input);
+        assertTrue(first.ok);
+        assertEquals(2, first.count);
+        assertEquals(2, alarms.armed.size());
+        assertEquals("soon", alarms.armed.get(0).title);
+        assertEquals("later", alarms.armed.get(1).title);
+        assertEquals("acct-a", alarms.armed.get(0).owner);
+        assertTrue(alarms.armed.get(0).generation > NOW);
+        assertEquals(alarms.armed.get(0).generation, alarms.armed.get(1).generation);
+
+        SunReminderLedger.Load saved = ledger.load();
+        assertEquals(SunReminderLedger.LoadStatus.OK, saved.status);
+        assertEquals("acct-a", saved.owner);
+        assertEquals(2, saved.entries.size());
+        assertEquals(saved.generation, alarms.armed.get(0).generation);
+
+        // The new list is written before any alarm is touched.
+        int lastWrite = store.events.lastIndexOf("write:" + SunReminderLedger.KEY_PRIMARY);
+        int firstAlarm = -1;
+        for (int i = 0; i < store.events.size(); i++) {
+            String event = store.events.get(i);
+            if (event.startsWith("arm:") || event.startsWith("cancel:")) {
+                firstAlarm = i;
+                break;
+            }
+        }
+        assertTrue(firstAlarm > lastWrite);
+
+        alarms.armed.clear();
+        alarms.cancelled.clear();
+        store.events.clear();
+        SunReminderLedger.Result second =
+                ledger.replace("acct-a", list(item(1, NOW + 4 * HOUR, "moved")));
+        assertTrue(second.ok);
+        assertEquals(Collections.singletonList(2), alarms.cancelled);
+        assertEquals(1, alarms.armed.size());
+        assertEquals("moved", alarms.armed.get(0).title);
+        assertTrue(alarms.armed.get(0).generation > saved.generation);
+    }
+
+    @Test
+    public void exactAlarmIsUsedOnlyWhenAllowed() throws Exception {
+        MemoryStore store = new MemoryStore();
+        FakeAlarms alarms = new FakeAlarms(store.events);
+        alarms.exact = false;
+        SunReminderLedger ledger = new SunReminderLedger(store, alarms, new FixedClock(NOW));
+        assertTrue(ledger.replace("a", list(item(1, NOW + HOUR, "r"))).ok);
+        assertTrue(store.events.contains("arm:1:" + ledger.load().generation + ":a:false"));
+    }
+
+    @Test
+    public void enforcesThirtyDayHorizonAndFortyEightLimit() throws Exception {
+        MemoryStore store = new MemoryStore();
+        FakeAlarms alarms = new FakeAlarms(store.events);
+        SunReminderLedger ledger = new SunReminderLedger(store, alarms, new FixedClock(NOW));
+
+        JSONArray input = listOf(60, NOW + HOUR, HOUR);
+        input.put(item(999, NOW + 31 * DAY, "too far"));
+        input.put(item(998, NOW + 30 * DAY, "boundary"));
+
+        SunReminderLedger.Result result = ledger.replace("a", input);
+        assertTrue(result.ok);
+        assertEquals(48, result.count);
+        assertEquals(48, alarms.armed.size());
+        SunReminderLedger.Load load = ledger.load();
+        assertEquals(48, load.entries.size());
+        long previous = 0;
+        for (SunReminderEntry entry : load.entries) {
+            assertTrue(entry.at <= NOW + 30 * DAY);
+            assertTrue(entry.at >= previous);
+            previous = entry.at;
+        }
+        boolean boundaryKept = false;
+        for (SunReminderEntry entry : load.entries) {
+            if (entry.id == 998) boundaryKept = true;
+            assertFalse(entry.id == 999);
+        }
+        // The boundary item is far away, so the 48 nearest reminders win.
+        assertFalse(boundaryKept);
+    }
+
+    @Test
+    public void rejectsMalformedInputWithoutChangingPreviousState() throws Exception {
+        MemoryStore store = new MemoryStore();
+        FakeAlarms alarms = new FakeAlarms(store.events);
+        SunReminderLedger ledger = new SunReminderLedger(store, alarms, new FixedClock(NOW));
+        assertTrue(ledger.replace("a", list(item(1, NOW + HOUR, "keep"))).ok);
+        String before = store.values.get(SunReminderLedger.KEY_PRIMARY);
+        int armedBefore = alarms.armed.size();
+
+        JSONArray missingTitle = new JSONArray();
+        JSONObject broken = item(2, NOW + 2 * HOUR, "x");
+        broken.remove("title");
+        missingTitle.put(broken);
+        assertFalse(ledger.replace("a", missingTitle).ok);
+
+        JSONArray duplicate = list(item(3, NOW + HOUR, "x"), item(3, NOW + 2 * HOUR, "y"));
+        assertFalse(ledger.replace("a", duplicate).ok);
+
+        JSONArray wrongType = new JSONArray();
+        JSONObject badTime = item(4, NOW + HOUR, "x");
+        badTime.put("at", "tomorrow");
+        wrongType.put(badTime);
+        assertFalse(ledger.replace("a", wrongType).ok);
+
+        assertFalse(ledger.replace("a", null).ok);
+        assertFalse(ledger.replace("a", new JSONArray().put("not an object")).ok);
+
+        assertEquals(before, store.values.get(SunReminderLedger.KEY_PRIMARY));
+        assertEquals(armedBefore, alarms.armed.size());
+        assertEquals(1, ledger.load().entries.size());
+        assertEquals("keep", ledger.load().entries.get(0).title);
+    }
+
+    @Test
+    public void failedSaveKeepsOldListAndAlarms() throws Exception {
+        MemoryStore store = new MemoryStore();
+        FakeAlarms alarms = new FakeAlarms(store.events);
+        SunReminderLedger ledger = new SunReminderLedger(store, alarms, new FixedClock(NOW));
+        assertTrue(ledger.replace("a", list(item(1, NOW + HOUR, "old"))).ok);
+        String before = store.values.get(SunReminderLedger.KEY_PRIMARY);
+        alarms.armed.clear();
+        alarms.cancelled.clear();
+
+        store.failKey = SunReminderLedger.KEY_PRIMARY;
+        SunReminderLedger.Result failed =
+                ledger.replace("a", list(item(2, NOW + 2 * HOUR, "new")));
+        assertFalse(failed.ok);
+        assertNotNull(failed.error);
+        assertEquals(before, store.values.get(SunReminderLedger.KEY_PRIMARY));
+        assertEquals(0, alarms.armed.size());
+        assertEquals(0, alarms.cancelled.size());
+        assertEquals("old", ledger.load().entries.get(0).title);
+
+        store.failKey = null;
+        store.failWrites = true;
+        assertFalse(ledger.replace("a", list(item(2, NOW + 2 * HOUR, "new"))).ok);
+        assertEquals("old", ledger.load().entries.get(0).title);
+        assertEquals(0, alarms.armed.size());
+
+        store.failWrites = false;
+        assertTrue(ledger.replace("a", list(item(2, NOW + 2 * HOUR, "new"))).ok);
+        assertEquals(1, alarms.armed.size());
+        assertEquals("new", alarms.armed.get(0).title);
+        assertEquals(Collections.singletonList(1), alarms.cancelled);
+    }
+
+    @Test
+    public void corruptPrimaryRecoversFromBackupWithoutBecomingAnEmptyList() throws Exception {
+        MemoryStore store = new MemoryStore();
+        FakeAlarms alarms = new FakeAlarms(store.events);
+        FixedClock clock = new FixedClock(NOW);
+        SunReminderLedger ledger = new SunReminderLedger(store, alarms, clock);
+        assertTrue(ledger.replace("a", list(item(1, NOW + HOUR, "first"))).ok);
+        assertTrue(ledger.replace("a", list(item(2, NOW + 2 * HOUR, "second"))).ok);
+        long generation = ledger.load().generation;
+
+        // Primary damaged: backup holds the previous valid envelope (id 1, same owner).
+        store.values.put(SunReminderLedger.KEY_PRIMARY, "{broken");
+        SunReminderLedger.Load recovered = ledger.load();
+        assertEquals(SunReminderLedger.LoadStatus.RECOVERED, recovered.status);
+        assertEquals("a", recovered.owner);
+        assertEquals(1, recovered.entries.size());
+        assertEquals(1, recovered.entries.get(0).id);
+        assertTrue(recovered.generation > 0);
+
+        alarms.armed.clear();
+        assertTrue(ledger.rearm().ok);
+        assertEquals(1, alarms.armed.size());
+        assertEquals(1, alarms.armed.get(0).id);
+        assertEquals(recovered.generation, alarms.armed.get(0).generation);
+        assertEquals("{broken", store.values.get(SunReminderLedger.KEY_PRIMARY));
+
+        SunReminderLedger.Claim claimed =
+                ledger.claim(1, "a", recovered.generation);
+        assertNotNull(claimed.entry);
+        assertTrue(claimed.saved);
+        assertEquals(SunReminderLedger.LoadStatus.OK, ledger.load().status);
+        assertTrue(ledger.load().entries.isEmpty());
+        assertEquals("{broken", store.values.get(SunReminderLedger.KEY_CORRUPT));
+        assertTrue(store.values.containsKey(SunReminderLedger.KEY_BACKUP));
+        assertTrue(generation > 0);
+    }
+
+    @Test
+    public void corruptPrimaryAndBackupAreReportedNotOverwrittenAsEmpty() throws Exception {
+        MemoryStore store = new MemoryStore();
+        FakeAlarms alarms = new FakeAlarms(store.events);
+        FixedClock clock = new FixedClock(NOW);
+        SunReminderLedger ledger = new SunReminderLedger(store, alarms, clock);
+        assertTrue(ledger.replace("a", list(item(1, NOW + HOUR, "old"))).ok);
+        long oldGeneration = ledger.load().generation;
+        store.values.put(SunReminderLedger.KEY_PRIMARY, "{broken");
+        store.values.put(SunReminderLedger.KEY_BACKUP, "also broken");
+
+        SunReminderLedger.Load corrupt = ledger.load();
+        assertEquals(SunReminderLedger.LoadStatus.CORRUPT, corrupt.status);
+        alarms.armed.clear();
+        SunReminderLedger.Result rearm = ledger.rearm();
+        assertFalse(rearm.ok);
+        assertNotNull(rearm.error);
+        assertEquals("{broken", store.values.get(SunReminderLedger.KEY_PRIMARY));
+        assertEquals(0, alarms.armed.size());
+        assertNull(ledger.claim(1, "a", oldGeneration).entry);
+
+        // A new valid sync recovers the store with a generation newer than the old alarms.
+        clock.now = NOW + DAY;
+        SunReminderLedger.Result replaced =
+                ledger.replace("a", list(item(2, clock.now + HOUR, "fresh")));
+        assertTrue(replaced.ok);
+        assertEquals(SunReminderLedger.LoadStatus.OK, ledger.load().status);
+        assertTrue(ledger.load().generation > oldGeneration);
+        assertNull(ledger.claim(1, "a", oldGeneration).entry);
+    }
+
+    @Test
+    public void accountSwitchAndClearRejectOldAccountAlarms() throws Exception {
+        MemoryStore store = new MemoryStore();
+        FakeAlarms alarms = new FakeAlarms(store.events);
+        SunReminderLedger ledger = new SunReminderLedger(store, alarms, new FixedClock(NOW));
+
+        assertTrue(ledger.replace("acct-a", list(item(7, NOW + 2 * HOUR, "a"))).ok);
+        SunReminderEntry old = ledger.load().entries.get(0);
+        assertTrue(ledger.replace("acct-b", list(item(7, NOW + 3 * HOUR, "b"))).ok);
+        SunReminderEntry current = ledger.load().entries.get(0);
+        assertTrue(current.generation > old.generation);
+        assertEquals("acct-b", current.owner);
+
+        // The old account alarm with the same id cannot show after the switch.
+        assertNull(ledger.claim(7, "acct-a", old.generation).entry);
+        assertNull(ledger.claim(7, "acct-b", old.generation).entry);
+        assertNull(ledger.claim(7, "intruder", current.generation).entry);
+        SunReminderLedger.Claim ok = ledger.claim(7, "acct-b", current.generation);
+        assertNotNull(ok.entry);
+        assertEquals("b", ok.entry.title);
+        assertNull(ledger.claim(7, "acct-b", current.generation).entry);
+
+        // Clearing the list also invalidates the alarms that were armed before.
+        assertTrue(ledger.replace("acct-b", list(item(8, NOW + 2 * HOUR, "x"))).ok);
+        SunReminderEntry armed = ledger.load().entries.get(0);
+        assertTrue(ledger.replace("acct-b", new JSONArray()).ok);
+        assertNull(ledger.claim(8, "acct-b", armed.generation).entry);
+        assertTrue(alarms.cancelled.contains(8));
+    }
+
+    @Test
+    public void rearmAfterRebootRestoresFutureOnlyWithSameGeneration() throws Exception {
+        MemoryStore store = new MemoryStore();
+        FakeAlarms alarms = new FakeAlarms(store.events);
+        FixedClock clock = new FixedClock(NOW);
+        SunReminderLedger first = new SunReminderLedger(store, alarms, clock);
+        assertTrue(
+                first.replace(
+                                "a",
+                                list(
+                                        item(1, NOW + HOUR, "soon"),
+                                        item(2, NOW + 2 * HOUR, "later")))
+                        .ok);
+        long generation = first.load().generation;
+        SunReminderEntry fired = first.claim(1, "a", generation).entry;
+        assertNotNull(fired);
+
+        // Simulate reboot with a brand new ledger over the same storage, after the first time passed.
+        clock.now = NOW + HOUR + MIN;
+        alarms.armed.clear();
+        SunReminderLedger rebooted = new SunReminderLedger(store, alarms, clock);
+        SunReminderLedger.Result result = rebooted.rearm();
+        assertTrue(result.ok);
+        assertEquals(1, result.count);
+        assertEquals(1, alarms.armed.size());
+        assertEquals(2, alarms.armed.get(0).id);
+        assertEquals(generation, alarms.armed.get(0).generation);
+        assertEquals("a", alarms.armed.get(0).owner);
+        assertEquals(1, rebooted.load().entries.size());
+        assertEquals(generation, rebooted.load().generation);
+
+        // Later, when the remaining reminder also expired, rearm prunes it instead of arming it.
+        clock.now = NOW + 3 * HOUR;
+        alarms.armed.clear();
+        SunReminderLedger.Result expired = rebooted.rearm();
+        assertTrue(expired.ok);
+        assertEquals(0, expired.count);
+        assertEquals(0, alarms.armed.size());
+        assertTrue(rebooted.load().entries.isEmpty());
+        assertEquals(generation, rebooted.load().generation);
+    }
+
+    @Test
+    public void claimPersistsRemovalAndReportsSaveFailure() throws Exception {
+        MemoryStore store = new MemoryStore();
+        FakeAlarms alarms = new FakeAlarms(store.events);
+        SunReminderLedger ledger = new SunReminderLedger(store, alarms, new FixedClock(NOW));
+        assertTrue(
+                ledger.replace(
+                                "a",
+                                list(
+                                        item(1, NOW + HOUR, "one"),
+                                        item(2, NOW + 2 * HOUR, "two")))
+                        .ok);
+        long generation = ledger.load().generation;
+        store.failWrites = true;
+        SunReminderLedger.Claim unsaved = ledger.claim(1, "a", generation);
+        assertNotNull(unsaved.entry);
+        assertFalse(unsaved.saved);
+        assertEquals(2, ledger.load().entries.size());
+
+        store.failWrites = false;
+        SunReminderLedger.Claim saved = ledger.claim(1, "a", generation);
+        assertNotNull(saved.entry);
+        assertTrue(saved.saved);
+        assertEquals(1, ledger.load().entries.size());
+        assertEquals(2, ledger.load().entries.get(0).id);
+        assertNull(ledger.claim(1, "a", generation).entry);
+    }
+
+    @Test
+    public void concurrentReplaceAndClaimsNeverLoseUpdatesOrNotifyTwice() throws Exception {
+        final MemoryStore store = new MemoryStore();
+        final FakeAlarms alarms = new FakeAlarms(store.events);
+        final FixedClock clock = new FixedClock(NOW);
+        final SunReminderLedger ledger = new SunReminderLedger(store, alarms, clock);
+        final int writers = 2;
+        final int iterations = 40;
+
+        ExecutorService pool = Executors.newFixedThreadPool(6);
+        try {
+            final CountDownLatch start = new CountDownLatch(1);
+            List<Future<?>> futures = new ArrayList<>();
+            for (int w = 0; w < writers; w++) {
+                final int writer = w;
+                futures.add(
+                        pool.submit(
+                                () -> {
+                                    start.await();
+                                    for (int i = 0; i < iterations; i++) {
+                                        String owner = writer == 0 ? "acct-a" : "acct-b";
+                                        int base = writer == 0 ? 1 : 100;
+                                        JSONArray list = new JSONArray();
+                                        try {
+                                            for (int j = 0; j < 5; j++) {
+                                                list.put(item(base + j, NOW + (j + 1) * HOUR + i, "w" + writer));
+                                            }
+                                        } catch (JSONException ex) {
+                                            throw new RuntimeException(ex);
+                                        }
+                                        SunReminderLedger.Result result = ledger.replace(owner, list);
+                                        if (!result.ok) throw new AssertionError(result.error);
+                                    }
+                                    return null;
+                                }));
+            }
+            for (int r = 0; r < 3; r++) {
+                futures.add(
+                        pool.submit(
+                                () -> {
+                                    start.await();
+                                    for (int i = 0; i < iterations * 2; i++) {
+                                        // Claim attempts with stale generations must stay harmless.
+                                        ledger.claim(1 + (i % 5), "acct-a", NOW);
+                                        ledger.claim(100 + (i % 5), "acct-b", NOW);
+                                        ledger.rearm();
+                                    }
+                                    return null;
+                                }));
+            }
+            start.countDown();
+            for (Future<?> future : futures) future.get(30, TimeUnit.SECONDS);
+
+            SunReminderLedger.Load load = ledger.load();
+            assertEquals(SunReminderLedger.LoadStatus.OK, load.status);
+            assertFalse(load.entries.isEmpty());
+            assertTrue(load.entries.size() <= 5);
+            // First replace: NOW + 1; each of the 80 replaces advances the generation by one.
+            assertEquals(NOW + writers * iterations, load.generation);
+            Set<Integer> ids = new java.util.HashSet<>();
+            for (SunReminderEntry entry : load.entries) {
+                assertTrue(ids.add(entry.id));
+                assertEquals(load.generation, entry.generation);
+                assertEquals(load.owner, entry.owner);
+            }
+            assertTrue(
+                    ledger.replace(
+                                    "final",
+                                    list(item(999, NOW + 10 * HOUR, "final")))
+                            .ok);
+            assertEquals(load.generation + 1, ledger.load().generation);
+            assertNotNull(ledger.claim(999, "final", ledger.load().generation).entry);
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    public void concurrentClaimsForSameAlarmShowItOnce() throws Exception {
+        final MemoryStore store = new MemoryStore();
+        final FakeAlarms alarms = new FakeAlarms(store.events);
+        final SunReminderLedger ledger =
+                new SunReminderLedger(store, alarms, new FixedClock(NOW));
+        assertTrue(ledger.replace("a", list(item(42, NOW + HOUR, "once"))).ok);
+        final long generation = ledger.load().generation;
+        final int threads = 8;
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        try {
+            final CountDownLatch start = new CountDownLatch(1);
+            final AtomicInteger winners = new AtomicInteger();
+            List<Future<?>> futures = new ArrayList<>();
+            for (int i = 0; i < threads; i++) {
+                futures.add(
+                        pool.submit(
+                                () -> {
+                                    start.await();
+                                    if (ledger.claim(42, "a", generation).entry != null) {
+                                        winners.incrementAndGet();
+                                    }
+                                    return null;
+                                }));
+            }
+            start.countDown();
+            for (Future<?> future : futures) future.get(30, TimeUnit.SECONDS);
+            assertEquals(1, winners.get());
+            assertTrue(ledger.load().entries.isEmpty());
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+}
