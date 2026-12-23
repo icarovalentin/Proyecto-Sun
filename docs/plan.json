@@ -619,6 +619,14 @@
    "status": "concluido"
   },
   {
+   "id": "EX-19",
+   "phase": "EX",
+   "title": "Sessão persistente no build de teste do emulador",
+   "what": "No modo de depuração (build dedicado de teste), guardar a sessão no armazenamento local do WebView em vez de só na memória, mantendo a trava que aceita somente a conta fictícia configurada. Sem mudar o app de produção.",
+   "doneWhen": "a sessão da conta fictícia permitida continua aberta ao fechar e reabrir o app; conta não autorizada ou configuração inválida continua bloqueada e nada é gravado; testes passam.",
+   "status": "andamento"
+  },
+  {
    "id": "V11-1",
    "phase": "V11",
    "title": "Lembretes push 2 h antes",
@@ -2373,6 +2381,10 @@
   {
    "date": "2026-12-22",
    "text": "V2-2 (cópia no Google Drive) pausado até existir o ID de cliente OAuth do Google (I-12 em Precisa do Icaro). V12-1 (foto do comprovante): desenho pronto, esperando a aprovação do Icaro antes de codificar."
+  },
+  {
+   "date": "2026-12-23",
+   "text": "Build de teste do emulador: a sessão do modo de depuração passa a ficar guardada no armazenamento local do WebView (chave sun-debug-auth), em vez de só na memória, então a conta fictícia permitida entra uma vez e continua ao reabrir; a trava de conta de teste continua filtrando antes de gravar e ao restaurar. O app de produção não muda."
   }
  ]
 }
