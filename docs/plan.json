@@ -222,9 +222,9 @@
    "id": "F0-9",
    "phase": "F0",
    "title": "Incluir segurança nas verificações de release",
-   "what": "Auditar dependências no CI, revisar permissões de dados e validar proteções web e Android antes do release. Auditoria, testes de acesso e CSP já estão no CI (PR #93); o roteiro de homologação de conta, sincronização e cópia de segurança com dados fictícios está em docs/homologacao.md e falta ser rodado. Em 17/12 o Icaro liberou a conta de homologação como conta real para estes testes; falta o OpenBot rodar o teste com ela no APK novo. Às 05:19 de 23/12 (Brasília), o Icaro autorizou a última parte: apagar só os 2 plantões de teste do emulador, depois dos outros testes. Resultado da equipe do OpenBot no emulador com o build v5 (24/12): conta, sincronização e cópia de segurança passaram com dados de teste, e os 2 plantões de teste foram apagados (B4). Concluído.",
+   "what": "Auditar dependências no CI, revisar permissões de dados e validar proteções web e Android antes do release. Auditoria, testes de acesso e CSP já estão no CI (PR #93); o roteiro de homologação de conta, sincronização e cópia de segurança com dados fictícios está em docs/homologacao.md e falta ser rodado. Em 17/12 o Icaro liberou a conta de homologação como conta real para estes testes; falta o OpenBot rodar o teste com ela no APK novo. Às 05:19 de 23/12 (Brasília), o Icaro autorizou a última parte: apagar só os 2 plantões de teste do emulador, depois dos outros testes. Em 24/12 (Brasília), a equipe rodou no emulador, com builds de teste, conta, sincronização e cópia de segurança. O B4 (apagar os 2 plantões de teste) ficou parcial, segundo o Robin.",
    "doneWhen": "a auditoria e os testes de acesso passam no CI; os fluxos de conta, sincronização e backup passam em homologação com dados de teste.",
-   "status": "concluido"
+   "status": "andamento"
   },
   {
    "id": "F1-0",
@@ -398,7 +398,7 @@
    "id": "F3-3",
    "phase": "F3",
    "title": "Sincronização automática com o Supabase",
-   "what": "Cache, perfil e fila separados por conta. A releitura paginada recupera transações confirmadas fora de ordem. A função de conciliação de cobranças passou no banco de produção com dados sintéticos revertidos. Falta validar a sincronização offline e online entre dois clientes autenticados no aparelho ou emulador. Resultado da equipe do OpenBot no emulador com o build v5 (24/12): registrar sem sinal e sincronizar depois passou, e a mesma conta viu os mesmos dados. Concluído.",
+   "what": "Cache, perfil e fila separados por conta. A releitura paginada recupera transações confirmadas fora de ordem. A função de conciliação de cobranças passou no banco de produção com dados sintéticos revertidos. Falta validar a sincronização offline e online entre dois clientes autenticados no aparelho ou emulador. Resultado da equipe do OpenBot no emulador, com builds de teste (24/12): registrar sem sinal e sincronizar depois passou, e a mesma conta viu os mesmos dados. Concluído.",
    "doneWhen": "registrar sem sinal e sincronizar depois não perde nada; mesma conta vê os mesmos dados em todo lugar.",
    "status": "concluido"
   },
@@ -406,15 +406,15 @@
    "id": "F3-4",
    "phase": "F3",
    "title": "Conflitos e lixeira",
-   "what": "Empate mantém a versão do servidor. Somente uma edição local divergente confirmada como perdida entra na lixeira. Em 23/12 (Brasília), a equipe do OpenBot conferiu no emulador os conflitos e a lixeira. Falta provar no emulador o caso de cobros feitos offline em dois aparelhos que precisam virar um só pagamento ativo. Resultado da equipe do OpenBot no emulador com o build v5 (24/12): o caso de cobros feitos offline passou. Concluído.",
+   "what": "Empate mantém a versão do servidor. Somente uma edição local divergente confirmada como perdida entra na lixeira. Em 23/12 (Brasília), a equipe do OpenBot conferiu no emulador os conflitos e a lixeira. Falta provar no emulador o caso de cobros feitos offline em dois aparelhos que precisam virar um só pagamento ativo. Em 24/12 (Brasília), a equipe passou no emulador, com builds de teste, a parte sem internet de um aparelho. Segundo o Robin, falta provar o teste com dois aparelhos sem internet.",
    "doneWhen": "editar em dois aparelhos avisa o que mudou.",
-   "status": "concluido"
+   "status": "andamento"
   },
   {
    "id": "F3-5",
    "phase": "F3",
    "title": "Backup e exportação",
-   "what": "Importação local atômica preserva versões anteriores e sincroniza exclusões dos registros conhecidos no modo substituir. Backup JSON preserva a origem. Em 23/12 (Brasília), a equipe do OpenBot conferiu no emulador o backup com login e sessão reais. Falta provar no emulador a entrega dos arquivos exportados (JSON, CSV e PDF): a geração foi auditada só no QA offline, e os testes do PR #233 (PDF) são simulados, segundo o Robin. Resultado da equipe do OpenBot no emulador com o build v5 (24/12): backup e entrega dos arquivos exportados passaram. O nome de um CSV repetido no Android saía como \"….csv (3)\"; a correção está no PR #251 e chega no próximo build. Concluído.",
+   "what": "Importação local atômica preserva versões anteriores e sincroniza exclusões dos registros conhecidos no modo substituir. Backup JSON preserva a origem. Em 23/12 (Brasília), a equipe do OpenBot conferiu no emulador o backup com login e sessão reais. Falta provar no emulador a entrega dos arquivos exportados (JSON, CSV e PDF): a geração foi auditada só no QA offline, e os testes do PR #233 (PDF) são simulados, segundo o Robin. Resultado da equipe do OpenBot no emulador, com builds de teste (24/12): backup e entrega dos arquivos exportados passaram. Um CSV repetido no Android saía como \"….csv (3)\"; a correção (PR #251) precisa ser conferida no próximo build. Concluído.",
    "doneWhen": "restaurar um backup deixa o app idêntico.",
    "status": "concluido"
   },
@@ -446,9 +446,9 @@
    "id": "F4-1",
    "phase": "F4",
    "title": "QA dos fluxos principais",
-   "what": "Registrar, mover, cobrar, desmarcar, editar bloqueado, exportar e sincronizar. O Icaro confirmou as opções de exportação em Ajustes. Em 23/12 (Brasília), a equipe do OpenBot conferiu no emulador registrar, mover, cobrar, desmarcar, editar bloqueado e sincronizar. Falta provar no emulador a exportação dos arquivos (P-13). Resultado da equipe do OpenBot no emulador com o build v5 (24/12): os fluxos principais passaram, inclusive a exportação. Concluído.",
+   "what": "Registrar, mover, cobrar, desmarcar, editar bloqueado, exportar e sincronizar. O Icaro confirmou as opções de exportação em Ajustes. Em 23/12 (Brasília), a equipe do OpenBot conferiu no emulador registrar, mover, cobrar, desmarcar, editar bloqueado e sincronizar. Falta provar no emulador a exportação dos arquivos (P-13). Em 24/12 (Brasília), os fluxos passaram no emulador, com builds de teste. Segundo o Robin, falta comprovar os fluxos na web. Falta também conferir no próximo build do Android a extensão .csv (PR #251) e a abertura do link da política de privacidade (PR #253).",
    "doneWhen": "os fluxos passam na web e no emulador Android.",
-   "status": "concluido"
+   "status": "andamento"
   },
   {
    "id": "F4-2",
@@ -1408,7 +1408,7 @@
  "log": [
   {
    "date": "2026-12-24",
-   "text": "Testes no emulador Android com o build v5 (equipe do OpenBot): F3-3, F3-4, F3-5, F4-1 e F0-9 (com o B4) passaram e ficam concluídos, como o Icaro decidiu em 23/12 (\"faça isso e ja aprova\"). MVP: 33 de 40. F1-12 e F3-2 esperam a correção do teclado no Entrar (PR #250); F3-7 espera a prova no APK."
+   "text": "Testes no emulador Android com builds de teste (equipe do OpenBot, 24/12): F3-3 e F3-5 passaram e ficam concluídos, como o Icaro decidiu em 23/12 (\"faça isso e ja aprova\"). Pela revisão do Robin, ficam abertos F3-4 (falta o teste com dois aparelhos sem internet), F4-1 (faltam os fluxos na web) e F0-9 (B4 parcial). MVP: 30 de 40. No próximo build do Android, falta conferir a extensão .csv (PR #251) e a abertura do link da política (PR #253)."
   },
   {
    "date": "2026-12-23",
