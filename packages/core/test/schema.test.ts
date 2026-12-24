@@ -3,6 +3,10 @@ import {
   sameRecord,
   createRecord,
   isUuid,
+  latestTimestamp,
+  nextTimestamp,
+  restore,
+  softDelete,
   mergeById,
   randomIds,
   resolveLww,
@@ -118,5 +122,40 @@ describe('sameRecord', () => {
     expect(sameRecord({ a: 1, b: { c: [1, 2] } }, { b: { c: [1, 2] }, a: 1 })).toBe(true);
     expect(sameRecord({ a: 1 }, { a: 2 })).toBe(false);
     expect(sameRecord({ a: null }, { a: undefined })).toBe(false);
+  });
+});
+
+describe('changes stamp after the version they change', () => {
+  const stored = {
+    id: 'x',
+    createdAt: '2026-12-22T14:01:00.002Z',
+    updatedAt: '2026-12-22T14:01:00.002Z',
+    deletedAt: null,
+  };
+  const behind = fixedClock('2026-12-22T14:00:15.000Z');
+  it('a removal with this clock behind still comes after the stored version', () => {
+    const d = softDelete(stored, behind);
+    expect(d.updatedAt).toBe('2026-12-22T14:01:00.003Z');
+    expect(d.deletedAt).toBe(d.updatedAt);
+  });
+  it('an edit and a restore do too', () => {
+    expect(touch(stored, {}, behind).updatedAt).toBe('2026-12-22T14:01:00.003Z');
+    const removed = softDelete(stored, behind);
+    expect(restore(removed, behind).updatedAt).toBe('2026-12-22T14:01:00.004Z');
+  });
+  it('with the clock ahead the stamp is simply now', () => {
+    const ahead = fixedClock('2026-12-22T15:00:00.000Z');
+    expect(softDelete(stored, ahead).updatedAt).toBe('2026-12-22T15:00:00.000Z');
+    expect(nextTimestamp(ahead, stored.updatedAt, null, undefined, 'not-a-date')).toBe(
+      '2026-12-22T15:00:00.000Z',
+    );
+  });
+  it('nextTimestamp passes every stamp given; latestTimestamp picks the latest', () => {
+    expect(nextTimestamp(behind, '2026-12-22T14:00:20.000Z', '2026-12-22T14:00:30.000Z')).toBe(
+      '2026-12-22T14:00:30.001Z',
+    );
+    expect(latestTimestamp('2026-12-22T14:00:20.000Z', undefined, '2026-12-22T14:00:30.000Z')).toBe(
+      '2026-12-22T14:00:30.000Z',
+    );
   });
 });

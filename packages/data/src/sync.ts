@@ -9,6 +9,7 @@ import {
   type SunDatabase,
 } from './db';
 import type { PullPage, RemoteStore } from './remote';
+import { pruneCobroConflicts } from './cobroConflicts';
 
 export interface SyncReport {
   pushed: number;
@@ -75,6 +76,8 @@ async function runSync(
 
   async function archive<E extends Entity>(entity: E, local: EntityMap[E], row: EntityMap[E]) {
     if (sameRecord(content(local), content(row))) return;
+    // A payment already removed here lost nothing when the server settled its removal differently.
+    if (entity === 'cobros' && local.deletedAt) return;
     await db.trash.add({ entity, record: local, lostAt: clock.now(), source: 'sync' });
     report.lost++;
   }
@@ -138,7 +141,12 @@ async function runSync(
           const local = await table.get(row.id);
           if (local && (sameRecord(local, row) || resolveLww(local, row).winner === 'local'))
             continue;
-          if (local && pushesWithoutConfirmation.get(entity)?.delete(row.id)) {
+          const unconfirmed = local ? pushesWithoutConfirmation.get(entity)?.delete(row.id) : false;
+          // F3-4: the server removed a payment that is active here (another device marked the same
+          // batch, or unmarked it). Keep this device's version, so the app can say so if another
+          // payment took its place.
+          const removedCobro = entity === 'cobros' && local && !local.deletedAt && row.deletedAt;
+          if (local && (unconfirmed || removedCobro)) {
             await archive(entity, local, row);
           }
           await table.put(row);
@@ -149,5 +157,7 @@ async function runSync(
       since = cursor;
     }
   }
+  // The screens apply the same rule at any moment; this only clears what no longer counts.
+  if (!skip.has('cobros')) await pruneCobroConflicts(db);
   return report;
 }

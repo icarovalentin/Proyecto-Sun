@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
   COUNTRIES,
   resolveHolidaysWithTransferContract,
+  nextTimestamp,
+  systemClock,
   type HolidayEntry,
   type HolidayKind,
   type ValidatedCalendar,
@@ -153,7 +155,8 @@ export function FeriadosScreen({ onBack }: { onBack: () => void }) {
     }
     setBusy(true);
     try {
-      const now = new Date().toISOString();
+      // After the stored calendar, even when this device's clock runs behind.
+      const now = nextTimestamp(systemClock, calendar?.updatedAt);
       const next: ValidatedCalendar = {
         id: calendar?.id ?? crypto.randomUUID(),
         userId: store.db.accountId ?? 'local',
