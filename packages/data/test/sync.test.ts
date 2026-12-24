@@ -39,8 +39,12 @@ function device(c: Clock) {
 }
 
 /** Writes a record and queues it exactly as given, as an edit queued before a pull would be. */
-async function queueAsIs(db: SunDatabase, entity: 'institutions', record: Institution) {
-  await db.institutions.put(record);
+async function queueAsIs<E extends 'institutions' | 'cobros'>(
+  db: SunDatabase,
+  entity: E,
+  record: E extends 'cobros' ? Cobro : Institution,
+) {
+  await db.entityTable(entity).put(record as never);
   await db.outbox.add({ entity, id: record.id, queuedAt: record.updatedAt });
 }
 
@@ -752,12 +756,13 @@ describe('F3-4: the same batch marked as paid on two devices offline', () => {
       };
       const removed = { ...newer, deletedAt: removedAt, updatedAt: removedAt };
       await phone.db.trash.delete(setAside!.seq!);
+      // Queued as built (the stamps above already order them), in either queue order.
       if (chosenFirst) {
-        await phone.repo.save('cobros', chosen);
-        await phone.repo.save('cobros', removed);
+        await queueAsIs(phone.db, 'cobros', chosen);
+        await queueAsIs(phone.db, 'cobros', removed);
       } else {
-        await phone.repo.save('cobros', removed);
-        await phone.repo.save('cobros', chosen);
+        await queueAsIs(phone.db, 'cobros', removed);
+        await queueAsIs(phone.db, 'cobros', chosen);
       }
       await syncOnce(phone.db, remote, c);
       await syncOnce(web.db, remote, c);
