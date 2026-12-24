@@ -21,6 +21,9 @@ public class SunDownloadPlugin extends Plugin {
         String filename = call.getString("filename");
         String data = call.getString("data");
         String mimeType = call.getString("mimeType", "application/octet-stream");
+        // MediaStore matches the extension only against a bare type ("text/csv", without
+        // ";charset=..."); otherwise a repeated name becomes "x.csv (3)" instead of "x (3).csv".
+        if (mimeType != null && mimeType.contains(";")) mimeType = mimeType.substring(0, mimeType.indexOf(';')).trim();
         if (filename == null || data == null || filename.contains("/") || filename.contains("\\")) {
             call.reject("invalid_download");
             return;

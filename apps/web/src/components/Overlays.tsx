@@ -11,6 +11,7 @@ import {
   type Ref,
 } from 'react';
 import { createPortal } from 'react-dom';
+import type { Translator } from '@sun/i18n';
 import { SOL_PATHS, type SolIconName } from './solPaths';
 
 /**
@@ -496,6 +497,15 @@ export function useManagedOverlayFocus<T extends HTMLElement = HTMLElement>(
   return { overlayRef, onKeyDown: enabled ? onKeyDown : undefined };
 }
 
+/** Labels for the drag row of a draggable sheet, the same ones the add guardia sheet uses. */
+export function sheetDragLabels(t: Translator) {
+  return {
+    expand: t.t('cal.expandSheet'),
+    collapse: t.t('cal.collapseSheet'),
+    close: t.t('nav.close'),
+  };
+}
+
 /** sol.py sheet(): bottom sheet over the dimmed screen. */
 export function SolSheet({
   children,
@@ -506,6 +516,7 @@ export function SolSheet({
   label,
   manageFocus = false,
   draggableLabels,
+  compactDrag = false,
   className,
 }: {
   children: ReactNode;
@@ -516,6 +527,11 @@ export function SolSheet({
   label?: string;
   manageFocus?: boolean;
   draggableLabels?: { expand: string; collapse: string; close: string };
+  /**
+   * With draggableLabels: keep the look of a plain sheet (only the grip shows, and the sheet is as
+   * tall as its content until it is dragged up) while it moves like the add guardia sheet.
+   */
+  compactDrag?: boolean;
   className?: string;
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -533,6 +549,7 @@ export function SolSheet({
   const activeAnimation = useRef<Animation | null>(null);
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const closeRef = useRef<() => void>(() => onClose?.());
+  const settleDragRef = useRef<() => void>(() => {});
   const { overlayRef, onKeyDown } = useManagedOverlayFocus(manageFocus, 'container', () =>
     closeRef.current(),
   );
@@ -558,6 +575,11 @@ export function SolSheet({
   };
   closeRef.current = () => {
     if (closing.current) return;
+    if (!onClose) {
+      // Nothing to close to right now (e.g. a save is running): stay where the sheet was.
+      if (draggableLabels) settleDragRef.current();
+      return;
+    }
     if (!draggableLabels) {
       onClose?.();
       return;
@@ -678,6 +700,7 @@ export function SolSheet({
     if (overlayRef.current) overlayRef.current.style.transform = '';
     animateSheet(from, 'translateY(0)');
   };
+  settleDragRef.current = settleDrag;
   const endDrag = (id: number, y: number) => {
     if (drag.current?.id !== id) return;
     const delta = y - drag.current.y;
@@ -837,13 +860,15 @@ export function SolSheet({
               : `calc(${scaledViewport}px - env(safe-area-inset-top, 0px))`
             : '92vh',
           height: draggableLabels
-            ? expanded
-              ? scaledViewport === null
-                ? 'calc(100dvh - env(safe-area-inset-top, 0px))'
-                : `calc(${scaledViewport}px - env(safe-area-inset-top, 0px))`
-              : scaledViewport === null
-                ? 'min(70dvh, 620px)'
-                : `${Math.min(scaledViewport * 0.7, 620)}px`
+            ? compactDrag && !expanded
+              ? undefined
+              : expanded
+                ? scaledViewport === null
+                  ? 'calc(100dvh - env(safe-area-inset-top, 0px))'
+                  : `calc(${scaledViewport}px - env(safe-area-inset-top, 0px))`
+                : scaledViewport === null
+                  ? 'min(70dvh, 620px)'
+                  : `${Math.min(scaledViewport * 0.7, 620)}px`
             : undefined,
           overflowY: 'auto',
           boxSizing: 'border-box',
@@ -851,7 +876,7 @@ export function SolSheet({
       >
         {draggableLabels ? (
           <div
-            className="sol-sheet-drag-header"
+            className={compactDrag ? 'sol-sheet-drag-header is-compact' : 'sol-sheet-drag-header'}
             onPointerDown={(event) => {
               if ((event.target as HTMLElement).closest('button')) return;
               if (event.pointerType === 'mouse' && event.button !== 0) return;
