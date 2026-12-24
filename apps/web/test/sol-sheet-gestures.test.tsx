@@ -432,14 +432,15 @@ describe('whole-sheet touch gesture', () => {
 
 describe('compact draggable sheet (the add guardia gestures with a plain sheet look)', () => {
   function openCompact(onClose?: () => void) {
-    const utils = render(
-      <SolSheet label="Meta mensual" draggableLabels={labels} compactDrag onClose={onClose}>
+    const sheet = (close?: () => void) => (
+      <SolSheet label="Meta mensual" draggableLabels={labels} compactDrag onClose={close}>
         <p>Contenido corto</p>
-      </SolSheet>,
+      </SolSheet>
     );
+    const utils = render(sheet(onClose));
     const dialog = utils.getByRole('dialog', { name: 'Meta mensual' });
     const header = dialog.querySelector('.sol-sheet-drag-header') as HTMLElement;
-    return { dialog, header };
+    return { dialog, header, setClose: (close?: () => void) => utils.rerender(sheet(close)) };
   }
 
   it('opens above the page, as tall as its content, and grows when dragged up', () => {
@@ -459,11 +460,61 @@ describe('compact draggable sheet (the add guardia gestures with a plain sheet l
   });
 
   it('stays open and in place while it cannot close (for example while saving)', () => {
-    const { dialog, header } = openCompact(undefined);
+    const onClose = vi.fn();
+    const { dialog, header, setClose } = openCompact(onClose);
+    setClose(undefined);
     drag(header, 300, 400);
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByRole('dialog', { name: 'Meta mensual' })).toBe(dialog);
     expect(dialog.style.transform).toBe('');
+  });
+});
+
+describe('close button when the sheet cannot close', () => {
+  const sheet = (onClose?: () => void) => (
+    <SolSheet label="Guardar" draggableLabels={labels} compactDrag manageFocus onClose={onClose}>
+      <button type="button">Reintentar</button>
+    </SolSheet>
+  );
+
+  it('a sheet that never closes has no close button', () => {
+    render(sheet());
+    expect(screen.getByRole('dialog', { name: 'Guardar' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cerrar' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Expandir panel' })).toBeInTheDocument();
+  });
+
+  it('shows the close button once the sheet can close', () => {
+    const onClose = vi.fn();
+    const { rerender } = render(sheet());
+    rerender(sheet(onClose));
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('is unavailable while closing is blocked, keeps the focus, and works again after', () => {
+    const onClose = vi.fn();
+    const { rerender } = render(sheet(onClose));
+    const close = screen.getByRole('button', { name: 'Cerrar' });
+    expect(close).not.toHaveAttribute('aria-disabled');
+    close.focus();
+
+    rerender(sheet());
+    expect(screen.getByRole('button', { name: 'Cerrar' })).toBe(close);
+    expect(close).toHaveAttribute('aria-disabled', 'true');
+    // The `disabled` attribute would drop the focus out of the sheet in a real browser.
+    expect(close).not.toHaveAttribute('disabled');
+    expect(close).toHaveFocus();
+    fireEvent.click(close);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(close).toHaveFocus();
+
+    rerender(sheet(onClose));
+    expect(close).not.toHaveAttribute('aria-disabled');
+    expect(close).toHaveFocus();
+    fireEvent.click(close);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
 

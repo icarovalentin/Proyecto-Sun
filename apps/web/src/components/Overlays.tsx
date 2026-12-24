@@ -553,6 +553,10 @@ export function SolSheet({
   className?: string;
 }) {
   const [expanded, setExpanded] = useState(false);
+  // A sheet that never had an onClose has no close button; one that loses it for a while (e.g. a
+  // save is running) keeps the button, marked as unavailable, so the focus stays in the sheet.
+  const [hasClose, setHasClose] = useState(Boolean(onClose));
+  if (onClose && !hasClose) setHasClose(true);
   // Server rendering (renderToStaticMarkup) can't portal: render in place there.
   const onClient = useSyncExternalStore(
     subscribeNever,
@@ -924,9 +928,17 @@ export function SolSheet({
             >
               {expanded ? draggableLabels.collapse : draggableLabels.expand}
             </button>
-            <button type="button" onClick={() => closeRef.current()}>
-              {draggableLabels.close}
-            </button>
+            {hasClose && (
+              <button
+                type="button"
+                aria-disabled={onClose ? undefined : true}
+                onClick={() => {
+                  if (onClose) closeRef.current();
+                }}
+              >
+                {draggableLabels.close}
+              </button>
+            )}
           </div>
         ) : (
           <span
