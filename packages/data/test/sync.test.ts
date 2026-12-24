@@ -319,7 +319,9 @@ describe('sync regressions', () => {
     remote.seed('institutions', server);
     await syncOnce(db, remote, c);
 
-    await repo.update('institutions', server.id, { name: 'Offline edit at the same instant' });
+    // An edit made elsewhere at the same instant (repo.update now always stamps after the copy it
+    // edits, so the tie is built by hand).
+    await repo.save('institutions', { ...server, name: 'Offline edit at the same instant' });
     const report = await syncOnce(db, remote, c);
     expect(report.lost).toBe(1);
     expect(await repo.get('institutions', server.id)).toEqual(server);
@@ -336,8 +338,12 @@ describe('sync regressions', () => {
     const server = ips(c);
     remote.seed('institutions', server);
     await syncOnce(db, remote, c);
-    c.advance(-1000);
-    await repo.update('institutions', server.id, { name: 'Slower device clock' });
+    // An edit older than the server's version, as made from an older copy on a slower clock.
+    await repo.save('institutions', {
+      ...server,
+      name: 'Slower device clock',
+      updatedAt: new Date(Date.parse(server.updatedAt) - 1000).toISOString(),
+    });
 
     expect((await syncOnce(db, remote, c)).lost).toBe(1);
     expect(await repo.get('institutions', server.id)).toEqual(server);
