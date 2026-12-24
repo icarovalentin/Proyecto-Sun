@@ -422,7 +422,7 @@
    "id": "F3-6",
    "phase": "F3",
    "title": "Feriados remotos e revisão anual",
-   "what": "Base legal de 2026 e 2027 corrigida na main (PR #84 com 20 de junho e rotina em docs/feriados-revisao-anual.md) e feriado manual para plantões a partir de 01/01/2027 integrado com proteção de snapshots (PR #91, 605c1c6). Em 17/12 o Supabase remoto recebeu as duas datas que faltavam (20/06/2026 e 20/06/2027) e ficou com 26 linhas do Paraguai, iguais ao arquivo da main; os decretos especiais de 2026 ficaram fora da tabela por decisão de 17/12 (D-feriados-2026), com teste que fixa esse comportamento; falta só a última consulta de 2027 no fim de dezembro.",
+   "what": "Base legal de 2026 e 2027 corrigida na main (PR #84 com 20 de junho e rotina em docs/feriados-revisao-anual.md) e feriado manual para plantões a partir de 01/01/2027 integrado com proteção de snapshots (PR #91, 605c1c6). Em 17/12 o Supabase remoto recebeu as duas datas que faltavam (20/06/2026 e 20/06/2027) e ficou com 26 linhas do Paraguai, iguais ao arquivo da main; os decretos especiais de 2026 ficaram fora da tabela por decisão de 17/12 (D-feriados-2026), com teste que fixa esse comportamento; em 23/12 (Brasília) as 13 datas de 2027 bateram com a lista publicada em 21/12 e não havia decreto de traslado ou feriado adicional de 2027 (registro em docs/feriados-revisao-anual.md). Ainda pode sair decreto até 31/12; falta repetir a consulta em 30/12.",
    "doneWhen": "feriados do próximo ano revisados antes de janeiro.",
    "status": "andamento"
   },
@@ -1413,6 +1413,14 @@
   {
    "date": "2026-12-24",
    "text": "Meta mensual (relato do Icaro em 24/12): a folha abria dentro da tela do Resumen, que se move ao deslizar entre telas, e por isso ficava atrás da barra de navegação, escondendo as sugestões e o botão Guardar meta. Agora ela usa a mesma folha do card de agregar guardia: abre por cima de tudo, sobe e desce com o dedo e mostra o botão. Fechar a folha arrastando, pelo fundo ou em Cerrar não perde o valor digitado: ao reabrir ele volta, como o rascunho do Registro (achado do Batman). Testes: a folha abre fora da tela que se move, salva uma sugestão, e a meta continua depois de recarregar o app."
+  },
+  {
+   "date": "2026-12-24",
+   "text": "CSV no Android (achado da equipe em 24/12): um arquivo repetido saía como \"….csv (3)\", sem a extensão no fim. O app mandava o tipo \"text/csv;charset=utf-8\" para a pasta Downloads, que só reconhece o tipo sem o charset. Agora vai \"text/csv\", e um nome repetido fica \"… (3).csv\". A correção do lado Android só chega com o próximo build."
+  },
+  {
+   "date": "2026-12-23",
+   "text": "F3-6: as 13 datas de 2027 conferem com a lista publicada em 21/12 (ABC Color, pela Lei 7544/2025). Nenhum decreto de traslado ou feriado adicional de 2027 até 23/12 no portal de decretos da Presidência. O item segue aberto: o decreto anual ainda pode sair até 31/12; nova consulta em 30/12."
   },
   {
    "date": "2026-12-23",
