@@ -192,6 +192,8 @@ describe('Solsticio desktop layouts 47–51', () => {
     expect(html).toContain('APARIENCIA');
     expect(html).toContain('TUS DATOS');
     expect(html).toContain('Papelera y conflictos');
+    expect(html).toContain('href="https://sunguardias.vercel.app/privacidad"');
+    expect(html).toContain('Política de privacidad');
   });
 
   it.each([

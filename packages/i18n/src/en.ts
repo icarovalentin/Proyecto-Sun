@@ -3,6 +3,7 @@ import type { Catalog } from './es-PY';
 /** English. Used for the store title and as a fallback. */
 export const en: Catalog = {
   'sobre.title': 'About Sun',
+  'sobre.privacy': 'Privacy policy',
   'sobre.version': 'Version',
   'sobre.commit': 'Commit',
   'sobre.build': 'Build',
