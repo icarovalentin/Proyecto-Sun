@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type MouseEvent as ReactMouseEvent,
   type ReactNode,
   type RefObject,
 } from 'react';
@@ -39,7 +40,9 @@ const footerStyle: CSSProperties = {
 /**
  * Web on a phone: the keyboard covers the bottom of the screen without making the page shorter,
  * so the button under the fields (Entrar) stays hidden. While a field of this screen has the
- * keyboard open, leave room for the keyboard under the page and bring the button into view.
+ * keyboard open, leave room for the keyboard under the page and, once that room is laid out,
+ * scroll only if the button is still under the visible area (visualViewport). Small screens need
+ * the room first: before it, there is nothing to scroll to.
  */
 function useButtonAboveKeyboard(
   page: RefObject<HTMLElement | null>,
@@ -55,7 +58,6 @@ function useButtonAboveKeyboard(
       const covered = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
       const next = typing && covered > 80 ? Math.round(covered) : 0;
       setInset((previous) => (previous === next ? previous : next));
-      if (next > 0) button.current?.scrollIntoView({ block: 'nearest' });
     };
     viewport.addEventListener('resize', update);
     document.addEventListener('focusin', update);
@@ -63,8 +65,33 @@ function useButtonAboveKeyboard(
       viewport.removeEventListener('resize', update);
       document.removeEventListener('focusin', update);
     };
-  }, [page, button]);
+  }, [page]);
+  useEffect(() => {
+    if (inset <= 0) return;
+    const frame = requestAnimationFrame(() => {
+      const viewport = window.visualViewport;
+      const target = button.current;
+      if (!viewport || !target) return;
+      const visibleBottom = viewport.offsetTop + viewport.height;
+      if (target.getBoundingClientRect().bottom > visibleBottom - 8) {
+        target.scrollIntoView({ block: 'end' });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [inset, button]);
   return inset;
+}
+
+/**
+ * A tap on the buttons under the fields would first move focus off the field: the keyboard closes,
+ * the page shifts and the tap lands on nothing, so the first tap on Entrar only closed the
+ * keyboard. Keeping focus on the field lets that first tap send.
+ */
+function keepFieldFocus(event: ReactMouseEvent) {
+  const active = document.activeElement;
+  if (active?.matches('input') && event.currentTarget.closest('form')?.contains(active)) {
+    event.preventDefault();
+  }
 }
 
 function CuentaHeader({ backLabel, onBack }: { backLabel: string; onBack: () => void }) {
@@ -355,7 +382,7 @@ export function CuentaEntrarScreen({
         </div>
       )}
 
-      <div ref={footerRef} style={footerStyle}>
+      <div ref={footerRef} style={footerStyle} onMouseDown={keepFieldFocus}>
         <SolBtn kind="ink" type="submit" disabled={busy}>
           {t.t(creatingAccount ? 'onb.createAccount' : 'cuenta.loginCta')}
         </SolBtn>
@@ -471,7 +498,7 @@ export function CuentaRecuperarScreen({
         />
       </section>
 
-      <div ref={footerRef} style={footerStyle}>
+      <div ref={footerRef} style={footerStyle} onMouseDown={keepFieldFocus}>
         <SolBtn kind="ink" type="submit" disabled={busy}>
           {t.t('cuenta.sendLink')}
         </SolBtn>

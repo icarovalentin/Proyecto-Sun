@@ -86,38 +86,86 @@ describe('CuentaEntrarScreen no celular (web móvel)', () => {
     expect(auth.controller.signInWithEmail).toHaveBeenCalledTimes(1);
   });
 
-  it('com o teclado aberto, deixa espaço embaixo e traz o botão Entrar para a vista', () => {
-    const viewport = Object.assign(new EventTarget(), { height: 800, offsetTop: 0 });
-    vi.stubGlobal('visualViewport', viewport);
-    vi.stubGlobal('innerHeight', 800);
-    const scrolled = vi.fn();
-    const originalScroll = Element.prototype.scrollIntoView;
-    Element.prototype.scrollIntoView = scrolled;
+  it.each([
+    ['tela comum', 800, 450, 700],
+    ['tela pequena', 568, 300, 540],
+  ])(
+    'com o teclado aberto (%s), deixa espaço embaixo e traz o botão Entrar para cima do teclado',
+    async (_name, screenHeight, visibleHeight, buttonBottom) => {
+      const viewport = Object.assign(new EventTarget(), { height: screenHeight, offsetTop: 0 });
+      vi.stubGlobal('visualViewport', viewport);
+      vi.stubGlobal('innerHeight', screenHeight);
+      const scrolled = vi.fn();
+      const originalScroll = Element.prototype.scrollIntoView;
+      Element.prototype.scrollIntoView = scrolled;
+      try {
+        const auth = createAuth();
+        const { container } = renderWith(
+          auth.controller,
+          <CuentaEntrarScreen
+            onBack={vi.fn()}
+            onForgot={vi.fn()}
+            onConfirmationRequired={vi.fn()}
+          />,
+        );
+        const footer = screen.getByRole('button', { name: 'Entrar' }).parentElement!;
+        // The button sits under the keyboard until the page has room below it.
+        vi.spyOn(footer, 'getBoundingClientRect').mockReturnValue({
+          bottom: buttonBottom,
+        } as DOMRect);
+        const email = container.querySelector<HTMLInputElement>('input[type=email]')!;
+        act(() => email.focus());
+        viewport.height = visibleHeight;
+        act(() => {
+          viewport.dispatchEvent(new Event('resize'));
+        });
+        const form = email.closest('form')!;
+        expect(form.style.paddingBottom).toBe(`${screenHeight - visibleHeight}px`);
+        await waitFor(() => expect(scrolled).toHaveBeenCalledWith({ block: 'end' }));
+        expect(scrolled.mock.contexts.at(-1)).toBe(footer);
+
+        viewport.height = screenHeight;
+        act(() => {
+          viewport.dispatchEvent(new Event('resize'));
+        });
+        expect(form.style.paddingBottom).toBe('');
+      } finally {
+        Element.prototype.scrollIntoView = originalScroll;
+        vi.unstubAllGlobals();
+      }
+    },
+  );
+
+  it('o primeiro toque em Entrar com o teclado aberto envia, sem só fechar o teclado', async () => {
     const auth = createAuth();
     const { container } = renderWith(
       auth.controller,
       <CuentaEntrarScreen onBack={vi.fn()} onForgot={vi.fn()} onConfirmationRequired={vi.fn()} />,
     );
+    typeInto(container.querySelector('input[type=email]'), 'ana@ejemplo.com');
+    const password = container.querySelector<HTMLInputElement>(
+      'input[autocomplete=current-password]',
+    )!;
+    typeInto(password, 'clave-1234');
+    act(() => password.focus());
+    const entrar = screen.getByRole('button', { name: 'Entrar' });
+    // false: the tap does not take focus off the field, so the keyboard stays and nothing shifts.
+    expect(fireEvent.mouseDown(entrar)).toBe(false);
+    expect(document.activeElement).toBe(password);
+    fireEvent.click(entrar);
+    await waitFor(() => expect(auth.controller.signInWithEmail).toHaveBeenCalledTimes(1));
+  });
+
+  it('o primeiro toque em Enviar enlace (recuperar) com o teclado aberto também envia', () => {
+    const auth = createAuth();
+    const { container } = renderWith(
+      auth.controller,
+      <CuentaRecuperarScreen onBack={vi.fn()} onSent={vi.fn()} />,
+    );
     const email = container.querySelector<HTMLInputElement>('input[type=email]')!;
     act(() => email.focus());
-    viewport.height = 450;
-    act(() => {
-      viewport.dispatchEvent(new Event('resize'));
-    });
-    const form = email.closest('form')!;
-    expect(form.style.paddingBottom).toBe('350px');
-    expect(scrolled).toHaveBeenCalled();
-    expect(scrolled.mock.contexts.at(-1)).toContainElement(
-      screen.getByRole('button', { name: 'Entrar' }),
-    );
-
-    viewport.height = 800;
-    act(() => {
-      viewport.dispatchEvent(new Event('resize'));
-    });
-    expect(form.style.paddingBottom).toBe('');
-    Element.prototype.scrollIntoView = originalScroll;
-    vi.unstubAllGlobals();
+    expect(fireEvent.mouseDown(screen.getByRole('button', { name: 'Enviar enlace' }))).toBe(false);
+    expect(document.activeElement).toBe(email);
   });
 });
 
