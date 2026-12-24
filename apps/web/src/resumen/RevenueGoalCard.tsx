@@ -33,6 +33,11 @@ export function RevenueGoalCard({
   const [input, setInput] = useState('');
   const [error, setError] = useState<'invalid' | 'save' | null>(null);
   const [busy, setBusy] = useState(false);
+  /**
+   * What was typed when the sheet closed without saving, like a Registro draft: closing (drag,
+   * backdrop, Cerrar) never throws the edit away; reopening brings it back.
+   */
+  const [draft, setDraft] = useState<string | null>(null);
   const currency = COUNTRIES[t.country].currency;
   const prefix = currency.symbol;
   const month = monthEyebrow(t, snapshot.period);
@@ -46,8 +51,9 @@ export function RevenueGoalCard({
     return [...new Set([avgPerMonth, rounded, rounded + 500_000])].filter((amount) => amount > 0);
   }, [avgPerMonth]);
 
+  const savedInput = snapshot.goal ? formatNumber(snapshot.goal, currency) : '';
   const openSheet = () => {
-    setInput(snapshot.goal ? formatNumber(snapshot.goal, currency) : '');
+    setInput(draft ?? savedInput);
     setError(null);
     setSheetOpen(true);
   };
@@ -62,6 +68,7 @@ export function RevenueGoalCard({
     setBusy(true);
     try {
       await onSave(goal);
+      setDraft(null);
       setSheetOpen(false);
     } catch {
       setError('save');
@@ -75,6 +82,7 @@ export function RevenueGoalCard({
     setBusy(true);
     try {
       await onRemove();
+      setDraft(null);
       setSheetOpen(false);
     } catch {
       setError('save');
@@ -256,7 +264,14 @@ export function RevenueGoalCard({
         <SolSheet
           manageFocus
           gap={12}
-          onClose={busy ? undefined : () => setSheetOpen(false)}
+          onClose={
+            busy
+              ? undefined
+              : () => {
+                  setDraft(input !== savedInput ? input : null);
+                  setSheetOpen(false);
+                }
+          }
           label={t.t('res.goalSheetTitle')}
           draggableLabels={sheetDragLabels(t)}
           compactDrag
