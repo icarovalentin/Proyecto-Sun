@@ -258,6 +258,11 @@ export function RevenueGoalCard({
           gap={12}
           onClose={busy ? undefined : () => setSheetOpen(false)}
           label={t.t('res.goalSheetTitle')}
+          draggableLabels={{
+            expand: t.t('cal.expandSheet'),
+            collapse: t.t('cal.collapseSheet'),
+            close: t.t('nav.close'),
+          }}
         >
           <h2 style={{ fontFamily: DISPLAY, margin: 0, fontSize: 24, lineHeight: 1.05 }}>
             {t.t('res.goalSheetTitle')}

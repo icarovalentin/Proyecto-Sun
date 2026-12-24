@@ -18,6 +18,26 @@ describe('monthly goal persistence contract', () => {
     expect(normalizeMonthlyGoal('2500000')).toBeNull();
   });
 
+  it('keeps the saved goal after the app reloads', async () => {
+    const db = new SunDatabase(`sun-goal-reload-${crypto.randomUUID()}`);
+    databases.push(db);
+    const first = new SunStore({
+      db,
+      nativeBridge: null,
+      nowDate: () => new Date('2026-12-17T12:00:00Z'),
+    });
+    await first.refresh();
+    await first.savePrefs({ monthlyGoal: 3_500_000 });
+
+    const reloaded = new SunStore({
+      db,
+      nativeBridge: null,
+      nowDate: () => new Date('2026-12-17T12:00:00Z'),
+    });
+    await reloaded.refresh();
+    expect(reloaded.getSnapshot().prefs.monthlyGoal).toBe(3_500_000);
+  });
+
   it('round-trips the goal through local preferences and JSON backup', async () => {
     const source = new SunStore({
       db: new SunDatabase(`sun-goal-contract-source-${crypto.randomUUID()}`),

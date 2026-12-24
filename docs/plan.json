@@ -1407,6 +1407,10 @@
  ],
  "log": [
   {
+   "date": "2026-12-24",
+   "text": "Meta mensual (relato do Icaro em 24/12): a folha abria dentro da tela do Resumen, que se move ao deslizar entre telas, e por isso ficava atrás da barra de navegação, escondendo as sugestões e o botão Guardar meta. Agora ela usa a mesma folha do card de agregar guardia: abre por cima de tudo, sobe e desce com o dedo e mostra o botão. Testes: a folha abre fora da tela que se move, salva uma sugestão, e a meta continua depois de recarregar o app."
+  },
+  {
    "date": "2026-12-23",
    "text": "Folha de pagamento (ressalva do Robin): com pagamentos parciais ligados, a foto do comprovante só aparece quando o pagamento fecha o lote; com o valor vazio ou inválido, um pago parcial ou um valor acima do que falta, ela fica escondida, como no desenho aprovado. P-13 retomado. F2-1b e I-4: o Google já aprovou o teste fechado; faltam a versão nova, os convites e os 12 aceitarem."
   },

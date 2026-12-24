@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTranslator } from '@sun/i18n';
@@ -97,6 +97,41 @@ describe('RevenueGoalCard', () => {
     fireEvent.click(save);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(onSave).toHaveBeenCalledTimes(2);
+  });
+
+  it('opens the editor above the screen, like the add guardia sheet, and saves a suggestion', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(
+      // The Resumen screen sits in a moving panel that the bottom bar paints over.
+      <div data-testid="screen-panel" style={{ transform: 'translateX(0px)' }}>
+        <RevenueGoalCard
+          t={t}
+          avgPerMonth={3_300_000}
+          snapshot={{
+            period: '2026-12',
+            generated: 0,
+            goal: null,
+            percent: 0,
+            barPercent: 0,
+            status: 'empty',
+          }}
+          onSave={onSave}
+          onRemove={() => {}}
+        />
+      </div>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Definir meta' }));
+    const dialog = screen.getByRole('dialog', { name: 'Meta mensual' });
+    expect(screen.getByTestId('screen-panel')).not.toContainElement(dialog);
+    expect(dialog.parentElement).toBe(document.body);
+    expect(within(dialog).getByRole('button', { name: 'Expandir panel' })).toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: /3,5\sM/ }));
+    expect(within(dialog).getByRole('textbox', { name: 'Meta mensual' })).toHaveValue('3.500.000');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Guardar meta' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(onSave).toHaveBeenCalledWith(3_500_000);
   });
 
   it('renders the reached state with the real percentage and exceeded amount', () => {
