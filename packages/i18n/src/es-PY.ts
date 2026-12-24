@@ -1011,7 +1011,7 @@ export const esPY = {
   'sw.updateOfflineDeferred':
     'Sin conexión: seguimos usando la versión guardada para que no pierdas nada.',
   'logout.notSaved':
-    'No pudimos cerrar la sesión en este dispositivo. Lo volvemos a intentar cuando abras Sun.',
+    'No pudimos guardar el cierre de sesión en este dispositivo. Si al abrir Sun seguís con la cuenta abierta, cerrá sesión de nuevo.',
   'logout.notSavedOk': 'Entendido',
   'syncErr.title': 'No se pudo sincronizar',
   'syncErr.sub':
@@ -1189,6 +1189,8 @@ export const esPY = {
   'lote.lessThanPrev': '{diff} menos que en {month} ({prev})',
   'lote.equalPrev': 'Igual que en {month} ({prev})',
   'cuenta.passwordShort': 'La contraseña debe tener al menos 8 caracteres.',
+  'cuenta.sessionNotSaved':
+    'Tu cuenta está bien, pero no pudimos guardar la sesión en este dispositivo. Probá de nuevo.',
   'cuenta.errorAuth': 'No pudimos iniciar sesión. Revisá tu correo y contraseña.',
   'cuenta.errorSignUp': 'No pudimos crear tu cuenta. Probá de nuevo.',
   'cuenta.notConfirmedYet': 'Todavía no recibimos la confirmación. Abrí el enlace en tu correo.',

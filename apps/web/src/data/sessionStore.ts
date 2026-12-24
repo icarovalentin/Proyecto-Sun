@@ -4,51 +4,63 @@
  * It used to live in localStorage, which Chrome writes to disk a few seconds late. Closing Chrome
  * right after "Cerrar sesión" brought the old session back, and closing it right after someone else
  * signed in could lose the new one (Questão, 24/12). A committed IndexedDB transaction is on disk,
- * so signing in, refreshing the token and signing out are all saved in one place, in order, and the
- * SDK only reports a sign-in or a sign-out as done once its write has been committed.
+ * so signing in, refreshing and signing out are saved in one place, in order, and the SDK only
+ * reports a sign-in or a sign-out as done once its write has been committed.
  *
- * - A write that fails is tried again; if it keeps failing, it throws, so the sign-in or sign-out is
- *   reported as failed and never as done.
- * - Every key carries a generation, saved in the same transaction as the value, that goes up on each
- *   sign-in and sign-out. A tab remembers the generation it last read; a token refresh (any write
- *   outside a sign-in) is only saved if the generation is still that one. A late refresh from this
- *   or another tab therefore cannot bring back a session that was signed out or replaced.
+ * The rules, per key:
+ * - Every write and removal raises a generation saved in the same transaction. A tab remembers the
+ *   generation it last read. A write that is not a sign-in (a token refresh) is saved only if the
+ *   tab has read the key and the generation is still that one; otherwise it is dropped.
+ * - A sign-in is never guessed: the caller marks it (`signingIn`) on this tab's storage. It waits
+ *   for a sign-out in progress on the tab, then saves whatever the generation.
+ * - While this tab signs out (`signingOut`) the SDK sees no session and writes are dropped, so the
+ *   SDK removes it without a second request and a late refresh cannot save it again.
+ * - A write or removal that fails is tried again; if it keeps failing it throws, so the sign-in or
+ *   sign-out is reported as failed, never as done.
+ * - If removing fails, the session is hidden on this tab and a note is kept in a separate store
+ *   with confirmed writes (another IndexedDB database, or Cache Storage, and localStorage last). Every tab refuses refresh
+ *   writes while the note stands, and the next read removes the session, unless something newer
+ *   was saved since (the note keeps the generation it was written for).
  * - People already signed in keep their session: the first time a key is read, its value is copied
- *   from localStorage once, with a "copied" flag in the same transaction, and localStorage is never
- *   read for that key again, even if the old value shows up there later.
- * - If removing the session fails, it is hidden for the rest of this run, a note asks the next
- *   opening to remove it again, and the sign-out is reported as failed.
- * - If IndexedDB cannot be used, no session is read (an old one is never brought back from
- *   localStorage) and signing in reports an error; the app still works without an account.
+ *   from localStorage once, with a "copied" flag in the same transaction; localStorage is never
+ *   read for that key again.
+ * - If IndexedDB cannot be used, no session is read (never the old one from localStorage) and
+ *   signing in fails with a message; the app still works without an account.
  */
 
 export type SessionArea = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 export class SessionWriteError extends Error {}
 
-const DB_NAME = 'sun-auth';
+/** What the auth controller needs from this tab's session storage. */
+export interface SessionControls {
+  signingIn<T>(work: () => Promise<T>): Promise<T>;
+  signingOut<T>(work: () => Promise<T>): Promise<T>;
+}
+
+type Pending = { key: string; gen: number | null };
+type Part = 'session' | 'pending';
+
+const SESSION_DB = 'sun-auth';
+const PENDING_DB = 'sun-auth-pending';
 const STORE = 'kv';
-const PENDING_REMOVAL = 'sun:session-removal-pending';
+const PENDING_CACHE = 'sun-auth-pending';
+const PENDING_URL = '/__sun/session-removal-pending';
 const RETRY_WAITS_MS = [0, 60, 250];
 const valueKey = (key: string) => `session:${key}`;
 const copiedKey = (key: string) => `copied:${key}`;
 const genKey = (key: string) => `gen:${key}`;
 
-let dbPromise: Promise<IDBDatabase | null> | null = null;
-/** Keys whose removal failed in this run: they read as empty until the app is opened again. */
-const hidden = new Set<string>();
-let signingOut = 0;
-let signingIn = 0;
-/** A removal already failed during the current sign-out: later ones are noted, not reported. */
-let removalFailedInSignOut = false;
-let fault: ((mode: IDBTransactionMode) => boolean) | null = null;
+const dbs = new Map<string, Promise<IDBDatabase | null>>();
+let fault: ((part: Part, mode: IDBTransactionMode) => boolean) | null = null;
 
-function openDb(): Promise<IDBDatabase | null> {
-  if (dbPromise) return dbPromise;
+function openDb(name: string): Promise<IDBDatabase | null> {
+  const existing = dbs.get(name);
+  if (existing) return existing;
   const opening = new Promise<IDBDatabase | null>((resolve) => {
     if (typeof indexedDB === 'undefined' || !indexedDB) return resolve(null);
     try {
-      const request = indexedDB.open(DB_NAME, 1);
+      const request = indexedDB.open(name, 1);
       request.onupgradeneeded = () => {
         if (!request.result.objectStoreNames.contains(STORE)) {
           request.result.createObjectStore(STORE);
@@ -59,7 +71,7 @@ function openDb(): Promise<IDBDatabase | null> {
         // Another tab upgrading or deleting the database: let it, and open again next time.
         db.onversionchange = () => {
           db.close();
-          if (dbPromise === opening) dbPromise = null;
+          if (dbs.get(name) === opening) dbs.delete(name);
         };
         resolve(db);
       };
@@ -69,42 +81,41 @@ function openDb(): Promise<IDBDatabase | null> {
       resolve(null);
     }
   });
-  dbPromise = opening;
+  dbs.set(name, opening);
   // A failed open is tried again on the next call.
   void opening.then((db) => {
-    if (!db && dbPromise === opening) dbPromise = null;
+    if (!db && dbs.get(name) === opening) dbs.delete(name);
   });
   return opening;
 }
 
-function transaction(db: IDBDatabase, mode: IDBTransactionMode): IDBTransaction {
-  if (mode === 'readwrite') {
-    try {
-      return db.transaction(STORE, mode, { durability: 'strict' });
-    } catch {
-      // Browsers without the durability option.
-    }
-  }
-  return db.transaction(STORE, mode);
-}
-
 /** Runs `work` in one transaction and resolves with its result once the transaction commits. */
 async function run<T>(
+  part: Part,
   mode: IDBTransactionMode,
   work: (store: IDBObjectStore, done: (value: T) => void) => void,
 ): Promise<T> {
-  const db = await openDb();
+  const name = part === 'session' ? SESSION_DB : PENDING_DB;
+  const db = await openDb(name);
   if (!db) throw new SessionWriteError('indexeddb_unavailable');
   return new Promise<T>((resolve, reject) => {
     let result: T;
     let tx: IDBTransaction;
     try {
-      tx = transaction(db, mode);
-    } catch (error) {
-      // The connection was closed (another tab, or the browser): open it again next time.
-      if (dbPromise) dbPromise = null;
-      reject(error);
-      return;
+      tx =
+        mode === 'readwrite'
+          ? db.transaction(STORE, mode, { durability: 'strict' })
+          : db.transaction(STORE, mode);
+    } catch {
+      try {
+        // Browsers without the durability option.
+        tx = db.transaction(STORE, mode);
+      } catch (error) {
+        // The connection was closed (another tab, or the browser): open it again next time.
+        dbs.delete(name);
+        reject(error);
+        return;
+      }
     }
     tx.oncomplete = () => resolve(result);
     tx.onerror = () => reject(tx.error ?? new SessionWriteError('indexeddb_error'));
@@ -112,7 +123,7 @@ async function run<T>(
     work(tx.objectStore(STORE), (value) => {
       result = value;
     });
-    if (fault?.(mode)) tx.abort();
+    if (fault?.(part, mode)) tx.abort();
   });
 }
 
@@ -131,35 +142,111 @@ async function withRetries<T>(op: () => Promise<T>): Promise<T> {
 
 const asGen = (value: unknown) => (typeof value === 'number' ? value : 0);
 const asValue = (value: unknown) => (typeof value === 'string' ? value : null);
+const asPending = (value: unknown): Pending[] =>
+  Array.isArray(value)
+    ? value.filter(
+        (p): p is Pending =>
+          !!p &&
+          typeof (p as Pending).key === 'string' &&
+          ((p as Pending).gen === null || typeof (p as Pending).gen === 'number'),
+      )
+    : [];
 
-/**
- * Runs a sign-out with the session hidden from the SDK and session writes held back, so a late
- * token refresh cannot save it again. Nothing about it is kept on disk.
- */
-export async function whileSigningOut<T>(work: () => Promise<T>): Promise<T> {
-  if (signingOut === 0) removalFailedInSignOut = false;
-  signingOut++;
+// The note about a removal to retry: a separate database with confirmed writes, Cache Storage as
+// a second place, and localStorage (written late by Chrome, but better than nothing) as a third.
+const PENDING_LEGACY_KEY = 'sun:session-removal-pending';
+
+async function readPending(area: SessionArea | null): Promise<Pending[]> {
+  const found: Pending[] = [];
   try {
-    return await work();
-  } finally {
-    signingOut--;
+    found.push(
+      ...(await run<Pending[]>('pending', 'readonly', (store, done) => {
+        const list = store.get('keys');
+        list.onsuccess = () => done(asPending(list.result));
+      })),
+    );
+  } catch {
+    // Read the other place.
   }
+  try {
+    if (typeof caches !== 'undefined') {
+      const cache = await caches.open(PENDING_CACHE);
+      const response = await cache.match(PENDING_URL);
+      if (response) found.push(...asPending(await response.json()));
+    }
+  } catch {
+    // Nothing there.
+  }
+  try {
+    const raw = area?.getItem(PENDING_LEGACY_KEY);
+    if (raw) found.push(...asPending(JSON.parse(raw)));
+  } catch {
+    // Nothing there.
+  }
+  const unique = new Map<string, Pending>();
+  for (const p of found) unique.set(`${p.key}\n${p.gen}`, p);
+  return [...unique.values()];
 }
 
-/** Runs a sign-in: its writes start a new generation instead of checking the one last read. */
-export async function whileSigningIn<T>(work: () => Promise<T>): Promise<T> {
-  signingIn++;
+async function writePending(area: SessionArea | null, list: Pending[]): Promise<boolean> {
+  let saved = false;
   try {
-    return await work();
-  } finally {
-    signingIn--;
+    await withRetries(() =>
+      run<void>('pending', 'readwrite', (store, done) => {
+        if (list.length) store.put(list, 'keys');
+        else store.delete('keys');
+        done(undefined);
+      }),
+    );
+    saved = true;
+  } catch {
+    // Try the other place.
   }
+  try {
+    if (typeof caches !== 'undefined') {
+      const cache = await caches.open(PENDING_CACHE);
+      if (list.length) {
+        await cache.put(
+          PENDING_URL,
+          new Response(JSON.stringify(list), { headers: { 'Content-Type': 'application/json' } }),
+        );
+      } else {
+        await cache.delete(PENDING_URL);
+      }
+      saved = true;
+    }
+  } catch {
+    // Try the last place.
+  }
+  try {
+    if (area) {
+      if (list.length) area.setItem(PENDING_LEGACY_KEY, JSON.stringify(list));
+      else area.removeItem(PENDING_LEGACY_KEY);
+      saved = true;
+    }
+  } catch {
+    // Nowhere else to keep it.
+  }
+  return saved;
+}
+
+async function addPending(area: SessionArea | null, entry: Pending): Promise<boolean> {
+  const list = (await readPending(area)).filter((p) => p.key !== entry.key);
+  return writePending(area, [...list, entry]);
+}
+
+async function dropPending(area: SessionArea | null, key: string): Promise<void> {
+  const list = await readPending(area);
+  if (list.some((p) => p.key === key))
+    await writePending(
+      area,
+      list.filter((p) => p.key !== key),
+    );
 }
 
 /**
  * Storage for the Supabase client; each call is one tab. `legacy` is where sessions were kept
- * before (localStorage) and where the note about a removal to retry is kept; `filter` can refuse
- * values (debug builds only accept their test accounts).
+ * before (localStorage); `filter` can refuse values (debug builds only accept their test accounts).
  */
 export function durableSessionStorage(
   legacy: () => SessionArea | null | undefined,
@@ -167,29 +254,19 @@ export function durableSessionStorage(
 ) {
   /** The generation this tab last read or wrote, per key. */
   const seen = new Map<string, number>();
-  let pendingTried = false;
+  /** Keys whose removal failed on this tab: they read as empty until the app opens again. */
+  const hidden = new Set<string>();
+  let signIns = 0;
+  let signOuts = 0;
+  let signOutDone: Promise<void> = Promise.resolve();
+  let removalFailedInSignOut = false;
+  let lastRemovalNoted = true;
+
   const legacyArea = () => {
     try {
       return legacy() ?? null;
     } catch {
       return null;
-    }
-  };
-  const pendingKeys = (): string[] => {
-    try {
-      const raw = legacyArea()?.getItem(PENDING_REMOVAL);
-      const list: unknown = raw ? JSON.parse(raw) : [];
-      return Array.isArray(list) ? list.filter((k): k is string => typeof k === 'string') : [];
-    } catch {
-      return [];
-    }
-  };
-  const setPending = (keys: string[]) => {
-    try {
-      if (keys.length) legacyArea()?.setItem(PENDING_REMOVAL, JSON.stringify(keys));
-      else legacyArea()?.removeItem(PENDING_REMOVAL);
-    } catch {
-      // Nowhere to keep the note: the session stays hidden for this run.
     }
   };
   const forgetLegacy = (key: string) => {
@@ -200,44 +277,53 @@ export function durableSessionStorage(
     }
   };
 
-  async function removeNow(key: string) {
+  /** Removes the key; with `onlyAt`, only if nothing was saved since that generation. */
+  async function removeNow(key: string, onlyAt?: number | null): Promise<boolean> {
     const gen = await withRetries(() =>
-      run<number>('readwrite', (store, done) => {
+      run<number | 'newer'>('session', 'readwrite', (store, done) => {
         const current = store.get(genKey(key));
         current.onsuccess = () => {
-          const next = asGen(current.result) + 1;
+          const gen = asGen(current.result);
+          if (onlyAt !== undefined && onlyAt !== null && gen !== onlyAt) {
+            done('newer');
+            return;
+          }
           store.delete(valueKey(key));
           store.put(true, copiedKey(key));
-          store.put(next, genKey(key));
-          done(next);
+          store.put(gen + 1, genKey(key));
+          done(gen + 1);
         };
       }),
     );
+    if (gen === 'newer') return false;
     seen.set(key, gen);
     forgetLegacy(key);
+    return true;
   }
 
-  return {
-    async getItem(key: string): Promise<string | null> {
-      // While this device signs out, the SDK sees no session: it then removes it without sending a
-      // second request to the server (the sign-out has already sent one, with the token kept aside).
-      if (signingOut > 0 || hidden.has(key)) return null;
-      const pending = pendingKeys();
-      if (pending.length && !pendingTried) {
-        // A sign-out that could not be saved last time: remove what it left, before anything else.
-        pendingTried = true;
-        for (const k of pending) {
-          try {
-            await removeNow(k);
-            setPending(pendingKeys().filter((other) => other !== k));
-          } catch {
-            hidden.add(k);
-          }
-        }
-        if (pending.includes(key)) return null;
+  /**
+   * Removes what a sign-out that could not be saved left behind, unless something newer was saved
+   * since. A removal that still fails keeps the key hidden on this tab.
+   */
+  async function settlePending(): Promise<void> {
+    for (const p of await readPending(legacyArea())) {
+      try {
+        await removeNow(p.key, p.gen);
+        await dropPending(legacyArea(), p.key);
+      } catch {
+        hidden.add(p.key);
       }
+    }
+  }
+
+  const storage = {
+    async getItem(key: string): Promise<string | null> {
+      if (signOuts > 0 || hidden.has(key)) return null;
+      await settlePending();
+      if (hidden.has(key)) return null;
       try {
         const stored = await run<{ value: string | null; copied: boolean; gen: number }>(
+          'session',
           'readonly',
           (store, done) => {
             const value = store.get(valueKey(key));
@@ -264,7 +350,7 @@ export function durableSessionStorage(
         }
         if (old !== null && !filter(old)) old = null;
         const copied = await withRetries(() =>
-          run<{ value: string | null; gen: number }>('readwrite', (store, done) => {
+          run<{ value: string | null; gen: number }>('session', 'readwrite', (store, done) => {
             const flag = store.get(copiedKey(key));
             const current = store.get(valueKey(key));
             const gen = store.get(genKey(key));
@@ -290,60 +376,110 @@ export function durableSessionStorage(
     },
 
     async setItem(key: string, value: string): Promise<void> {
-      if (signingOut > 0 || !filter(value)) return;
-      const startsNew = signingIn > 0 || !seen.has(key);
+      if (!filter(value)) return;
+      const signIn = signIns > 0;
+      if (signIn) {
+        // A sign-in waits for a sign-out in progress on this tab, then saves.
+        await signOutDone;
+      } else {
+        // A refresh: only of a session this tab read, still current, and not being removed.
+        if (signOuts > 0 || hidden.has(key) || !seen.has(key)) return;
+        if ((await readPending(legacyArea())).some((p) => p.key === key)) return;
+      }
       const expected = seen.get(key);
       const outcome = await withRetries(() =>
-        run<number | 'stale'>('readwrite', (store, done) => {
+        run<number | 'stale'>('session', 'readwrite', (store, done) => {
           const current = store.get(genKey(key));
           current.onsuccess = () => {
             const gen = asGen(current.result);
-            if (!startsNew && gen !== expected) {
-              // A refresh of a session that was signed out or replaced since it was read.
+            if (!signIn && gen !== expected) {
               done('stale');
               return;
             }
-            const next = startsNew ? gen + 1 : gen;
             store.put(value, valueKey(key));
             store.put(true, copiedKey(key));
-            store.put(next, genKey(key));
-            done(next);
+            store.put(gen + 1, genKey(key));
+            done(gen + 1);
           };
         }),
       );
       if (outcome === 'stale') return;
       seen.set(key, outcome);
-      hidden.delete(key);
-      if (pendingKeys().includes(key)) setPending(pendingKeys().filter((k) => k !== key));
+      if (signIn) {
+        hidden.delete(key);
+        await dropPending(legacyArea(), key);
+      }
     },
 
     async removeItem(key: string): Promise<void> {
+      // During a sign-out the removal always happens; otherwise (the SDK dropping a session whose
+      // refresh failed) only if nothing was saved since this tab read it.
+      const signOut = signOuts > 0;
+      if (!signOut && !seen.has(key)) return;
+      const onlyAt = signOut ? undefined : seen.get(key);
       try {
-        await removeNow(key);
+        await removeNow(key, onlyAt);
         hidden.delete(key);
-        if (pendingKeys().includes(key)) setPending(pendingKeys().filter((k) => k !== key));
+        await dropPending(legacyArea(), key);
       } catch (error) {
-        const report = signingOut > 0 ? !removalFailedInSignOut : !hidden.has(key);
-        if (signingOut > 0) removalFailedInSignOut = true;
-        hidden.add(key);
-        if (!pendingKeys().includes(key)) setPending([...pendingKeys(), key]);
+        const report = signOut ? !removalFailedInSignOut : !hidden.has(key);
+        if (signOut) removalFailedInSignOut = true;
+        if (!hidden.has(key)) {
+          hidden.add(key);
+          lastRemovalNoted = await addPending(legacyArea(), { key, gen: seen.get(key) ?? null });
+        }
         // The first failure is reported; once hidden and noted, the SDK may finish signing out.
         if (report) throw error;
       }
     },
+
+    async signingIn<T>(work: () => Promise<T>): Promise<T> {
+      signIns++;
+      try {
+        return await work();
+      } finally {
+        signIns--;
+      }
+    },
+
+    async signingOut<T>(work: () => Promise<T>): Promise<T> {
+      if (signOuts === 0) {
+        removalFailedInSignOut = false;
+        lastRemovalNoted = true;
+      }
+      signOuts++;
+      let finish: () => void = () => {};
+      const done = new Promise<void>((resolve) => (finish = resolve));
+      const previous = signOutDone;
+      signOutDone = Promise.all([previous, done]).then(() => undefined);
+      try {
+        return await work();
+      } finally {
+        signOuts--;
+        finish();
+      }
+    },
+
+    /** Whether the note about the last failed removal could be kept somewhere. */
+    removalNoted() {
+      return lastRemovalNoted;
+    },
   };
+  return storage;
 }
 
-/** For tests: closes the database, as if the app were closed, and forgets this run's state. */
+export type DurableSessionStorage = ReturnType<typeof durableSessionStorage>;
+
+/** For tests: closes the databases, as if the app were closed, and stops any simulated failure. */
 export async function closeSessionStoreForTests(): Promise<void> {
-  const db = await dbPromise;
-  db?.close();
-  dbPromise = null;
-  hidden.clear();
+  for (const opening of dbs.values()) (await opening)?.close();
+  dbs.clear();
   fault = null;
 }
 
-/** For tests: makes transactions of a kind abort (true) until set back to null. */
-export function failSessionStoreForTests(check: ((mode: IDBTransactionMode) => boolean) | null) {
+/** For tests: makes transactions abort (when `check` says so) until set back to null. */
+export function failSessionStoreForTests(
+  check: ((part: Part, mode: IDBTransactionMode) => boolean) | null,
+) {
   fault = check;
 }

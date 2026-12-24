@@ -8,7 +8,10 @@ import {
   webAuthCallback,
 } from './authCallback';
 import { createEnvironmentDebugAccountGuard, type DebugAccountGuard } from './debugAccountGuard';
-import { durableSessionStorage, whileSigningIn, whileSigningOut } from './sessionStore';
+import { durableSessionStorage, type SessionControls } from './sessionStore';
+
+/** The session storage of each browser client, so its controller can mark sign-ins and sign-outs. */
+const sessionControlsByClient = new WeakMap<object, SessionControls>();
 
 /** A sign-out that ended this run's session but could not be saved on the device. */
 export const SIGN_OUT_NOT_SAVED = 'signout_not_saved';
@@ -40,6 +43,10 @@ export interface AuthController {
   resendConfirmation(email: string): Promise<AuthResult>;
   signOut(): Promise<AuthResult>;
   deleteAccount(): Promise<AuthResult>;
+  /** After the account was deleted: removes its session from this device. False if not saved. */
+  forgetDeletedAccount?(): Promise<boolean>;
+  /** Called whenever removing the session from this device could not be saved. */
+  onSignOutNotSaved?(listener: () => void): () => void;
 }
 
 function mapSupabaseUser(
@@ -99,25 +106,30 @@ export function createBrowserSupabaseClient(
   if (!cleanUrl || !cleanKey) return null;
   const native = isAndroidApp();
   const debugGuard = createEnvironmentDebugAccountGuard();
-  return createClient(cleanUrl, cleanKey, {
+  // The session is kept in IndexedDB, committed to disk, so signing in and out survives closing
+  // Chrome right away (see sessionStore.ts). Debug builds use the same storage and only accept
+  // their test accounts.
+  const storage = debugGuard.enabled
+    ? durableSessionStorage(debugStorageArea, (value) => isAllowedDebugSession(value, debugGuard))
+    : durableSessionStorage(() => window.localStorage);
+  const detectSessionInUrl = !debugGuard.enabled && !native;
+  const client = createClient(cleanUrl, cleanKey, {
     auth: {
       persistSession: true,
       autoRefreshToken: true,
-      // The session is kept in IndexedDB, committed to disk, so signing in and out survives
-      // closing Chrome right away (see sessionStore.ts). Debug builds use the same storage and
-      // only accept their test accounts.
-      ...(debugGuard.enabled
-        ? {
-            storageKey: 'sun-debug-auth',
-            storage: durableSessionStorage(debugStorageArea, (value) =>
-              isAllowedDebugSession(value, debugGuard),
-            ),
-          }
-        : { storage: durableSessionStorage(() => window.localStorage) }),
-      detectSessionInUrl: !debugGuard.enabled && !native,
+      storage,
+      ...(debugGuard.enabled ? { storageKey: 'sun-debug-auth' } : {}),
+      detectSessionInUrl,
       flowType: native ? 'pkce' : 'implicit',
     },
   });
+  if (client) sessionControlsByClient.set(client, storage);
+  // Coming back from a sign-in link (Google, a recovery link): the SDK saves that session while it
+  // starts, and that save is a sign-in.
+  if (client?.auth && detectSessionInUrl && webAuthCallback(new URL(window.location.href))) {
+    void storage.signingIn(() => client.auth.initialize()).catch(() => undefined);
+  }
+  return client;
 }
 
 /**
@@ -131,6 +143,7 @@ export function createAuthController(
     debugGuard = createEnvironmentDebugAccountGuard(),
     serverSignOutWaitMs = 5000,
     signInWaitMs = 15000,
+    session = client ? (sessionControlsByClient.get(client) ?? null) : null,
   }: {
     native?: boolean;
     bridge?: typeof SunAuth;
@@ -142,6 +155,8 @@ export function createAuthController(
      * ends every session of the account, so a late answer could end a new session of the same one.
      */
     signInWaitMs?: number;
+    /** This tab's session storage (sessionStore.ts); found from the client when left out. */
+    session?: SessionControls | null;
   } = {},
 ): AuthController {
   const webCallback =
@@ -288,6 +303,12 @@ export function createAuthController(
 
   const finishWeb = () => (webInitialization ??= finishWebCallback());
 
+  const whileSigningIn = <T>(work: () => Promise<T>) =>
+    session ? session.signingIn(work) : work();
+  const whileSigningOut = <T>(work: () => Promise<T>) =>
+    session ? session.signingOut(work) : work();
+  const notSavedListeners = new Set<() => void>();
+
   let serverSignOut: Promise<void> | null = null;
 
   /** Waits for the server's answer to the last sign-out, but never longer than `ms`. */
@@ -333,7 +354,7 @@ export function createAuthController(
    */
   async function removeFromDevice(): Promise<boolean> {
     if (!client) return true;
-    return whileSigningOut(async () => {
+    const saved = await whileSigningOut(async () => {
       let saved = true;
       // Each failed removal of one of the SDK's keys stops it; once noted, the next try goes on.
       for (let attempt = 0; attempt < 4; attempt++) {
@@ -346,6 +367,8 @@ export function createAuthController(
       }
       return false;
     });
+    if (!saved) for (const listener of [...notSavedListeners]) listener();
+    return saved;
   }
 
   const checkedOnServer = new Set<string>();
@@ -623,8 +646,18 @@ export function createAuthController(
       if (!client) return { ok: true };
       const { error } = await client.rpc('delete_my_account');
       if (error) return { ok: false, message: error.message };
+      // The account is gone either way; a cleanup that was not saved is reported to the listeners.
       await endSession();
       return { ok: true };
+    },
+
+    async forgetDeletedAccount() {
+      return removeFromDevice();
+    },
+
+    onSignOutNotSaved(listener) {
+      notSavedListeners.add(listener);
+      return () => notSavedListeners.delete(listener);
     },
   };
 }

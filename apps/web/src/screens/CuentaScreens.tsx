@@ -8,6 +8,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
+import { SESSION_NOT_SAVED } from '../data/auth';
 import { useSun } from '../data/SunContext';
 import { DISPLAY, Rich, SolBtn, SolField, SolIcon, SolLink, SolNote } from '../components/Overlays';
 import { useDirtyForm } from '../pwa/swUpdate';
@@ -365,7 +366,8 @@ export function CuentaEntrarScreen({
         ? auth.signUpWithEmail(clean, password)
         : auth.signInWithEmail(clean, password));
       if (!res.ok) {
-        setAuthError(failure);
+        // The server accepted the email and password, but the session could not be saved here.
+        setAuthError(res.message === SESSION_NOT_SAVED ? t.t('cuenta.sessionNotSaved') : failure);
       } else if (creatingAccount && res.needsConfirmation) {
         onConfirmationRequired(clean);
       }

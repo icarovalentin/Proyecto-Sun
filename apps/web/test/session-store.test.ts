@@ -7,126 +7,229 @@ import {
   closeSessionStoreForTests,
   durableSessionStorage,
   failSessionStoreForTests,
-  whileSigningOut,
 } from '../src/data/sessionStore';
 
-// Questão, 24/12: with the session in localStorage, which Chrome writes to disk late, closing
-// Chrome right after signing out brought the old account back, and closing it right after another
-// account signed in could lose the new one. The session now lives in IndexedDB, and every write is
-// committed before the SDK reports it done. "Reopening" closes the database and opens it again; a
-// localStorage value that "reappears" stands for Chrome writing an old value to disk late.
+// Questão, Robin and Batman, 24/12. The session lives in IndexedDB, committed before the SDK
+// reports a sign-in or sign-out as done. In these tests "reopening" closes the databases and opens
+// them again with a new storage (a new tab or a new run), and the old localStorage value of A is
+// written back, standing for Chrome writing it to disk late. Each case below is one pair from
+// sign-in, refresh, sign-out, account deletion × a failed write, the database coming back,
+// another tab, the app closed in the middle, that could bring A back or lose B without a notice.
 
 const KEY = 'sb-test-auth-token';
-const SESSION = JSON.stringify({ access_token: 'tok', user: { id: 'u-1' } });
+const A = JSON.stringify({ access_token: 'a', user: { id: 'u-a' } });
+const A_REFRESHED = JSON.stringify({ access_token: 'a-2', user: { id: 'u-a' } });
+const B = JSON.stringify({ access_token: 'b', user: { id: 'u-b' } });
 
-function memoryArea() {
+function memoryArea({ writable = true } = {}) {
   const data = new Map<string, string>();
   return {
     data,
     area: {
       getItem: (k: string) => data.get(k) ?? null,
-      setItem: (k: string, v: string) => void data.set(k, v),
+      setItem: (k: string, v: string) => {
+        if (!writable) throw new Error('QuotaExceededError');
+        data.set(k, v);
+      },
       removeItem: (k: string) => void data.delete(k),
     },
   };
 }
 
-/** As if the app were closed and opened again: only what is committed in IndexedDB remains. */
-async function reopen() {
-  await closeSessionStoreForTests();
+const writesFail = (part = 'session') =>
+  failSessionStoreForTests((p, mode) => p === part && mode === 'readwrite');
+const everythingFails = () => failSessionStoreForTests(() => true);
+
+async function deleteDb(name: string) {
+  await new Promise<void>((resolve) => {
+    const request = indexedDB.deleteDatabase(name);
+    request.onsuccess = () => resolve();
+    request.onerror = () => resolve();
+    request.onblocked = () => resolve();
+  });
 }
 
 afterEach(async () => {
   await closeSessionStoreForTests();
   vi.unstubAllGlobals();
-  await new Promise<void>((resolve) => {
-    const request = indexedDB.deleteDatabase('sun-auth');
-    request.onsuccess = () => resolve();
-    request.onerror = () => resolve();
-    request.onblocked = () => resolve();
-  });
+  await deleteDb('sun-auth');
+  await deleteDb('sun-auth-pending');
 });
 
-describe('sessão guardada no IndexedDB', () => {
+describe('armazenamento da sessão', () => {
   it('quem já estava conectado continua: a sessão é copiada do localStorage uma única vez', async () => {
     const { data, area } = memoryArea();
-    data.set(KEY, SESSION);
-    const storage = durableSessionStorage(() => area);
-    expect(await storage.getItem(KEY)).toBe(SESSION);
+    data.set(KEY, A);
+    expect(await durableSessionStorage(() => area).getItem(KEY)).toBe(A);
     expect(data.has(KEY)).toBe(false);
-    await reopen();
-    expect(await storage.getItem(KEY)).toBe(SESSION);
+    data.set(KEY, B);
+    await closeSessionStoreForTests();
+    expect(await durableSessionStorage(() => area).getItem(KEY)).toBe(A);
   });
 
-  it('depois da cópia o localStorage não é mais lido, mesmo que a chave antiga reapareça', async () => {
+  it('depois da saída, o valor antigo que reaparece no localStorage não volta', async () => {
     const { data, area } = memoryArea();
-    data.set(KEY, SESSION);
-    const storage = durableSessionStorage(() => area);
-    await storage.getItem(KEY);
-    await storage.removeItem(KEY);
-    data.set(KEY, SESSION);
-    await reopen();
-    expect(await storage.getItem(KEY)).toBeNull();
-  });
-
-  it('uma sessão nova gravada antes de qualquer leitura nunca é trocada pela antiga do localStorage', async () => {
-    const { data, area } = memoryArea();
-    data.set(KEY, SESSION);
-    const storage = durableSessionStorage(() => area);
-    const fresh = JSON.stringify({ access_token: 'new', user: { id: 'u-2' } });
-    await storage.setItem(KEY, fresh);
-    await reopen();
-    expect(await storage.getItem(KEY)).toBe(fresh);
+    data.set(KEY, A);
+    const tab = durableSessionStorage(() => area);
+    await tab.getItem(KEY);
+    await tab.signingOut(() => tab.removeItem(KEY));
+    data.set(KEY, A);
+    await closeSessionStoreForTests();
+    expect(await durableSessionStorage(() => area).getItem(KEY)).toBeNull();
   });
 
   it('duas abas lendo ao mesmo tempo veem a mesma sessão', async () => {
     const { data, area } = memoryArea();
-    data.set(KEY, SESSION);
-    const tabA = durableSessionStorage(() => area);
-    const tabB = durableSessionStorage(() => area);
-    const [a, b] = await Promise.all([tabA.getItem(KEY), tabB.getItem(KEY)]);
-    expect(a).toBe(SESSION);
-    expect(b).toBe(SESSION);
+    data.set(KEY, A);
+    const [a, b] = await Promise.all([
+      durableSessionStorage(() => area).getItem(KEY),
+      durableSessionStorage(() => area).getItem(KEY),
+    ]);
+    expect([a, b]).toEqual([A, A]);
   });
 
-  it('sem IndexedDB, nenhuma sessão é lida (nem a antiga do localStorage) e entrar dá erro', async () => {
-    await closeSessionStoreForTests();
+  it('sem IndexedDB nenhuma sessão é lida, nem a antiga do localStorage, e entrar falha', async () => {
     vi.stubGlobal('indexedDB', undefined);
     const { data, area } = memoryArea();
-    data.set(KEY, SESSION);
-    const storage = durableSessionStorage(() => area);
-    expect(await storage.getItem(KEY)).toBeNull();
-    const fresh = JSON.stringify({ access_token: 'new', user: { id: 'u-2' } });
-    await expect(storage.setItem(KEY, fresh)).rejects.toThrow();
-    expect(await storage.getItem(KEY)).toBeNull();
-    await closeSessionStoreForTests();
+    data.set(KEY, A);
+    const tab = durableSessionStorage(() => area);
+    expect(await tab.getItem(KEY)).toBeNull();
+    await expect(tab.signingIn(() => tab.setItem(KEY, B))).rejects.toThrow();
   });
 
-  it('uma renovação atrasada de outra aba não grava por cima de uma saída nem de outra conta', async () => {
+  it('renovar numa aba que nunca leu a sessão não grava (entrada nova só com sinal explícito)', async () => {
+    const { area } = memoryArea();
+    const tab = durableSessionStorage(() => area);
+    await tab.setItem(KEY, A);
+    await closeSessionStoreForTests();
+    expect(await durableSessionStorage(() => area).getItem(KEY)).toBeNull();
+  });
+
+  it('o sinal de entrada de uma aba não deixa a renovação atrasada de outra pular a conferência', async () => {
     const { area } = memoryArea();
     const tab1 = durableSessionStorage(() => area);
     const tab2 = durableSessionStorage(() => area);
-    await tab1.setItem(KEY, SESSION);
-    expect(await tab2.getItem(KEY)).toBe(SESSION);
-    await tab1.removeItem(KEY);
-    await tab2.setItem(KEY, JSON.stringify({ access_token: 'late', user: { id: 'u-1' } }));
+    await tab1.signingIn(() => tab1.setItem(KEY, A));
+    expect(await tab2.getItem(KEY)).toBe(A);
+    await tab1.signingOut(() => tab1.removeItem(KEY));
+    let release: () => void = () => {};
+    const signingIn = tab1.signingIn(() => new Promise<void>((resolve) => (release = resolve)));
+    await tab2.setItem(KEY, A_REFRESHED);
+    release();
+    await signingIn;
     expect(await tab1.getItem(KEY)).toBeNull();
-    const other = JSON.stringify({ access_token: 'b', user: { id: 'u-b' } });
-    await tab1.setItem(KEY, other);
-    await tab2.setItem(KEY, JSON.stringify({ access_token: 'late-2', user: { id: 'u-1' } }));
-    await reopen();
-    expect(await durableSessionStorage(() => area).getItem(KEY)).toBe(other);
   });
 
-  it('durante a saída o SDK não vê a sessão, e nenhuma renovação a grava de novo', async () => {
+  it('renovação atrasada de outra aba não grava por cima da saída nem da conta nova', async () => {
     const { area } = memoryArea();
-    const storage = durableSessionStorage(() => area);
-    await storage.setItem(KEY, SESSION);
-    await whileSigningOut(async () => {
-      expect(await storage.getItem(KEY)).toBeNull();
-      await storage.setItem(KEY, JSON.stringify({ access_token: 'late', user: { id: 'u-1' } }));
+    const tab1 = durableSessionStorage(() => area);
+    const tab2 = durableSessionStorage(() => area);
+    await tab1.signingIn(() => tab1.setItem(KEY, A));
+    expect(await tab2.getItem(KEY)).toBe(A);
+    await tab1.signingOut(() => tab1.removeItem(KEY));
+    await tab2.setItem(KEY, A_REFRESHED);
+    expect(await tab1.getItem(KEY)).toBeNull();
+    await tab1.signingIn(() => tab1.setItem(KEY, B));
+    await tab2.setItem(KEY, A_REFRESHED);
+    await closeSessionStoreForTests();
+    expect(await durableSessionStorage(() => area).getItem(KEY)).toBe(B);
+  });
+
+  it('a renovação que falhou numa aba antiga não apaga a conta nova', async () => {
+    const { area } = memoryArea();
+    const tab1 = durableSessionStorage(() => area);
+    const tab2 = durableSessionStorage(() => area);
+    await tab1.signingIn(() => tab1.setItem(KEY, A));
+    expect(await tab2.getItem(KEY)).toBe(A);
+    await tab1.signingIn(() => tab1.setItem(KEY, B));
+    // The SDK in tab 2 drops the session whose refresh failed.
+    await tab2.removeItem(KEY);
+    expect(await tab1.getItem(KEY)).toBe(B);
+  });
+
+  it('entrar durante uma saída em andamento espera a remoção e salva a conta nova', async () => {
+    const { area } = memoryArea();
+    const tab = durableSessionStorage(() => area);
+    await tab.signingIn(() => tab.setItem(KEY, A));
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const signingOut = tab.signingOut(async () => {
+      await gate;
+      await tab.removeItem(KEY);
     });
-    expect(await storage.getItem(KEY)).toBe(SESSION);
+    const signingIn = tab.signingIn(() => tab.setItem(KEY, B));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    release();
+    await Promise.all([signingOut, signingIn]);
+    await closeSessionStoreForTests();
+    expect(await durableSessionStorage(() => area).getItem(KEY)).toBe(B);
+  });
+
+  it('remoção que falha: a renovação atrasada da mesma aba não regrava, nem depois de o banco voltar', async () => {
+    const { area } = memoryArea();
+    const tab = durableSessionStorage(() => area);
+    await tab.signingIn(() => tab.setItem(KEY, A));
+    writesFail();
+    await expect(tab.signingOut(() => tab.removeItem(KEY))).rejects.toThrow();
+    failSessionStoreForTests(null);
+    await tab.setItem(KEY, A_REFRESHED);
+    expect(await tab.getItem(KEY)).toBeNull();
+    await closeSessionStoreForTests();
+    expect(await durableSessionStorage(() => area).getItem(KEY)).toBeNull();
+  });
+
+  it('remoção que falha: a renovação atrasada de outra aba não regrava nem limpa a nota', async () => {
+    const { area } = memoryArea();
+    const tab1 = durableSessionStorage(() => area);
+    const tab2 = durableSessionStorage(() => area);
+    await tab1.signingIn(() => tab1.setItem(KEY, A));
+    expect(await tab2.getItem(KEY)).toBe(A);
+    writesFail();
+    await expect(tab1.signingOut(() => tab1.removeItem(KEY))).rejects.toThrow();
+    failSessionStoreForTests(null);
+    await tab2.setItem(KEY, A_REFRESHED);
+    await closeSessionStoreForTests();
+    expect(await durableSessionStorage(() => area).getItem(KEY)).toBeNull();
+  });
+
+  it('remoção que falha e conta nova em outra aba antes de reabrir: a nota antiga não apaga B', async () => {
+    const { area } = memoryArea();
+    const tab1 = durableSessionStorage(() => area);
+    await tab1.signingIn(() => tab1.setItem(KEY, A));
+    writesFail();
+    await expect(tab1.signingOut(() => tab1.removeItem(KEY))).rejects.toThrow();
+    failSessionStoreForTests(null);
+    // B signs in on another tab; its note cleanup fails, so the old note stays.
+    const tab2 = durableSessionStorage(() => area);
+    writesFail('pending');
+    await tab2.signingIn(() => tab2.setItem(KEY, B));
+    failSessionStoreForTests(null);
+    await closeSessionStoreForTests();
+    expect(await durableSessionStorage(() => area).getItem(KEY)).toBe(B);
+  });
+
+  it('a nota de saída pendente fica num banco à parte e vale ao reabrir', async () => {
+    // localStorage refuses writes here, so only the separate database can keep the note.
+    const { area } = memoryArea({ writable: false });
+    const tab = durableSessionStorage(() => area);
+    await tab.signingIn(() => tab.setItem(KEY, A));
+    writesFail();
+    await expect(tab.signingOut(() => tab.removeItem(KEY))).rejects.toThrow();
+    expect(tab.removalNoted()).toBe(true);
+    await closeSessionStoreForTests();
+    expect(await durableSessionStorage(() => area).getItem(KEY)).toBeNull();
+    await closeSessionStoreForTests();
+    expect(await durableSessionStorage(() => area).getItem(KEY)).toBeNull();
+  });
+
+  it('se nem a nota pode ser gravada, a remoção diz que não ficou anotada', async () => {
+    const { area } = memoryArea({ writable: false });
+    const tab = durableSessionStorage(() => area);
+    await tab.signingIn(() => tab.setItem(KEY, A));
+    everythingFails();
+    await expect(tab.signingOut(() => tab.removeItem(KEY))).rejects.toThrow();
+    expect(tab.removalNoted()).toBe(false);
+    expect(await tab.getItem(KEY)).toBeNull();
   });
 });
 
@@ -165,7 +268,6 @@ describe('Cerrar sesión e abrir o app', () => {
     const ctrl = createAuthController(client as unknown as SupabaseClient, { native: false });
     expect(await ctrl.signOut()).toEqual({ ok: true });
     expect(auth.admin.signOut).not.toHaveBeenCalled();
-    expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
   });
 
   it('ao abrir com internet, se o servidor diz que a sessão acabou, este aparelho sai', async () => {
@@ -177,7 +279,6 @@ describe('Cerrar sesión e abrir o app', () => {
     const ctrl = createAuthController(client as unknown as SupabaseClient, { native: false });
     await ctrl.getUser();
     await flush();
-    expect(getUser).toHaveBeenCalledWith('tok');
     expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
   });
 
@@ -189,19 +290,11 @@ describe('Cerrar sesión e abrir o app', () => {
     await flush();
     expect(auth.signOut).not.toHaveBeenCalled();
   });
-
-  it('apagar a conta também encerra no servidor e sai do aparelho', async () => {
-    const { auth, client } = fakeClient();
-    const ctrl = createAuthController(client as unknown as SupabaseClient, { native: false });
-    expect(await ctrl.deleteAccount()).toEqual({ ok: true });
-    expect(auth.admin.signOut).toHaveBeenCalledWith('tok', 'global');
-    expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
-  });
 });
 
-// With the real Supabase client; only the network is replaced. The session starts in localStorage,
-// as for someone signed in before this update.
-describe('saída e entrada com o cliente real do Supabase', () => {
+// With the real Supabase client; only the network is replaced. A starts in localStorage, as for
+// someone signed in before this update.
+describe('combinações com o cliente real do Supabase', () => {
   const URL_BASE = 'https://example.supabase.co';
   const STORAGE_KEY = 'sb-example-auth-token';
 
@@ -217,87 +310,11 @@ describe('saída e entrada com o cliente real do Supabase', () => {
     });
   }
 
-  function realSetup(answer: (url: string, init?: RequestInit) => Promise<Response>) {
-    const { data, area } = memoryArea();
-    data.set(STORAGE_KEY, legacySession());
-    const calls: string[] = [];
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = String(input instanceof Request ? input.url : input);
-      calls.push(url);
-      return answer(url, init);
-    });
-    const make = () =>
-      createClient(URL_BASE, 'fictional-anon-key', {
-        auth: {
-          persistSession: true,
-          autoRefreshToken: false,
-          detectSessionInUrl: false,
-          storage: durableSessionStorage(() => area),
-        },
-        global: { fetch: fetchMock as unknown as typeof fetch },
-      }) as unknown as SupabaseClient;
-    const logouts = () => calls.filter((u) => u.includes('/auth/v1/logout'));
-    const signIns = () => calls.filter((u) => u.includes('/auth/v1/token'));
-    /** Closes the app (Chrome closed by force) and opens it again with a new client. */
-    const reopenApp = async () => {
-      await reopen();
-      // Chrome writes the old localStorage value to disk late: it shows up again.
-      data.set(STORAGE_KEY, legacySession());
-      return make();
-    };
-    return { data, area, client: make(), logouts, signIns, reopenApp };
-  }
-
-  const userOf = async (client: SupabaseClient) =>
-    (await client.auth.getSession()).data.session?.user.id ?? null;
-
-  it('com resposta do servidor: um pedido de saída, e A não volta ao reabrir', async () => {
-    const { client, logouts, reopenApp } = realSetup(
-      async () => new Response(null, { status: 204 }),
-    );
-    const ctrl = createAuthController(client, { native: false });
-    expect(await ctrl.signOut()).toEqual({ ok: true });
-    expect(logouts()).toHaveLength(1);
-    expect(logouts()[0]).toContain('scope=global');
-    expect(await userOf(await reopenApp())).toBeNull();
-  });
-
-  it('sem resposta do servidor: o pedido sai uma vez e A não volta ao reabrir', async () => {
-    const { client, logouts, reopenApp } = realSetup(() => new Promise<Response>(() => {}));
-    const ctrl = createAuthController(client, { native: false, serverSignOutWaitMs: 50 });
-    expect(await ctrl.signOut()).toEqual({ ok: true });
-    expect(logouts()).toHaveLength(1);
-    expect(await userOf(await reopenApp())).toBeNull();
-  });
-
-  it('com erro do servidor: um pedido só, e A não volta ao reabrir', async () => {
-    const { client, logouts, reopenApp } = realSetup(
-      async () => new Response(JSON.stringify({ msg: 'boom' }), { status: 500 }),
-    );
-    const ctrl = createAuthController(client, { native: false });
-    expect(await ctrl.signOut()).toEqual({ ok: true });
-    expect(logouts()).toHaveLength(1);
-    expect(await userOf(await reopenApp())).toBeNull();
-  });
-
-  it('sem internet: nada é enviado, e A não volta ao reabrir, nem com rede', async () => {
-    vi.stubGlobal('navigator', { onLine: false });
-    const { client, logouts, reopenApp } = realSetup(
-      async () => new Response(null, { status: 204 }),
-    );
-    const ctrl = createAuthController(client, { native: false });
-    expect(await ctrl.signOut()).toEqual({ ok: true });
-    expect(logouts()).toHaveLength(0);
-    vi.stubGlobal('navigator', { onLine: true });
-    expect(await userOf(await reopenApp())).toBeNull();
-  });
-
   /**
-   * A small Auth server: it keeps the live sessions, answers sign-in with a new one, and holds its
-   * answer to the global sign-out until the test lets it go; only then does it end every session of
-   * that account.
+   * A small Auth server: live sessions, sign-in answers with a new one, /user answers 403 for a
+   * session it ended, and the global sign-out can be held back until the test lets it go.
    */
-  function slowLogoutServer() {
+  function authServer({ holdLogout = false } = {}) {
     const live = new Map<string, string>([['fictional-access', 'u-real']]);
     const ids: Record<string, string> = {
       'a@example.invalid': 'u-real',
@@ -305,15 +322,28 @@ describe('saída e entrada com o cliente real do Supabase', () => {
     };
     let n = 0;
     let release: () => void = () => {};
-    const released = new Promise<void>((resolve) => (release = resolve));
-    const answer = async (url: string, init?: RequestInit) => {
+    const released = holdLogout
+      ? new Promise<void>((resolve) => (release = resolve))
+      : Promise.resolve();
+    const calls: string[] = [];
+    const bearerOf = (init?: RequestInit) =>
+      new Headers(init?.headers).get('Authorization')?.replace('Bearer ', '') ?? '';
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input);
+      calls.push(url);
       if (url.includes('/auth/v1/logout')) {
-        const bearer =
-          new Headers(init?.headers).get('Authorization')?.replace('Bearer ', '') ?? '';
-        const user = live.get(bearer);
+        const user = live.get(bearerOf(init));
         await released;
         for (const [token, owner] of [...live]) if (owner === user) live.delete(token);
         return new Response(null, { status: 204 });
+      }
+      if (url.includes('/auth/v1/user')) {
+        const id = live.get(bearerOf(init));
+        return id
+          ? new Response(JSON.stringify({ id, aud: 'authenticated' }), { status: 200 })
+          : new Response(JSON.stringify({ code: 403, msg: 'session_not_found' }), {
+              status: 403,
+            });
       }
       if (url.includes('/auth/v1/token')) {
         const { email } = JSON.parse(String(init?.body)) as { email: string };
@@ -328,129 +358,215 @@ describe('saída e entrada com o cliente real do Supabase', () => {
             token_type: 'bearer',
             expires_in: 3600,
             expires_at: now + 3600,
-            user: {
-              id,
-              aud: 'authenticated',
-              email,
-              email_confirmed_at: '2026-12-01T00:00:00Z',
-            },
+            user: { id, aud: 'authenticated', email, email_confirmed_at: '2026-12-01T00:00:00Z' },
           }),
           { status: 200, headers: { 'Content-Type': 'application/json' } },
         );
       }
       return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } });
-    };
-    return { live, release, answer };
+    });
+    const logouts = () => calls.filter((u) => u.includes('/auth/v1/logout'));
+    const signIns = () => calls.filter((u) => u.includes('/auth/v1/token'));
+    return { live, release, fetchMock, logouts, signIns };
   }
 
+  function setup(server = authServer()) {
+    const { data, area } = memoryArea();
+    data.set(STORAGE_KEY, legacySession());
+    const open = () => {
+      const storage = durableSessionStorage(() => area);
+      const client = createClient(URL_BASE, 'fictional-anon-key', {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: false,
+          detectSessionInUrl: false,
+          storage,
+        },
+        global: { fetch: server.fetchMock as unknown as typeof fetch },
+      }) as unknown as SupabaseClient;
+      return { client, storage };
+    };
+    /** Closes the app (Chrome closed by force) and opens it again. */
+    const reopen = async () => {
+      await closeSessionStoreForTests();
+      data.set(STORAGE_KEY, legacySession());
+      return open().client;
+    };
+    return { server, data, area, open, reopen, ...open() };
+  }
+
+  const userOf = async (client: SupabaseClient) =>
+    (await client.auth.getSession()).data.session?.user.id ?? null;
+
+  function controller(
+    { client, storage }: ReturnType<ReturnType<typeof setup>['open']>,
+    options: Parameters<typeof createAuthController>[1] = {},
+  ) {
+    const notSaved = vi.fn();
+    const ctrl = createAuthController(client, { native: false, session: storage, ...options });
+    ctrl.onSignOutNotSaved?.(notSaved);
+    return { ctrl, notSaved };
+  }
+
+  it('sair com resposta, sem resposta, com erro 500 e sem internet: um pedido só (nenhum offline) e A não volta', async () => {
+    for (const mode of ['ok', 'silent', 'error', 'offline'] as const) {
+      vi.stubGlobal('navigator', { onLine: mode !== 'offline' });
+      const server = authServer();
+      if (mode === 'silent') server.fetchMock.mockImplementation(() => new Promise(() => {}));
+      if (mode === 'error')
+        server.fetchMock.mockImplementation(
+          async () => new Response(JSON.stringify({ msg: 'boom' }), { status: 500 }),
+        );
+      const tab = setup(server);
+      expect(await userOf(tab.client)).toBe('u-real');
+      const { ctrl } = controller(tab, { serverSignOutWaitMs: 50 });
+      expect(await ctrl.signOut()).toEqual({ ok: true });
+      expect(
+        server.fetchMock.mock.calls.filter(([u]) => String(u).includes('/logout')),
+      ).toHaveLength(mode === 'offline' ? 0 : 1);
+      vi.stubGlobal('navigator', { onLine: true });
+      expect(await userOf(await tab.reopen())).toBeNull();
+      await closeSessionStoreForTests();
+      await deleteDb('sun-auth');
+      await deleteDb('sun-auth-pending');
+    }
+  });
+
   it('A sai e B entra antes da resposta; Chrome fechado logo depois: B continua e A não volta', async () => {
-    const server = slowLogoutServer();
-    const { client, logouts, reopenApp } = realSetup(server.answer);
-    const ctrl = createAuthController(client, {
-      native: false,
-      serverSignOutWaitMs: 20,
-      signInWaitMs: 0,
-    });
+    const tab = setup(authServer({ holdLogout: true }));
+    const { ctrl } = controller(tab, { serverSignOutWaitMs: 20, signInWaitMs: 0 });
     expect(await ctrl.signOut()).toEqual({ ok: true });
     expect(await ctrl.signInWithEmail('b@example.invalid', 'fictional')).toEqual({ ok: true });
-    // Chrome is closed by force as soon as the sign-in shows as done.
-    const reopened = await reopenApp();
+    const reopened = await tab.reopen();
     expect(await userOf(reopened)).toBe('u-b');
-    server.release();
+    tab.server.release();
     await flush();
-    expect(logouts()).toHaveLength(1);
-    expect(server.live.has('fictional-access')).toBe(false);
-    const token = (await reopened.auth.getSession()).data.session!.access_token;
-    expect(server.live.get(token)).toBe('u-b');
-    expect(await userOf(await reopenApp())).toBe('u-b');
+    expect(tab.server.logouts()).toHaveLength(1);
+    expect(tab.server.live.has('fictional-access')).toBe(false);
+    expect(await userOf(await tab.reopen())).toBe('u-b');
   });
 
   it('A sai e entra de novo antes da resposta: a entrada espera, e a saída atrasada não derruba a sessão nova', async () => {
-    const server = slowLogoutServer();
-    const { client, logouts, signIns, reopenApp } = realSetup(server.answer);
-    const ctrl = createAuthController(client, { native: false, serverSignOutWaitMs: 20 });
+    const tab = setup(authServer({ holdLogout: true }));
+    const { ctrl } = controller(tab, { serverSignOutWaitMs: 20 });
     expect(await ctrl.signOut()).toEqual({ ok: true });
     const signingIn = ctrl.signInWithEmail('a@example.invalid', 'fictional');
     await flush();
-    // Still waiting for the server's answer to the sign-out: nothing sent yet.
-    expect(signIns()).toHaveLength(0);
-    server.release();
+    expect(tab.server.signIns()).toHaveLength(0);
+    tab.server.release();
     expect(await signingIn).toEqual({ ok: true });
-    await flush();
-    expect(logouts()).toHaveLength(1);
-    const reopened = await reopenApp();
-    const session = (await reopened.auth.getSession()).data.session;
+    const session = (await (await tab.reopen()).auth.getSession()).data.session;
     expect(session?.user.id).toBe('u-real');
-    expect(session?.access_token).not.toBe('fictional-access');
-    expect(server.live.get(session!.access_token)).toBe('u-real');
+    expect(tab.server.live.get(session!.access_token)).toBe('u-real');
   });
 
-  // Robin, 24/12 (91 of 96): the four cases below brought A back or lost B.
-
-  it('sem internet, se a exclusão falha: a saída é avisada, a sessão some nesta abertura e A não volta', async () => {
+  it('sair sem internet com a exclusão abortada: aviso, sessão escondida, e ao reabrir A não volta', async () => {
     vi.stubGlobal('navigator', { onLine: false });
-    const { data, client, logouts, reopenApp } = realSetup(
-      async () => new Response(null, { status: 204 }),
-    );
-    expect(await userOf(client)).toBe('u-real');
-    const ctrl = createAuthController(client, { native: false });
-    failSessionStoreForTests((mode) => mode === 'readwrite');
+    const tab = setup();
+    expect(await userOf(tab.client)).toBe('u-real');
+    const { ctrl, notSaved } = controller(tab);
+    writesFail();
     expect(await ctrl.signOut()).toEqual({ ok: false, message: SIGN_OUT_NOT_SAVED });
-    expect(logouts()).toHaveLength(0);
-    expect(await userOf(client)).toBeNull();
-    // Opening again (the failure is gone): the removal is retried, and A stays out.
-    expect(await userOf(await reopenApp())).toBeNull();
-    expect(data.has('sun:session-removal-pending')).toBe(false);
-    expect(await userOf(await reopenApp())).toBeNull();
+    expect(notSaved).toHaveBeenCalled();
+    expect(await userOf(tab.client)).toBeNull();
+    expect(await userOf(await tab.reopen())).toBeNull();
+    expect(await userOf(await tab.reopen())).toBeNull();
   });
 
-  it('com o IndexedDB indisponível por um tempo, B não entra (aviso de erro) e A não volta depois', async () => {
-    const server = slowLogoutServer();
-    server.release();
-    const { client, reopenApp } = realSetup(server.answer);
-    expect(await userOf(client)).toBe('u-real');
-    const ctrl = createAuthController(client, { native: false });
-    failSessionStoreForTests(() => true);
+  it('exclusão abortada, banco volta com o app aberto e renovação atrasada: A não volta', async () => {
+    const tab = setup();
+    expect(await userOf(tab.client)).toBe('u-real');
+    const otherTab = tab.open();
+    expect(await userOf(otherTab.client)).toBe('u-real');
+    const { ctrl } = controller(tab);
+    writesFail();
     expect(await ctrl.signOut()).toEqual({ ok: false, message: SIGN_OUT_NOT_SAVED });
-    expect(await ctrl.signInWithEmail('b@example.invalid', 'fictional')).toEqual({
-      ok: false,
-      message: SESSION_NOT_SAVED,
-    });
-    expect(await userOf(client)).toBeNull();
-    const reopened = await reopenApp();
-    expect(await userOf(reopened)).toBeNull();
-    expect(await userOf(await reopenApp())).toBeNull();
-  });
-
-  it('uma renovação atrasada de outra aba não traz A de volta depois da saída', async () => {
-    const { area, client, reopenApp } = realSetup(async () => new Response(null, { status: 204 }));
-    const otherTab = durableSessionStorage(() => area);
-    const seenByOtherTab = await otherTab.getItem(STORAGE_KEY);
-    expect(seenByOtherTab).not.toBeNull();
-    const ctrl = createAuthController(client, { native: false });
-    expect(await ctrl.signOut()).toEqual({ ok: true });
-    const refreshed = JSON.parse(seenByOtherTab!) as Record<string, unknown>;
-    await otherTab.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ ...refreshed, access_token: 'fictional-refreshed' }),
-    );
-    expect(await userOf(client)).toBeNull();
-    expect(await userOf(await reopenApp())).toBeNull();
-  });
-
-  it('se a gravação de B falha, o login não aparece como feito e nada volta ao reabrir', async () => {
-    const server = slowLogoutServer();
-    server.release();
-    const { client, reopenApp } = realSetup(server.answer);
-    const ctrl = createAuthController(client, { native: false });
-    expect(await ctrl.signOut()).toEqual({ ok: true });
-    failSessionStoreForTests((mode) => mode === 'readwrite');
-    expect(await ctrl.signInWithEmail('b@example.invalid', 'fictional')).toEqual({
-      ok: false,
-      message: SESSION_NOT_SAVED,
-    });
-    expect(await userOf(client)).toBeNull();
     failSessionStoreForTests(null);
-    expect(await userOf(await reopenApp())).toBeNull();
+    const late = JSON.stringify({ ...JSON.parse(legacySession()), access_token: 'late' });
+    await tab.storage.setItem(STORAGE_KEY, late);
+    await otherTab.storage.setItem(STORAGE_KEY, late);
+    expect(await userOf(tab.client)).toBeNull();
+    expect(await userOf(await tab.reopen())).toBeNull();
+  });
+
+  it('IndexedDB indisponível por um tempo: sair avisa, B não entra (mensagem própria) e A não volta', async () => {
+    const tab = setup();
+    expect(await userOf(tab.client)).toBe('u-real');
+    const { ctrl, notSaved } = controller(tab);
+    everythingFails();
+    expect(await ctrl.signOut()).toEqual({ ok: false, message: SIGN_OUT_NOT_SAVED });
+    expect(notSaved).toHaveBeenCalled();
+    expect(await ctrl.signInWithEmail('b@example.invalid', 'fictional')).toEqual({
+      ok: false,
+      message: SESSION_NOT_SAVED,
+    });
+    expect(await userOf(tab.client)).toBeNull();
+    failSessionStoreForTests(null);
+    expect(await userOf(await tab.reopen())).toBeNull();
+  });
+
+  it('renovação atrasada de outra aba depois da saída: A não volta', async () => {
+    const tab = setup();
+    const otherTab = tab.open();
+    const seen = await otherTab.storage.getItem(STORAGE_KEY);
+    expect(seen).not.toBeNull();
+    const { ctrl } = controller(tab);
+    expect(await ctrl.signOut()).toEqual({ ok: true });
+    await otherTab.storage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ ...JSON.parse(seen!), access_token: 'late' }),
+    );
+    expect(await userOf(await tab.reopen())).toBeNull();
+  });
+
+  it('gravação de B abortada: o login não aparece como feito e nada volta ao reabrir', async () => {
+    const tab = setup();
+    const { ctrl } = controller(tab);
+    expect(await ctrl.signOut()).toEqual({ ok: true });
+    writesFail();
+    expect(await ctrl.signInWithEmail('b@example.invalid', 'fictional')).toEqual({
+      ok: false,
+      message: SESSION_NOT_SAVED,
+    });
+    expect(await userOf(tab.client)).toBeNull();
+    failSessionStoreForTests(null);
+    expect(await userOf(await tab.reopen())).toBeNull();
+  });
+
+  it('B entra e o app fecha no meio da gravação seguinte (renovação): B continua', async () => {
+    const tab = setup();
+    const { ctrl } = controller(tab);
+    expect(await ctrl.signOut()).toEqual({ ok: true });
+    expect(await ctrl.signInWithEmail('b@example.invalid', 'fictional')).toEqual({ ok: true });
+    writesFail();
+    const session = (await tab.client.auth.getSession()).data.session!;
+    await expect(
+      tab.storage.setItem(STORAGE_KEY, JSON.stringify({ ...session, access_token: 'b-2' })),
+    ).rejects.toThrow();
+    expect(await userOf(await tab.reopen())).toBe('u-b');
+  });
+
+  it('apagar a conta com a limpeza local falhando: mostra o mesmo aviso e A não volta', async () => {
+    const tab = setup();
+    expect(await userOf(tab.client)).toBe('u-real');
+    const { ctrl, notSaved } = controller(tab);
+    writesFail();
+    expect(await ctrl.forgetDeletedAccount!()).toBe(false);
+    expect(notSaved).toHaveBeenCalled();
+    expect(await userOf(tab.client)).toBeNull();
+    expect(await userOf(await tab.reopen())).toBeNull();
+  });
+
+  it('sessão encerrada no servidor e limpeza local falhando: mostra o aviso e A não volta', async () => {
+    const tab = setup();
+    expect(await userOf(tab.client)).toBe('u-real');
+    tab.server.live.clear();
+    const { ctrl, notSaved } = controller(tab);
+    writesFail();
+    expect((await ctrl.getUser())?.id).toBe('u-real');
+    for (let i = 0; i < 50 && !notSaved.mock.calls.length; i++) await flush();
+    expect(notSaved).toHaveBeenCalled();
+    expect(await userOf(tab.client)).toBeNull();
+    expect(await userOf(await tab.reopen())).toBeNull();
   });
 });

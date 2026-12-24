@@ -199,6 +199,11 @@ export function SunProvider({
       applySession(u);
     });
     const stopCallbacks = authCtrl.watchCallbacks(() => setCallbackError(true));
+    // Signing out, deleting the account or a session that ended on the server, when removing it
+    // from this device could not be saved: the notice tells the person.
+    const stopNotSaved = authCtrl.onSignOutNotSaved?.(() => {
+      if (active) setSignOutNotSaved(true);
+    });
     void authCtrl.getUser().then(
       (u) => {
         if (!sessionChanged) applySession(u);
@@ -210,6 +215,7 @@ export function SunProvider({
     return () => {
       active = false;
       stopCallbacks();
+      stopNotSaved?.();
       unsub();
     };
   }, [authCtrl, applyUser]);
@@ -284,7 +290,11 @@ export function SunProvider({
     const deletion = (async () => {
       await syncInFlight.current.get(store);
       const result = await eraseAccount(store, client);
-      if (result.ok) hideDeletedAccount(accountId);
+      if (result.ok) {
+        hideDeletedAccount(accountId);
+        // The account no longer exists: take its session off this device too.
+        await authCtrl.forgetDeletedAccount?.();
+      }
       return result;
     })();
     deletionsInFlight.current.set(accountId, deletion);
@@ -293,7 +303,7 @@ export function SunProvider({
     } finally {
       deletionsInFlight.current.delete(accountId);
     }
-  }, [accountId, authCtrl.client, hideDeletedAccount, store]);
+  }, [accountId, authCtrl, hideDeletedAccount, store]);
 
   // Initial sync on open / sign-in
   useEffect(() => {
@@ -402,7 +412,7 @@ export function SunProvider({
         // A sign-out that could not be saved still ends the session in this run: the account's
         // data stops showing, and the removal is tried again when the app opens.
         const notSaved = !res.ok && res.message === SIGN_OUT_NOT_SAVED;
-        setSignOutNotSaved(notSaved);
+        if (!notSaved) setSignOutNotSaved(false);
         if ((res.ok || notSaved) && activeUser.current === accountId) applyUser(null);
         return res;
       },

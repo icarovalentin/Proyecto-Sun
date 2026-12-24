@@ -992,7 +992,7 @@ export const en: Catalog = {
   'sw.updateAwaitingReload': 'The new version is ready; reload once you finish this form.',
   'sw.updateOfflineDeferred': 'Offline: keeping your cached version so you lose nothing.',
   'logout.notSaved':
-    "We couldn't finish signing out on this device. We'll try again when you open Sun.",
+    "We couldn't save signing out on this device. If your account is still open when you open Sun, sign out again.",
   'logout.notSavedOk': 'Got it',
   'syncErr.title': 'Could not sync',
   'syncErr.sub':
@@ -1167,6 +1167,8 @@ export const en: Catalog = {
   'lote.lessThanPrev': '{diff} less than {month} ({prev})',
   'lote.equalPrev': 'Same as {month} ({prev})',
   'cuenta.passwordShort': 'Password must be at least 8 characters.',
+  'cuenta.sessionNotSaved':
+    "Your account is fine, but we couldn't save the session on this device. Try again.",
   'cuenta.errorAuth': 'Could not sign in. Check your email and password.',
   'cuenta.errorSignUp': 'We couldn’t create your account. Try again.',
   'cuenta.notConfirmedYet': 'We have not received confirmation yet. Open the link in your email.',

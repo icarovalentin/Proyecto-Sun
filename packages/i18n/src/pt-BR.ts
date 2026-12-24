@@ -1004,7 +1004,7 @@ export const ptBR: Catalog = {
   'sw.updateOfflineDeferred':
     'Sem conexão: seguimos usando a versão salva para você não perder nada.',
   'logout.notSaved':
-    'Não conseguimos encerrar a sessão neste aparelho. Vamos tentar de novo quando você abrir o Sun.',
+    'Não conseguimos salvar a saída da conta neste aparelho. Se ao abrir o Sun a conta continuar aberta, saia de novo.',
   'logout.notSavedOk': 'Entendi',
   'syncErr.title': 'Não foi possível sincronizar',
   'syncErr.sub':
@@ -1181,6 +1181,8 @@ export const ptBR: Catalog = {
   'lote.lessThanPrev': '{diff} a menos que em {month} ({prev})',
   'lote.equalPrev': 'Igual a {month} ({prev})',
   'cuenta.passwordShort': 'A senha precisa ter pelo menos 8 caracteres.',
+  'cuenta.sessionNotSaved':
+    'Sua conta está certa, mas não conseguimos salvar a sessão neste aparelho. Tente de novo.',
   'cuenta.errorAuth': 'Não foi possível entrar. Confira seu e-mail e senha.',
   'cuenta.errorSignUp': 'Não foi possível criar sua conta. Tente novamente.',
   'cuenta.notConfirmedYet': 'Ainda não recebemos a confirmação. Abra o link enviado no seu e-mail.',
