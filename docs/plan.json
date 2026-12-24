@@ -406,7 +406,7 @@
    "id": "F3-4",
    "phase": "F3",
    "title": "Conflitos e lixeira",
-   "what": "Empate mantém a versão do servidor. Somente uma edição local divergente confirmada como perdida entra na lixeira. Em 23/12 (Brasília), a equipe do OpenBot conferiu no emulador, com builds de teste, os conflitos, a lixeira e os cobros feitos sem internet. Em 24/12, passou o teste com dois clientes sem internet (o app e a web, no mesmo emulador): fica um só cobro, o mais recente. Espera o Icaro dizer se está bom que o cobro descartado não gere aviso.",
+   "what": "Empate mantém a versão do servidor. Somente uma edição local divergente confirmada como perdida entra na lixeira. Em 23/12 (Brasília), a equipe do OpenBot conferiu no emulador, com builds de teste, os conflitos, a lixeira e os cobros feitos sem internet. Em 24/12, passou o teste com dois clientes sem internet (o app e a web, no mesmo emulador), mantendo o pagamento mais recente. Por decisão do Icaro (24/12, 11:47), falta implementar o aviso do pagamento descartado e repetir o teste sem internet.",
    "doneWhen": "editar em dois aparelhos avisa o que mudou.",
    "status": "andamento"
   },
@@ -1408,7 +1408,7 @@
  "log": [
   {
    "date": "2026-12-24",
-   "text": "Testes no emulador Android com builds de teste (equipe do OpenBot, 23 e 24/12): F3-3, F3-5 e F0-9 (com o B4, apagar só os 2 plantões de teste) passaram e ficam concluídos, como o Icaro decidiu em 23/12 (\"faça isso e ja aprova\"). F3-4 passou com dois clientes sem internet e espera a decisão do Icaro sobre avisar do cobro descartado; F4-1 espera os fluxos na web. MVP: 31 de 40. No próximo build do Android, falta conferir a extensão .csv (PR #251) e a abertura do link da política (PR #253)."
+   "text": "Testes no emulador Android com builds de teste (equipe do OpenBot, 23 e 24/12): F3-3, F3-5 e F0-9 (com o B4, apagar só os 2 plantões de teste) passaram e ficam concluídos, como o Icaro decidiu em 23/12 (\"faça isso e ja aprova\"). F3-4: o teste com dois clientes sem internet passou, mantendo o pagamento mais recente; por decisão do Icaro, falta o aviso do pagamento descartado e repetir o teste. F4-1 espera os fluxos na web. MVP: 31 de 40. No próximo build do Android, falta conferir a extensão .csv (PR #251) e a abertura do link da política (PR #253)."
   },
   {
    "date": "2026-12-24",
