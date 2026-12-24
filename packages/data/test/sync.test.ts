@@ -169,6 +169,30 @@ describe('sync with last write wins', () => {
     expect((trash[0]!.record as Institution).name).toBe('IPS (A)');
   });
 
+  it('a removal from a device whose clock runs behind still wins over the edit it removes', async () => {
+    const ahead = clock('2026-12-22T14:01:00Z');
+    const behind = clock('2026-12-22T14:00:00Z');
+    const remote = new MemoryRemote();
+    const a = device(ahead);
+    const b = device(behind);
+    const inst = await a.repo.save('institutions', ips(ahead));
+    const g = await a.repo.saveGuardia(
+      createGuardia(inst, { date: '2026-12-01', start: '07:00', end: '19:00' }, PY, ahead),
+    );
+    await syncOnce(a.db, remote, ahead);
+    await syncOnce(b.db, remote, behind);
+    behind.advance(15_000);
+    await b.repo.removeGuardia(g.id);
+    await b.repo.update('institutions', inst.id, { name: 'IPS (B)' });
+    await syncOnce(b.db, remote, behind);
+    await syncOnce(a.db, remote, ahead);
+    for (const repo of [a.repo, b.repo]) {
+      expect(await repo.list('guardias')).toHaveLength(0);
+      expect((await repo.get('institutions', inst.id))!.name).toBe('IPS (B)');
+    }
+    expect(remote.all('guardias')[0]!.deletedAt).not.toBeNull();
+  });
+
   it('a deletion made offline syncs to the other device', async () => {
     const c = clock('2026-12-02T12:00:00Z');
     const remote = new MemoryRemote();

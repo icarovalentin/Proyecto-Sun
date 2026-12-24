@@ -30,6 +30,8 @@ import {
   split24,
   systemClock,
   todayIn,
+  latestTimestamp,
+  nextTimestamp,
   touch,
   validateCobro,
   validatePago,
@@ -665,10 +667,11 @@ export class SunStore {
     }
     if (item && keepLost && item.entity === 'guardias') {
       const lost = item.record as Guardia;
+      const stored = await this.repo.get('guardias', lost.id);
       await this.repo.save('guardias', {
         ...lost,
         deletedAt: null,
-        updatedAt: this.clock.now(),
+        updatedAt: nextTimestamp(this.clock, lost.updatedAt, stored?.updatedAt),
       });
     }
     if (item && !keepLost && item.entity === 'cobros') {
@@ -700,8 +703,7 @@ export class SunStore {
     // Another device's clock can run ahead of this one. The removal must be newer than anything
     // stored for the batch, or the server keeps the active payment; the new payment must come
     // after the removal, or the server and the rule take it as replaced again.
-    const latest = Math.max(Date.parse(now), ...batch.map((c) => Date.parse(c.updatedAt)));
-    const removedAt = new Date(latest + 1).toISOString();
+    const removedAt = nextTimestamp(this.clock, ...batch.map((c) => c.updatedAt));
     for (const cobro of batch) {
       if (cobro.deletedAt) continue;
       await this.db.trash.add({
@@ -713,7 +715,7 @@ export class SunStore {
       });
       await this.repo.save('cobros', { ...cobro, deletedAt: removedAt, updatedAt: removedAt });
     }
-    const at = new Date(latest + 2).toISOString();
+    const at = nextTimestamp(this.clock, removedAt);
     await this.repo.save('cobros', { ...lost, id, createdAt: at, updatedAt: at, deletedAt: null });
     // The receipt photo moves with the payment; the old link goes, so swaps never pile up copies.
     const photo = await this.db.cobroPhotos.get(lost.id);
@@ -1609,8 +1611,15 @@ export class SunStore {
     expected?: Guardia,
     expiresAt?: number,
   ): Promise<Guardia> {
+    // Stamp the restore after whatever is stored now (the move or the removal it undoes),
+    // even when this device's clock runs behind.
+    const stored = await this.repo.get('guardias', snapshot.id);
     const restored = touch(
-      { ...snapshot, deletedAt: null },
+      {
+        ...snapshot,
+        deletedAt: null,
+        updatedAt: latestTimestamp(snapshot.updatedAt, expected?.updatedAt, stored?.updatedAt),
+      },
       {
         institutionId: snapshot.institutionId,
         date: snapshot.date,

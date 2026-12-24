@@ -354,4 +354,29 @@ describe('F3-4: payment set aside when the batch was marked on two devices', () 
       expect(store.getSnapshot().cobros.map((x) => x.id)).toEqual([chosen.id]);
     });
   });
+  describe("Robin's tests (fourth review)", () => {
+    it.each([0, 60])('unmark after swap with skew %i', async (seconds) => {
+      const { store, mine, theirs, setNow } = await setup(
+        new Date(Date.parse('2026-12-22T14:00:00Z') + seconds * 1000).toISOString(),
+      );
+      const remote = new MemoryRemote();
+      remote.seed('cobros', theirs);
+      remote.seed('cobros', (await store.db.cobros.get(mine.id))!);
+      await store.saveCobroPhoto(mine.id, {
+        dataUrl: 'data:image/jpeg;base64,YWJj',
+        width: 2,
+        height: 2,
+      });
+      await store.resolveConflict(store.getSnapshot().cobroConflicts[0]!.seq, true);
+      await store.syncWithRemote(remote);
+      const chosen = store.getSnapshot().cobros[0]!;
+      expect(await store.getCobroPhoto(chosen.id)).toBeTruthy();
+      setNow('2026-12-22T14:00:15Z');
+      await store.unmarkBatchPaid(chosen);
+      expect(store.getSnapshot().cobros).toHaveLength(0);
+      await store.syncWithRemote(remote);
+      expect(store.getSnapshot().cobros).toHaveLength(0);
+      expect(remote.all('cobros').filter((c) => !c.deletedAt)).toHaveLength(0);
+    });
+  });
 });
