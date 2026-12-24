@@ -627,6 +627,14 @@
    "status": "andamento"
   },
   {
+   "id": "EX-23",
+   "phase": "EX",
+   "title": "Relatórios de erro sem dados pessoais",
+   "what": "O que o app envia ao Sentry passa por uma limpeza: saem o identificador da conta, e-mail, tokens, nome da instituição, data, horário e valor do plantão, e o app pede ao Sentry que não registre o IP. Ficam o tipo e a pilha do erro, o aparelho e o caminho técnico (tipo de toque, endereço sem parâmetros). Pedido do Icaro em 23/12.",
+   "doneWhen": "os testes com o SDK real e envio interceptado não encontram dado pessoal no relatório, e a mudança está na main.",
+   "status": "andamento"
+  },
+  {
    "id": "EX-20",
    "phase": "EX",
    "title": "Segunda conta de teste no build de teste",
@@ -640,6 +648,14 @@
    "title": "App Android sem os desenhos do site",
    "what": "A pasta de desenhos (telas de referência, cerca de 11 MB) ia junto no pacote Android e aumentou o download da versão 5. A preparação do release tira a pasta só do pacote Android; o site continua publicando /desenhos e o painel. O release é recusado se a pasta voltar. Vale a partir da versão 6. Pedido do Icaro em 23/12.",
    "doneWhen": "o AAB da versão 6 sai sem a pasta desenhos e /desenhos continua abrindo no site.",
+   "status": "andamento"
+  },
+  {
+   "id": "EX-21",
+   "phase": "EX",
+   "title": "Política de privacidade cita o Sentry",
+   "what": "A política pública (/privacidad) passa a dizer que o app envia relatórios de erro ao Sentry e quais dados técnicos podem ir junto. A v5 foi enviada ao teste fechado às 06:27 de 23/12 (Brasília) com a política antiga dentro do app: o site é corrigido por este item e a cópia do app, na v6. O texto final segue a decisão delegada pelo Icaro em 23/12.",
+   "doneWhen": "o texto está na main e aparece em sunguardias.vercel.app/privacidad.",
    "status": "andamento"
   },
   {
@@ -2493,11 +2509,19 @@
   },
   {
    "date": "2026-12-23",
+   "text": "EX-23: os relatórios de erro deixam de levar dados pessoais. Treze testes passam pelo SDK real do Sentry com envio interceptado e dados fictícios; retirar qualquer uma das proteções derruba algum teste. Nada foi enviado ao Sentry e a mudança não foi testada em aparelho. Só vale no app Android a partir da próxima versão."
+  },
+  {
+   "date": "2026-12-23",
    "text": "V2-3 (pagamentos parciais): em 23/12, a pedido do Icaro, o Robin aplicou no Supabase a migração da tabela pagos (I-13) e a registrou no repositório. A tabela está vazia, com acesso só do dono, e os dados que já existiam não mudaram. A função continua desligada no app (features.ts) até ser testada com sincronização real em conta de teste."
   },
   {
    "date": "2026-12-23",
    "text": "EX-22: o pacote Android deixa de levar a pasta de desenhos do site (cerca de 11 MB). Vale para a versão 6; a versão 5, em revisão no Google, não muda."
+  },
+  {
+   "date": "2026-12-23",
+   "text": "EX-21: a política de privacidade passa a citar o Sentry (relatórios de erro). O texto foi comparado com o código: medições de rendimento e versão do app ficaram fora porque o app não as envia; idioma, fuso horário, ações recentes, endereços das requisições e mensagens técnicas entraram porque vão junto com o erro. Num teste local com dados fictícios e envio interceptado, o relatório também levou o identificador do usuário e, depois de tocar num plantão em Finanzas, o nome da instituição, a data, o horário e o valor. E-mail, senha e nota não saíram nesse teste. O SDK também pede ao Sentry que registre o IP. A política passa a citar tudo isso; o código não muda neste item, e a limpeza dos relatórios vem em outro PR. A v5 foi enviada às 06:27 de 23/12 (Brasília) com a política antiga dentro do app; a cópia do app é corrigida na v6. O texto final segue a decisão delegada pelo Icaro em 23/12."
   }
  ]
 }
