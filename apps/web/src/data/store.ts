@@ -1002,8 +1002,7 @@ export class SunStore {
         if (existing && sameRecord({ ...record, updatedAt: existing.updatedAt }, existing)) {
           return existing;
         }
-        await this.repo.saveGuardia(record);
-        return record;
+        return this.repo.saveGuardia(record);
       },
     );
     await this.refreshAndPersist();
@@ -1550,9 +1549,9 @@ export class SunStore {
       this.clock,
       { pricingInstitution: pricingInstitution ?? undefined },
     );
-    await this.repo.saveGuardia(after);
+    const saved = await this.repo.saveGuardia(after);
     await this.refreshAndPersist();
-    return { before: guardia, after };
+    return { before: guardia, after: saved };
   }
 
   /**
@@ -1645,10 +1644,11 @@ export class SunStore {
       },
       this.clock,
     );
-    if (expected) await this.repo.restoreGuardiaIfUnchanged(restored, expected, expiresAt);
-    else await this.repo.saveGuardia(restored);
+    const saved = expected
+      ? await this.repo.restoreGuardiaIfUnchanged(restored, expected, expiresAt)
+      : await this.repo.saveGuardia(restored);
     await this.refreshAndPersist();
-    return restored;
+    return saved;
   }
 
   async removeGuardia(id: string): Promise<void> {
@@ -1692,9 +1692,9 @@ export class SunStore {
           this.clock,
           this.ids,
         );
-    await this.repo.saveCobroWithHolidayCheck(record);
+    const saved = await this.repo.saveCobroWithHolidayCheck(record);
     await this.refreshAndPersist();
-    return record;
+    return saved;
   }
 
   /**
@@ -1815,8 +1815,8 @@ export class SunStore {
         );
         // Same transaction: if the cobro is refused (e.g. holidays not validated), the payment
         // is not left behind either.
-        await this.repo.saveCobroWithHolidayCheck(record);
-        return { pago, cobro: record };
+        const cobro = await this.repo.saveCobroWithHolidayCheck(record);
+        return { pago, cobro };
       },
     );
     await this.refreshAndPersist();

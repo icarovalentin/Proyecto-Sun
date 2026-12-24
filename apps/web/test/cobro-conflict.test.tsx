@@ -377,6 +377,125 @@ describe('F3-4: payment set aside when the batch was marked on two devices', () 
       await store.syncWithRemote(remote);
       expect(store.getSnapshot().cobros).toHaveLength(0);
       expect(remote.all('cobros').filter((c) => !c.deletedAt)).toHaveLength(0);
+      // Fifth review: marking again right after, with this clock still behind.
+      setNow('2026-12-22T14:00:30Z');
+      const fresh = await store.markBatchPaid(mine.institutionId, mine.period, {
+        paidOn: '2026-12-22',
+        amountReceived: 310_000,
+      });
+      expect(store.getSnapshot().cobros[0]?.id).toBe(fresh.id);
+      await store.syncWithRemote(remote);
+      expect(store.getSnapshot().cobros.map((c) => c.id)).toEqual([fresh.id]);
+      expect(
+        remote
+          .all('cobros')
+          .filter((c) => !c.deletedAt)
+          .map((c) => c.id),
+      ).toEqual([fresh.id]);
+      // The date the person entered stays as entered.
+      expect(store.getSnapshot().cobros[0]?.paidOn).toBe('2026-12-22');
+    });
+  });
+
+  describe('two devices with clocks apart: mark, swap, unmark, mark, edit, remove', () => {
+    async function device(name: string, offsetSeconds: number) {
+      let base = Date.parse('2026-12-22T14:00:00Z');
+      const now = () => new Date(base + offsetSeconds * 1000).toISOString();
+      const db = new SunDatabase(`sun-two-devices-${name}-${dbs.length + 1}`);
+      dbs.push(db);
+      const store = new SunStore({ db, clock: { now }, nowDate: () => new Date(now()) });
+      await store.refresh();
+      return { store, advance: (seconds: number) => void (base += seconds * 1000) };
+    }
+    const active = (remote: MemoryRemote) => remote.all('cobros').filter((c) => !c.deletedAt);
+
+    it.each([-300, -60, 0, 60, 300])('other device %i seconds apart', async (offset) => {
+      const remote = new MemoryRemote();
+      const a = await device('a', 0);
+      const b = await device('b', offset);
+      const both = async (seconds: number) => {
+        a.advance(seconds);
+        b.advance(seconds);
+      };
+      const sync = async (first: typeof a, second: typeof a) => {
+        await first.store.syncWithRemote(remote);
+        await second.store.syncWithRemote(remote);
+        await first.store.syncWithRemote(remote);
+      };
+      const inst = await a.store.saveInstitution({
+        name: 'IPS Ingavi',
+        color: '#0F9D8A',
+        rates: {
+          diurna: { semana: 500_000, finde: null, feriado: null },
+          nocturna: { semana: null, finde: null, feriado: null },
+        },
+        times: DEFAULT_TIMES,
+        diaPago: 10,
+      });
+      await a.store.saveGuardia(inst.id, { date: '2026-11-03', start: '07:00', end: '19:00' });
+      await sync(a, b);
+
+      // Both mark November without internet, then sync: one payment stays, the other waits.
+      await a.store.markBatchPaid(inst.id, '2026-11', {
+        paidOn: '2026-12-20',
+        amountReceived: 300_000,
+      });
+      await b.store.markBatchPaid(inst.id, '2026-11', {
+        paidOn: '2026-12-21',
+        amountReceived: 400_000,
+      });
+      await sync(a, b);
+      expect(active(remote)).toHaveLength(1);
+      const loser = [a, b].find((d) => d.store.getSnapshot().cobroConflicts.length > 0)!;
+      expect(loser).toBeDefined();
+
+      // The device whose payment waits swaps it in.
+      await both(15);
+      await loser.store.resolveConflict(loser.store.getSnapshot().cobroConflicts[0]!.seq, true);
+      const swapped = loser.store.getSnapshot().cobros[0]!;
+      await sync(loser, loser === a ? b : a);
+      for (const d of [a, b])
+        expect(d.store.getSnapshot().cobros.map((c) => c.id)).toEqual([swapped.id]);
+      expect(active(remote).map((c) => c.id)).toEqual([swapped.id]);
+
+      // The other device unmarks it.
+      await both(15);
+      const other = loser === a ? b : a;
+      await other.store.unmarkBatchPaid(other.store.getSnapshot().cobros[0]!);
+      await sync(other, loser);
+      for (const d of [a, b]) expect(d.store.getSnapshot().cobros).toHaveLength(0);
+      expect(active(remote)).toHaveLength(0);
+
+      // Device A marks again.
+      await both(15);
+      const fresh = await a.store.markBatchPaid(inst.id, '2026-11', {
+        paidOn: '2026-12-23',
+        amountReceived: 310_000,
+      });
+      await sync(a, b);
+      for (const d of [a, b])
+        expect(d.store.getSnapshot().cobros.map((c) => c.id)).toEqual([fresh.id]);
+      expect(active(remote).map((c) => c.id)).toEqual([fresh.id]);
+
+      // Device B edits the amount.
+      await both(15);
+      await b.store.markBatchPaid(inst.id, '2026-11', {
+        paidOn: '2026-12-23',
+        amountReceived: 320_000,
+      });
+      await sync(b, a);
+      for (const d of [a, b]) {
+        expect(d.store.getSnapshot().cobros.map((c) => [c.id, c.amountReceived, c.paidOn])).toEqual(
+          [[fresh.id, 320_000, '2026-12-23']],
+        );
+      }
+
+      // Device A removes it.
+      await both(15);
+      await a.store.unmarkBatchPaid(a.store.getSnapshot().cobros[0]!);
+      await sync(a, b);
+      for (const d of [a, b]) expect(d.store.getSnapshot().cobros).toHaveLength(0);
+      expect(active(remote)).toHaveLength(0);
     });
   });
 });

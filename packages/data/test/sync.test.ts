@@ -38,6 +38,12 @@ function device(c: Clock) {
   return { db, repo: new LocalRepository(db, c) };
 }
 
+/** Writes a record and queues it exactly as given, as an edit queued before a pull would be. */
+async function queueAsIs(db: SunDatabase, entity: 'institutions', record: Institution) {
+  await db.institutions.put(record);
+  await db.outbox.add({ entity, id: record.id, queuedAt: record.updatedAt });
+}
+
 afterEach(async () => {
   for (const db of dbs.splice(0)) await db.delete();
 });
@@ -319,9 +325,9 @@ describe('sync regressions', () => {
     remote.seed('institutions', server);
     await syncOnce(db, remote, c);
 
-    // An edit made elsewhere at the same instant (repo.update now always stamps after the copy it
-    // edits, so the tie is built by hand).
-    await repo.save('institutions', { ...server, name: 'Offline edit at the same instant' });
+    // An edit queued with the same stamp as the server's version. Local writes now always stamp
+    // after what the device holds, so the tie is written straight into the database.
+    await queueAsIs(db, 'institutions', { ...server, name: 'Offline edit at the same instant' });
     const report = await syncOnce(db, remote, c);
     expect(report.lost).toBe(1);
     expect(await repo.get('institutions', server.id)).toEqual(server);
@@ -338,8 +344,8 @@ describe('sync regressions', () => {
     const server = ips(c);
     remote.seed('institutions', server);
     await syncOnce(db, remote, c);
-    // An edit older than the server's version, as made from an older copy on a slower clock.
-    await repo.save('institutions', {
+    // An edit older than the server's version, queued before this device saw that version.
+    await queueAsIs(db, 'institutions', {
       ...server,
       name: 'Slower device clock',
       updatedAt: new Date(Date.parse(server.updatedAt) - 1000).toISOString(),
