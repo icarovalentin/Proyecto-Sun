@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import type { Translator } from '@sun/i18n';
-import { DISPLAY, Rich, SolSheet } from './Overlays';
+import { DISPLAY, Rich, SolSheet, sheetDragLabels } from './Overlays';
 
 interface NavigatorLike {
   userAgent?: string;
@@ -68,7 +68,7 @@ const stepText: CSSProperties = {
 /** 1:1 port of docs/visual-reference/html/45-instalar-iphone.html. */
 export function InstalarIphoneSheet({ t, onDismiss }: { t: Translator; onDismiss: () => void }) {
   return (
-    <SolSheet gap={12} onClose={onDismiss}>
+    <SolSheet draggableLabels={sheetDragLabels(t)} compactDrag gap={12} onClose={onDismiss}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <svg width="44" height="44" viewBox="0 0 30 30" role="img" aria-label={t.t('app.name')}>
           <circle cx="15" cy="15" r="14" fill="var(--ink)" />

@@ -17,6 +17,7 @@ import {
   SolIcon,
   SolLabel,
   SolSheet,
+  sheetDragLabels,
 } from '../components/Overlays';
 import { SplitDayCell } from '../components/SolsticioUI';
 import {
@@ -1462,6 +1463,8 @@ export function CreateTeamSheet({
 
   return (
     <SolSheet
+      draggableLabels={sheetDragLabels(t)}
+      compactDrag
       manageFocus
       onClose={busy ? undefined : onClose}
       label={t.t('equipos.createTeamTitle')}
@@ -1526,7 +1529,13 @@ export function JoinInviteSheet({
   };
 
   return (
-    <SolSheet manageFocus onClose={busy ? undefined : onClose} label={t.t('equipos.joinInviteCta')}>
+    <SolSheet
+      draggableLabels={sheetDragLabels(t)}
+      compactDrag
+      manageFocus
+      onClose={busy ? undefined : onClose}
+      label={t.t('equipos.joinInviteCta')}
+    >
       <h2 style={{ margin: '4px 0 0', fontFamily: DISPLAY, fontSize: 24, fontWeight: 800 }}>
         {t.t('equipos.joinInviteCta')}
       </h2>
@@ -1627,7 +1636,13 @@ export function AssignShiftSheet({
   };
 
   return (
-    <SolSheet manageFocus onClose={busy ? undefined : onClose} label={t.t('equipos.assignShift')}>
+    <SolSheet
+      draggableLabels={sheetDragLabels(t)}
+      compactDrag
+      manageFocus
+      onClose={busy ? undefined : onClose}
+      label={t.t('equipos.assignShift')}
+    >
       <h2 style={{ margin: '4px 0 0', fontFamily: DISPLAY, fontSize: 24, fontWeight: 800 }}>
         {t.t('equipos.assignShift')}
       </h2>
@@ -1735,7 +1750,13 @@ export function RequestSwapSheet({
   useDirtyForm(targetId !== (targets[0]?.id ?? ''));
 
   return (
-    <SolSheet manageFocus onClose={busy ? undefined : onClose} label={t.t('equipos.requestSwap')}>
+    <SolSheet
+      draggableLabels={sheetDragLabels(t)}
+      compactDrag
+      manageFocus
+      onClose={busy ? undefined : onClose}
+      label={t.t('equipos.requestSwap')}
+    >
       <h2 style={{ margin: '4px 0 0', fontFamily: DISPLAY, fontSize: 24, fontWeight: 800 }}>
         {t.t('equipos.requestSwap')}
       </h2>

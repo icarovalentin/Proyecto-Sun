@@ -1408,6 +1408,14 @@
  "log": [
   {
    "date": "2026-12-24",
+   "text": "Voltar do Android com uma folha aberta (achado da Questão no emulador): o Voltar fecha primeiro a folha de cima e a pessoa fica na mesma tela; durante o salvamento da meta, a folha não fecha. Repetir guardia não aparece mais por cima de outra tela quando o registro fica escondido. Testado no computador com as folhas de meta, CSV, pagamento e repetir; falta repetir a prova no aparelho."
+  },
+  {
+   "date": "2026-12-24",
+   "text": "Folhas do app (pedido do Icaro em 24/12): todas passam a se mover como o card de agregar guardia (sobem e descem com o dedo, fecham arrastando para baixo) e abrem por cima da barra de navegação, mantendo o visual de cada uma. Folhas ajustadas: pagamento do lote, feriado, repetir guardia, exportar CSV, instalar no iPhone, recuperar dados antigos, erro de sincronização, atualizar dados locais, sair da conta (Ajustes e Perfil no computador) e as quatro de Equipos (criar equipo, entrar com convite, atribuir guardia, pedir troca). A de agregar guardia e a da meta mensal já usavam esse mecanismo. Uma lista que rola dentro da folha, como as datas de Repetir guardia, rola primeiro: puxar a lista de volta não fecha a folha (achado do Robin)."
+  },
+  {
+   "date": "2026-12-24",
    "text": "F4-1 na web (revisão do Robin, 24/12): dos fluxos principais, \"editar bloqueado\" era o único sem teste na própria tela do app web. Agora um teste abre, na tela de registro, uma guardia de lote cobrado: ela aparece travada, com o aviso, e destrava ao desmarcar o cobro. Os outros fluxos já tinham testes de tela."
   },
   {

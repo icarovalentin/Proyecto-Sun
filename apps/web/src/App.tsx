@@ -8,7 +8,7 @@ import { AppShell } from './components/AppShell';
 import { GuestMigrationScreen } from './components/GuestMigrationScreen';
 import { LegacyRecovery } from './components/LegacyRecovery';
 import { InstalarIphoneSheet, isIosSafariNotStandalone } from './components/InstalarIphoneSheet';
-import { SolBtn, SolSheet } from './components/Overlays';
+import { SolBtn, SolSheet, sheetDragLabels } from './components/Overlays';
 import {
   LoadingScreen,
   OfflineBanner,
@@ -741,7 +741,13 @@ function SunShellRouter({
         </div>
       )}
       {syncErrorOpen && sync.error && (
-        <SolSheet gap={8} onClose={() => setSyncErrorOpen(false)} label={t.t('syncErr.title')}>
+        <SolSheet
+          draggableLabels={sheetDragLabels(t)}
+          compactDrag
+          gap={8}
+          onClose={() => setSyncErrorOpen(false)}
+          label={t.t('syncErr.title')}
+        >
           <SyncErrorCard
             t={t}
             lastAttempt={sync.lastAttempt ?? ''}
@@ -1098,7 +1104,12 @@ function PostCommitRecoveryGate() {
     }
   };
   return createPortal(
-    <SolSheet label={state.t.t('localRefresh.title')} manageFocus>
+    <SolSheet
+      draggableLabels={sheetDragLabels(state.t)}
+      compactDrag
+      label={state.t.t('localRefresh.title')}
+      manageFocus
+    >
       <h2>{state.t.t('localRefresh.title')}</h2>
       <p>{state.t.t('localRefresh.description')}</p>
       <SolBtn disabled={retrying} onClick={() => void retry()}>

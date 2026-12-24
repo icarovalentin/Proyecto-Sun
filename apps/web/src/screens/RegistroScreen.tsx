@@ -1161,7 +1161,8 @@ function RegistroForm({
   const overlapFirst: Guardia | undefined = evaluation.conflicts.overlaps[0];
   const sameDayFirst: Guardia | undefined = evaluation.conflicts.sameDay[0];
   const repeatPanel = (() => {
-    if (!repeatOpen || !repeatDraft || !institution || editingGuardia) return null;
+    // The sheet is drawn in document.body, so hiding this form does not hide it.
+    if (!active || !repeatOpen || !repeatDraft || !institution || editingGuardia) return null;
     const rule: RecurrenceRule = {
       startDate: repeatStart,
       frequency: repeatDraft.frequency,
