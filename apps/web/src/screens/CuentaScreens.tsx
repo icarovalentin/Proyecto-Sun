@@ -38,6 +38,14 @@ const footerStyle: CSSProperties = {
   alignItems: 'stretch',
 };
 
+/**
+ * Extra room under the page with the keyboard open. Chrome's password bar sits over the top of
+ * the keyboard without the page being told its height; in the app installed from Chrome it
+ * covered almost half of Entrar (Questão, 24/12). With this room the person can scroll the
+ * button above the bar.
+ */
+const PASSWORD_BAR_ROOM = 56;
+
 function scrollerOf(element: HTMLElement): Element {
   for (let node = element.parentElement; node; node = node.parentElement) {
     const { overflowY } = window.getComputedStyle(node);
@@ -55,7 +63,8 @@ function scrollerOf(element: HTMLElement): Element {
  * - the person can scroll freely: the page only moves when a field takes focus or the keyboard
  *   opens, closes or changes size, never on Chrome's own panning, on scrolling or on each key.
  * In Chrome the keyboard covers the page without making it shorter, so the page gets room under
- * it (the returned inset); in the Android app the page itself gets shorter and needs no room.
+ * it (the returned inset, plus room for Chrome's password bar); in the Android app the page itself
+ * gets shorter and needs no room.
  */
 function useFieldAboveKeyboard(
   page: RefObject<HTMLElement | null>,
@@ -117,7 +126,7 @@ function useFieldAboveKeyboard(
     };
     const updateInset = () => {
       const covered = Math.max(0, window.innerHeight - viewport.height);
-      const next = typingField() && covered > 80 ? Math.round(covered) : 0;
+      const next = typingField() && covered > 80 ? Math.round(covered) + PASSWORD_BAR_ROOM : 0;
       setInset((previous) => (previous === next ? previous : next));
     };
     const onResize = () => {
