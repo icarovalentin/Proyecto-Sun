@@ -1596,3 +1596,39 @@ describe('região de status persistente do aviso de feriado', () => {
     }
   });
 });
+
+describe('F4-1 na web: editar bloqueado', () => {
+  it('abre a guardia de um lote cobrado travada na tela de registro e destrava ao desmarcar', async () => {
+    const store = makeStore(fakeClock('2026-12-02T12:00:00Z'));
+    await store.refresh();
+    const ips = await store.saveInstitution({
+      name: 'IPS Ingavi',
+      color: '#0F9D8A',
+      rates: {
+        diurna: { semana: 50_000, finde: 58_000, feriado: 80_000 },
+        nocturna: { semana: 60_000, finde: 68_000, feriado: 90_000 },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: 10,
+    });
+    const guardia = await store.saveGuardia(ips.id, {
+      date: '2026-11-03',
+      start: '07:00',
+      end: '19:00',
+    });
+    const cobro = await store.markBatchPaid(ips.id, '2026-11', { paidOn: '2026-12-02' });
+    const locked = 'Lote cerrado. Para mover o editar, desmarcá el cobro en Finanzas.';
+
+    render(
+      <SunProvider store={store} auth={createFakeAuthController(authUser)}>
+        <RegistroScreen editGuardiaId={guardia.id} onNavigate={() => {}} />
+      </SunProvider>,
+    );
+    await waitFor(() => expect(screen.getByText(locked)).toBeTruthy());
+    expect(screen.getByText('Guardar guardia').closest('button')).toHaveProperty('disabled', true);
+
+    await act(() => store.unmarkBatchPaid(cobro));
+    await waitFor(() => expect(screen.queryByText(locked)).toBeNull());
+    expect(screen.getByText('Guardar guardia').closest('button')).toHaveProperty('disabled', false);
+  });
+});

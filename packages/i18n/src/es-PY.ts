@@ -4,6 +4,7 @@
  */
 export const esPY = {
   'sobre.title': 'Acerca de Sun',
+  'sobre.privacy': 'Política de privacidad',
   'sobre.version': 'Versión',
   'sobre.commit': 'Commit',
   'sobre.build': 'Compilación',
