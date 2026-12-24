@@ -71,8 +71,9 @@ import {
 } from '@sun/core';
 import { createTranslator, type Translator } from '@sun/i18n';
 import {
-  dropUnmarkedCobros,
+  liveCobroConflicts,
   LocalRepository,
+  pruneCobroConflicts,
   LockedError,
   sameStoredValue,
   SunDatabase,
@@ -82,6 +83,7 @@ import {
   type MetaItem,
   type RemoteStore,
   type SyncReport,
+  type CobroConflict,
   type TrashItem,
 } from '@sun/data';
 import { clearRegistroSubmission } from '../guardias/registroRecovery';
@@ -340,6 +342,8 @@ export interface SunState {
   batches: Batch[];
   pendingChanges: number;
   conflicts: TrashItem[];
+  /** F3-4: payments set aside because the batch was marked on two devices (see liveCobroConflicts). */
+  cobroConflicts: CobroConflict[];
 }
 
 export type InstitutionDraft = Pick<Institution, 'name' | 'color' | 'rates' | 'times' | 'diaPago'>;
@@ -378,6 +382,7 @@ function buildInitialState(nowDate: () => Date): SunState {
     batches: [],
     pendingChanges: 0,
     conflicts: [],
+    cobroConflicts: [],
   };
 }
 
@@ -518,6 +523,7 @@ export class SunStore {
       signupProgress,
       conflicts,
       calendars,
+      allCobros,
     ] = await Promise.all([
       this.repo.list('profiles'),
       this.repo.list('institutions'),
@@ -530,6 +536,7 @@ export class SunStore {
       this.db.meta.get(SIGNUP_PROGRESS_KEY),
       this.db.trash.toArray(),
       this.db.validatedCalendars.where('userId').equals(userId).toArray(),
+      this.repo.list('cobros', { includeDeleted: true }),
     ]);
 
     const profile = (profiles[0] ?? null) as SyncedProfile | null;
@@ -622,6 +629,7 @@ export class SunStore {
       batches,
       pendingChanges,
       conflicts,
+      cobroConflicts: liveCobroConflicts(conflicts, allCobros),
     };
     if (!isActive()) return this.state;
     this.state = next;
@@ -645,12 +653,13 @@ export class SunStore {
       // All or nothing: the batch is never left without a payment, nor with two.
       await this.db.transaction(
         'rw',
-        [this.db.cobros, this.db.trash, this.db.outbox, this.db.meta],
+        [this.db.cobros, this.db.cobroPhotos, this.db.trash, this.db.outbox, this.db.meta],
         async () => {
           await this.useSetAsideCobro(item.record as Cobro);
           await this.db.trash.delete(seq);
         },
       );
+      this.notifyCobroPhotos();
       await this.refreshAndPersist();
       return;
     }
@@ -667,13 +676,16 @@ export class SunStore {
   }
 
   /**
-   * F3-4 "Usar este cobro": the payment set aside becomes the batch's payment again, and the one
-   * that was active goes to the Papelera, so a batch never has two payments.
+   * F3-4 "Usar este cobro": the payment set aside comes back as a new payment of the batch (same
+   * date, amount and note, and its receipt photo), and the active one goes to the Papelera, so a
+   * batch never has two payments. A new payment, created after the removal, tells every device
+   * that the person chose it (see liveCobroConflicts), so none warns again.
    */
   private async useSetAsideCobro(lost: Cobro): Promise<void> {
     const active = (await this.repo.list('cobros')).filter(
-      (c) => c.id !== lost.id && c.institutionId === lost.institutionId && c.period === lost.period,
+      (c) => c.institutionId === lost.institutionId && c.period === lost.period,
     );
+    const id = this.ids.newId();
     const now = this.clock.now();
     let latest = Date.parse(now);
     for (const cobro of active) {
@@ -682,16 +694,18 @@ export class SunStore {
         record: cobro,
         lostAt: now,
         source: 'swap',
-        keptId: lost.id,
+        keptId: id,
       });
       await this.repo.remove('cobros', cobro.id);
       const removed = await this.repo.get('cobros', cobro.id);
       if (removed) latest = Math.max(latest, Date.parse(removed.updatedAt));
     }
     // Strictly after the removal: the server refuses a payment that is not newer than the batch's
-    // latest unmark.
-    const updatedAt = new Date(latest + 1).toISOString();
-    await this.repo.save('cobros', { ...lost, deletedAt: null, updatedAt });
+    // latest unmark, and the rule reads a payment created later as chosen, not as replaced.
+    const at = new Date(latest + 1).toISOString();
+    await this.repo.save('cobros', { ...lost, id, createdAt: at, updatedAt: at, deletedAt: null });
+    const photo = await this.db.cobroPhotos.get(lost.id);
+    if (photo) await this.db.cobroPhotos.put({ ...photo, cobroId: id });
   }
 
   async saveProfile(
@@ -1822,7 +1836,7 @@ export class SunStore {
         },
       );
       // F3-4: a payment set aside for this batch no longer has another payment to compete with.
-      await dropUnmarkedCobros(this.db);
+      await pruneCobroConflicts(this.db);
       this.notifyCobroPhotos();
       await this.refreshAndPersist();
     });

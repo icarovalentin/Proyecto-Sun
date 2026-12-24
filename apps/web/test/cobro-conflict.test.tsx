@@ -15,11 +15,7 @@ import { SunProvider } from '../src/data/SunContext';
 import { SunStore } from '../src/data/store';
 import { PapeleraScreen } from '../src/screens/PapeleraScreen';
 import { CobroConflictToast } from '../src/finanzas/CobroConflictToast';
-import {
-  cobroConflicts,
-  markCobroConflictSeen,
-  unseenCobroConflict,
-} from '../src/finanzas/cobroConflict';
+import { markCobroConflictSeen, unseenCobroConflict } from '../src/finanzas/cobroConflict';
 
 // F3-4 (drawing approved on 24/12): the same batch marked as paid on two devices without internet.
 // The server keeps the newest payment; this device's payment waits in the Papelera, the app says
@@ -90,7 +86,7 @@ describe('F3-4: payment set aside when the batch was marked on two devices', () 
     const { store, mine, theirs } = await setup();
     const snap = store.getSnapshot();
     expect(snap.cobros.map((c) => c.id)).toEqual([theirs.id]);
-    const found = cobroConflicts(snap.conflicts, snap.cobros);
+    const found = snap.cobroConflicts;
     expect(found).toHaveLength(1);
     expect(found[0]).toMatchObject({ source: 'sync' });
     expect(found[0]!.kept.id).toBe(theirs.id);
@@ -129,24 +125,35 @@ describe('F3-4: payment set aside when the batch was marked on two devices', () 
     setNow('2026-12-22T15:00:00Z');
     fireEvent.click(await screen.findByRole('button', { name: 'Usar este cobro' }));
     // The swap writes to IndexedDB, which settles after the click's own task.
-    await waitFor(() => expect(store.getSnapshot().cobros.map((c) => c.id)).toEqual([mine.id]));
+    await waitFor(() => expect(store.getSnapshot().cobros[0]?.id).not.toBe(theirs.id));
     let snap = store.getSnapshot();
+    // The chosen payment comes back as a new payment with the same date, amount and note.
+    expect(snap.cobros).toHaveLength(1);
+    const chosen = snap.cobros[0]!;
+    expect(chosen).toMatchObject({
+      paidOn: mine.paidOn,
+      amountReceived: mine.amountReceived,
+      note: mine.note,
+      deletedAt: null,
+    });
+    expect(chosen.id).not.toBe(mine.id);
     expect(snap.cobros[0]!.deletedAt).toBeNull();
-    const swapped = cobroConflicts(snap.conflicts, snap.cobros);
+    const swapped = snap.cobroConflicts;
     expect(swapped).toHaveLength(1);
     expect(swapped[0]).toMatchObject({ source: 'swap' });
     expect(swapped[0]!.lost.id).toBe(theirs.id);
-    // The chosen payment is newer than the removal of the other, so the server keeps it.
+    // Created after the removal of the other: the server keeps it, and no device reads it as a
+    // replaced payment.
     const removed = await store.db.cobros.get(theirs.id);
-    expect(Date.parse(snap.cobros[0]!.updatedAt)).toBeGreaterThan(Date.parse(removed!.updatedAt));
+    expect(Date.parse(chosen.createdAt)).toBeGreaterThan(Date.parse(removed!.deletedAt!));
 
     fireEvent.click(await screen.findByRole('button', { name: 'Descartar' }));
     await waitFor(() =>
       expect(store.getSnapshot().conflicts.filter((c) => c.entity === 'cobros')).toHaveLength(0),
     );
     snap = store.getSnapshot();
-    expect(snap.cobros.map((c) => c.id)).toEqual([mine.id]);
-    expect(cobroConflicts(snap.conflicts, snap.cobros)).toHaveLength(0);
+    expect(snap.cobros.map((c) => c.id)).toEqual([chosen.id]);
+    expect(snap.cobroConflicts).toHaveLength(0);
     await waitFor(() =>
       expect(screen.queryByText('Marcaste este lote como cobrado en dos dispositivos')).toBeNull(),
     );
@@ -155,7 +162,7 @@ describe('F3-4: payment set aside when the batch was marked on two devices', () 
   it('a swap cut off in the middle leaves the batch as it was, with the card still there', async () => {
     const { store, mine, theirs } = await setup();
     const snap = store.getSnapshot();
-    const [conflict] = cobroConflicts(snap.conflicts, snap.cobros);
+    const [conflict] = snap.cobroConflicts;
     const save = LocalRepository.prototype.save;
     const spy = vi.spyOn(LocalRepository.prototype, 'save').mockImplementation(function (
       this: LocalRepository,
@@ -163,7 +170,7 @@ describe('F3-4: payment set aside when the batch was marked on two devices', () 
     ) {
       const [entity, record] = args;
       // The app stops right when the chosen payment would be written.
-      if (entity === 'cobros' && record.id === mine.id) return Promise.reject(new Error('cut off'));
+      if (entity === 'cobros' && !record.deletedAt) return Promise.reject(new Error('cut off'));
       return save.apply(this, args) as never;
     } as never);
     try {
@@ -173,16 +180,18 @@ describe('F3-4: payment set aside when the batch was marked on two devices', () 
     }
     const after = await store.refresh();
     expect(after.cobros.map((c) => c.id)).toEqual([theirs.id]);
-    const still = cobroConflicts(after.conflicts, after.cobros);
+    const still = after.cobroConflicts;
     expect(still).toHaveLength(1);
     expect(still[0]!.lost.id).toBe(mine.id);
   });
 
   it('Robin: a write that fails during the swap keeps the active payment', async () => {
-    const { store, mine, theirs } = await setup();
+    const { store, theirs } = await setup();
     const seq = store.getSnapshot().conflicts.find((x) => x.entity === 'cobros')!.seq!;
-    store.db.cobros.hook('updating', (_mods, key) => {
-      if (key === mine.id) throw new Error('write interrupted');
+    // Robin's test put the hook on 'updating' for the set-aside payment; the swap now creates a
+    // new payment instead, so the same failure is the creating write.
+    store.db.cobros.hook('creating', () => {
+      throw new Error('write interrupted');
     });
     await expect(store.resolveConflict(seq, true)).rejects.toThrow('write interrupted');
     const active = (await store.db.cobros.toArray()).filter((x) => !x.deletedAt);
@@ -215,11 +224,11 @@ describe('F3-4: payment set aside when the batch was marked on two devices', () 
     const { store } = await setup();
     const owner = 'test:swap';
     const snap = store.getSnapshot();
-    const [conflict] = cobroConflicts(snap.conflicts, snap.cobros);
+    const [conflict] = snap.cobroConflicts;
     markCobroConflictSeen(owner, conflict!.seq);
     await store.resolveConflict(conflict!.seq, true);
     const after = store.getSnapshot();
-    expect(unseenCobroConflict(cobroConflicts(after.conflicts, after.cobros), owner)).toBeNull();
+    expect(unseenCobroConflict(after.cobroConflicts, owner)).toBeNull();
   });
 
   it('forgets the set-aside payment when the batch is unmarked', async () => {

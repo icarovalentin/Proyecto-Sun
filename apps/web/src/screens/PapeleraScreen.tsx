@@ -7,7 +7,6 @@ import { shortName } from '../ui/names';
 import { circleBtn, eyebrow } from '../ui/sol';
 import { conflictChanges, type ConflictField } from './conflictDiff';
 import { CobroConflictCard } from '../finanzas/CobroConflictCard';
-import { cobroConflicts } from '../finanzas/cobroConflict';
 
 export interface ConflictVersionPair {
   kept: Guardia;
@@ -108,8 +107,14 @@ export function PapeleraScreen({
   conflict?: ConflictVersionPair | null;
 }) {
   const { store, state } = useSun();
-  const { t, institutions, guardias, deletedGuardias, conflicts, cobros } = state;
-  const cobroCards = useMemo(() => cobroConflicts(conflicts, cobros), [conflicts, cobros]);
+  const {
+    t,
+    institutions,
+    guardias,
+    deletedGuardias,
+    conflicts,
+    cobroConflicts: cobroCards,
+  } = state;
   const restoreBusy = useRef(false);
   const deletedHeadingRef = useRef<HTMLHeadingElement>(null);
   const restoreAlertRef = useRef<HTMLDivElement>(null);

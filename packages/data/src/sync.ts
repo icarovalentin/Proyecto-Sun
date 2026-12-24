@@ -9,6 +9,7 @@ import {
   type SunDatabase,
 } from './db';
 import type { PullPage, RemoteStore } from './remote';
+import { pruneCobroConflicts } from './cobroConflicts';
 
 export interface SyncReport {
   pushed: number;
@@ -73,17 +74,11 @@ async function runSync(
   const report: SyncReport = { pushed: 0, pulled: 0, lost: 0 };
   const pushesWithoutConfirmation = new Map<Entity, Set<string>>();
 
-  /** F3-4: payments set aside in this run, checked once the whole pull is in. */
-  const setAsideCobros: number[] = [];
-  /** F3-4: payments that were removed here and came back active (the other device chose them). */
-  const revivedCobros = new Set<string>();
-
   async function archive<E extends Entity>(entity: E, local: EntityMap[E], row: EntityMap[E]) {
     if (sameRecord(content(local), content(row))) return;
     // A payment already removed here lost nothing when the server settled its removal differently.
     if (entity === 'cobros' && local.deletedAt) return;
-    const seq = await db.trash.add({ entity, record: local, lostAt: clock.now(), source: 'sync' });
-    if (entity === 'cobros') setAsideCobros.push(seq);
+    await db.trash.add({ entity, record: local, lostAt: clock.now(), source: 'sync' });
     report.lost++;
   }
 
@@ -151,7 +146,6 @@ async function runSync(
           // batch, or unmarked it). Keep this device's version, so the app can say so if another
           // payment took its place.
           const removedCobro = entity === 'cobros' && local && !local.deletedAt && row.deletedAt;
-          if (entity === 'cobros' && local?.deletedAt && !row.deletedAt) revivedCobros.add(row.id);
           if (local && (unconfirmed || removedCobro)) {
             await archive(entity, local, row);
           }
@@ -163,82 +157,7 @@ async function runSync(
       since = cursor;
     }
   }
-  if (!skip.has('cobros')) {
-    await keepOnlyReplacedCobros(db, setAsideCobros, revivedCobros);
-    await dropUnmarkedCobros(db);
-  }
+  // The screens apply the same rule at any moment; this only clears what no longer counts.
+  if (!skip.has('cobros')) await pruneCobroConflicts(db);
   return report;
-}
-
-/**
- * F3-4: a payment set aside in this run stays in the trash only when another payment of the same
- * batch replaced it: the server removes the older payment at the exact moment of the newer one. A
- * removal at another moment is an unmark (then maybe a new mark) made on purpose on another device,
- * and a winner that was removed here and came back is the other device choosing it in the
- * Papelera: the person already decided, so neither warns again.
- */
-async function keepOnlyReplacedCobros(
-  db: SunDatabase,
-  seqs: readonly number[],
-  revived: ReadonlySet<string>,
-): Promise<void> {
-  if (!seqs.length) return;
-  await db.transaction('rw', [db.trash, db.cobros], async () => {
-    for (const seq of seqs) {
-      const item = await db.trash.get(seq);
-      if (!item) continue;
-      const lost = item.record as EntityMap['cobros'];
-      const now = await db.cobros.get(lost.id);
-      const removedAt = now?.deletedAt ?? null;
-      const winner = removedAt
-        ? await db.cobros
-            .filter(
-              (c) =>
-                !c.deletedAt &&
-                c.id !== lost.id &&
-                c.institutionId === lost.institutionId &&
-                c.period === lost.period,
-            )
-            .first()
-        : undefined;
-      const replaced =
-        winner !== undefined &&
-        Date.parse(winner.updatedAt) === Date.parse(removedAt!) &&
-        !revived.has(winner.id);
-      if (!replaced) await db.trash.delete(seq);
-      else await db.trash.update(seq, { keptId: winner.id });
-    }
-  });
-}
-
-/**
- * F3-4: a payment set aside only matters while the payment that took its place is still the
- * batch's active one. Once that one is unmarked (and maybe another marked), the card goes, so an
- * old payment never shows up against a later mark.
- */
-export async function dropUnmarkedCobros(db: SunDatabase): Promise<void> {
-  await db.transaction('rw', [db.trash, db.cobros], async () => {
-    const items = await db.trash.where('entity').equals('cobros').toArray();
-    for (const item of items) {
-      if (item.seq === undefined) continue;
-      const lost = item.record as EntityMap['cobros'];
-      let current: boolean;
-      if (item.keptId) {
-        const kept = await db.cobros.get(item.keptId);
-        current = Boolean(kept && !kept.deletedAt);
-      } else {
-        current =
-          (await db.cobros
-            .filter(
-              (c) =>
-                !c.deletedAt &&
-                c.id !== lost.id &&
-                c.institutionId === lost.institutionId &&
-                c.period === lost.period,
-            )
-            .count()) > 0;
-      }
-      if (!current) await db.trash.delete(item.seq);
-    }
-  });
 }

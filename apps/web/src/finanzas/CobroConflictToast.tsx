@@ -1,14 +1,9 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { Rich, SolIcon } from '../components/Overlays';
 import { useSun } from '../data/SunContext';
 import { unseenGuardiaConflict } from '../ui/conflictNotice';
 import { shortName } from '../ui/names';
-import {
-  cobroConflicts,
-  markCobroConflictSeen,
-  unseenCobroConflict,
-  type CobroConflict,
-} from './cobroConflict';
+import { markCobroConflictSeen, unseenCobroConflict, type CobroConflict } from './cobroConflict';
 
 const NOTICE_MS = 10_000;
 
@@ -59,8 +54,7 @@ export function CobroConflictToast({
   onView: (conflict: CobroConflict) => void;
 }) {
   const { state } = useSun();
-  const { t, institutions, cobros, conflicts } = state;
-  const all = useMemo(() => cobroConflicts(conflicts, cobros), [conflicts, cobros]);
+  const { t, institutions, conflicts, cobroConflicts: all } = state;
   const [notice, setNotice] = useState<CobroConflict | null>(null);
 
   const blocked = waitForGuardiaNotice && unseenGuardiaConflict(conflicts, owner) !== null;

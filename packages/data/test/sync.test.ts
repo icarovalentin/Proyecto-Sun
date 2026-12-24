@@ -16,6 +16,7 @@ import {
   guardiasBatchReceiptKey,
   IncompleteGuardiasReceiptError,
   LocalRepository,
+  liveCobroConflicts,
   LockedError,
   SunDatabase,
   syncOnce,
@@ -701,13 +702,17 @@ describe('F3-4: the same batch marked as paid on two devices offline', () => {
       const [setAside] = await phone.db.trash.toArray();
       expect((setAside!.record as Cobro).id).toBe(older.id);
 
-      // The phone swaps them, as the Papelera does: the newer one goes, the older one comes back.
+      // The phone swaps them, as the Papelera does: the newer one goes, and the older one comes
+      // back as a new payment created after that removal.
       c.advance(60_000);
       const removedAt = c.now();
-      const chosen = {
+      const at = new Date(Date.parse(removedAt) + 1).toISOString();
+      const chosen: Cobro = {
         ...older,
+        id: '7a1d1c2e-0000-4000-8000-00000000c0b0',
+        createdAt: at,
+        updatedAt: at,
         deletedAt: null,
-        updatedAt: new Date(Date.parse(removedAt) + 1).toISOString(),
       };
       const removed = { ...newer, deletedAt: removedAt, updatedAt: removedAt };
       await phone.db.trash.delete(setAside!.seq!);
@@ -722,7 +727,7 @@ describe('F3-4: the same batch marked as paid on two devices offline', () => {
       await syncOnce(web.db, remote, c);
 
       for (const side of [phone, web]) {
-        expect((await side.repo.list('cobros')).map((x) => x.id)).toEqual([older.id]);
+        expect((await side.repo.list('cobros')).map((x) => x.id)).toEqual([chosen.id]);
         expect(await side.db.trash.count()).toBe(0);
       }
     },
@@ -750,6 +755,177 @@ describe('F3-4: the same batch marked as paid on two devices offline', () => {
     const trash = await phone.db.trash.toArray();
     expect(trash.some((item) => (item.record as Cobro).id === old.id)).toBe(false);
     expect(trash).toHaveLength(0);
+  });
+
+  it('Robin: interrupted pull after a remark, then a retry, leaves no card', async () => {
+    const { c, remote, phone, web, inst } = await twoDevices();
+    const old = await web.repo.save('cobros', cobro(c, inst.id, '2026-12-20'));
+    await syncOnce(web.db, remote, c);
+    await syncOnce(phone.db, remote, c);
+    c.advance(60_000);
+    await web.repo.unmarkPaid(old);
+    c.advance(60_000);
+    const fresh = await web.repo.save('cobros', cobro(c, inst.id, '2026-12-22'));
+    await syncOnce(web.db, remote, c);
+    const pull = remote.pull.bind(remote);
+    remote.pull = (async (...args: Parameters<MemoryRemote['pull']>) => {
+      if (args[0] === 'holidays') throw new Error('offline');
+      return pull(...args);
+    }) as MemoryRemote['pull'];
+    await expect(syncOnce(phone.db, remote, c)).rejects.toThrow('offline');
+    remote.pull = pull;
+    await syncOnce(phone.db, remote, c);
+    expect((await phone.repo.list('cobros')).map((x) => x.id)).toEqual([fresh.id]);
+    const cards = await phone.db.trash.toArray();
+    expect(
+      cards.some((i) => (i.record as Cobro).id === old.id && i.source === 'sync' && !i.keptId),
+    ).toBe(false);
+  });
+
+  it('Robin: the newer payment edited before the losing phone pulls still leaves the card', async () => {
+    const { c, remote, phone, web, inst } = await twoDevices();
+    const old = await phone.repo.save('cobros', cobro(c, inst.id, '2026-12-20'));
+    await syncOnce(phone.db, remote, c);
+    c.advance(60_000);
+    const fresh = await web.repo.save('cobros', cobro(c, inst.id, '2026-12-22'));
+    await syncOnce(web.db, remote, c);
+    c.advance(60_000);
+    await web.repo.save('cobros', { ...fresh, note: 'edit', updatedAt: c.now() });
+    await syncOnce(web.db, remote, c);
+    await syncOnce(phone.db, remote, c);
+    expect((await phone.repo.list('cobros')).map((x) => x.id)).toEqual([fresh.id]);
+    expect((await phone.db.trash.toArray()).some((i) => (i.record as Cobro).id === old.id)).toBe(
+      true,
+    );
+  });
+
+  describe('a sync cut off at any step gives the same answer once it completes', () => {
+    type Step = 'push' | 'pull cobros' | 'pull after cobros';
+    function cutOnce(remote: MemoryRemote, step: Step) {
+      const push = remote.push.bind(remote);
+      const pull = remote.pull.bind(remote);
+      let state: 'armed' | 'cutting' | 'done' = 'armed';
+      remote.push = (async (...args: Parameters<MemoryRemote['push']>) => {
+        // The server takes the rows, but the answer never reaches the phone.
+        const saved = await push(...args);
+        if (state === 'armed' && step === 'push') {
+          state = 'done';
+          throw new Error('offline');
+        }
+        return saved;
+      }) as MemoryRemote['push'];
+      remote.pull = (async (...args: Parameters<MemoryRemote['pull']>) => {
+        const [entity, since] = args;
+        if (state === 'cutting') {
+          state = 'done';
+          throw new Error('offline');
+        }
+        if (state === 'armed' && step === 'pull cobros' && entity === 'cobros') {
+          // Only the first payment of the page is stored before the connection drops.
+          state = 'cutting';
+          return pull(entity, since, 1);
+        }
+        if (state === 'armed' && step === 'pull after cobros' && entity === 'holidays') {
+          state = 'done';
+          throw new Error('offline');
+        }
+        return pull(...args);
+      }) as MemoryRemote['pull'];
+    }
+
+    async function syncUntilDone(side: { db: SunDatabase }, remote: MemoryRemote, c: Clock) {
+      await syncOnce(side.db, remote, c).catch(() => undefined);
+      await syncOnce(side.db, remote, c);
+    }
+
+    const steps: Step[] = ['push', 'pull cobros', 'pull after cobros'];
+
+    it.each(steps)('a real conflict keeps its card (cut at %s)', async (step) => {
+      const { c, remote, phone, web, inst } = await twoDevices();
+      const older = await phone.repo.save('cobros', cobro(c, inst.id, '2026-12-20'));
+      c.advance(60_000);
+      const newer = await web.repo.save('cobros', cobro(c, inst.id, '2026-12-22'));
+      await syncOnce(web.db, remote, c);
+      cutOnce(remote, step);
+      await syncUntilDone(phone, remote, c);
+      expect((await phone.repo.list('cobros')).map((x) => x.id)).toEqual([newer.id]);
+      const conflicts = liveCobroConflicts(
+        await phone.db.trash.toArray(),
+        await phone.db.cobros.toArray(),
+      );
+      expect(conflicts.map((x) => x.lost.id)).toEqual([older.id]);
+    });
+
+    it.each(steps)('an unmark and a new mark leave no card (cut at %s)', async (step) => {
+      const { c, remote, phone, web, inst } = await twoDevices();
+      const first = await phone.repo.save('cobros', cobro(c, inst.id, '2026-12-20'));
+      await syncOnce(phone.db, remote, c);
+      await syncOnce(web.db, remote, c);
+      c.advance(60_000);
+      await web.repo.unmarkPaid((await web.repo.get('cobros', first.id))!);
+      c.advance(60_000);
+      await web.repo.save('cobros', cobro(c, inst.id, '2026-12-22'));
+      await syncOnce(web.db, remote, c);
+      // A local edit, so the phone also has something to push.
+      c.advance(1_000);
+      await phone.repo.save('institutions', { ...inst, name: 'IPS', updatedAt: c.now() });
+      cutOnce(remote, step);
+      await syncUntilDone(phone, remote, c);
+      expect(await phone.db.trash.count()).toBe(0);
+    });
+  });
+
+  it.each([
+    ['the winner syncs first', true],
+    ['the loser syncs first', false],
+  ])(
+    'either order: only the device whose payment lost gets the card (%s)',
+    async (_n, webFirst) => {
+      const { c, remote, phone, web, inst } = await twoDevices();
+      const older = await phone.repo.save('cobros', cobro(c, inst.id, '2026-12-20'));
+      c.advance(60_000);
+      await web.repo.save('cobros', cobro(c, inst.id, '2026-12-22'));
+      const order = webFirst ? [web, phone] : [phone, web];
+      for (const side of [...order, ...order]) await syncOnce(side.db, remote, c);
+      const cards = (side: { db: SunDatabase }) =>
+        Promise.all([side.db.trash.toArray(), side.db.cobros.toArray()]).then(([t, all]) =>
+          liveCobroConflicts(t, all).map((x) => x.lost.id),
+        );
+      expect(await cards(phone)).toEqual([older.id]);
+      expect(await cards(web)).toEqual([]);
+    },
+  );
+
+  it('the rule reads only what is stored', () => {
+    const base = cobro({ now: () => '2026-12-20T10:00:00Z' }, 'inst', '2026-12-20');
+    const lost: Cobro = { ...base, id: 'lost' };
+    const removedAt = '2026-12-22T10:00:00Z';
+    const storedLost: Cobro = { ...lost, deletedAt: removedAt, updatedAt: removedAt };
+    const item = {
+      seq: 1,
+      entity: 'cobros' as const,
+      record: lost,
+      lostAt: removedAt,
+      source: 'sync' as const,
+    };
+    const winner = (createdAt: string, updatedAt = createdAt): Cobro => ({
+      ...base,
+      id: 'winner',
+      createdAt,
+      updatedAt,
+    });
+    // Replaced at the winner's moment, even after the winner was edited.
+    expect(liveCobroConflicts([item], [storedLost, winner(removedAt)])).toHaveLength(1);
+    expect(
+      liveCobroConflicts([item], [storedLost, winner(removedAt, '2026-12-23T10:00:00Z')]),
+    ).toHaveLength(1);
+    // A payment created after the removal is a new mark, not a replacement.
+    expect(liveCobroConflicts([item], [storedLost, winner('2026-12-22T10:00:01Z')])).toHaveLength(
+      0,
+    );
+    // No active payment, or the set-aside payment active again.
+    expect(liveCobroConflicts([item], [storedLost])).toHaveLength(0);
+    expect(liveCobroConflicts([item], [lost, winner(removedAt)])).toHaveLength(0);
   });
 
   it('forgets a set-aside payment once its batch is unmarked', async () => {
