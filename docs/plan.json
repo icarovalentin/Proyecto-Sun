@@ -643,6 +643,14 @@
    "status": "concluido"
   },
   {
+   "id": "EX-22",
+   "phase": "EX",
+   "title": "App Android sem os desenhos do site",
+   "what": "A pasta de desenhos (telas de referência, cerca de 11 MB) ia junto no pacote Android e aumentou o download da versão 5. A preparação do release tira a pasta só do pacote Android; o site continua publicando /desenhos e o painel. O release é recusado se a pasta voltar. Vale a partir da versão 6. Pedido do Icaro em 23/12.",
+   "doneWhen": "o AAB da versão 6 sai sem a pasta desenhos e /desenhos continua abrindo no site.",
+   "status": "andamento"
+  },
+  {
    "id": "EX-21",
    "phase": "EX",
    "title": "Política de privacidade cita o Sentry",
@@ -2506,6 +2514,10 @@
   {
    "date": "2026-12-23",
    "text": "V2-3 (pagamentos parciais): em 23/12, a pedido do Icaro, o Robin aplicou no Supabase a migração da tabela pagos (I-13) e a registrou no repositório. A tabela está vazia, com acesso só do dono, e os dados que já existiam não mudaram. A função continua desligada no app (features.ts) até ser testada com sincronização real em conta de teste."
+  },
+  {
+   "date": "2026-12-23",
+   "text": "EX-22: o pacote Android deixa de levar a pasta de desenhos do site (cerca de 11 MB). Vale para a versão 6; a versão 5, em revisão no Google, não muda."
   },
   {
    "date": "2026-12-23",

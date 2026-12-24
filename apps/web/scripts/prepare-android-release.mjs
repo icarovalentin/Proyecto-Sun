@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import process from 'node:process';
-import { cleanCommit, sealAssets } from './android-release-assets.mjs';
+import { cleanCommit, removeWebOnlyAssets, sealAssets } from './android-release-assets.mjs';
 
 const web = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
@@ -24,6 +24,7 @@ try {
     SUN_ANDROID_RELEASE: '1',
   });
   run(join(web, 'scripts/emit-plan.mjs'));
+  removeWebOnlyAssets(join(web, 'dist'));
   const cap = join(web, 'node_modules/@capacitor/cli/bin/capacitor');
   run(cap, ['copy', 'android']);
   // Never inherit a manifest from a previous preparation.
