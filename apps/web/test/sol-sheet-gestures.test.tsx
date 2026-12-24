@@ -479,3 +479,50 @@ describe('draggable sheet outside the browser', () => {
     expect(html).toContain('sol-sheet-drag-header is-compact');
   });
 });
+
+describe('a list that scrolls inside a sheet (Repetir guardia with 12 dates)', () => {
+  function openWithList(onClose: () => void) {
+    render(
+      <SolSheet label="Repetir guardia" draggableLabels={labels} compactDrag onClose={onClose}>
+        <ul data-testid="dates" style={{ maxHeight: 132, overflowY: 'auto' }}>
+          {Array.from({ length: 12 }, (_, index) => (
+            <li key={index}>Fecha {index + 1}</li>
+          ))}
+        </ul>
+      </SolSheet>,
+    );
+    const list = screen.getByTestId('dates');
+    Object.defineProperty(list, 'scrollHeight', { configurable: true, value: 400 });
+    Object.defineProperty(list, 'clientHeight', { configurable: true, value: 132 });
+    return list;
+  }
+
+  it('pulling a scrolled list back scrolls the list and keeps the sheet open', () => {
+    let closeCalls = 0;
+    const list = openWithList(() => closeCalls++);
+    list.scrollTop = 120;
+    const { claimed } = touchDrag(screen.getByText('Fecha 6'), 300, 400);
+    expect(claimed).toBe(false);
+    expect(closeCalls).toBe(0);
+    expect(screen.getByRole('dialog', { name: 'Repetir guardia' })).toBeInTheDocument();
+  });
+
+  it('pushing the list up scrolls the list instead of growing the sheet', () => {
+    const list = openWithList(() => {});
+    list.scrollTop = 0;
+    const { claimed } = touchDrag(screen.getByText('Fecha 2'), 400, 300);
+    expect(claimed).toBe(false);
+    expect(screen.getByRole('dialog').querySelector('button[aria-expanded]')).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+  });
+
+  it('a drag down from a list already at its top still closes the sheet', () => {
+    let closeCalls = 0;
+    const list = openWithList(() => closeCalls++);
+    list.scrollTop = 0;
+    touchDrag(screen.getByText('Fecha 1'), 300, 400);
+    expect(closeCalls).toBe(1);
+  });
+});

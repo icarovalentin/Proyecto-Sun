@@ -500,6 +500,21 @@ export function useManagedOverlayFocus<T extends HTMLElement = HTMLElement>(
 
 const subscribeNever = () => () => {};
 
+/**
+ * True when a list inside the sheet (between the finger and the sheet) can still scroll the way
+ * the finger moves, so the gesture belongs to that list and not to the sheet.
+ */
+function innerListScrolls(target: Element | null, sheet: Element, dy: number): boolean {
+  for (let el = target; el && el !== sheet; el = el.parentElement) {
+    if (dy > 0 && el.scrollTop > 0) return true;
+    if (dy < 0 && el.scrollHeight - el.clientHeight - el.scrollTop > 1) {
+      const overflow = getComputedStyle(el).overflowY;
+      if (overflow === 'auto' || overflow === 'scroll') return true;
+    }
+  }
+  return false;
+}
+
 /** Labels for the drag row of a draggable sheet, the same ones the add guardia sheet uses. */
 export function sheetDragLabels(t: Translator) {
   return {
@@ -738,6 +753,7 @@ export function SolSheet({
     y: number;
     time: number;
     dragging: boolean;
+    target: Element | null;
   } | null>(null);
   const touchHandlers = useRef<{
     start: (event: TouchEvent) => void;
@@ -764,6 +780,7 @@ export function SolSheet({
         y: point.clientY,
         time: event.timeStamp,
         dragging: false,
+        target,
       };
     },
     move: (event) => {
@@ -781,7 +798,10 @@ export function SolSheet({
         if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
         const sheet = overlayRef.current;
         const atTop = !sheet || sheet.scrollTop <= 0;
-        const takes = Math.abs(dy) > Math.abs(dx) && (dy > 0 ? atTop : !expanded);
+        const takes =
+          Math.abs(dy) > Math.abs(dx) &&
+          (dy > 0 ? atTop : !expanded) &&
+          !(sheet && innerListScrolls(state.target, sheet, dy));
         // The drag starts where and when the finger came down, so a quick flick keeps its speed.
         if (!takes || !beginDrag(-1 - state.id, state.y, state.time)) {
           touch.current = null;
