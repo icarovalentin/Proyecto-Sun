@@ -31,6 +31,7 @@ import {
   systemClock,
   todayIn,
   latestTimestamp,
+  sameRecord,
   nextTimestamp,
   touch,
   validateCobro,
@@ -996,6 +997,11 @@ export class SunStore {
           );
         }
 
+        // Saving an edit that changes nothing writes nothing: a new stamp alone would only send
+        // the same guardia around again.
+        if (existing && sameRecord({ ...record, updatedAt: existing.updatedAt }, existing)) {
+          return existing;
+        }
         await this.repo.saveGuardia(record);
         return record;
       },
