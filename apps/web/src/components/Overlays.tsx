@@ -563,9 +563,13 @@ function useSheetAboveKeyboard(sheet: RefObject<HTMLElement | null>) {
         : null;
     };
     const measure = () => {
+      // The keyboard is open when it takes a real part of the screen's height; where the visible
+      // area then sits (Chrome can shift it) decides how far the sheet moves up, even by a little.
+      const keyboardOpen = window.innerHeight - viewport.height > 80;
       const covered = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
-      const next =
-        covered > 80 ? { bottom: Math.round(covered), height: Math.round(viewport.height) } : null;
+      const next = keyboardOpen
+        ? { bottom: Math.round(covered), height: Math.round(viewport.height) }
+        : null;
       setRoom((previous) =>
         previous?.bottom === next?.bottom && previous?.height === next?.height ? previous : next,
       );
@@ -624,12 +628,16 @@ function useSheetAboveKeyboard(sheet: RefObject<HTMLElement | null>) {
     };
     measure();
     viewport.addEventListener('resize', onResize);
+    // Chrome shifts the visible area without resizing it: the sheet follows, its content does not
+    // scroll, so the person's own scrolling is left as it was.
+    viewport.addEventListener('scroll', measure);
     document.addEventListener('focusin', onFocus);
     window.addEventListener('touchmove', onHand, { passive: true });
     window.addEventListener('wheel', onHand, { passive: true });
     return () => {
       cancelAnimationFrame(frame);
       viewport.removeEventListener('resize', onResize);
+      viewport.removeEventListener('scroll', measure);
       document.removeEventListener('focusin', onFocus);
       window.removeEventListener('touchmove', onHand);
       window.removeEventListener('wheel', onHand);

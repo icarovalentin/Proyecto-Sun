@@ -64,6 +64,32 @@ describe('folha com o teclado do celular aberto (Chrome)', () => {
     expect(s.sheet.style.maxHeight).toBe('92vh');
   });
 
+  it('quando o Chrome desloca a área visível sem mudar o tamanho, a folha acompanha sem rolar', async () => {
+    const s = openSheet(800);
+    s.place(s.sheet, 60, 450);
+    s.place(s.field, 200, 248);
+    s.place(s.button, 300, 358);
+    act(() => s.field.focus());
+    s.keyboard(450);
+    expect(s.sheet.style.bottom).toBe('350px');
+    await s.frames();
+    s.viewport.offsetTop = 3;
+    act(() => {
+      s.viewport.dispatchEvent(new Event('scroll'));
+    });
+    expect(s.sheet.style.bottom).toBe('347px');
+    await s.frames();
+    expect(s.scrolls).toEqual([]);
+  });
+
+  it('com o teclado aberto e a área visível 300 px abaixo, a folha sobe só o que fica coberto', () => {
+    const s = openSheet(800);
+    act(() => s.field.focus());
+    s.keyboard(453, 300);
+    expect(s.sheet.style.bottom).toBe('47px');
+    expect(s.sheet.style.maxHeight).toBe('453px');
+  });
+
   it('com o campo e o Marcar cobrado cabendo juntos, rola a folha até o botão', async () => {
     const s = openSheet(800);
     // After moving up, the sheet spans 60 to 450; the button sits below what shows.
