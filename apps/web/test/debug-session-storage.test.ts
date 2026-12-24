@@ -136,7 +136,7 @@ describe('debug session storage', () => {
       user: { id: 'fictional-a', email: 'a@example.invalid' },
       access_token: 'rotated-fictional-token',
     });
-    failSessionStoreForTests((mode) => mode === 'readwrite');
+    failSessionStoreForTests((part, mode) => part === 'session' && mode === 'readwrite');
     await expect(storage.setItem(storageKey, rotated)).rejects.toThrow();
     failSessionStoreForTests(null);
     await closeSessionStoreForTests();
