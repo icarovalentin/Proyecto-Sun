@@ -671,6 +671,16 @@ export class SunStore {
         updatedAt: this.clock.now(),
       });
     }
+    if (item && !keepLost && item.entity === 'cobros') {
+      // "Descartar": the set-aside payment is gone for good, and so is its receipt photo.
+      await this.db.transaction('rw', [this.db.cobroPhotos, this.db.trash], async () => {
+        await this.db.cobroPhotos.delete((item.record as Cobro).id);
+        await this.db.trash.delete(seq);
+      });
+      this.notifyCobroPhotos();
+      await this.refreshAndPersist();
+      return;
+    }
     await this.db.trash.delete(seq);
     await this.refreshAndPersist();
   }
@@ -682,13 +692,18 @@ export class SunStore {
    * that the person chose it (see liveCobroConflicts), so none warns again.
    */
   private async useSetAsideCobro(lost: Cobro): Promise<void> {
-    const active = (await this.repo.list('cobros')).filter(
+    const batch = (await this.repo.list('cobros', { includeDeleted: true })).filter(
       (c) => c.institutionId === lost.institutionId && c.period === lost.period,
     );
     const id = this.ids.newId();
     const now = this.clock.now();
-    let latest = Date.parse(now);
-    for (const cobro of active) {
+    // Another device's clock can run ahead of this one. The removal must be newer than anything
+    // stored for the batch, or the server keeps the active payment; the new payment must come
+    // after the removal, or the server and the rule take it as replaced again.
+    const latest = Math.max(Date.parse(now), ...batch.map((c) => Date.parse(c.updatedAt)));
+    const removedAt = new Date(latest + 1).toISOString();
+    for (const cobro of batch) {
+      if (cobro.deletedAt) continue;
       await this.db.trash.add({
         entity: 'cobros',
         record: cobro,
@@ -696,16 +711,16 @@ export class SunStore {
         source: 'swap',
         keptId: id,
       });
-      await this.repo.remove('cobros', cobro.id);
-      const removed = await this.repo.get('cobros', cobro.id);
-      if (removed) latest = Math.max(latest, Date.parse(removed.updatedAt));
+      await this.repo.save('cobros', { ...cobro, deletedAt: removedAt, updatedAt: removedAt });
     }
-    // Strictly after the removal: the server refuses a payment that is not newer than the batch's
-    // latest unmark, and the rule reads a payment created later as chosen, not as replaced.
-    const at = new Date(latest + 1).toISOString();
+    const at = new Date(latest + 2).toISOString();
     await this.repo.save('cobros', { ...lost, id, createdAt: at, updatedAt: at, deletedAt: null });
+    // The receipt photo moves with the payment; the old link goes, so swaps never pile up copies.
     const photo = await this.db.cobroPhotos.get(lost.id);
-    if (photo) await this.db.cobroPhotos.put({ ...photo, cobroId: id });
+    if (photo) {
+      await this.db.cobroPhotos.put({ ...photo, cobroId: id });
+      await this.db.cobroPhotos.delete(lost.id);
+    }
   }
 
   async saveProfile(

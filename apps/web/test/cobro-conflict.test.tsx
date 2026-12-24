@@ -11,6 +11,7 @@ import {
   type EntityMap,
   type RemoteStore,
 } from '@sun/data';
+import { MemoryRemote } from '../../../packages/data/test/memory-remote';
 import { SunProvider } from '../src/data/SunContext';
 import { SunStore } from '../src/data/store';
 import { PapeleraScreen } from '../src/screens/PapeleraScreen';
@@ -239,4 +240,82 @@ describe('F3-4: payment set aside when the batch was marked on two devices', () 
     expect(snap.cobros).toHaveLength(0);
     expect(snap.conflicts.filter((c) => c.entity === 'cobros')).toHaveLength(0);
   });
+
+  it('Robin: swapping back and forth moves the receipt photo instead of copying it', async () => {
+    const { store, mine, theirs, setNow } = await setup();
+    const photo = (cobroId: string) => ({
+      cobroId,
+      dataUrl: 'data:image/jpeg;base64,AA==',
+      width: 1,
+      height: 1,
+      createdAt: '2026-12-22T12:00:00Z',
+    });
+    await store.db.cobroPhotos.bulkPut([photo(mine.id), photo(theirs.id)]);
+    for (const [i, at] of ['15:00', '15:01', '15:02'].entries()) {
+      setNow(`2026-12-22T${at}:00Z`);
+      const [card] = store.getSnapshot().cobroConflicts;
+      expect(card, `swap ${i + 1}`).toBeDefined();
+      await store.resolveConflict(card!.seq, true);
+      const [active] = store.getSnapshot().cobros;
+      expect(await store.db.cobroPhotos.count()).toBe(2);
+      expect(await store.db.cobroPhotos.get(active!.id)).toBeDefined();
+    }
+    // Descartar drops the set-aside payment's photo with it.
+    const [card] = store.getSnapshot().cobroConflicts;
+    await store.resolveConflict(card!.seq, false);
+    expect(await store.db.cobroPhotos.count()).toBe(1);
+  });
+
+  it.each([
+    ['ahead', 5 * 60_000],
+    ['behind', -5 * 60_000],
+  ])(
+    'Robin: with the other device clock %s by five minutes, "Usar este cobro" holds after syncing',
+    async (_label, skew) => {
+      const remote = new MemoryRemote();
+      let phoneNow = Date.parse('2026-12-22T12:00:00Z');
+      const device = (offset: number) => {
+        const db = new SunDatabase(`sun-cobro-clock-${dbs.length + 1}`);
+        dbs.push(db);
+        const now = () => new Date(phoneNow + offset);
+        return new SunStore({ db, clock: { now: () => now().toISOString() }, nowDate: now });
+      };
+      const phone = device(0);
+      const web = device(skew);
+      await phone.refresh();
+      await web.refresh();
+      const inst = await phone.saveInstitution({
+        name: 'IPS Ingavi',
+        color: '#0F9D8A',
+        rates: {
+          diurna: { semana: 500_000, finde: null, feriado: null },
+          nocturna: { semana: null, finde: null, feriado: null },
+        },
+        times: DEFAULT_TIMES,
+        diaPago: 10,
+      });
+      await phone.syncWithRemote(remote);
+      await web.syncWithRemote(remote);
+      // Both mark November as paid without internet, 30 seconds apart by the phone's clock.
+      await phone.markBatchPaid(inst.id, '2026-11', { paidOn: '2026-12-20', note: 'phone' });
+      phoneNow += 30_000;
+      await web.markBatchPaid(inst.id, '2026-11', { paidOn: '2026-12-22', note: 'web' });
+      for (const side of [web, phone, web, phone]) await side.syncWithRemote(remote);
+
+      const loser = phone.getSnapshot().cobroConflicts.length ? phone : web;
+      const other = loser === phone ? web : phone;
+      const [card] = loser.getSnapshot().cobroConflicts;
+      expect(card).toBeDefined();
+      expect(other.getSnapshot().cobroConflicts).toHaveLength(0);
+      phoneNow += 30_000;
+      await loser.resolveConflict(card!.seq, true);
+      for (const side of [loser, other, loser, other]) await side.syncWithRemote(remote);
+
+      for (const side of [phone, web]) {
+        const snap = side.getSnapshot();
+        expect(snap.cobros.map((c) => c.note)).toEqual([card!.lost.note]);
+        expect(snap.cobroConflicts.filter((c) => c.source === 'sync')).toHaveLength(0);
+      }
+    },
+  );
 });
