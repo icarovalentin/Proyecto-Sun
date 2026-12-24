@@ -635,6 +635,14 @@
    "status": "concluido"
   },
   {
+   "id": "EX-24",
+   "phase": "EX",
+   "title": "Textos que faltavam em Finanzas e Resumen no computador",
+   "what": "No computador, Finanzas e Resumen mostravam códigos (fin.heroAll, fin.heroMonth, fin.collected e fin.pending) no lugar dos textos. Acrescentar os quatro textos em espanhol, português e inglês, sem mudar o desenho, e criar um teste que acusa texto usado no código e ausente do catálogo.",
+   "doneWhen": "as duas telas mostram os textos com dados fictícios e o teste falha quando falta um texto no catálogo.",
+   "status": "concluido"
+  },
+  {
    "id": "V11-1",
    "phase": "V11",
    "title": "Lembretes push 2 h antes",
@@ -2486,6 +2494,10 @@
   {
    "date": "2026-12-23",
    "text": "V2-3 (pagamentos parciais): em 23/12, a pedido do Icaro, o Robin aplicou no Supabase a migração da tabela pagos (I-13) e a registrou no repositório. A tabela está vazia, com acesso só do dono, e os dados que já existiam não mudaram. A função continua desligada no app (features.ts) até ser testada com sincronização real em conta de teste."
+  },
+  {
+   "date": "2026-12-23",
+   "text": "EX-24 (autorizado pelo Icaro em 23/12): Finanzas e Resumen no computador voltam a mostrar os textos no lugar dos códigos (GENERADO, GENERADO EN NOVIEMBRE, Cobrado, Pendiente), também em português e inglês. A busca no código não achou outros textos ausentes. O teste novo falha sem a correção e passa com ela. As telas foram conferidas no navegador, em espanhol e com dados fictícios."
   }
  ]
 }
