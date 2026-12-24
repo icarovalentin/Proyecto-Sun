@@ -1408,6 +1408,10 @@
  "log": [
   {
    "date": "2026-12-24",
+   "text": "Finanzas conta as guardias só do mês escolhido (pergunta aberta desde 11:09, decidida em 24/12 porque o número tem de bater com o período da tela): novembro mostrava 13 em vez de 11, porque o lote vencido de outro mês, que continua na lista para nunca ficar escondido, entrava na conta. Vale a data de início: a noturna que começa no último dia do mês conta nesse mês. E, sem internet, a página começa abaixo da etiqueta \"Sin conexión\" do topo, que cobria parte do nome no Perfil; só espaço, o desenho não mudou."
+  },
+  {
+   "date": "2026-12-24",
    "text": "Sem internet, o aviso \"Sin internet\" fica fixo embaixo e cobria quase todo o botão \"Cerrar sesión\" com Ajustes rolado até o fim (Questão). Agora, enquanto o aviso aparece, todas as telas que rolam ganham espaço no fim para o último item subir acima dele. O visual não mudou. F4-1: a web está completa (PDF, CSV e JSON); faltam as conferências no Android do #251 (.csv) e do #253 (link da política). F1-12 fechada, MVP 33 de 40."
   },
   {

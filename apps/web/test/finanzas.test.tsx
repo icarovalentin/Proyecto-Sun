@@ -14,6 +14,7 @@ import {
   defaultFinancePeriod,
   groupGuardiasByWeek,
   overdueSummary,
+  periodGuardiaStats,
   shortDayLower,
   shortWeekday2,
   summarizeFinancePeriod,
@@ -183,6 +184,46 @@ describe('finanzasModel (F1-4)', () => {
     expect(shortWeekday2('2026-12-08', 'es-PY')).toBe('MA');
     expect(shortDayLower('2026-12-08', 'es-PY')).toBe('mar 8');
     expect(holidayLookup('PY')('2026-12-08')).toBe('Virgen de Caacupé');
+  });
+});
+
+describe('Guardias do mês escolhido em Finanzas', () => {
+  // Questão, 24/12: November showed 13 guardias instead of 11, because the overdue batch of an
+  // earlier month, still listed so it never hides, was counted too.
+  it('conta só os lotes do mês; o lote vencido de outro mês continua na lista, fora da conta', async () => {
+    const { store } = createStore();
+    await seedSampleData(store);
+    const snap = store.getSnapshot();
+    const nov = snap.batches.filter((b) => b.period === '2026-11');
+    const stats = periodGuardiaStats(snap.batches, '2026-11');
+    expect(stats.count).toBe(nov.reduce((acc, b) => acc + b.count, 0));
+    expect(stats.hours).toBe(nov.reduce((acc, b) => acc + b.hours, 0));
+    expect(
+      visibleBatchesForPeriod(snap.batches, '2026-11').some((b) => b.period === '2026-10'),
+    ).toBe(true);
+    const all = periodGuardiaStats(snap.batches, 'all');
+    expect(all.count).toBe(snap.batches.reduce((acc, b) => acc + b.count, 0));
+  });
+
+  it('guardia no último dia do mês e noturna que entra no mês seguinte contam pela data de início', async () => {
+    const { store } = createStore();
+    await store.refresh();
+    const inst = await store.saveInstitution({
+      name: 'Hospital Ficticio',
+      color: '#0F9D8A',
+      rates: {
+        diurna: { semana: 75_000, finde: 110_000, feriado: 110_000 },
+        nocturna: { semana: 90_000, finde: 120_000, feriado: 120_000 },
+      },
+      times: DEFAULT_TIMES,
+      diaPago: 10,
+    });
+    await store.saveGuardia(inst.id, { date: '2026-11-30', start: '07:00', end: '19:00' });
+    await store.saveGuardia(inst.id, { date: '2026-11-30', start: '19:00', end: '07:00' });
+    await store.saveGuardia(inst.id, { date: '2026-12-01', start: '07:00', end: '19:00' });
+    const snap = store.getSnapshot();
+    expect(periodGuardiaStats(snap.batches, '2026-11').count).toBe(2);
+    expect(periodGuardiaStats(snap.batches, '2026-12').count).toBe(1);
   });
 });
 
