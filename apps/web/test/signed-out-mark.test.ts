@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createClient } from '@supabase/supabase-js';
 import type { SupabaseClient } from '@sun/data';
 import { createAuthController } from '../src/data/auth';
 import {
@@ -81,7 +82,7 @@ describe('marca de "saiu" que sobrevive a fechar o app', () => {
   });
 });
 
-function fakeClient(overrides: Record<string, unknown> = {}) {
+function fakeClient(overrides: Record<string, unknown> = {}, admin = {}) {
   const session = { access_token: 'tok', user: { id: 'u-1', email: 'a@example.invalid' } };
   const auth = {
     getSession: vi.fn().mockResolvedValue({ data: { session } }),
@@ -90,6 +91,7 @@ function fakeClient(overrides: Record<string, unknown> = {}) {
       .mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } }),
     signOut: vi.fn().mockResolvedValue({ error: null }),
     getUser: vi.fn().mockResolvedValue({ data: { user: session.user }, error: null }),
+    admin: { signOut: vi.fn().mockResolvedValue({ data: null, error: null }), ...admin },
     ...overrides,
   };
   return { auth, client: { auth, rpc: vi.fn().mockResolvedValue({ error: null }) } };
@@ -98,29 +100,36 @@ function fakeClient(overrides: Record<string, unknown> = {}) {
 const flush = () => new Promise((resolve) => setTimeout(resolve, 20));
 
 describe('Cerrar sesión e abrir o app', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('a marca está gravada antes de pedir a saída ao servidor; fechar no meio não traz a sessão', async () => {
     const { area } = memoryArea();
     const storage = markAwareStorage(() => area);
     await storage.setItem(KEY, SESSION);
     // The server never answers: Chrome is closed while the request is on its way.
-    const { auth, client } = fakeClient({ signOut: vi.fn(() => new Promise(() => {})) });
-    const ctrl = createAuthController(client as unknown as SupabaseClient, { native: false });
-    void ctrl.signOut();
+    const { auth, client } = fakeClient({}, { signOut: vi.fn(() => new Promise(() => {})) });
+    const ctrl = createAuthController(client as unknown as SupabaseClient, {
+      native: false,
+      serverSignOutWaitMs: 50,
+    });
+    const done = ctrl.signOut();
     await flush();
-    expect(auth.signOut).toHaveBeenCalledWith();
+    expect(auth.admin.signOut).toHaveBeenCalledWith('tok', 'global');
     reopen();
     expect(await storage.getItem(KEY)).toBeNull();
+    expect(await done).toEqual({ ok: true });
+    expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
   });
 
-  it('sem internet a saída vale neste aparelho', async () => {
-    const signOut = vi
-      .fn()
-      .mockResolvedValueOnce({ error: { message: 'Failed to fetch', status: 0 } })
-      .mockResolvedValue({ error: null });
-    const { client } = fakeClient({ signOut });
+  it('sem internet a saída vale neste aparelho e nada é enviado', async () => {
+    vi.stubGlobal('navigator', { onLine: false });
+    const { auth, client } = fakeClient();
     const ctrl = createAuthController(client as unknown as SupabaseClient, { native: false });
     expect(await ctrl.signOut()).toEqual({ ok: true });
-    expect(signOut).toHaveBeenNthCalledWith(2, { scope: 'local' });
+    expect(auth.admin.signOut).not.toHaveBeenCalled();
+    expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
     reopen();
     expect(await isSignedOut()).toBe(true);
   });
@@ -154,8 +163,79 @@ describe('Cerrar sesión e abrir o app', () => {
     const { auth, client } = fakeClient();
     const ctrl = createAuthController(client as unknown as SupabaseClient, { native: false });
     expect(await ctrl.deleteAccount()).toEqual({ ok: true });
-    expect(auth.signOut).toHaveBeenCalled();
+    expect(auth.admin.signOut).toHaveBeenCalledWith('tok', 'global');
+    expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
     reopen();
     expect(await isSignedOut()).toBe(true);
+  });
+});
+
+// Robin, 24/12: with the mark written first, the real SDK no longer saw the session and sent no
+// logout at all, so the session stayed valid on the server until it ran out. These tests use the
+// real Supabase client; only the network is replaced.
+describe('saída com o cliente real do Supabase', () => {
+  const URL_BASE = 'https://example.supabase.co';
+  const STORAGE_KEY = 'sb-example-auth-token';
+
+  function realSetup(answer: (url: string) => Promise<Response>) {
+    const { data, area } = memoryArea();
+    const now = Math.floor(Date.now() / 1000);
+    data.set(
+      STORAGE_KEY,
+      JSON.stringify({
+        access_token: 'fictional-access',
+        refresh_token: 'fictional-refresh',
+        token_type: 'bearer',
+        expires_in: 3600,
+        expires_at: now + 3600,
+        user: { id: 'u-real', aud: 'authenticated', email: 'a@example.invalid' },
+      }),
+    );
+    const calls: string[] = [];
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input instanceof Request ? input.url : input);
+      calls.push(url);
+      return answer(url);
+    });
+    const client = createClient(URL_BASE, 'fictional-anon-key', {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+        storage: markAwareStorage(() => area),
+      },
+      global: { fetch: fetchMock as unknown as typeof fetch },
+    });
+    const logouts = () => calls.filter((u) => u.includes('/auth/v1/logout'));
+    return { data, client: client as unknown as SupabaseClient, logouts };
+  }
+
+  it('com resposta do servidor: um pedido de saída, e a sessão sai do aparelho', async () => {
+    const { data, client, logouts } = realSetup(async () => new Response(null, { status: 204 }));
+    const ctrl = createAuthController(client, { native: false });
+    expect(await ctrl.signOut()).toEqual({ ok: true });
+    expect(logouts()).toHaveLength(1);
+    expect(logouts()[0]).toContain('scope=global');
+    expect(data.has(STORAGE_KEY)).toBe(false);
+    reopen();
+    expect(await isSignedOut()).toBe(true);
+  });
+
+  it('sem resposta do servidor: o pedido sai uma vez e a sessão sai do aparelho mesmo assim', async () => {
+    const { data, client, logouts } = realSetup(() => new Promise<Response>(() => {}));
+    const ctrl = createAuthController(client, { native: false, serverSignOutWaitMs: 50 });
+    expect(await ctrl.signOut()).toEqual({ ok: true });
+    expect(logouts()).toHaveLength(1);
+    expect(data.has(STORAGE_KEY)).toBe(false);
+  });
+
+  it('com erro do servidor: um pedido só, e a sessão sai do aparelho', async () => {
+    const { data, client, logouts } = realSetup(
+      async () => new Response(JSON.stringify({ msg: 'boom' }), { status: 500 }),
+    );
+    const ctrl = createAuthController(client, { native: false });
+    expect(await ctrl.signOut()).toEqual({ ok: true });
+    expect(logouts()).toHaveLength(1);
+    expect(data.has(STORAGE_KEY)).toBe(false);
   });
 });

@@ -123,7 +123,14 @@ export function createAuthController(
     native = isAndroidApp(),
     bridge = SunAuth,
     debugGuard = createEnvironmentDebugAccountGuard(),
-  }: { native?: boolean; bridge?: typeof SunAuth; debugGuard?: DebugAccountGuard } = {},
+    serverSignOutWaitMs = 5000,
+  }: {
+    native?: boolean;
+    bridge?: typeof SunAuth;
+    debugGuard?: DebugAccountGuard;
+    /** How long "Cerrar sesión" waits for the server before it reports done. */
+    serverSignOutWaitMs?: number;
+  } = {},
 ): AuthController {
   const webCallback =
     !debugGuard.enabled && !native && typeof window !== 'undefined'
@@ -270,18 +277,34 @@ export function createAuthController(
   const finishWeb = () => (webInitialization ??= finishWebCallback());
 
   /**
-   * Ends the session on this device in a way that survives closing the app right away: the
-   * "signed out" mark is on disk before anything else, then the server is asked to end every
-   * session of the account. Without a connection the server cannot be asked; the session is then
-   * removed from this device only, and the mark keeps it away.
+   * Ends the session in a way that survives closing the app right away. The access token is kept in
+   * memory first, because once the "signed out" mark is on disk the SDK no longer sees the session.
+   * Then the mark is written, the server is asked once to end every session of the account with that
+   * token, and the session is removed from this device whether or not the server answers. Without a
+   * connection nothing is sent: this device signs out at once and the server session runs out on its
+   * own; the token is never kept on disk to revoke it later.
    */
   async function endSession() {
     if (!client) return;
     const { data } = await client.auth.getSession();
+    const token = data.session?.access_token ?? null;
     await markSignedOut(data.session?.user.id ?? null);
     await whileSigningOut(async () => {
-      const { error } = await client.auth.signOut();
-      if (error) await client.auth.signOut({ scope: 'local' }).catch(() => undefined);
+      const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+      const revoke =
+        token && !offline
+          ? (async () => {
+              await client.auth.admin.signOut(token, 'global');
+            })().catch(() => undefined)
+          : null;
+      // The mark hides the session, so this removes it from this device without a second request.
+      await client.auth.signOut({ scope: 'local' }).catch(() => undefined);
+      if (revoke) {
+        await Promise.race([
+          revoke,
+          new Promise((resolve) => setTimeout(resolve, serverSignOutWaitMs)),
+        ]);
+      }
     });
   }
 
