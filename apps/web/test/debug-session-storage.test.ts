@@ -31,9 +31,19 @@ type DebugStorage = {
 
 function openClient() {
   createBrowserSupabaseClient('https://example.invalid', 'fictional-key');
-  return createClient.mock.lastCall![2].auth as {
+  const auth = createClient.mock.lastCall![2].auth as {
     storageKey: string;
-    storage: DebugStorage;
+    storage: DebugStorage & { signingIn<T>(work: () => Promise<T>): Promise<T> };
+  };
+  const { storage } = auth;
+  // Every write here stands for a sign-in, which the app always marks explicitly.
+  return {
+    storageKey: auth.storageKey,
+    storage: {
+      getItem: (key: string) => storage.getItem(key),
+      setItem: (key: string, value: string) => storage.signingIn(() => storage.setItem(key, value)),
+      removeItem: (key: string) => storage.removeItem(key),
+    } satisfies DebugStorage,
   };
 }
 

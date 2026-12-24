@@ -387,8 +387,9 @@ export function createAuthController(
       const { error } = await client.auth.getUser(token);
       const status = (error as { status?: number } | null)?.status;
       if (status === 401 || status === 403) {
+        // The SDK may already have dropped it; a newer session (signed in since) stays.
         const current = (await client.auth.getSession()).data.session;
-        if (current?.access_token !== token) return;
+        if (current && current.access_token !== token) return;
         await removeFromDevice();
       }
     } catch {
