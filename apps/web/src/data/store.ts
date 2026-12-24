@@ -30,6 +30,9 @@ import {
   split24,
   systemClock,
   todayIn,
+  latestTimestamp,
+  sameRecord,
+  nextTimestamp,
   touch,
   validateCobro,
   validatePago,
@@ -71,7 +74,9 @@ import {
 } from '@sun/core';
 import { createTranslator, type Translator } from '@sun/i18n';
 import {
+  liveCobroConflicts,
   LocalRepository,
+  pruneCobroConflicts,
   LockedError,
   sameStoredValue,
   SunDatabase,
@@ -81,6 +86,7 @@ import {
   type MetaItem,
   type RemoteStore,
   type SyncReport,
+  type CobroConflict,
   type TrashItem,
 } from '@sun/data';
 import { clearRegistroSubmission } from '../guardias/registroRecovery';
@@ -339,6 +345,8 @@ export interface SunState {
   batches: Batch[];
   pendingChanges: number;
   conflicts: TrashItem[];
+  /** F3-4: payments set aside because the batch was marked on two devices (see liveCobroConflicts). */
+  cobroConflicts: CobroConflict[];
 }
 
 export type InstitutionDraft = Pick<Institution, 'name' | 'color' | 'rates' | 'times' | 'diaPago'>;
@@ -377,6 +385,7 @@ function buildInitialState(nowDate: () => Date): SunState {
     batches: [],
     pendingChanges: 0,
     conflicts: [],
+    cobroConflicts: [],
   };
 }
 
@@ -517,6 +526,7 @@ export class SunStore {
       signupProgress,
       conflicts,
       calendars,
+      allCobros,
     ] = await Promise.all([
       this.repo.list('profiles'),
       this.repo.list('institutions'),
@@ -529,6 +539,7 @@ export class SunStore {
       this.db.meta.get(SIGNUP_PROGRESS_KEY),
       this.db.trash.toArray(),
       this.db.validatedCalendars.where('userId').equals(userId).toArray(),
+      this.repo.list('cobros', { includeDeleted: true }),
     ]);
 
     const profile = (profiles[0] ?? null) as SyncedProfile | null;
@@ -621,6 +632,7 @@ export class SunStore {
       batches,
       pendingChanges,
       conflicts,
+      cobroConflicts: liveCobroConflicts(conflicts, allCobros),
     };
     if (!isActive()) return this.state;
     this.state = next;
@@ -640,16 +652,78 @@ export class SunStore {
   /** Resolves a LWW conflict item stored in trash: keep the discarded version or discard it. */
   async resolveConflict(seq: number, keepLost: boolean): Promise<void> {
     const item = await this.db.trash.get(seq);
+    if (item && keepLost && item.entity === 'cobros') {
+      // All or nothing: the batch is never left without a payment, nor with two.
+      await this.db.transaction(
+        'rw',
+        [this.db.cobros, this.db.cobroPhotos, this.db.trash, this.db.outbox, this.db.meta],
+        async () => {
+          await this.useSetAsideCobro(item.record as Cobro);
+          await this.db.trash.delete(seq);
+        },
+      );
+      this.notifyCobroPhotos();
+      await this.refreshAndPersist();
+      return;
+    }
     if (item && keepLost && item.entity === 'guardias') {
       const lost = item.record as Guardia;
+      const stored = await this.repo.get('guardias', lost.id);
       await this.repo.save('guardias', {
         ...lost,
         deletedAt: null,
-        updatedAt: this.clock.now(),
+        updatedAt: nextTimestamp(this.clock, lost.updatedAt, stored?.updatedAt),
       });
+    }
+    if (item && !keepLost && item.entity === 'cobros') {
+      // "Descartar": the set-aside payment is gone for good, and so is its receipt photo.
+      await this.db.transaction('rw', [this.db.cobroPhotos, this.db.trash], async () => {
+        await this.db.cobroPhotos.delete((item.record as Cobro).id);
+        await this.db.trash.delete(seq);
+      });
+      this.notifyCobroPhotos();
+      await this.refreshAndPersist();
+      return;
     }
     await this.db.trash.delete(seq);
     await this.refreshAndPersist();
+  }
+
+  /**
+   * F3-4 "Usar este cobro": the payment set aside comes back as a new payment of the batch (same
+   * date, amount and note, and its receipt photo), and the active one goes to the Papelera, so a
+   * batch never has two payments. A new payment, created after the removal, tells every device
+   * that the person chose it (see liveCobroConflicts), so none warns again.
+   */
+  private async useSetAsideCobro(lost: Cobro): Promise<void> {
+    const batch = (await this.repo.list('cobros', { includeDeleted: true })).filter(
+      (c) => c.institutionId === lost.institutionId && c.period === lost.period,
+    );
+    const id = this.ids.newId();
+    const now = this.clock.now();
+    // Another device's clock can run ahead of this one. The removal must be newer than anything
+    // stored for the batch, or the server keeps the active payment; the new payment must come
+    // after the removal, or the server and the rule take it as replaced again.
+    const removedAt = nextTimestamp(this.clock, ...batch.map((c) => c.updatedAt));
+    for (const cobro of batch) {
+      if (cobro.deletedAt) continue;
+      await this.db.trash.add({
+        entity: 'cobros',
+        record: cobro,
+        lostAt: now,
+        source: 'swap',
+        keptId: id,
+      });
+      await this.repo.save('cobros', { ...cobro, deletedAt: removedAt, updatedAt: removedAt });
+    }
+    const at = nextTimestamp(this.clock, removedAt);
+    await this.repo.save('cobros', { ...lost, id, createdAt: at, updatedAt: at, deletedAt: null });
+    // The receipt photo moves with the payment; the old link goes, so swaps never pile up copies.
+    const photo = await this.db.cobroPhotos.get(lost.id);
+    if (photo) {
+      await this.db.cobroPhotos.put({ ...photo, cobroId: id });
+      await this.db.cobroPhotos.delete(lost.id);
+    }
   }
 
   async saveProfile(
@@ -923,8 +997,12 @@ export class SunStore {
           );
         }
 
-        await this.repo.saveGuardia(record);
-        return record;
+        // Saving an edit that changes nothing writes nothing: a new stamp alone would only send
+        // the same guardia around again.
+        if (existing && sameRecord({ ...record, updatedAt: existing.updatedAt }, existing)) {
+          return existing;
+        }
+        return this.repo.saveGuardia(record);
       },
     );
     await this.refreshAndPersist();
@@ -1471,9 +1549,9 @@ export class SunStore {
       this.clock,
       { pricingInstitution: pricingInstitution ?? undefined },
     );
-    await this.repo.saveGuardia(after);
+    const saved = await this.repo.saveGuardia(after);
     await this.refreshAndPersist();
-    return { before: guardia, after };
+    return { before: guardia, after: saved };
   }
 
   /**
@@ -1538,8 +1616,15 @@ export class SunStore {
     expected?: Guardia,
     expiresAt?: number,
   ): Promise<Guardia> {
+    // Stamp the restore after whatever is stored now (the move or the removal it undoes),
+    // even when this device's clock runs behind.
+    const stored = await this.repo.get('guardias', snapshot.id);
     const restored = touch(
-      { ...snapshot, deletedAt: null },
+      {
+        ...snapshot,
+        deletedAt: null,
+        updatedAt: latestTimestamp(snapshot.updatedAt, expected?.updatedAt, stored?.updatedAt),
+      },
       {
         institutionId: snapshot.institutionId,
         date: snapshot.date,
@@ -1559,10 +1644,11 @@ export class SunStore {
       },
       this.clock,
     );
-    if (expected) await this.repo.restoreGuardiaIfUnchanged(restored, expected, expiresAt);
-    else await this.repo.saveGuardia(restored);
+    const saved = expected
+      ? await this.repo.restoreGuardiaIfUnchanged(restored, expected, expiresAt)
+      : await this.repo.saveGuardia(restored);
     await this.refreshAndPersist();
-    return restored;
+    return saved;
   }
 
   async removeGuardia(id: string): Promise<void> {
@@ -1606,9 +1692,9 @@ export class SunStore {
           this.clock,
           this.ids,
         );
-    await this.repo.saveCobroWithHolidayCheck(record);
+    const saved = await this.repo.saveCobroWithHolidayCheck(record);
     await this.refreshAndPersist();
-    return record;
+    return saved;
   }
 
   /**
@@ -1729,8 +1815,8 @@ export class SunStore {
         );
         // Same transaction: if the cobro is refused (e.g. holidays not validated), the payment
         // is not left behind either.
-        await this.repo.saveCobroWithHolidayCheck(record);
-        return { pago, cobro: record };
+        const cobro = await this.repo.saveCobroWithHolidayCheck(record);
+        return { pago, cobro };
       },
     );
     await this.refreshAndPersist();
@@ -1779,6 +1865,8 @@ export class SunStore {
           }
         },
       );
+      // F3-4: a payment set aside for this batch no longer has another payment to compete with.
+      await pruneCobroConflicts(this.db);
       this.notifyCobroPhotos();
       await this.refreshAndPersist();
     });

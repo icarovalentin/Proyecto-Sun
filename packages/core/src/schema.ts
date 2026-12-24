@@ -143,22 +143,53 @@ export function createRecord<T extends object>(
   return { ...fields, id: ids.newId(), createdAt: now, updatedAt: now, deletedAt: null };
 }
 
-/** Applies a change and bumps `updatedAt`. */
+/**
+ * The stamp for a change to a stored record: now, but always strictly after every stamp
+ * given. Last write wins on `updatedAt`, so a device whose clock runs behind would
+ * otherwise write a change older than the version it changes, and the server and the
+ * other devices would ignore it.
+ */
+export function nextTimestamp(
+  clock: Clock,
+  ...after: ReadonlyArray<Timestamp | null | undefined>
+): Timestamp {
+  const now = clock.now();
+  let latest = Date.parse(now);
+  for (const t of after) {
+    const n = t ? Date.parse(t) : NaN;
+    if (!Number.isNaN(n) && n + 1 > latest) latest = n + 1;
+  }
+  return latest === Date.parse(now) ? now : new Date(latest).toISOString();
+}
+
+/** The latest of the stamps given (the first one when none parses). */
+export function latestTimestamp(
+  first: Timestamp,
+  ...others: ReadonlyArray<Timestamp | null | undefined>
+): Timestamp {
+  let best = first;
+  for (const t of others) {
+    if (t && !Number.isNaN(Date.parse(t)) && Date.parse(t) > Date.parse(best)) best = t;
+  }
+  return best;
+}
+
+/** Applies a change and bumps `updatedAt` past the version it changes. */
 export function touch<T extends SyncMeta>(
   record: T,
   changes: Partial<Omit<T, keyof SyncMeta>> = {},
   clock: Clock = systemClock,
 ): T {
-  return { ...record, ...changes, updatedAt: clock.now() };
+  return { ...record, ...changes, updatedAt: nextTimestamp(clock, record.updatedAt) };
 }
 
 export function softDelete<T extends SyncMeta>(record: T, clock: Clock = systemClock): T {
-  const now = clock.now();
-  return { ...record, deletedAt: now, updatedAt: now };
+  const at = nextTimestamp(clock, record.updatedAt);
+  return { ...record, deletedAt: at, updatedAt: at };
 }
 
 export function restore<T extends SyncMeta>(record: T, clock: Clock = systemClock): T {
-  return { ...record, deletedAt: null, updatedAt: clock.now() };
+  return { ...record, deletedAt: null, updatedAt: nextTimestamp(clock, record.updatedAt) };
 }
 
 export function isAlive<T extends { deletedAt?: Timestamp | null }>(record: T): boolean {

@@ -16,12 +16,55 @@ export class MemoryRemote implements RemoteStore {
   async push<E extends UserEntity>(entity: E, rows: EntityMap[E][]): Promise<EntityMap[E][]> {
     if (!this.online) throw new Error('offline');
     const t = this.table(entity);
-    return rows.map((r) => {
+    // Like SupabaseRemote: a payment's removal reaches the server before new marks.
+    const ordered =
+      entity === 'cobros'
+        ? [...rows].sort((a, b) => Number(!!b.deletedAt) - Number(!!a.deletedAt))
+        : rows;
+    return ordered.map((r) => {
       const cur = t.get(r.id)?.row as EntityMap[E] | undefined;
       if (cur && Date.parse(r.updatedAt) <= Date.parse(cur.updatedAt)) return structuredClone(cur);
-      t.set(r.id, { row: structuredClone(r), seq: ++this.seq });
-      return structuredClone(r);
+      const row = structuredClone(r);
+      if (entity === 'cobros') this.onePaymentPerBatch(row as EntityMap['cobros']);
+      t.set(r.id, { row, seq: ++this.seq });
+      return structuredClone(row);
     });
+  }
+
+  /** Mirrors sync_cobro: one active payment per batch, the newest wins. */
+  private onePaymentPerBatch(incoming: EntityMap['cobros']) {
+    const t = this.table('cobros');
+    const others = [...t.values()].filter((x) => {
+      const c = x.row as EntityMap['cobros'];
+      return (
+        c.id !== incoming.id &&
+        c.institutionId === incoming.institutionId &&
+        c.period === incoming.period
+      );
+    });
+    const active = others.find((x) => !(x.row as EntityMap['cobros']).deletedAt);
+    if (active) {
+      const row = active.row as EntityMap['cobros'];
+      if (Date.parse(incoming.updatedAt) > Date.parse(row.updatedAt)) {
+        t.set(row.id, {
+          row: {
+            ...row,
+            deletedAt: incoming.deletedAt ?? incoming.updatedAt,
+            updatedAt: incoming.updatedAt,
+          },
+          seq: ++this.seq,
+        });
+      } else if (!incoming.deletedAt) {
+        incoming.deletedAt = row.updatedAt;
+      }
+    } else if (!incoming.deletedAt) {
+      const removedAt = Math.max(
+        ...others.map((x) => Date.parse((x.row as EntityMap['cobros']).updatedAt)),
+      );
+      if (Date.parse(incoming.updatedAt) <= removedAt) {
+        incoming.deletedAt = new Date(removedAt).toISOString();
+      }
+    }
   }
 
   async pull<E extends Entity>(

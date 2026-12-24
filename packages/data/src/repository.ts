@@ -59,6 +59,13 @@ export const guardiasBatchCommitKey = (key: string) => `commit:guardias:${key}`;
  * Offline-first repository: every write lands on the device first and is queued in the
  * outbox in the same transaction, so nothing is lost without signal.
  */
+/**
+ * Stored stamps this far ahead of this device's clock are not followed: a device whose clock was
+ * set years ahead would otherwise drag every later change along with it.
+ */
+const MAX_CLOCK_LEAD_MS = 24 * 60 * 60 * 1000;
+let warnedFarAhead = false;
+
 export class LocalRepository {
   constructor(
     private readonly db: SunDatabase,
@@ -82,22 +89,71 @@ export class LocalRepository {
     return alive(await this.db.guardias.where('date').between(from, to, true, true).toArray());
   }
 
+  /**
+   * Every local write (create, edit, remove, restore) is stamped after what this device already
+   * holds for it: the stored version of the same record and, for a payment, every payment of its
+   * batch (the server keeps one per batch and drops a mark that is not newer than the last unmark).
+   * What is stored includes what came from the server, so a clock behind another device's still
+   * writes changes that count, also after the app is closed. Only sync stamps move, never a date
+   * the person sees (paidOn, a guardia's date). Must run inside a transaction over the table.
+   */
+  private async stampAfterStored<E extends UserEntity>(
+    entity: E,
+    record: EntityMap[E],
+  ): Promise<EntityMap[E]> {
+    const table = this.db.entityTable(entity);
+    const related: Array<{ updatedAt: string }> = [];
+    const stored = (await table.get(record.id)) as EntityMap[E] | undefined;
+    if (stored) related.push(stored);
+    if (entity === 'cobros') {
+      const cobro = record as Cobro;
+      related.push(
+        ...(await this.db.cobros
+          .where('[institutionId+period]')
+          .equals([cobro.institutionId, cobro.period])
+          .toArray()),
+      );
+    }
+    const limit = Date.parse(this.clock.now()) + MAX_CLOCK_LEAD_MS;
+    let latest = Number.NEGATIVE_INFINITY;
+    for (const other of related) {
+      const at = Date.parse(other.updatedAt);
+      if (Number.isNaN(at)) continue;
+      if (at > limit) {
+        if (!warnedFarAhead) {
+          warnedFarAhead = true;
+          console.warn('Sun: ignoring a sync stamp more than a day ahead of this device');
+        }
+        continue;
+      }
+      if (at > latest) latest = at;
+    }
+    const own = Date.parse(record.updatedAt);
+    if (!Number.isFinite(latest) || own > latest) return record;
+    const at = new Date(latest + 1).toISOString();
+    return {
+      ...record,
+      updatedAt: at,
+      // A removal keeps deletedAt equal to updatedAt; a new record keeps createdAt equal to it.
+      deletedAt: record.deletedAt && record.deletedAt === record.updatedAt ? at : record.deletedAt,
+      createdAt: record.createdAt === record.updatedAt ? at : record.createdAt,
+    };
+  }
+
   /** Saves a record as given (callers build it with the core factories) and queues it. */
   async save<E extends UserEntity>(entity: E, record: EntityMap[E]): Promise<EntityMap[E]> {
-    const saved =
+    const given =
       entity === 'profiles' && this.db.accountId ? { ...record, id: this.db.accountId } : record;
-    await this.db.transaction(
-      'rw',
-      [this.db.entityTable(entity), this.db.outbox, this.db.meta],
-      async () => {
-        if (this.db.accountId && (await this.db.meta.get(ACCOUNT_DELETION_KEY))) {
-          throw new Error('account_deleted');
-        }
-        await this.db.entityTable(entity).put(saved);
-        await this.db.outbox.add({ entity, id: saved.id, queuedAt: this.clock.now() });
-      },
-    );
-    return saved;
+    const tables = [this.db.entityTable(entity), this.db.outbox, this.db.meta];
+    return this.db.transaction('rw', tables, async () => {
+      if (this.db.accountId && (await this.db.meta.get(ACCOUNT_DELETION_KEY))) {
+        throw new Error('account_deleted');
+      }
+      const saved = await this.stampAfterStored(entity, given);
+      await this.db.entityTable(entity).put(saved);
+      await this.db.outbox.add({ entity, id: saved.id, queuedAt: this.clock.now() });
+      return saved;
+    });
   }
 
   /** Validate and record a payment against one consistent local snapshot. */
@@ -139,9 +195,10 @@ export class LocalRepository {
             throw new Error('Tarifa bloqueada: calendário de feriados não validado');
           }
         }
-        await this.db.cobros.put(record);
-        await this.db.outbox.add({ entity: 'cobros', id: record.id, queuedAt: this.clock.now() });
-        return record;
+        const saved = await this.stampAfterStored('cobros', record);
+        await this.db.cobros.put(saved);
+        await this.db.outbox.add({ entity: 'cobros', id: saved.id, queuedAt: this.clock.now() });
+        return saved;
       },
     );
   }
@@ -178,7 +235,7 @@ export class LocalRepository {
           throw new GuardiaConflictError('guardia_changed');
         const cobros = await this.db.cobros.filter((c) => c.deletedAt === null).toArray();
         if (isGuardiaLocked(current, cobros)) throw new LockedError(current.id);
-        const deleted = softDelete(current, this.clock);
+        const deleted = await this.stampAfterStored('guardias', softDelete(current, this.clock));
         const expiresAt = Date.now() + UNDO_WINDOW_MS;
         await this.db.guardias.put(deleted);
         await this.db.outbox.add({
@@ -213,15 +270,16 @@ export class LocalRepository {
           throw new LockedError(expected.id);
         if (expiresAt !== undefined && Date.now() >= expiresAt)
           throw new UndoExpiredError('undo_expired');
-        await this.db.guardias.put(restored);
+        const saved = await this.stampAfterStored('guardias', restored);
+        await this.db.guardias.put(saved);
         await this.db.outbox.add({
           entity: 'guardias',
-          id: restored.id,
+          id: saved.id,
           queuedAt: this.clock.now(),
         });
         if (expiresAt !== undefined && Date.now() >= expiresAt)
           throw new UndoExpiredError('undo_expired');
-        return restored;
+        return saved;
       },
     );
   }
@@ -301,9 +359,12 @@ export class LocalRepository {
           }
         }
         const queuedAt = this.clock.now();
+        const saved: Guardia[] = [];
         for (const guardia of guardias) {
-          await this.db.guardias.put(guardia);
-          await this.db.outbox.add({ entity: 'guardias', id: guardia.id, queuedAt });
+          const stamped = await this.stampAfterStored('guardias', guardia);
+          await this.db.guardias.put(stamped);
+          await this.db.outbox.add({ entity: 'guardias', id: stamped.id, queuedAt });
+          saved.push(stamped);
         }
         if (idempotencyKey) {
           const ids = guardias.map((g) => g.id);
@@ -315,7 +376,7 @@ export class LocalRepository {
             },
           ]);
         }
-        return [...guardias];
+        return saved;
       },
     );
   }
