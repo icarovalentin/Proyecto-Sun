@@ -13,6 +13,7 @@ import { keyboardScrollDelta } from '../src/ui/keyboardScroll';
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 function openSheet(height: number) {
@@ -109,25 +110,55 @@ describe('folha com o teclado do celular aberto (Chrome)', () => {
   it('devolve à folha a faixa da barra de baixo do Chrome, que 100lvh mostra ao abrir o teclado', () => {
     const s = openSheet(800);
     const base = document.querySelector('[data-sheet-base]')!;
-    const large = document.querySelector('[data-sheet-large]')!;
     vi.spyOn(base, 'getBoundingClientRect').mockReturnValue({ top: 550, bottom: 550 } as DOMRect);
-    const largeRect = vi
-      .spyOn(large, 'getBoundingClientRect')
-      .mockReturnValue({ height: 800 } as DOMRect);
-    // Keyboard closed: 100lvh is read as it stands.
+    // 100lvh is read on an element made for each reading (Chrome keeps the old height on one
+    // already in the page).
+    let large = 800;
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      const height = this.hasAttribute('data-sheet-large') ? large : 0;
+      return { top: 0, bottom: height, height } as DOMRect;
+    });
     s.keyboard(550);
     expect(s.sheet.style.bottom).toBe('0px');
-    // Keyboard open (Questão's numbers): Chrome reports 201.5 px visible, 100lvh drops 56 px.
     act(() => s.field.focus());
-    largeRect.mockReturnValue({ height: 744 } as DOMRect);
+    // While the keyboard opens, 100lvh drops before the keyboard counts as open: the largest
+    // value seen with it closed is kept.
+    large = 744;
+    s.keyboard(520);
+    expect(s.sheet.style.bottom).toBe('0px');
+    // Open (Questão's numbers): Chrome reports 201.5 px visible, 100lvh is 56 px lower.
     s.keyboard(201.5);
     expect(s.sheet.style.bottom).toBe('293px');
     expect(s.sheet.style.maxHeight).toBe('258px');
     // A browser without that bar: 100lvh stays, nothing is added.
-    largeRect.mockReturnValue({ height: 800 } as DOMRect);
+    large = 800;
     s.keyboard(256);
     expect(s.sheet.style.bottom).toBe('294px');
     expect(s.sheet.style.maxHeight).toBe('256px');
+  });
+
+  it('ao girar o celular, começa de novo a medida de 100lvh', () => {
+    const s = openSheet(800);
+    const base = document.querySelector('[data-sheet-base]')!;
+    vi.spyOn(base, 'getBoundingClientRect').mockReturnValue({ top: 550, bottom: 550 } as DOMRect);
+    let large = 800;
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      const height = this.hasAttribute('data-sheet-large') ? large : 0;
+      return { top: 0, bottom: height, height } as DOMRect;
+    });
+    s.keyboard(550);
+    act(() => s.field.focus());
+    // Turned sideways: the old 800 no longer counts.
+    vi.stubGlobal('innerWidth', window.innerWidth + 400);
+    large = 400;
+    s.keyboard(550);
+    s.keyboard(300);
+    expect(s.sheet.style.bottom).toBe('250px');
+    expect(s.sheet.style.maxHeight).toBe('300px');
   });
 
   it('o botão principal não achata quando a folha fica baixa', () => {

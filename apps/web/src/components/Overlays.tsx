@@ -557,7 +557,6 @@ function mainActionAfter(sheet: HTMLElement, field: HTMLElement): HTMLElement | 
 function useSheetAboveKeyboard(
   sheet: RefObject<HTMLElement | null>,
   base: RefObject<HTMLElement | null>,
-  large: RefObject<HTMLElement | null>,
 ) {
   const [room, setRoom] = useState<{ bottom: number; height: number } | null>(null);
   useEffect(() => {
@@ -567,6 +566,7 @@ function useSheetAboveKeyboard(
     let settledHeight = viewport.height;
     let movedByHand = false;
     let largeClosed = 0;
+    let measuredWidth = window.innerWidth;
     let barGap = 0;
     const diagnostics = keyboardDiagnosticsOn();
     const typingField = (): HTMLElement | null => {
@@ -588,8 +588,15 @@ function useSheetAboveKeyboard(
       // but the visible height Chrome reports still leaves that strip out. 100lvh drops by the
       // same strip when the keyboard opens (Questão, 24/12: 56 px), so it is added back. Where
       // there is no such bar (other browsers, the app), 100lvh does not move and nothing changes.
-      const largeNow = large.current?.getBoundingClientRect().height ?? 0;
-      if (!keyboardOpen) largeClosed = largeNow;
+      // Turning the phone changes 100lvh: start over from what the new width shows.
+      if (window.innerWidth !== measuredWidth) {
+        measuredWidth = window.innerWidth;
+        largeClosed = 0;
+      }
+      const largeNow = largeViewportHeight();
+      // The largest value seen with the keyboard closed: 100lvh already drops while the
+      // keyboard is opening, before it counts as open (Questão, 24/12).
+      if (!keyboardOpen) largeClosed = Math.max(largeClosed, largeNow);
       barGap = keyboardOpen ? Math.min(Math.max(0, largeClosed - largeNow), MAX_BAR_GAP) : 0;
       const visible = viewport.height + barGap;
       const covered = Math.max(0, bottomOfPage - viewport.offsetTop - visible);
@@ -685,8 +692,31 @@ function useSheetAboveKeyboard(
       window.removeEventListener('touchmove', onHand);
       window.removeEventListener('wheel', onHand);
     };
-  }, [sheet, base, large]);
+  }, [sheet, base]);
   return room;
+}
+
+/**
+ * 100lvh read from an element made for the reading: Chrome keeps the old height on an element
+ * already in the page (Questão and Robin, 24/12: 661.7 there, 605.7 on a new one).
+ */
+function largeViewportHeight(): number {
+  const probe = document.createElement('div');
+  probe.setAttribute('data-sheet-large', '');
+  probe.setAttribute('aria-hidden', 'true');
+  Object.assign(probe.style, {
+    position: 'fixed',
+    left: '0',
+    top: '0',
+    width: '0',
+    height: '100lvh',
+    pointerEvents: 'none',
+    visibility: 'hidden',
+  });
+  document.body.appendChild(probe);
+  const height = probe.getBoundingClientRect().height;
+  probe.remove();
+  return height;
 }
 
 /** Chrome's bottom bar is about 56 px; a bigger drop of 100lvh is not that bar. */
@@ -825,8 +855,7 @@ export function SolSheet({
     closeRef.current(),
   );
   const baseRef = useRef<HTMLDivElement>(null);
-  const largeRef = useRef<HTMLDivElement>(null);
-  const keyboardRoom = useSheetAboveKeyboard(overlayRef, baseRef, largeRef);
+  const keyboardRoom = useSheetAboveKeyboard(overlayRef, baseRef);
 
   const reducedMotion = () =>
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -1120,20 +1149,6 @@ export function SolSheet({
           bottom: 0,
           width: 0,
           height: 0,
-          pointerEvents: 'none',
-          visibility: 'hidden',
-        }}
-      />
-      <div
-        ref={largeRef}
-        aria-hidden="true"
-        data-sheet-large=""
-        style={{
-          position: 'fixed',
-          left: 0,
-          top: 0,
-          width: 0,
-          height: '100lvh',
           pointerEvents: 'none',
           visibility: 'hidden',
         }}
