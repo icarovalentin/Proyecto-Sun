@@ -2,10 +2,11 @@ import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createClient } from '@supabase/supabase-js';
 import type { SupabaseClient } from '@sun/data';
-import { createAuthController } from '../src/data/auth';
+import { createAuthController, SESSION_NOT_SAVED, SIGN_OUT_NOT_SAVED } from '../src/data/auth';
 import {
   closeSessionStoreForTests,
   durableSessionStorage,
+  failSessionStoreForTests,
   whileSigningOut,
 } from '../src/data/sessionStore';
 
@@ -88,7 +89,7 @@ describe('sessão guardada no IndexedDB', () => {
     expect(b).toBe(SESSION);
   });
 
-  it('sem IndexedDB, o app funciona nesta abertura e não traz sessão antiga do localStorage', async () => {
+  it('sem IndexedDB, nenhuma sessão é lida (nem a antiga do localStorage) e entrar dá erro', async () => {
     await closeSessionStoreForTests();
     vi.stubGlobal('indexedDB', undefined);
     const { data, area } = memoryArea();
@@ -96,9 +97,25 @@ describe('sessão guardada no IndexedDB', () => {
     const storage = durableSessionStorage(() => area);
     expect(await storage.getItem(KEY)).toBeNull();
     const fresh = JSON.stringify({ access_token: 'new', user: { id: 'u-2' } });
-    await storage.setItem(KEY, fresh);
-    expect(await storage.getItem(KEY)).toBe(fresh);
+    await expect(storage.setItem(KEY, fresh)).rejects.toThrow();
+    expect(await storage.getItem(KEY)).toBeNull();
     await closeSessionStoreForTests();
+  });
+
+  it('uma renovação atrasada de outra aba não grava por cima de uma saída nem de outra conta', async () => {
+    const { area } = memoryArea();
+    const tab1 = durableSessionStorage(() => area);
+    const tab2 = durableSessionStorage(() => area);
+    await tab1.setItem(KEY, SESSION);
+    expect(await tab2.getItem(KEY)).toBe(SESSION);
+    await tab1.removeItem(KEY);
+    await tab2.setItem(KEY, JSON.stringify({ access_token: 'late', user: { id: 'u-1' } }));
+    expect(await tab1.getItem(KEY)).toBeNull();
+    const other = JSON.stringify({ access_token: 'b', user: { id: 'u-b' } });
+    await tab1.setItem(KEY, other);
+    await tab2.setItem(KEY, JSON.stringify({ access_token: 'late-2', user: { id: 'u-1' } }));
+    await reopen();
+    expect(await durableSessionStorage(() => area).getItem(KEY)).toBe(other);
   });
 
   it('durante a saída o SDK não vê a sessão, e nenhuma renovação a grava de novo', async () => {
@@ -228,7 +245,7 @@ describe('saída e entrada com o cliente real do Supabase', () => {
       data.set(STORAGE_KEY, legacySession());
       return make();
     };
-    return { client: make(), logouts, signIns, reopenApp };
+    return { data, area, client: make(), logouts, signIns, reopenApp };
   }
 
   const userOf = async (client: SupabaseClient) =>
@@ -366,5 +383,74 @@ describe('saída e entrada com o cliente real do Supabase', () => {
     expect(session?.user.id).toBe('u-real');
     expect(session?.access_token).not.toBe('fictional-access');
     expect(server.live.get(session!.access_token)).toBe('u-real');
+  });
+
+  // Robin, 24/12 (91 of 96): the four cases below brought A back or lost B.
+
+  it('sem internet, se a exclusão falha: a saída é avisada, a sessão some nesta abertura e A não volta', async () => {
+    vi.stubGlobal('navigator', { onLine: false });
+    const { data, client, logouts, reopenApp } = realSetup(
+      async () => new Response(null, { status: 204 }),
+    );
+    expect(await userOf(client)).toBe('u-real');
+    const ctrl = createAuthController(client, { native: false });
+    failSessionStoreForTests((mode) => mode === 'readwrite');
+    expect(await ctrl.signOut()).toEqual({ ok: false, message: SIGN_OUT_NOT_SAVED });
+    expect(logouts()).toHaveLength(0);
+    expect(await userOf(client)).toBeNull();
+    // Opening again (the failure is gone): the removal is retried, and A stays out.
+    expect(await userOf(await reopenApp())).toBeNull();
+    expect(data.has('sun:session-removal-pending')).toBe(false);
+    expect(await userOf(await reopenApp())).toBeNull();
+  });
+
+  it('com o IndexedDB indisponível por um tempo, B não entra (aviso de erro) e A não volta depois', async () => {
+    const server = slowLogoutServer();
+    server.release();
+    const { client, reopenApp } = realSetup(server.answer);
+    expect(await userOf(client)).toBe('u-real');
+    const ctrl = createAuthController(client, { native: false });
+    failSessionStoreForTests(() => true);
+    expect(await ctrl.signOut()).toEqual({ ok: false, message: SIGN_OUT_NOT_SAVED });
+    expect(await ctrl.signInWithEmail('b@example.invalid', 'fictional')).toEqual({
+      ok: false,
+      message: SESSION_NOT_SAVED,
+    });
+    expect(await userOf(client)).toBeNull();
+    const reopened = await reopenApp();
+    expect(await userOf(reopened)).toBeNull();
+    expect(await userOf(await reopenApp())).toBeNull();
+  });
+
+  it('uma renovação atrasada de outra aba não traz A de volta depois da saída', async () => {
+    const { area, client, reopenApp } = realSetup(async () => new Response(null, { status: 204 }));
+    const otherTab = durableSessionStorage(() => area);
+    const seenByOtherTab = await otherTab.getItem(STORAGE_KEY);
+    expect(seenByOtherTab).not.toBeNull();
+    const ctrl = createAuthController(client, { native: false });
+    expect(await ctrl.signOut()).toEqual({ ok: true });
+    const refreshed = JSON.parse(seenByOtherTab!) as Record<string, unknown>;
+    await otherTab.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ ...refreshed, access_token: 'fictional-refreshed' }),
+    );
+    expect(await userOf(client)).toBeNull();
+    expect(await userOf(await reopenApp())).toBeNull();
+  });
+
+  it('se a gravação de B falha, o login não aparece como feito e nada volta ao reabrir', async () => {
+    const server = slowLogoutServer();
+    server.release();
+    const { client, reopenApp } = realSetup(server.answer);
+    const ctrl = createAuthController(client, { native: false });
+    expect(await ctrl.signOut()).toEqual({ ok: true });
+    failSessionStoreForTests((mode) => mode === 'readwrite');
+    expect(await ctrl.signInWithEmail('b@example.invalid', 'fictional')).toEqual({
+      ok: false,
+      message: SESSION_NOT_SAVED,
+    });
+    expect(await userOf(client)).toBeNull();
+    failSessionStoreForTests(null);
+    expect(await userOf(await reopenApp())).toBeNull();
   });
 });

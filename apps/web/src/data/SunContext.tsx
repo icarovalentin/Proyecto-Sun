@@ -13,6 +13,7 @@ import { SupabaseRemote, type RemoteStore } from '@sun/data';
 import {
   createAuthController,
   createBrowserSupabaseClient,
+  SIGN_OUT_NOT_SAVED,
   type AuthController,
   type AuthResult,
   type AuthUser,
@@ -27,6 +28,9 @@ export interface SunAuthContext {
   recovering: boolean;
   callbackError: boolean;
   dismissCallbackError: () => void;
+  /** The last sign-out ended the session here but could not be saved; it is retried on opening. */
+  signOutNotSaved?: boolean;
+  dismissSignOutNotSaved?: () => void;
   updatePassword: (password: string) => Promise<AuthResult>;
   cancelRecovery: () => Promise<AuthResult>;
   client: AuthController['client'];
@@ -96,6 +100,7 @@ export function SunProvider({
   const [sessionUser, setUser] = useState<AuthUser | null>(null);
   const [recovering, setRecovering] = useState(false);
   const [callbackError, setCallbackError] = useState(false);
+  const [signOutNotSaved, setSignOutNotSaved] = useState(false);
   const user = recovering ? null : sessionUser;
   const accountId = user?.id ?? null;
   const activeUser = useRef<string | null>(null);
@@ -366,6 +371,8 @@ export function SunProvider({
       recovering,
       callbackError,
       dismissCallbackError: () => setCallbackError(false),
+      signOutNotSaved,
+      dismissSignOutNotSaved: () => setSignOutNotSaved(false),
       updatePassword: async (value) => {
         const res = await authCtrl.updatePassword(value);
         if (res.ok) {
@@ -392,12 +399,26 @@ export function SunProvider({
       },
       signOut: async () => {
         const res = await authCtrl.signOut();
-        if (res.ok && activeUser.current === accountId) applyUser(null);
+        // A sign-out that could not be saved still ends the session in this run: the account's
+        // data stops showing, and the removal is tried again when the app opens.
+        const notSaved = !res.ok && res.message === SIGN_OUT_NOT_SAVED;
+        setSignOutNotSaved(notSaved);
+        if ((res.ok || notSaved) && activeUser.current === accountId) applyUser(null);
         return res;
       },
       deleteAccount,
     }),
-    [authCtrl, authLoading, user, recovering, callbackError, accountId, applyUser, deleteAccount],
+    [
+      authCtrl,
+      authLoading,
+      user,
+      recovering,
+      callbackError,
+      signOutNotSaved,
+      accountId,
+      applyUser,
+      deleteAccount,
+    ],
   );
 
   const sync = useMemo<SunSyncContext>(

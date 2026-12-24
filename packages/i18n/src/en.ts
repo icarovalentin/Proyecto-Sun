@@ -991,6 +991,9 @@ export const en: Catalog = {
   'sw.updateDirtyConfirm': 'Reload anyway',
   'sw.updateAwaitingReload': 'The new version is ready; reload once you finish this form.',
   'sw.updateOfflineDeferred': 'Offline: keeping your cached version so you lose nothing.',
+  'logout.notSaved':
+    "We couldn't finish signing out on this device. We'll try again when you open Sun.",
+  'logout.notSavedOk': 'Got it',
   'syncErr.title': 'Could not sync',
   'syncErr.sub':
     'Last attempt {when} · {count, plural, one {# unsynced change} other {# unsynced changes}}',

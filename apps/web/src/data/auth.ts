@@ -8,7 +8,12 @@ import {
   webAuthCallback,
 } from './authCallback';
 import { createEnvironmentDebugAccountGuard, type DebugAccountGuard } from './debugAccountGuard';
-import { durableSessionStorage, whileSigningOut } from './sessionStore';
+import { durableSessionStorage, whileSigningIn, whileSigningOut } from './sessionStore';
+
+/** A sign-out that ended this run's session but could not be saved on the device. */
+export const SIGN_OUT_NOT_SAVED = 'signout_not_saved';
+/** A sign-in that the server accepted but that could not be saved on the device. */
+export const SESSION_NOT_SAVED = 'session_not_saved';
 
 export interface AuthUser {
   id: string;
@@ -98,39 +103,17 @@ export function createBrowserSupabaseClient(
     auth: {
       persistSession: true,
       autoRefreshToken: true,
+      // The session is kept in IndexedDB, committed to disk, so signing in and out survives
+      // closing Chrome right away (see sessionStore.ts). Debug builds use the same storage and
+      // only accept their test accounts.
       ...(debugGuard.enabled
         ? {
             storageKey: 'sun-debug-auth',
-            storage: {
-              getItem: async (key: string) => {
-                try {
-                  const value = debugStorageArea()?.getItem(key);
-                  if (!value) return null;
-                  return isAllowedDebugSession(value, debugGuard) ? value : null;
-                } catch {
-                  return null;
-                }
-              },
-              setItem: async (key: string, value: string) => {
-                if (!isAllowedDebugSession(value, debugGuard)) return;
-                try {
-                  debugStorageArea()?.setItem(key, value);
-                } catch {
-                  // Storage full or unavailable: the session simply is not persisted.
-                }
-              },
-              removeItem: async (key: string) => {
-                try {
-                  debugStorageArea()?.removeItem(key);
-                } catch {
-                  // Storage unavailable: nothing to remove.
-                }
-              },
-            },
+            storage: durableSessionStorage(debugStorageArea, (value) =>
+              isAllowedDebugSession(value, debugGuard),
+            ),
           }
-        : // The session is kept in IndexedDB, committed to disk, so signing in and out survives
-          // closing Chrome right away (see sessionStore.ts). Debug builds keep localStorage.
-          { storage: durableSessionStorage(() => window.localStorage) }),
+        : { storage: durableSessionStorage(() => window.localStorage) }),
       detectSessionInUrl: !debugGuard.enabled && !native,
       flowType: native ? 'pkce' : 'implicit',
     },
@@ -250,7 +233,7 @@ export function createAuthController(
     }
     rememberBounded(attemptedCodes, code, 16);
     try {
-      const { error } = await client.auth.exchangeCodeForSession(code);
+      const { error } = await whileSigningIn(() => client.auth.exchangeCodeForSession(code));
       if (error) currentOnError?.();
     } catch {
       currentOnError?.();
@@ -321,8 +304,8 @@ export function createAuthController(
    * the server answers. Without a connection nothing is sent: this device signs out at once and the
    * server session runs out on its own; the token is never kept on disk to revoke it later.
    */
-  async function endSession() {
-    if (!client) return;
+  async function endSession(): Promise<boolean> {
+    if (!client) return true;
     const { data } = await client.auth.getSession();
     const token = data.session?.access_token ?? null;
     const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
@@ -338,8 +321,31 @@ export function createAuthController(
     // Session writes are held back only while this device signs out, not while the server answers:
     // someone signing in meanwhile keeps the new session. The storage hides the session meanwhile,
     // so the SDK removes it without a second request.
-    await whileSigningOut(() => client.auth.signOut({ scope: 'local' }).catch(() => undefined));
+    const saved = await removeFromDevice();
     await waitForServerSignOut(serverSignOutWaitMs);
+    return saved;
+  }
+
+  /**
+   * Removes the session from this device. Returns false when the removal could not be saved: the
+   * session is then hidden for this run and removed again when the app opens (sessionStore.ts), and
+   * the SDK still finishes signing out so the app stops showing the account.
+   */
+  async function removeFromDevice(): Promise<boolean> {
+    if (!client) return true;
+    return whileSigningOut(async () => {
+      let saved = true;
+      // Each failed removal of one of the SDK's keys stops it; once noted, the next try goes on.
+      for (let attempt = 0; attempt < 4; attempt++) {
+        try {
+          await client.auth.signOut({ scope: 'local' });
+          return saved;
+        } catch {
+          saved = false;
+        }
+      }
+      return false;
+    });
   }
 
   const checkedOnServer = new Set<string>();
@@ -360,7 +366,7 @@ export function createAuthController(
       if (status === 401 || status === 403) {
         const current = (await client.auth.getSession()).data.session;
         if (current?.access_token !== token) return;
-        await whileSigningOut(() => client.auth.signOut({ scope: 'local' }));
+        await removeFromDevice();
       }
     } catch {
       // No answer: keep the session; the next opening asks again.
@@ -506,12 +512,20 @@ export function createAuthController(
       if (!client) return { ok: false, message: 'not_configured' };
       if (debugGuard.enabled) return blocked();
       await waitForServerSignOut(signInWaitMs);
-      const { data, error } = await client.auth.signInWithOAuth({
-        provider: 'google',
-        options: native
-          ? { redirectTo: redirectTo(), skipBrowserRedirect: true }
-          : { redirectTo: redirectTo() },
-      });
+      let result;
+      try {
+        result = await whileSigningIn(() =>
+          client.auth.signInWithOAuth({
+            provider: 'google',
+            options: native
+              ? { redirectTo: redirectTo(), skipBrowserRedirect: true }
+              : { redirectTo: redirectTo() },
+          }),
+        );
+      } catch {
+        return { ok: false, message: SESSION_NOT_SAVED };
+      }
+      const { data, error } = result;
       if (error) return { ok: false, message: error.message };
       if (native) {
         if (!data.url) return { ok: false, message: 'external_browser' };
@@ -528,11 +542,20 @@ export function createAuthController(
       if (!client) return { ok: false, message: 'not_configured' };
       if (!debugGuard.isAllowedEmail(email)) return blocked();
       await waitForServerSignOut(signInWaitMs);
-      const { data, error } = await client.auth.signUp({
-        email: email.trim(),
-        password,
-        options: { emailRedirectTo: redirectTo(), data: { sun_signup_onboarding: 1 } },
-      });
+      let result;
+      try {
+        result = await whileSigningIn(() =>
+          client.auth.signUp({
+            email: email.trim(),
+            password,
+            options: { emailRedirectTo: redirectTo(), data: { sun_signup_onboarding: 1 } },
+          }),
+        );
+      } catch {
+        // The server accepted it, but the session could not be saved on this device.
+        return { ok: false, message: SESSION_NOT_SAVED };
+      }
+      const { data, error } = result;
       if (error) return { ok: false, message: error.message };
       if (data.session && !(await checkSession(data.session))) return blocked();
       return { ok: true, needsConfirmation: !data.session };
@@ -542,10 +565,20 @@ export function createAuthController(
       if (!client) return { ok: false, message: 'not_configured' };
       if (!debugGuard.isAllowedEmail(email)) return blocked();
       await waitForServerSignOut(signInWaitMs);
-      const { data, error } = await client.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      });
+      let result;
+      try {
+        result = await whileSigningIn(() =>
+          client.auth.signInWithPassword({
+            email: email.trim(),
+            password,
+          }),
+        );
+      } catch {
+        // The server accepted it, but the session could not be saved on this device: the sign-in
+        // is not reported as done.
+        return { ok: false, message: SESSION_NOT_SAVED };
+      }
+      const { data, error } = result;
       if (error) return { ok: false, message: error.message };
       if (!debugGuard.enabled) return { ok: true };
       const responseUser = data?.user ?? null;
@@ -581,9 +614,9 @@ export function createAuthController(
 
     async signOut() {
       if (!client) return { ok: true };
-      await endSession();
+      const saved = await endSession();
       setRecovery(null);
-      return { ok: true };
+      return saved ? { ok: true } : { ok: false, message: SIGN_OUT_NOT_SAVED };
     },
 
     async deleteAccount() {

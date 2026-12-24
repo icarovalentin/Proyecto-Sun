@@ -1003,6 +1003,9 @@ export const ptBR: Catalog = {
     'A nova versão já está pronta; recarregue quando terminar este formulário.',
   'sw.updateOfflineDeferred':
     'Sem conexão: seguimos usando a versão salva para você não perder nada.',
+  'logout.notSaved':
+    'Não conseguimos encerrar a sessão neste aparelho. Vamos tentar de novo quando você abrir o Sun.',
+  'logout.notSavedOk': 'Entendi',
   'syncErr.title': 'Não foi possível sincronizar',
   'syncErr.sub':
     'Última tentativa {when} · {count, plural, one {# alteração} other {# alterações}} sem enviar',

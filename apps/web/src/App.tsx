@@ -719,6 +719,42 @@ function SunShellRouter({
       }
     >
       {!online && <OfflineBanner pendingChanges={state.pendingChanges} t={t} />}
+      {auth.signOutNotSaved && (
+        <div
+          role="alert"
+          style={{
+            margin: '10px 16px 0px',
+            padding: '10px 14px',
+            borderRadius: 18,
+            background: 'var(--amb-bg)',
+            color: 'var(--amb-ink)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 10,
+            fontSize: 12.5,
+            fontWeight: 700,
+          }}
+        >
+          <span>{t.t('logout.notSaved')}</span>
+          <button
+            type="button"
+            onClick={() => auth.dismissSignOutNotSaved?.()}
+            style={{
+              height: 30,
+              padding: '0 12px',
+              borderRadius: 15,
+              border: 'none',
+              background: 'var(--ink)',
+              color: 'var(--bg)',
+              font: '800 12px Manrope, sans-serif',
+              flexShrink: 0,
+            }}
+          >
+            {t.t('logout.notSavedOk')}
+          </button>
+        </div>
+      )}
       {online && sync.error && !syncErrorOpen && (
         <div
           role="alert"

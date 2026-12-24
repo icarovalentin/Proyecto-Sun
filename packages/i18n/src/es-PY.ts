@@ -1010,6 +1010,9 @@ export const esPY = {
     'La nueva versión ya está lista; recargá cuando termines este formulario.',
   'sw.updateOfflineDeferred':
     'Sin conexión: seguimos usando la versión guardada para que no pierdas nada.',
+  'logout.notSaved':
+    'No pudimos cerrar la sesión en este dispositivo. Lo volvemos a intentar cuando abras Sun.',
+  'logout.notSavedOk': 'Entendido',
   'syncErr.title': 'No se pudo sincronizar',
   'syncErr.sub':
     'Último intento {when} · {count, plural, one {# cambio} other {# cambios}} sin subir',
