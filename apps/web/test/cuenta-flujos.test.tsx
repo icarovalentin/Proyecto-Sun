@@ -168,6 +168,48 @@ describe('CuentaEntrarScreen no celular (web móvel)', () => {
     }
   });
 
+  it('no Chrome, quando a área visível se desloca sem mudar de altura, traz o Entrar de volta', async () => {
+    const viewport = Object.assign(new EventTarget(), { height: 800, offsetTop: 0 });
+    vi.stubGlobal('visualViewport', viewport);
+    vi.stubGlobal('innerHeight', 800);
+    const scrolled = vi.fn();
+    const originalScroll = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scrolled;
+    try {
+      const auth = createAuth();
+      const { container } = renderWith(
+        auth.controller,
+        <CuentaEntrarScreen onBack={vi.fn()} onForgot={vi.fn()} onConfirmationRequired={vi.fn()} />,
+      );
+      const footer = screen.getByRole('button', { name: 'Entrar' }).parentElement!;
+      const rect = vi.spyOn(footer, 'getBoundingClientRect');
+      rect.mockReturnValue({ bottom: 400 } as DOMRect);
+      const email = container.querySelector<HTMLInputElement>('input[type=email]')!;
+      act(() => email.focus());
+      viewport.height = 450;
+      act(() => {
+        viewport.dispatchEvent(new Event('resize'));
+      });
+      const form = email.closest('form')!;
+      expect(form.style.paddingBottom).toBe('350px');
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      scrolled.mockClear();
+
+      // The visible area moves down by 100 px with the same height: the button falls under it.
+      viewport.offsetTop = 100;
+      rect.mockReturnValue({ bottom: 600 } as DOMRect);
+      act(() => {
+        viewport.dispatchEvent(new Event('scroll'));
+      });
+      expect(form.style.paddingBottom).toBe('250px');
+      await waitFor(() => expect(scrolled).toHaveBeenCalledWith({ block: 'end' }));
+      expect(scrolled.mock.contexts.at(-1)).toBe(footer);
+    } finally {
+      Element.prototype.scrollIntoView = originalScroll;
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('o primeiro toque em Entrar com o teclado aberto envia, sem só fechar o teclado', async () => {
     const auth = createAuth();
     const { container } = renderWith(

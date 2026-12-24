@@ -44,7 +44,7 @@ const footerStyle: CSSProperties = {
  * - the Android app's WebView makes the page shorter instead, so there is no room to add, but the
  *   button at the bottom of the screen still ends up below the visible area.
  * While a field of this screen has focus, leave room when the keyboard covers the page, and after
- * every keyboard move (two frames, once the room is laid out) scroll the button into view if it is
+ * every keyboard move or shift of the visible area (two frames, once the room is laid out) scroll the button into view if it is
  * still under the visible area (visualViewport).
  */
 function useButtonAboveKeyboard(
@@ -77,10 +77,13 @@ function useButtonAboveKeyboard(
       });
     };
     viewport.addEventListener('resize', update);
+    // Chrome can also move the visible area without changing its height (offsetTop changes).
+    viewport.addEventListener('scroll', update);
     document.addEventListener('focusin', update);
     return () => {
       cancelAnimationFrame(frame);
       viewport.removeEventListener('resize', update);
+      viewport.removeEventListener('scroll', update);
       document.removeEventListener('focusin', update);
     };
   }, [page, button]);
