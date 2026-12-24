@@ -33,6 +33,7 @@ import {
   SolLink,
   SolNote,
   SolSheet,
+  sheetDragLabels,
 } from '../components/Overlays';
 import { useDirtyForm } from '../pwa/swUpdate';
 
@@ -451,7 +452,13 @@ export function LoteScreen({
       )}
 
       {paySheet && (
-        <SolSheet gap={12} onClose={() => setPaySheet(null)} label={t.t('cobro.sheetTitle')}>
+        <SolSheet
+          draggableLabels={sheetDragLabels(t)}
+          compactDrag
+          gap={12}
+          onClose={() => setPaySheet(null)}
+          label={t.t('cobro.sheetTitle')}
+        >
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span style={{ width: 14, height: 14, borderRadius: '50%', background: instColor }} />
             <span style={{ fontSize: 15, fontWeight: 800 }}>

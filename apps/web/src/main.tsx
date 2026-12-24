@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import * as Sentry from '@sentry/react';
 import { App } from './App';
 import { webAuthCallback } from './data/authCallback';
+import { installBackHandler } from './navigation/sheetBack';
 import { swUpdater } from './pwa/swUpdate';
 import { sentryOptions } from './sentryPrivacy';
 import { takeEquiposInviteFromUrl } from './routes';
@@ -19,6 +20,8 @@ const initialEquiposInvite = incomingEquiposInvite ?? pendingEquiposInvite;
 if (sentryDsn && !callback) {
   Sentry.init(sentryOptions(sentryDsn, import.meta.env.MODE));
 }
+
+installBackHandler();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

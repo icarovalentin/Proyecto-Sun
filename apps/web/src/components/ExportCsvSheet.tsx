@@ -8,7 +8,7 @@ import {
   type CsvExportRange,
   type Period,
 } from '@sun/core';
-import { SolBtn, SolIcon, SolSheet } from './Overlays';
+import { SolBtn, SolIcon, SolSheet, sheetDragLabels } from './Overlays';
 import { useSun } from '../data/SunContext';
 import { downloadFile } from '../data/fileDownload';
 
@@ -92,7 +92,14 @@ function ExportCsvSheet({
   const title = t.t('exportCsv.sheetTitle');
 
   return (
-    <SolSheet manageFocus label={title} onClose={onClose} className="sol-csv-sheet">
+    <SolSheet
+      draggableLabels={sheetDragLabels(t)}
+      compactDrag
+      manageFocus
+      label={title}
+      onClose={onClose}
+      className="sol-csv-sheet"
+    >
       <header className="sol-csv-heading">
         <div>
           <h2>{title}</h2>
