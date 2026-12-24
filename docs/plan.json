@@ -326,7 +326,7 @@
    "id": "F1-12",
    "phase": "F1",
    "title": "PWA e iPhone",
-   "what": "Manifesto, service worker, instalação pelo Safari no iPhone com dica \"Adicionar à Tela de Início\". Em 24/12, a Questão instalou o app pelo Chrome no emulador Android e ele abriu sem internet; o Robin aprovou, e a entrada já tinha passado no teste da manhã (main 16678d6, registro EVIDENCIA_F32_F112_F41_WEB_MAIN_16678d6_20261224_QUESTAO.md). Aceito pelo Icaro em 23/12 com teste na web móvel; não testado em iPhone.",
+   "what": "Manifesto, service worker, instalação pelo Safari no iPhone com dica \"Adicionar à Tela de Início\". Em 24/12, a Questão instalou o app pelo Chrome no emulador Android e ele abriu e entrou na conta com e sem internet; o Robin aprovou (main 16678d6, registro EVIDENCIA_F32_F112_F41_WEB_MAIN_16678d6_20261224_QUESTAO.md). Aceito pelo Icaro em 23/12 com teste na web móvel; não testado em iPhone.",
    "doneWhen": "o site instala no Android e no iPhone e abre sem conexão.",
    "status": "concluido"
   },
@@ -1408,7 +1408,7 @@
  "log": [
   {
    "date": "2026-12-24",
-   "text": "F1-12 concluída: o app instalado pelo Chrome no emulador Android abriu sem internet e o Robin aprovou; pela decisão do Icaro de 23/12, fecha com o teste na web móvel, sem iPhone. F4-1: os fluxos na web passaram, com CSV e JSON; falta o conteúdo do PDF e o próximo build do Android. F3-2: o e-mail de recuperar senha foi pedido às 15:52 (Brasília) e falta confirmar se chegou. Achado novo (Questão): no app instalado pelo Chrome, a barra de senhas do Chrome, acima do teclado, cobre parte do botão Entrar; fica como pendência até medir quanto cobre e se o primeiro toque funciona. MVP: 33 de 40."
+   "text": "F1-12 concluída: o app instalado pelo Chrome no emulador Android abriu e entrou na conta com e sem internet, e o Robin aprovou; pela decisão do Icaro de 23/12, fecha com o teste na web móvel, sem iPhone. F4-1: os fluxos na web passaram, com CSV e JSON; falta o conteúdo do PDF e o próximo build do Android. F3-2: o e-mail de recuperar senha foi pedido às 15:52 (Brasília) e falta confirmar se chegou. Achado novo (Questão): no app instalado pelo Chrome, a barra de senhas do Chrome, acima do teclado, cobria quase metade do botão Entrar, e um toque na parte coberta não entrava. Como o Chrome não informa a altura dessa barra, as telas de conta agora deixam 56 px a mais de espaço embaixo com o teclado aberto, para a pessoa rolar o botão acima dela. MVP: 33 de 40."
   },
   {
    "date": "2026-12-24",
