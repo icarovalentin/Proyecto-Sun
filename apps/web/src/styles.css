@@ -6416,3 +6416,15 @@ button {
     animation: none;
   }
 }
+
+/* While the "Sin internet" toast is up, every page can scroll its last item above it. The room is
+   the toast's own height plus its distance from the bottom (OfflineBanner), never less than the
+   usual room for the bottom bar. */
+html.sun-offline .sol-main,
+html.sun-offline .sol-main.sol-main--fullscreen,
+html.sun-offline .sol-main.sol-main--bare {
+  padding-bottom: max(
+    var(--sun-offline-room, 180px),
+    calc(128px + env(safe-area-inset-bottom, 0px))
+  );
+}
