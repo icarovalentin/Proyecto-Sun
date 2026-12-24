@@ -1,10 +1,16 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import 'fake-indexeddb/auto';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { DEFAULT_TIMES, type Cobro } from '@sun/core';
-import { SunDatabase, type Entity, type EntityMap, type RemoteStore } from '@sun/data';
+import {
+  LocalRepository,
+  SunDatabase,
+  type Entity,
+  type EntityMap,
+  type RemoteStore,
+} from '@sun/data';
 import { SunProvider } from '../src/data/SunContext';
 import { SunStore } from '../src/data/store';
 import { PapeleraScreen } from '../src/screens/PapeleraScreen';
@@ -144,6 +150,43 @@ describe('F3-4: payment set aside when the batch was marked on two devices', () 
     await waitFor(() =>
       expect(screen.queryByText('Marcaste este lote como cobrado en dos dispositivos')).toBeNull(),
     );
+  });
+
+  it('a swap cut off in the middle leaves the batch as it was, with the card still there', async () => {
+    const { store, mine, theirs } = await setup();
+    const snap = store.getSnapshot();
+    const [conflict] = cobroConflicts(snap.conflicts, snap.cobros);
+    const save = LocalRepository.prototype.save;
+    const spy = vi.spyOn(LocalRepository.prototype, 'save').mockImplementation(function (
+      this: LocalRepository,
+      ...args: Parameters<LocalRepository['save']>
+    ) {
+      const [entity, record] = args;
+      // The app stops right when the chosen payment would be written.
+      if (entity === 'cobros' && record.id === mine.id) return Promise.reject(new Error('cut off'));
+      return save.apply(this, args) as never;
+    } as never);
+    try {
+      await expect(store.resolveConflict(conflict!.seq, true)).rejects.toThrow('cut off');
+    } finally {
+      spy.mockRestore();
+    }
+    const after = await store.refresh();
+    expect(after.cobros.map((c) => c.id)).toEqual([theirs.id]);
+    const still = cobroConflicts(after.conflicts, after.cobros);
+    expect(still).toHaveLength(1);
+    expect(still[0]!.lost.id).toBe(mine.id);
+  });
+
+  it('Robin: a write that fails during the swap keeps the active payment', async () => {
+    const { store, mine, theirs } = await setup();
+    const seq = store.getSnapshot().conflicts.find((x) => x.entity === 'cobros')!.seq!;
+    store.db.cobros.hook('updating', (_mods, key) => {
+      if (key === mine.id) throw new Error('write interrupted');
+    });
+    await expect(store.resolveConflict(seq, true)).rejects.toThrow('write interrupted');
+    const active = (await store.db.cobros.toArray()).filter((x) => !x.deletedAt);
+    expect(active.map((x) => x.id)).toEqual([theirs.id]);
   });
 
   it('says so once, with Ver opening the Papelera', async () => {

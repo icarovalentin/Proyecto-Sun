@@ -669,6 +669,89 @@ describe('F3-4: the same batch marked as paid on two devices offline', () => {
     expect(await phone.db.trash.toArray()).toHaveLength(0);
   });
 
+  it('sets nothing aside when the batch was unmarked and marked again on the other device', async () => {
+    const { c, remote, phone, web, inst } = await twoDevices();
+    const first = await phone.repo.save('cobros', cobro(c, inst.id, '2026-12-20'));
+    await syncOnce(phone.db, remote, c);
+    await syncOnce(web.db, remote, c);
+    // The web goes offline; on the phone the batch is unmarked and marked again.
+    c.advance(60_000);
+    await phone.repo.unmarkPaid((await phone.repo.get('cobros', first.id))!);
+    c.advance(60_000);
+    const again = await phone.repo.save('cobros', cobro(c, inst.id, '2026-12-22'));
+    await syncOnce(phone.db, remote, c);
+    await syncOnce(web.db, remote, c);
+
+    expect((await web.repo.list('cobros')).map((x) => x.id)).toEqual([again.id]);
+    expect(await web.db.trash.count()).toBe(0);
+  });
+
+  it.each([
+    ['the removal reaches the server first', false],
+    ['the chosen payment reaches the server first', true],
+  ])(
+    'after "Usar este cobro" on one device, neither device warns again (%s)',
+    async (_order, chosenFirst) => {
+      const { c, remote, phone, web, inst } = await twoDevices();
+      const older = await phone.repo.save('cobros', cobro(c, inst.id, '2026-12-20'));
+      c.advance(60_000);
+      const newer = await web.repo.save('cobros', cobro(c, inst.id, '2026-12-22'));
+      await syncOnce(web.db, remote, c);
+      await syncOnce(phone.db, remote, c);
+      const [setAside] = await phone.db.trash.toArray();
+      expect((setAside!.record as Cobro).id).toBe(older.id);
+
+      // The phone swaps them, as the Papelera does: the newer one goes, the older one comes back.
+      c.advance(60_000);
+      const removedAt = c.now();
+      const chosen = {
+        ...older,
+        deletedAt: null,
+        updatedAt: new Date(Date.parse(removedAt) + 1).toISOString(),
+      };
+      const removed = { ...newer, deletedAt: removedAt, updatedAt: removedAt };
+      await phone.db.trash.delete(setAside!.seq!);
+      if (chosenFirst) {
+        await phone.repo.save('cobros', chosen);
+        await phone.repo.save('cobros', removed);
+      } else {
+        await phone.repo.save('cobros', removed);
+        await phone.repo.save('cobros', chosen);
+      }
+      await syncOnce(phone.db, remote, c);
+      await syncOnce(web.db, remote, c);
+
+      for (const side of [phone, web]) {
+        expect((await side.repo.list('cobros')).map((x) => x.id)).toEqual([older.id]);
+        expect(await side.db.trash.count()).toBe(0);
+      }
+    },
+  );
+
+  it('Robin: drops the old card when the payment that replaced it is unmarked and another marked', async () => {
+    const { c, remote, phone, web, inst } = await twoDevices();
+    const old = await phone.repo.save('cobros', cobro(c, inst.id, '2026-12-20'));
+    c.advance(60_000);
+    const newer = await web.repo.save('cobros', cobro(c, inst.id, '2026-12-22'));
+    await syncOnce(web.db, remote, c);
+    await syncOnce(phone.db, remote, c);
+    expect(await phone.db.trash.count()).toBe(1);
+
+    // The phone is offline while the web unmarks the batch and marks it again.
+    c.advance(60_000);
+    await web.repo.unmarkPaid(newer);
+    await syncOnce(web.db, remote, c);
+    c.advance(60_000);
+    await web.repo.save('cobros', cobro(c, inst.id, '2026-12-23'));
+    await syncOnce(web.db, remote, c);
+    await syncOnce(phone.db, remote, c);
+
+    expect(await phone.repo.list('cobros')).toHaveLength(1);
+    const trash = await phone.db.trash.toArray();
+    expect(trash.some((item) => (item.record as Cobro).id === old.id)).toBe(false);
+    expect(trash).toHaveLength(0);
+  });
+
   it('forgets a set-aside payment once its batch is unmarked', async () => {
     const { c, remote, phone, web, inst } = await twoDevices();
     await phone.repo.save('cobros', cobro(c, inst.id, '2026-12-20'));

@@ -27,12 +27,14 @@ export function cobroConflicts(
     if (item.entity !== 'cobros' || item.seq === undefined) continue;
     if (item.source !== 'sync' && item.source !== 'swap') continue;
     const lost = item.record as Cobro;
-    const kept = cobros.find(
-      (c) =>
-        !c.deletedAt &&
-        c.id !== lost.id &&
-        c.institutionId === lost.institutionId &&
-        c.period === lost.period,
+    // The payment that took its place; older items name none, so any active one of the batch.
+    const kept = cobros.find((c) =>
+      item.keptId
+        ? c.id === item.keptId && !c.deletedAt
+        : !c.deletedAt &&
+          c.id !== lost.id &&
+          c.institutionId === lost.institutionId &&
+          c.period === lost.period,
     );
     if (kept) found.push({ seq: item.seq, kept, lost, source: item.source });
   }

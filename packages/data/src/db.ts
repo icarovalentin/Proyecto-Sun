@@ -57,6 +57,11 @@ export interface TrashItem {
    * set aside when the person chose the other payment in the Papelera. Older items have none.
    */
   source?: 'sync' | 'import' | 'swap';
+  /**
+   * F3-4, payments only: the payment that took this one's place. The card lasts only while that
+   * payment is the batch's active one.
+   */
+  keptId?: string;
 }
 
 export interface MetaItem {

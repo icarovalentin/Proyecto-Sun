@@ -642,7 +642,17 @@ export class SunStore {
   async resolveConflict(seq: number, keepLost: boolean): Promise<void> {
     const item = await this.db.trash.get(seq);
     if (item && keepLost && item.entity === 'cobros') {
-      await this.useSetAsideCobro(item.record as Cobro);
+      // All or nothing: the batch is never left without a payment, nor with two.
+      await this.db.transaction(
+        'rw',
+        [this.db.cobros, this.db.trash, this.db.outbox, this.db.meta],
+        async () => {
+          await this.useSetAsideCobro(item.record as Cobro);
+          await this.db.trash.delete(seq);
+        },
+      );
+      await this.refreshAndPersist();
+      return;
     }
     if (item && keepLost && item.entity === 'guardias') {
       const lost = item.record as Guardia;
@@ -667,7 +677,13 @@ export class SunStore {
     const now = this.clock.now();
     let latest = Date.parse(now);
     for (const cobro of active) {
-      await this.db.trash.add({ entity: 'cobros', record: cobro, lostAt: now, source: 'swap' });
+      await this.db.trash.add({
+        entity: 'cobros',
+        record: cobro,
+        lostAt: now,
+        source: 'swap',
+        keptId: lost.id,
+      });
       await this.repo.remove('cobros', cobro.id);
       const removed = await this.repo.get('cobros', cobro.id);
       if (removed) latest = Math.max(latest, Date.parse(removed.updatedAt));
