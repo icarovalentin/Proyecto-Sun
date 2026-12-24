@@ -9,7 +9,8 @@
     "20261204020000_holiday_previous_date": "20261208141104_holiday_previous_date",
     "20261204020001_validated_calendar": "20261208141129_validated_calendar",
     "20261208000000_guardia_cobertura": "20261208153103_guardia_cobertura",
-    "20261223000000_pagos_parciales": "20261223092622_pagos_parciales"
+    "20261223000000_pagos_parciales": "20261223092622_pagos_parciales",
+    "20261223010000_pagos_within_total": "20261224021207_pagos_within_total"
   },
   "allowMissingLive": ["20261202000000_init", "20261202010000_grants"]
 }

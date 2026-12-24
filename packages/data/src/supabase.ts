@@ -120,6 +120,10 @@ function cursorMicros(timestamp: string): bigint {
 const ownerColumn = (entity: Entity) => (entity === 'profiles' ? 'id' : 'user_id');
 const PUSH_BATCH = 100;
 
+/** Pending removals first, so they free the batch before a new payment is checked. */
+const removalsFirst = <T extends { deletedAt: string | null }>(rows: T[]) =>
+  [...rows].sort((a, b) => Number(!!b.deletedAt) - Number(!!a.deletedAt));
+
 /** Supabase sync bound to an account. RLS remains the database authorization boundary. */
 export class SupabaseRemote implements RemoteStore {
   constructor(
@@ -128,12 +132,11 @@ export class SupabaseRemote implements RemoteStore {
   ) {}
 
   async push<E extends UserEntity>(entity: E, rows: EntityMap[E][]): Promise<EntityMap[E][]> {
+    if (entity === 'pagos') return this.pushRows(entity, removalsFirst(rows));
     if (entity !== 'cobros') return this.pushRows(entity, rows);
 
     const canonical: EntityMap[E][] = [];
-    // Apply pending removals before a newly marked payment of the same batch.
-    const ordered = [...rows].sort((a, b) => Number(!!b.deletedAt) - Number(!!a.deletedAt));
-    for (const row of ordered) {
+    for (const row of removalsFirst(rows)) {
       const { header } = await accountAuthorization(this.client, this.accountId);
       const { data, error } = await this.client
         .rpc('sync_cobro', {

@@ -354,6 +354,11 @@ do $$ begin
 end $$;
 set role authenticated;
 set request.jwt.claim.sub = 'aaaaaaaa-0000-4000-8000-000000000001';
+-- The batch of 2027-02 is worth 3.456.000: the two payments below complete it exactly.
+insert into public.guardias (id, institution_id, date, start_time, end_time, jornada, tipo_dia,
+  hours, rate, suggested_amount, amount, created_at, updated_at)
+values ('99999999-9999-4999-8999-999999999991', '11111111-1111-4111-8111-111111111111',
+  '2027-02-28', '07:00', '19:00', 'diurna', 'semana', 12, 288000, 3456000, 3456000, now(), now());
 insert into public.pagos (id, institution_id, period, paid_on, amount, created_at, updated_at) values
   ('77777777-7777-4777-8777-777777777771', '11111111-1111-4111-8111-111111111111', '2027-02',
    '2027-03-02', 2000000, now(), now()),
@@ -381,6 +386,8 @@ set role authenticated;
 set request.jwt.claim.sub = 'bbbbbbbb-0000-4000-8000-000000000002';
 insert into public.institutions (id,name,color,rates,times,dia_pago,created_at,updated_at)
 values ('33333333-3333-4333-8333-333333333333','Bruno','#0D9488','{}','{}',5,now(),now());
+insert into public.guardias (id,institution_id,date,start_time,end_time,jornada,tipo_dia,hours,rate,suggested_amount,amount,created_at,updated_at)
+values ('99999999-9999-4999-8999-999999999992','33333333-3333-4333-8333-333333333333','2027-02-01','07:00','19:00','diurna','semana',12,4,42,42,now(),now());
 insert into public.pagos (id,institution_id,period,paid_on,amount,created_at,updated_at)
 values ('88888888-8888-4888-8888-888888888888','33333333-3333-4333-8333-333333333333','2027-02','2027-03-02',42,now(),now());
 do $$ begin
@@ -431,6 +438,89 @@ do $$ begin
   assert (select count(*) from public.pagos)=2, 'Ana sees only her payments';
   assert (select amount from public.pagos where id='77777777-7777-4777-8777-777777777771')=2000000, 'Ana payment unchanged after Bruno attempts';
   assert not exists (select 1 from public.pagos where id='88888888-8888-4888-8888-888888888888'), 'Ana cannot read Bruno payment';
+end $$;
+
+-- Payments of one batch never add up to more than its guardias, even when two phones were offline.
+-- The refused payment is kept as deleted, so the phone gets an answer and sync goes on.
+insert into public.guardias (id, institution_id, date, start_time, end_time, jornada, tipo_dia,
+  hours, rate, suggested_amount, amount, created_at, updated_at, deleted_at)
+values
+  ('99999999-9999-4999-8999-999999999993', '11111111-1111-4111-8111-111111111111', '2027-04-01',
+   '07:00', '19:00', 'diurna', 'semana', 12, 50, 600, 600, now(), now(), null),
+  ('99999999-9999-4999-8999-999999999994', '11111111-1111-4111-8111-111111111111', '2027-04-30',
+   '19:00', '07:00', 'nocturna', 'semana', 12, 50, 400, 400, now(), now(), null),
+  -- Neither a deleted guardia nor the next month counts for April.
+  ('99999999-9999-4999-8999-999999999995', '11111111-1111-4111-8111-111111111111', '2027-04-15',
+   '07:00', '19:00', 'diurna', 'semana', 12, 50, 5000, 5000, now(), now(), now()),
+  ('99999999-9999-4999-8999-999999999996', '11111111-1111-4111-8111-111111111111', '2027-05-01',
+   '07:00', '19:00', 'diurna', 'semana', 12, 50, 1000, 1000, now(), now(), null);
+do $$
+declare
+  ips constant uuid := '11111111-1111-4111-8111-111111111111';
+  phone_a constant uuid := '66666666-6666-4666-8666-666666666661';
+  phone_b constant uuid := '66666666-6666-4666-8666-666666666662';
+  fits constant uuid := '66666666-6666-4666-8666-666666666663';
+  got public.pagos;
+begin
+  insert into public.pagos (id, institution_id, period, paid_on, amount, created_at, updated_at)
+  values (phone_a, ips, '2027-04', '2027-05-02', 600, now(), '2027-05-02T10:00:00Z') returning * into got;
+  assert got.deleted_at is null, 'the first phone payment is accepted';
+
+  insert into public.pagos (id, institution_id, period, paid_on, amount, created_at, updated_at)
+  values (phone_b, ips, '2027-04', '2027-05-02', 600, now(), '2027-05-02T11:00:00Z') returning * into got;
+  assert got.id = phone_b and got.deleted_at = got.updated_at,
+    'the second phone payment goes over the total and comes back deleted';
+
+  -- The first answer was lost: the phone sends the same upsert again.
+  insert into public.pagos (id, institution_id, period, paid_on, amount, created_at, updated_at, deleted_at)
+  values (phone_b, ips, '2027-04', '2027-05-02', 600, now(), '2027-05-02T11:00:00Z', null)
+  on conflict (id) do update set amount = excluded.amount, updated_at = excluded.updated_at,
+    deleted_at = excluded.deleted_at;
+  assert (select deleted_at is not null from public.pagos where id = phone_b), 'a retry does not revive it';
+
+  insert into public.pagos (id, institution_id, period, paid_on, amount, created_at, updated_at)
+  values (fits, ips, '2027-04', '2027-05-03', 400, now(), '2027-05-03T10:00:00Z') returning * into got;
+  assert got.deleted_at is null, 'a payment that completes the total exactly is accepted';
+
+  -- Neither a bigger amount nor bringing the refused payment back can go over the total.
+  update public.pagos set amount = 401, updated_at = '2027-05-04T10:00:00Z' where id = fits returning * into got;
+  assert got.deleted_at is not null, 'raising a payment over the total is refused';
+  update public.pagos set amount = 400, deleted_at = null, updated_at = '2027-05-04T11:00:00Z'
+    where id = fits returning * into got;
+  assert got.deleted_at is null, 'the same payment returns when it fits again';
+  update public.pagos set deleted_at = null, updated_at = '2027-05-04T12:00:00Z'
+    where id = phone_b returning * into got;
+  assert got.deleted_at is not null, 'a refused payment does not return while there is no room';
+
+  -- Raising an accepted payment counts its new amount only, not the old one too.
+  insert into public.pagos (id, institution_id, period, paid_on, amount, created_at, updated_at)
+  values ('66666666-6666-4666-8666-666666666666', ips, '2027-05', '2027-06-02', 500, now(), '2027-06-02T10:00:00Z');
+  update public.pagos set amount = 900, updated_at = '2027-06-02T11:00:00Z'
+    where id = '66666666-6666-4666-8666-666666666666' returning * into got;
+  assert got.deleted_at is null and got.amount = 900, 'raising a payment that still fits is accepted';
+
+  -- One request that removes a payment first and adds two others after.
+  insert into public.pagos (id, institution_id, period, paid_on, amount, created_at, updated_at, deleted_at)
+  values
+    (phone_a, ips, '2027-04', '2027-05-02', 600, now(), '2027-05-05T10:00:00Z', '2027-05-05T10:00:00Z'),
+    ('66666666-6666-4666-8666-666666666664', ips, '2027-04', '2027-05-05', 500, now(), '2027-05-05T10:00:01Z', null),
+    ('66666666-6666-4666-8666-666666666665', ips, '2027-04', '2027-05-05', 101, now(), '2027-05-05T10:00:02Z', null)
+  on conflict (id) do update set updated_at = excluded.updated_at, deleted_at = excluded.deleted_at;
+  assert (select sum(amount) from public.pagos
+          where institution_id = ips and period = '2027-04' and deleted_at is null) = 900,
+    'payments sent together are counted one after the other';
+
+  -- The total dropped later: payments already accepted stay, even when edited.
+  update public.guardias set deleted_at = now(), updated_at = now() + interval '1 day'
+    where id = '99999999-9999-4999-8999-999999999993';
+  insert into public.pagos (id, institution_id, period, paid_on, amount, note, created_at, updated_at)
+  values (fits, ips, '2027-04', '2027-05-03', 400, 'nota', now(), '2027-05-06T10:00:00Z')
+  on conflict (id) do update set note = excluded.note, updated_at = excluded.updated_at,
+    deleted_at = excluded.deleted_at returning * into got;
+  assert got.deleted_at is null and got.note = 'nota', 'editing the note of an accepted payment keeps it';
+  -- Moving it to another batch is checked against that batch.
+  update public.pagos set period = '2027-06', updated_at = '2027-05-07T10:00:00Z' where id = fits returning * into got;
+  assert got.deleted_at is not null, 'a batch with no guardias takes no payment';
 end $$;
 reset role;
 \echo 'RLS tests passed'

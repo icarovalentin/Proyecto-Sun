@@ -2526,6 +2526,10 @@
   {
    "date": "2026-12-23",
    "text": "EX-21: a política de privacidade passa a citar o Sentry (relatórios de erro). O texto foi comparado com o código: medições de rendimento e versão do app ficaram fora porque o app não as envia; idioma, fuso horário, ações recentes, endereços das requisições e mensagens técnicas entraram porque vão junto com o erro. Num teste local com dados fictícios e envio interceptado, o relatório também levou o identificador do usuário e, depois de tocar num plantão em Finanzas, o nome da instituição, a data, o horário e o valor. E-mail, senha e nota não saíram nesse teste. O SDK também pede ao Sentry que registre o IP. A política passa a citar tudo isso; o código não muda neste item, e a limpeza dos relatórios vem em outro PR. A v5 foi enviada às 06:27 de 23/12 (Brasília) com a política antiga dentro do app; a cópia do app é corrigida na v6. O texto final segue a decisão delegada pelo Icaro em 23/12."
+  },
+  {
+   "date": "2026-12-23",
+   "text": "V2-3 checagem no servidor: dois celulares sem internet podiam registrar pagamentos parciais que, somados, passavam do total do lote. Agora o banco confere a soma e guarda como excluído o pagamento que não cabe; o celular recebe essa resposta e a versão dele fica em recuperados, sem travar a sincronização. Os envios de pagamentos de uma mesma conta entram um de cada vez: a primeira versão travava por instituição e, com duas instituições em ordem inversa, o banco abortava um dos envios (achado do Batman e do Robin no PR #244). Migração 20261223010000_pagos_within_total testada em Postgres 16 local, com envios simultâneos e dados fictícios. Em 23/12, com o ok do Icaro, o Doutor Destino aplicou a migração no Supabase, e ela foi registrada no repositório. A função continua desligada no app."
   }
  ]
 }
