@@ -13,6 +13,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import type { Translator } from '@sun/i18n';
+import { useSheetBack } from '../navigation/sheetBack';
 import { SOL_PATHS, type SolIconName } from './solPaths';
 
 /**
@@ -630,6 +631,13 @@ export function SolSheet({
     animation.finished.then(finish, () => {});
     timeout.current = setTimeout(finish, 450);
   };
+  // Android back closes this sheet first. While closing is blocked the press is ignored, so a save
+  // is not left halfway; a sheet that never closes leaves the press to the page.
+  useSheetBack(() => {
+    if (!hasClose) return false;
+    closeRef.current();
+    return true;
+  });
   useEffect(
     () => () => {
       if (timeout.current) clearTimeout(timeout.current);
