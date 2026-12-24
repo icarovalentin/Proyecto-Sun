@@ -38,11 +38,14 @@ const footerStyle: CSSProperties = {
 };
 
 /**
- * Web on a phone: the keyboard covers the bottom of the screen without making the page shorter,
- * so the button under the fields (Entrar) stays hidden. While a field of this screen has the
- * keyboard open, leave room for the keyboard under the page and, once that room is laid out,
- * scroll only if the button is still under the visible area (visualViewport). Small screens need
- * the room first: before it, there is nothing to scroll to.
+ * Phone keyboard over the sign-in button. Two cases:
+ * - the browser (Chrome) lays the keyboard over the page without making it shorter, so the page
+ *   needs room under it before the button can move up;
+ * - the Android app's WebView makes the page shorter instead, so there is no room to add, but the
+ *   button at the bottom of the screen still ends up below the visible area.
+ * While a field of this screen has focus, leave room when the keyboard covers the page, and after
+ * every keyboard move (two frames, once the room is laid out) scroll the button into view if it is
+ * still under the visible area (visualViewport).
  */
 function useButtonAboveKeyboard(
   page: RefObject<HTMLElement | null>,
@@ -52,33 +55,35 @@ function useButtonAboveKeyboard(
   useEffect(() => {
     const viewport = window.visualViewport;
     if (!viewport) return;
+    let frame = 0;
+    const bringButtonUp = () => {
+      const target = button.current;
+      if (!target) return;
+      const visibleBottom = viewport.offsetTop + viewport.height;
+      if (target.getBoundingClientRect().bottom > visibleBottom - 8) {
+        target.scrollIntoView({ block: 'end' });
+      }
+    };
     const update = () => {
       const active = document.activeElement;
       const typing = Boolean(active && page.current?.contains(active) && active.matches('input'));
       const covered = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
       const next = typing && covered > 80 ? Math.round(covered) : 0;
       setInset((previous) => (previous === next ? previous : next));
+      cancelAnimationFrame(frame);
+      if (!typing) return;
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(bringButtonUp);
+      });
     };
     viewport.addEventListener('resize', update);
     document.addEventListener('focusin', update);
     return () => {
+      cancelAnimationFrame(frame);
       viewport.removeEventListener('resize', update);
       document.removeEventListener('focusin', update);
     };
-  }, [page]);
-  useEffect(() => {
-    if (inset <= 0) return;
-    const frame = requestAnimationFrame(() => {
-      const viewport = window.visualViewport;
-      const target = button.current;
-      if (!viewport || !target) return;
-      const visibleBottom = viewport.offsetTop + viewport.height;
-      if (target.getBoundingClientRect().bottom > visibleBottom - 8) {
-        target.scrollIntoView({ block: 'end' });
-      }
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [inset, button]);
+  }, [page, button]);
   return inset;
 }
 

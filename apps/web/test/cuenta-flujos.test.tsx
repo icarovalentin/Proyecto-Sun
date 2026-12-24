@@ -136,6 +136,38 @@ describe('CuentaEntrarScreen no celular (web móvel)', () => {
     },
   );
 
+  it('no app Android (a tela encolhe com o teclado), traz o Entrar para a vista sem espaço extra', async () => {
+    // The WebView makes the page shorter: innerHeight and the visible area shrink together.
+    const viewport = Object.assign(new EventTarget(), { height: 568, offsetTop: 0 });
+    vi.stubGlobal('visualViewport', viewport);
+    vi.stubGlobal('innerHeight', 568);
+    const scrolled = vi.fn();
+    const originalScroll = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scrolled;
+    try {
+      const auth = createAuth();
+      const { container } = renderWith(
+        auth.controller,
+        <CuentaEntrarScreen onBack={vi.fn()} onForgot={vi.fn()} onConfirmationRequired={vi.fn()} />,
+      );
+      const footer = screen.getByRole('button', { name: 'Entrar' }).parentElement!;
+      vi.spyOn(footer, 'getBoundingClientRect').mockReturnValue({ bottom: 540 } as DOMRect);
+      const email = container.querySelector<HTMLInputElement>('input[type=email]')!;
+      act(() => email.focus());
+      viewport.height = 300;
+      vi.stubGlobal('innerHeight', 300);
+      act(() => {
+        viewport.dispatchEvent(new Event('resize'));
+      });
+      expect(email.closest('form')!.style.paddingBottom).toBe('');
+      await waitFor(() => expect(scrolled).toHaveBeenCalledWith({ block: 'end' }));
+      expect(scrolled.mock.contexts.at(-1)).toBe(footer);
+    } finally {
+      Element.prototype.scrollIntoView = originalScroll;
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('o primeiro toque em Entrar com o teclado aberto envia, sem só fechar o teclado', async () => {
     const auth = createAuth();
     const { container } = renderWith(
