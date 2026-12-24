@@ -138,17 +138,13 @@ describe('debug session storage', () => {
     }
   });
 
-  it('does not configure debug storage for a production build', async () => {
+  it('does not configure debug storage for a production build', () => {
     vi.stubEnv('MODE', 'production');
     vi.stubEnv('DEV', false);
     createBrowserSupabaseClient('https://example.invalid', 'fictional-key');
-    const { storage, storageKey } = createClient.mock.lastCall![2].auth;
-    // Production keeps the SDK's default key and window.localStorage; the wrapper only adds the
-    // signed-out mark, so a session saved before this change still opens.
-    expect(storageKey).toBeUndefined();
-    window.localStorage.setItem('sb-example-auth-token', 'kept');
-    expect(await storage.getItem('sb-example-auth-token')).toBe('kept');
-    window.localStorage.removeItem('sb-example-auth-token');
+    // Production keeps the SDK's default key; the session goes to IndexedDB (sessionStore.ts).
+    expect(createClient.mock.lastCall![2].auth.storageKey).toBeUndefined();
+    expect(typeof createClient.mock.lastCall![2].auth.storage.getItem).toBe('function');
   });
 
   it('blocks the session when the debug build has no valid test account configured', async () => {

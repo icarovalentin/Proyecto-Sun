@@ -8,7 +8,7 @@ import {
   webAuthCallback,
 } from './authCallback';
 import { createEnvironmentDebugAccountGuard, type DebugAccountGuard } from './debugAccountGuard';
-import { markAwareStorage, markSignedOut, whileSigningOut } from './signedOutMark';
+import { durableSessionStorage, whileSigningOut } from './sessionStore';
 
 export interface AuthUser {
   id: string;
@@ -98,16 +98,39 @@ export function createBrowserSupabaseClient(
     auth: {
       persistSession: true,
       autoRefreshToken: true,
-      // Both stores honour the "signed out" mark, so a session that Chrome had not yet written
-      // away when it was closed does not come back (see signedOutMark.ts).
       ...(debugGuard.enabled
         ? {
             storageKey: 'sun-debug-auth',
-            storage: markAwareStorage(debugStorageArea, (value) =>
-              isAllowedDebugSession(value, debugGuard),
-            ),
+            storage: {
+              getItem: async (key: string) => {
+                try {
+                  const value = debugStorageArea()?.getItem(key);
+                  if (!value) return null;
+                  return isAllowedDebugSession(value, debugGuard) ? value : null;
+                } catch {
+                  return null;
+                }
+              },
+              setItem: async (key: string, value: string) => {
+                if (!isAllowedDebugSession(value, debugGuard)) return;
+                try {
+                  debugStorageArea()?.setItem(key, value);
+                } catch {
+                  // Storage full or unavailable: the session simply is not persisted.
+                }
+              },
+              removeItem: async (key: string) => {
+                try {
+                  debugStorageArea()?.removeItem(key);
+                } catch {
+                  // Storage unavailable: nothing to remove.
+                }
+              },
+            },
           }
-        : { storage: markAwareStorage(() => window.localStorage) }),
+        : // The session is kept in IndexedDB, committed to disk, so signing in and out survives
+          // closing Chrome right away (see sessionStore.ts). Debug builds keep localStorage.
+          { storage: durableSessionStorage(() => window.localStorage) }),
       detectSessionInUrl: !debugGuard.enabled && !native,
       flowType: native ? 'pkce' : 'implicit',
     },
@@ -293,17 +316,15 @@ export function createAuthController(
 
   /**
    * Ends the session in a way that survives closing the app right away. The access token is kept in
-   * memory first, because once the "signed out" mark is on disk the SDK no longer sees the session.
-   * Then the mark is written, the server is asked once to end every session of the account with that
-   * token, and the session is removed from this device whether or not the server answers. Without a
-   * connection nothing is sent: this device signs out at once and the server session runs out on its
-   * own; the token is never kept on disk to revoke it later.
+   * memory, the server is asked once to end every session of the account with it, and the session
+   * is removed from this device (a committed IndexedDB write, see sessionStore.ts) whether or not
+   * the server answers. Without a connection nothing is sent: this device signs out at once and the
+   * server session runs out on its own; the token is never kept on disk to revoke it later.
    */
   async function endSession() {
     if (!client) return;
     const { data } = await client.auth.getSession();
     const token = data.session?.access_token ?? null;
-    await markSignedOut(data.session?.user.id ?? null);
     const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
     if (token && !offline) {
       const request = (async () => {
@@ -315,8 +336,8 @@ export function createAuthController(
       });
     }
     // Session writes are held back only while this device signs out, not while the server answers:
-    // someone signing in meanwhile keeps the new session. The mark hides the old session, so this
-    // removes it without a second request.
+    // someone signing in meanwhile keeps the new session. The storage hides the session meanwhile,
+    // so the SDK removes it without a second request.
     await whileSigningOut(() => client.auth.signOut({ scope: 'local' }).catch(() => undefined));
     await waitForServerSignOut(serverSignOutWaitMs);
   }
@@ -339,7 +360,6 @@ export function createAuthController(
       if (status === 401 || status === 403) {
         const current = (await client.auth.getSession()).data.session;
         if (current?.access_token !== token) return;
-        await markSignedOut(current.user.id);
         await whileSigningOut(() => client.auth.signOut({ scope: 'local' }));
       }
     } catch {

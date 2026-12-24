@@ -4,18 +4,16 @@ import { createClient } from '@supabase/supabase-js';
 import type { SupabaseClient } from '@sun/data';
 import { createAuthController } from '../src/data/auth';
 import {
-  clearSignedOut,
-  forgetSignedOutCache,
-  isSignedOut,
-  markAwareStorage,
-  markSignedOut,
+  closeSessionStoreForTests,
+  durableSessionStorage,
   whileSigningOut,
-} from '../src/data/signedOutMark';
+} from '../src/data/sessionStore';
 
-// Questão, 24/12: in the app installed from Chrome, closing Chrome right after "Cerrar sesión"
-// brought the old session back 2 times out of 3 (Chrome writes localStorage to disk late, and the
-// SDK removed the session only after the server answered). The "signed out" mark is in IndexedDB,
-// written before anything else, and the session storage obeys it.
+// Questão, 24/12: with the session in localStorage, which Chrome writes to disk late, closing
+// Chrome right after signing out brought the old account back, and closing it right after another
+// account signed in could lose the new one. The session now lives in IndexedDB, and every write is
+// committed before the SDK reports it done. "Reopening" closes the database and opens it again; a
+// localStorage value that "reappears" stands for Chrome writing an old value to disk late.
 
 const KEY = 'sb-test-auth-token';
 const SESSION = JSON.stringify({ access_token: 'tok', user: { id: 'u-1' } });
@@ -32,53 +30,86 @@ function memoryArea() {
   };
 }
 
-/** As if the app were closed and opened again: only what is on disk remains. */
-function reopen() {
-  forgetSignedOutCache();
+/** As if the app were closed and opened again: only what is committed in IndexedDB remains. */
+async function reopen() {
+  await closeSessionStoreForTests();
 }
 
 afterEach(async () => {
-  reopen();
-  await clearSignedOut();
-  reopen();
+  await closeSessionStoreForTests();
+  vi.unstubAllGlobals();
+  await new Promise<void>((resolve) => {
+    const request = indexedDB.deleteDatabase('sun-auth');
+    request.onsuccess = () => resolve();
+    request.onerror = () => resolve();
+    request.onblocked = () => resolve();
+  });
 });
 
-describe('marca de "saiu" que sobrevive a fechar o app', () => {
-  it('com a marca, a sessão antiga não volta ao reabrir, nem depois de recarregar', async () => {
+describe('sessão guardada no IndexedDB', () => {
+  it('quem já estava conectado continua: a sessão é copiada do localStorage uma única vez', async () => {
     const { data, area } = memoryArea();
-    const storage = markAwareStorage(() => area);
-    await storage.setItem(KEY, SESSION);
-    await markSignedOut('u-1');
-    reopen();
-    expect(await storage.getItem(KEY)).toBeNull();
+    data.set(KEY, SESSION);
+    const storage = durableSessionStorage(() => area);
+    expect(await storage.getItem(KEY)).toBe(SESSION);
     expect(data.has(KEY)).toBe(false);
-    expect(await isSignedOut()).toBe(true);
-  });
-
-  it('entrar de novo grava a sessão e tira a marca', async () => {
-    const { area } = memoryArea();
-    const storage = markAwareStorage(() => area);
-    await markSignedOut('u-1');
-    await storage.setItem(KEY, SESSION);
-    reopen();
+    await reopen();
     expect(await storage.getItem(KEY)).toBe(SESSION);
   });
 
-  it('o código PKCE de uma entrada em curso passa mesmo com a marca', async () => {
-    const { area } = memoryArea();
-    const storage = markAwareStorage(() => area);
-    await markSignedOut('u-1');
-    await storage.setItem(`${KEY}-code-verifier`, 'verifier');
-    reopen();
-    expect(await storage.getItem(`${KEY}-code-verifier`)).toBe('verifier');
-    expect(await isSignedOut()).toBe(true);
+  it('depois da cópia o localStorage não é mais lido, mesmo que a chave antiga reapareça', async () => {
+    const { data, area } = memoryArea();
+    data.set(KEY, SESSION);
+    const storage = durableSessionStorage(() => area);
+    await storage.getItem(KEY);
+    await storage.removeItem(KEY);
+    data.set(KEY, SESSION);
+    await reopen();
+    expect(await storage.getItem(KEY)).toBeNull();
   });
 
-  it('durante a saída nenhuma sessão é gravada (uma renovação não a traz de volta)', async () => {
+  it('uma sessão nova gravada antes de qualquer leitura nunca é trocada pela antiga do localStorage', async () => {
     const { data, area } = memoryArea();
-    const storage = markAwareStorage(() => area);
-    await whileSigningOut(() => storage.setItem(KEY, SESSION));
-    expect(data.has(KEY)).toBe(false);
+    data.set(KEY, SESSION);
+    const storage = durableSessionStorage(() => area);
+    const fresh = JSON.stringify({ access_token: 'new', user: { id: 'u-2' } });
+    await storage.setItem(KEY, fresh);
+    await reopen();
+    expect(await storage.getItem(KEY)).toBe(fresh);
+  });
+
+  it('duas abas lendo ao mesmo tempo veem a mesma sessão', async () => {
+    const { data, area } = memoryArea();
+    data.set(KEY, SESSION);
+    const tabA = durableSessionStorage(() => area);
+    const tabB = durableSessionStorage(() => area);
+    const [a, b] = await Promise.all([tabA.getItem(KEY), tabB.getItem(KEY)]);
+    expect(a).toBe(SESSION);
+    expect(b).toBe(SESSION);
+  });
+
+  it('sem IndexedDB, o app funciona nesta abertura e não traz sessão antiga do localStorage', async () => {
+    await closeSessionStoreForTests();
+    vi.stubGlobal('indexedDB', undefined);
+    const { data, area } = memoryArea();
+    data.set(KEY, SESSION);
+    const storage = durableSessionStorage(() => area);
+    expect(await storage.getItem(KEY)).toBeNull();
+    const fresh = JSON.stringify({ access_token: 'new', user: { id: 'u-2' } });
+    await storage.setItem(KEY, fresh);
+    expect(await storage.getItem(KEY)).toBe(fresh);
+    await closeSessionStoreForTests();
+  });
+
+  it('durante a saída o SDK não vê a sessão, e nenhuma renovação a grava de novo', async () => {
+    const { area } = memoryArea();
+    const storage = durableSessionStorage(() => area);
+    await storage.setItem(KEY, SESSION);
+    await whileSigningOut(async () => {
+      expect(await storage.getItem(KEY)).toBeNull();
+      await storage.setItem(KEY, JSON.stringify({ access_token: 'late', user: { id: 'u-1' } }));
+    });
+    expect(await storage.getItem(KEY)).toBe(SESSION);
   });
 });
 
@@ -100,26 +131,14 @@ function fakeClient(overrides: Record<string, unknown> = {}, admin = {}) {
 const flush = () => new Promise((resolve) => setTimeout(resolve, 20));
 
 describe('Cerrar sesión e abrir o app', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  it('a marca está gravada antes de pedir a saída ao servidor; fechar no meio não traz a sessão', async () => {
-    const { area } = memoryArea();
-    const storage = markAwareStorage(() => area);
-    await storage.setItem(KEY, SESSION);
-    // The server never answers: Chrome is closed while the request is on its way.
+  it('o servidor recebe o pedido com o token, e a sessão sai do aparelho sem esperar a resposta', async () => {
     const { auth, client } = fakeClient({}, { signOut: vi.fn(() => new Promise(() => {})) });
     const ctrl = createAuthController(client as unknown as SupabaseClient, {
       native: false,
       serverSignOutWaitMs: 50,
     });
-    const done = ctrl.signOut();
-    await flush();
+    expect(await ctrl.signOut()).toEqual({ ok: true });
     expect(auth.admin.signOut).toHaveBeenCalledWith('tok', 'global');
-    reopen();
-    expect(await storage.getItem(KEY)).toBeNull();
-    expect(await done).toEqual({ ok: true });
     expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
   });
 
@@ -130,8 +149,6 @@ describe('Cerrar sesión e abrir o app', () => {
     expect(await ctrl.signOut()).toEqual({ ok: true });
     expect(auth.admin.signOut).not.toHaveBeenCalled();
     expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
-    reopen();
-    expect(await isSignedOut()).toBe(true);
   });
 
   it('ao abrir com internet, se o servidor diz que a sessão acabou, este aparelho sai', async () => {
@@ -145,8 +162,6 @@ describe('Cerrar sesión e abrir o app', () => {
     await flush();
     expect(getUser).toHaveBeenCalledWith('tok');
     expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
-    reopen();
-    expect(await isSignedOut()).toBe(true);
   });
 
   it('sem resposta do servidor, a sessão fica como está', async () => {
@@ -156,88 +171,108 @@ describe('Cerrar sesión e abrir o app', () => {
     await ctrl.getUser();
     await flush();
     expect(auth.signOut).not.toHaveBeenCalled();
-    expect(await isSignedOut()).toBe(false);
   });
 
-  it('apagar a conta também deixa a marca antes de sair', async () => {
+  it('apagar a conta também encerra no servidor e sai do aparelho', async () => {
     const { auth, client } = fakeClient();
     const ctrl = createAuthController(client as unknown as SupabaseClient, { native: false });
     expect(await ctrl.deleteAccount()).toEqual({ ok: true });
     expect(auth.admin.signOut).toHaveBeenCalledWith('tok', 'global');
     expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
-    reopen();
-    expect(await isSignedOut()).toBe(true);
   });
 });
 
-// Robin, 24/12: with the mark written first, the real SDK no longer saw the session and sent no
-// logout at all, so the session stayed valid on the server until it ran out. These tests use the
-// real Supabase client; only the network is replaced.
-describe('saída com o cliente real do Supabase', () => {
+// With the real Supabase client; only the network is replaced. The session starts in localStorage,
+// as for someone signed in before this update.
+describe('saída e entrada com o cliente real do Supabase', () => {
   const URL_BASE = 'https://example.supabase.co';
   const STORAGE_KEY = 'sb-example-auth-token';
 
+  function legacySession() {
+    const now = Math.floor(Date.now() / 1000);
+    return JSON.stringify({
+      access_token: 'fictional-access',
+      refresh_token: 'fictional-refresh',
+      token_type: 'bearer',
+      expires_in: 3600,
+      expires_at: now + 3600,
+      user: { id: 'u-real', aud: 'authenticated', email: 'a@example.invalid' },
+    });
+  }
+
   function realSetup(answer: (url: string, init?: RequestInit) => Promise<Response>) {
     const { data, area } = memoryArea();
-    const now = Math.floor(Date.now() / 1000);
-    data.set(
-      STORAGE_KEY,
-      JSON.stringify({
-        access_token: 'fictional-access',
-        refresh_token: 'fictional-refresh',
-        token_type: 'bearer',
-        expires_in: 3600,
-        expires_at: now + 3600,
-        user: { id: 'u-real', aud: 'authenticated', email: 'a@example.invalid' },
-      }),
-    );
+    data.set(STORAGE_KEY, legacySession());
     const calls: string[] = [];
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input instanceof Request ? input.url : input);
       calls.push(url);
       return answer(url, init);
     });
-    const client = createClient(URL_BASE, 'fictional-anon-key', {
-      auth: {
-        persistSession: true,
-        autoRefreshToken: false,
-        detectSessionInUrl: false,
-        storage: markAwareStorage(() => area),
-      },
-      global: { fetch: fetchMock as unknown as typeof fetch },
-    });
+    const make = () =>
+      createClient(URL_BASE, 'fictional-anon-key', {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: false,
+          detectSessionInUrl: false,
+          storage: durableSessionStorage(() => area),
+        },
+        global: { fetch: fetchMock as unknown as typeof fetch },
+      }) as unknown as SupabaseClient;
     const logouts = () => calls.filter((u) => u.includes('/auth/v1/logout'));
     const signIns = () => calls.filter((u) => u.includes('/auth/v1/token'));
-    return { data, area, client: client as unknown as SupabaseClient, logouts, signIns };
+    /** Closes the app (Chrome closed by force) and opens it again with a new client. */
+    const reopenApp = async () => {
+      await reopen();
+      // Chrome writes the old localStorage value to disk late: it shows up again.
+      data.set(STORAGE_KEY, legacySession());
+      return make();
+    };
+    return { client: make(), logouts, signIns, reopenApp };
   }
 
-  it('com resposta do servidor: um pedido de saída, e a sessão sai do aparelho', async () => {
-    const { data, client, logouts } = realSetup(async () => new Response(null, { status: 204 }));
+  const userOf = async (client: SupabaseClient) =>
+    (await client.auth.getSession()).data.session?.user.id ?? null;
+
+  it('com resposta do servidor: um pedido de saída, e A não volta ao reabrir', async () => {
+    const { client, logouts, reopenApp } = realSetup(
+      async () => new Response(null, { status: 204 }),
+    );
     const ctrl = createAuthController(client, { native: false });
     expect(await ctrl.signOut()).toEqual({ ok: true });
     expect(logouts()).toHaveLength(1);
     expect(logouts()[0]).toContain('scope=global');
-    expect(data.has(STORAGE_KEY)).toBe(false);
-    reopen();
-    expect(await isSignedOut()).toBe(true);
+    expect(await userOf(await reopenApp())).toBeNull();
   });
 
-  it('sem resposta do servidor: o pedido sai uma vez e a sessão sai do aparelho mesmo assim', async () => {
-    const { data, client, logouts } = realSetup(() => new Promise<Response>(() => {}));
+  it('sem resposta do servidor: o pedido sai uma vez e A não volta ao reabrir', async () => {
+    const { client, logouts, reopenApp } = realSetup(() => new Promise<Response>(() => {}));
     const ctrl = createAuthController(client, { native: false, serverSignOutWaitMs: 50 });
     expect(await ctrl.signOut()).toEqual({ ok: true });
     expect(logouts()).toHaveLength(1);
-    expect(data.has(STORAGE_KEY)).toBe(false);
+    expect(await userOf(await reopenApp())).toBeNull();
   });
 
-  it('com erro do servidor: um pedido só, e a sessão sai do aparelho', async () => {
-    const { data, client, logouts } = realSetup(
+  it('com erro do servidor: um pedido só, e A não volta ao reabrir', async () => {
+    const { client, logouts, reopenApp } = realSetup(
       async () => new Response(JSON.stringify({ msg: 'boom' }), { status: 500 }),
     );
     const ctrl = createAuthController(client, { native: false });
     expect(await ctrl.signOut()).toEqual({ ok: true });
     expect(logouts()).toHaveLength(1);
-    expect(data.has(STORAGE_KEY)).toBe(false);
+    expect(await userOf(await reopenApp())).toBeNull();
+  });
+
+  it('sem internet: nada é enviado, e A não volta ao reabrir, nem com rede', async () => {
+    vi.stubGlobal('navigator', { onLine: false });
+    const { client, logouts, reopenApp } = realSetup(
+      async () => new Response(null, { status: 204 }),
+    );
+    const ctrl = createAuthController(client, { native: false });
+    expect(await ctrl.signOut()).toEqual({ ok: true });
+    expect(logouts()).toHaveLength(0);
+    vi.stubGlobal('navigator', { onLine: true });
+    expect(await userOf(await reopenApp())).toBeNull();
   });
 
   /**
@@ -291,14 +326,9 @@ describe('saída com o cliente real do Supabase', () => {
     return { live, release, answer };
   }
 
-  function storedSession(data: Map<string, string>) {
-    const raw = data.get(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as { access_token: string; user: { id: string } }) : null;
-  }
-
-  it('A sai e B entra antes da resposta do servidor: B continua, também ao reabrir, e A não volta', async () => {
+  it('A sai e B entra antes da resposta; Chrome fechado logo depois: B continua e A não volta', async () => {
     const server = slowLogoutServer();
-    const { data, area, client, logouts } = realSetup(server.answer);
+    const { client, logouts, reopenApp } = realSetup(server.answer);
     const ctrl = createAuthController(client, {
       native: false,
       serverSignOutWaitMs: 20,
@@ -306,21 +336,21 @@ describe('saída com o cliente real do Supabase', () => {
     });
     expect(await ctrl.signOut()).toEqual({ ok: true });
     expect(await ctrl.signInWithEmail('b@example.invalid', 'fictional')).toEqual({ ok: true });
+    // Chrome is closed by force as soon as the sign-in shows as done.
+    const reopened = await reopenApp();
+    expect(await userOf(reopened)).toBe('u-b');
     server.release();
     await flush();
     expect(logouts()).toHaveLength(1);
     expect(server.live.has('fictional-access')).toBe(false);
-    expect(storedSession(data)?.user.id).toBe('u-b');
-    expect(server.live.get(storedSession(data)!.access_token)).toBe('u-b');
-    reopen();
-    const storage = markAwareStorage(() => area);
-    expect(JSON.parse((await storage.getItem(STORAGE_KEY))!).user.id).toBe('u-b');
-    expect(await isSignedOut()).toBe(false);
+    const token = (await reopened.auth.getSession()).data.session!.access_token;
+    expect(server.live.get(token)).toBe('u-b');
+    expect(await userOf(await reopenApp())).toBe('u-b');
   });
 
   it('A sai e entra de novo antes da resposta: a entrada espera, e a saída atrasada não derruba a sessão nova', async () => {
     const server = slowLogoutServer();
-    const { data, area, client, logouts, signIns } = realSetup(server.answer);
+    const { client, logouts, signIns, reopenApp } = realSetup(server.answer);
     const ctrl = createAuthController(client, { native: false, serverSignOutWaitMs: 20 });
     expect(await ctrl.signOut()).toEqual({ ok: true });
     const signingIn = ctrl.signInWithEmail('a@example.invalid', 'fictional');
@@ -331,14 +361,10 @@ describe('saída com o cliente real do Supabase', () => {
     expect(await signingIn).toEqual({ ok: true });
     await flush();
     expect(logouts()).toHaveLength(1);
-    const session = storedSession(data);
+    const reopened = await reopenApp();
+    const session = (await reopened.auth.getSession()).data.session;
     expect(session?.user.id).toBe('u-real');
     expect(session?.access_token).not.toBe('fictional-access');
     expect(server.live.get(session!.access_token)).toBe('u-real');
-    reopen();
-    const storage = markAwareStorage(() => area);
-    expect(JSON.parse((await storage.getItem(STORAGE_KEY))!).access_token).toBe(
-      session!.access_token,
-    );
   });
 });
