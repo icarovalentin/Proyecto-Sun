@@ -2,7 +2,7 @@
 import '@testing-library/jest-dom/vitest';
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { DEFAULT_TIMES, type Cobro } from '@sun/core';
 import { SunDatabase, type Entity, type EntityMap, type RemoteStore } from '@sun/data';
 import { SunProvider } from '../src/data/SunContext';
@@ -121,11 +121,10 @@ describe('F3-4: payment set aside when the batch was marked on two devices', () 
       </SunProvider>,
     );
     setNow('2026-12-22T15:00:00Z');
-    await act(async () => {
-      fireEvent.click(await screen.findByRole('button', { name: 'Usar este cobro' }));
-    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Usar este cobro' }));
+    // The swap writes to IndexedDB, which settles after the click's own task.
+    await waitFor(() => expect(store.getSnapshot().cobros.map((c) => c.id)).toEqual([mine.id]));
     let snap = store.getSnapshot();
-    expect(snap.cobros.map((c) => c.id)).toEqual([mine.id]);
     expect(snap.cobros[0]!.deletedAt).toBeNull();
     const swapped = cobroConflicts(snap.conflicts, snap.cobros);
     expect(swapped).toHaveLength(1);
@@ -135,13 +134,16 @@ describe('F3-4: payment set aside when the batch was marked on two devices', () 
     const removed = await store.db.cobros.get(theirs.id);
     expect(Date.parse(snap.cobros[0]!.updatedAt)).toBeGreaterThan(Date.parse(removed!.updatedAt));
 
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Descartar' }));
-    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Descartar' }));
+    await waitFor(() =>
+      expect(store.getSnapshot().conflicts.filter((c) => c.entity === 'cobros')).toHaveLength(0),
+    );
     snap = store.getSnapshot();
     expect(snap.cobros.map((c) => c.id)).toEqual([mine.id]);
     expect(cobroConflicts(snap.conflicts, snap.cobros)).toHaveLength(0);
-    expect(screen.queryByText('Marcaste este lote como cobrado en dos dispositivos')).toBeNull();
+    await waitFor(() =>
+      expect(screen.queryByText('Marcaste este lote como cobrado en dos dispositivos')).toBeNull(),
+    );
   });
 
   it('says so once, with Ver opening the Papelera', async () => {
