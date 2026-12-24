@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import type { Translator } from '@sun/i18n';
 import type { SwUpdateState } from '../pwa/swUpdate';
 import { DISPLAY, Rich, SolIcon, SolNote } from './Overlays';
@@ -6,8 +7,47 @@ import { eyebrow } from '../ui/sol';
 
 const SKELETON_CELLS = Array.from({ length: 35 }, (_, i) => i);
 
+/** Distance from the bottom of the screen to the offline toast's lower edge. */
+const OFFLINE_TOAST_BOTTOM = 102;
+/** Gap kept between the last item of a page and the toast. */
+const OFFLINE_TOAST_GAP = 12;
+const OFFLINE_TOAST_MIN_HEIGHT = 52;
+
+/**
+ * While the toast is up, every page gets room at its end to scroll its last item above the toast
+ * (Questão, 24/12: with Ajustes scrolled to the end, the toast covered "Cerrar sesión").
+ */
+function useRoomAboveToast() {
+  const ref = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const update = () => {
+      const height = Math.max(
+        ref.current?.getBoundingClientRect().height ?? 0,
+        OFFLINE_TOAST_MIN_HEIGHT,
+      );
+      root.style.setProperty(
+        '--sun-offline-room',
+        `${Math.ceil(OFFLINE_TOAST_BOTTOM + height + OFFLINE_TOAST_GAP)}px`,
+      );
+    };
+    update();
+    root.classList.add('sun-offline');
+    const observer =
+      typeof ResizeObserver !== 'undefined' && ref.current ? new ResizeObserver(update) : null;
+    if (observer && ref.current) observer.observe(ref.current);
+    return () => {
+      observer?.disconnect();
+      root.classList.remove('sun-offline');
+      root.style.removeProperty('--sun-offline-room');
+    };
+  }, []);
+  return ref;
+}
+
 /** Ref 36 (`36-sin-conexion.html`): top offline pill + bottom status toast. */
 export function OfflineBanner({ pendingChanges, t }: { pendingChanges: number; t: Translator }) {
+  const toastRef = useRoomAboveToast();
   return (
     <>
       <span
@@ -34,16 +74,17 @@ export function OfflineBanner({ pendingChanges, t }: { pendingChanges: number; t
         {t.t('state.offlinePill')}
       </span>
       <div
+        ref={toastRef}
         role="status"
         aria-live="polite"
         style={{
           position: 'fixed',
           left: 14,
           right: 14,
-          bottom: 102,
+          bottom: OFFLINE_TOAST_BOTTOM,
           maxWidth: 480,
           marginInline: 'auto',
-          minHeight: 52,
+          minHeight: OFFLINE_TOAST_MIN_HEIGHT,
           padding: '8px 14px',
           borderRadius: 20,
           background: 'var(--hero-bg)',
