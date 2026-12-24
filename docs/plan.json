@@ -632,7 +632,7 @@
    "title": "Relatórios de erro sem dados pessoais",
    "what": "O que o app envia ao Sentry passa por uma limpeza: saem o identificador da conta, e-mail, tokens, nome da instituição, data, horário e valor do plantão, e o app pede ao Sentry que não registre o IP. Ficam o tipo e a pilha do erro, o aparelho e o caminho técnico (tipo de toque, endereço sem parâmetros). Pedido do Icaro em 23/12.",
    "doneWhen": "os testes com o SDK real e envio interceptado não encontram dado pessoal no relatório, e a mudança está na main.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "EX-20",
@@ -656,7 +656,7 @@
    "title": "Política de privacidade cita o Sentry",
    "what": "A política pública (/privacidad) passa a dizer que o app envia relatórios de erro ao Sentry e quais dados técnicos podem ir junto. A v5 foi enviada ao teste fechado às 06:27 de 23/12 (Brasília) com a política antiga dentro do app: o site é corrigido por este item e a cópia do app, na v6. O texto final segue a decisão delegada pelo Icaro em 23/12.",
    "doneWhen": "o texto está na main e aparece em sunguardias.vercel.app/privacidad.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "EX-24",
@@ -1421,6 +1421,10 @@
   {
    "date": "2026-12-24",
    "text": "F3-4 concluída: o aviso do cobro registrado em dois aparelhos sem internet (aviso escuro, cartão na Papelera com \"Usar este cobro\" e \"Descartar\") foi aprovado pelo Robin, testado pela Questão no app do emulador e mesclado (PR #255). Toda gravação no aparelho agora fica depois do que ele já guarda do registro e do lote, o que resolve os casos de relógio atrasado. Pendência que não bloqueia: relógio 48 h adiantado. MVP: 32 de 40."
+  },
+  {
+   "date": "2026-12-24",
+   "text": "EX-21 e EX-23 concluídos, conferidos em 24/12 na main a7888b70: a política de privacidade que cita o Sentry está publicada em sunguardias.vercel.app/privacidad, e os testes com o SDK real e envio interceptado passam sem encontrar dado pessoal no relatório. A cópia da política dentro do app Android muda só na versão 6. EX-22 continua em andamento: depende do AAB da versão 6."
   },
   {
    "date": "2026-12-24",
