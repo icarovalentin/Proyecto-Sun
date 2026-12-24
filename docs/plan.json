@@ -222,9 +222,9 @@
    "id": "F0-9",
    "phase": "F0",
    "title": "Incluir segurança nas verificações de release",
-   "what": "Auditar dependências no CI, revisar permissões de dados e validar proteções web e Android antes do release. Auditoria, testes de acesso e CSP já estão no CI (PR #93); o roteiro de homologação de conta, sincronização e cópia de segurança com dados fictícios está em docs/homologacao.md. Em 23 e 24/12 (Brasília), a equipe do OpenBot rodou esse roteiro no emulador, com builds de teste e a conta de homologação. Falta o B4: apagar só os 2 plantões de teste do emulador, autorizado pelo Icaro às 05:19 de 23/12 (Brasília). Segundo o Robin, ele ficou parcial.",
+   "what": "Auditar dependências no CI, revisar permissões de dados e validar proteções web e Android antes do release. Auditoria, testes de acesso e CSP já estão no CI (PR #93); o roteiro de homologação de conta, sincronização e cópia de segurança com dados fictícios está em docs/homologacao.md. Em 23 e 24/12 (Brasília), a equipe do OpenBot rodou esse roteiro no emulador, com builds de teste e a conta de homologação, e fez o B4: apagou só os 2 plantões de teste, como o Icaro autorizou às 05:19 de 23/12 (Brasília). O Robin aceitou fechar. Concluído.",
    "doneWhen": "a auditoria e os testes de acesso passam no CI; os fluxos de conta, sincronização e backup passam em homologação com dados de teste.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "F1-0",
@@ -406,7 +406,7 @@
    "id": "F3-4",
    "phase": "F3",
    "title": "Conflitos e lixeira",
-   "what": "Empate mantém a versão do servidor. Somente uma edição local divergente confirmada como perdida entra na lixeira. Em 23/12 (Brasília), a equipe do OpenBot conferiu no emulador, com builds de teste, os conflitos, a lixeira e os cobros feitos sem internet em um aparelho. Segundo o Robin, falta o teste com dois aparelhos sem internet, em que os cobros dos dois precisam virar um só pagamento ativo.",
+   "what": "Empate mantém a versão do servidor. Somente uma edição local divergente confirmada como perdida entra na lixeira. Em 23/12 (Brasília), a equipe do OpenBot conferiu no emulador, com builds de teste, os conflitos, a lixeira e os cobros feitos sem internet. Em 24/12, passou o teste com dois clientes sem internet (o app e a web, no mesmo emulador): fica um só cobro, o mais recente. Espera o Icaro dizer se está bom que o cobro descartado não gere aviso.",
    "doneWhen": "editar em dois aparelhos avisa o que mudou.",
    "status": "andamento"
   },
@@ -1408,7 +1408,7 @@
  "log": [
   {
    "date": "2026-12-24",
-   "text": "Testes no emulador Android com builds de teste (equipe do OpenBot, 23 e 24/12): F3-3 e F3-5 passaram e ficam concluídos, como o Icaro decidiu em 23/12 (\"faça isso e ja aprova\"). Pela revisão do Robin, ficam abertos F3-4 (falta o teste com dois aparelhos sem internet), F4-1 (faltam os fluxos na web) e F0-9 (o B4, apagar só os 2 plantões de teste, ficou parcial). MVP: 30 de 40. No próximo build do Android, falta conferir a extensão .csv (PR #251) e a abertura do link da política (PR #253)."
+   "text": "Testes no emulador Android com builds de teste (equipe do OpenBot, 23 e 24/12): F3-3, F3-5 e F0-9 (com o B4, apagar só os 2 plantões de teste) passaram e ficam concluídos, como o Icaro decidiu em 23/12 (\"faça isso e ja aprova\"). F3-4 passou com dois clientes sem internet e espera a decisão do Icaro sobre avisar do cobro descartado; F4-1 espera os fluxos na web. MVP: 31 de 40. No próximo build do Android, falta conferir a extensão .csv (PR #251) e a abertura do link da política (PR #253)."
   },
   {
    "date": "2026-12-23",
