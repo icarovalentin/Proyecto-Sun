@@ -16,7 +16,12 @@ export class MemoryRemote implements RemoteStore {
   async push<E extends UserEntity>(entity: E, rows: EntityMap[E][]): Promise<EntityMap[E][]> {
     if (!this.online) throw new Error('offline');
     const t = this.table(entity);
-    return rows.map((r) => {
+    // Like SupabaseRemote: a payment's removal reaches the server before new marks.
+    const ordered =
+      entity === 'cobros'
+        ? [...rows].sort((a, b) => Number(!!b.deletedAt) - Number(!!a.deletedAt))
+        : rows;
+    return ordered.map((r) => {
       const cur = t.get(r.id)?.row as EntityMap[E] | undefined;
       if (cur && Date.parse(r.updatedAt) <= Date.parse(cur.updatedAt)) return structuredClone(cur);
       const row = structuredClone(r);

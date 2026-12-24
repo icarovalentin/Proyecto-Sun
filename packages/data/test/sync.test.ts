@@ -687,8 +687,8 @@ describe('F3-4: the same batch marked as paid on two devices offline', () => {
   });
 
   it.each([
-    ['the removal reaches the server first', false],
-    ['the chosen payment reaches the server first', true],
+    ['the removal queued first', false],
+    ['the chosen payment queued first', true],
   ])(
     'after "Usar este cobro" on one device, neither device warns again (%s)',
     async (_order, chosenFirst) => {
