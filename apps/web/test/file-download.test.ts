@@ -35,6 +35,14 @@ describe('downloadFile', () => {
     });
   });
 
+  it('gives Android a bare type, so a repeated CSV keeps its .csv ending', async () => {
+    writeFile.mockResolvedValueOnce();
+    await downloadFile('a;b', 'sun-guardias-2026.csv', 'text/csv;charset=utf-8');
+    expect(writeFile).toHaveBeenCalledWith(
+      expect.objectContaining({ filename: 'sun-guardias-2026.csv', mimeType: 'text/csv' }),
+    );
+  });
+
   it('chunks base64 input safely for content larger than 32 KB', async () => {
     const content = 'á'.repeat(40_000);
     writeFile.mockResolvedValueOnce();
