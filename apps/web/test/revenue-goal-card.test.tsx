@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTranslator } from '@sun/i18n';
@@ -97,6 +97,193 @@ describe('RevenueGoalCard', () => {
     fireEvent.click(save);
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(onSave).toHaveBeenCalledTimes(2);
+  });
+
+  it('opens the editor above the screen, like the add guardia sheet, and saves a suggestion', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(
+      // The Resumen screen sits in a moving panel that the bottom bar paints over.
+      <div data-testid="screen-panel" style={{ transform: 'translateX(0px)' }}>
+        <RevenueGoalCard
+          t={t}
+          avgPerMonth={3_300_000}
+          snapshot={{
+            period: '2026-12',
+            generated: 0,
+            goal: null,
+            percent: 0,
+            barPercent: 0,
+            status: 'empty',
+          }}
+          onSave={onSave}
+          onRemove={() => {}}
+        />
+      </div>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Definir meta' }));
+    const dialog = screen.getByRole('dialog', { name: 'Meta mensual' });
+    expect(screen.getByTestId('screen-panel')).not.toContainElement(dialog);
+    expect(dialog.parentElement).toBe(document.body);
+    expect(within(dialog).getByRole('button', { name: 'Expandir panel' })).toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: /3,5\sM/ }));
+    expect(within(dialog).getByRole('textbox', { name: 'Meta mensual' })).toHaveValue('3.500.000');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Guardar meta' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(onSave).toHaveBeenCalledWith(3_500_000);
+  });
+
+  it('keeps an unsaved edit when the sheet is dragged or tapped closed, like a Registro draft', () => {
+    const onSave = vi.fn();
+    render(
+      <RevenueGoalCard
+        t={t}
+        avgPerMonth={0}
+        snapshot={{
+          period: '2026-12',
+          generated: 0,
+          goal: 2_000_000,
+          percent: 0,
+          barPercent: 0,
+          status: 'progress',
+        }}
+        onSave={onSave}
+        onRemove={() => {}}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    const field = () => screen.getByRole('textbox', { name: 'Meta mensual' });
+    expect(field()).toHaveValue('2.000.000');
+    fireEvent.change(field(), { target: { value: '7.000.000' } });
+    // The drag row's close does what a drag down does.
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(onSave).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    expect(field()).toHaveValue('7.000.000');
+  });
+
+  it('drops the unsaved edit when the saved goal changed since, e.g. on another device', () => {
+    const snapshot = {
+      period: '2026-12',
+      generated: 0,
+      goal: 2_000_000,
+      percent: 0,
+      barPercent: 0,
+      status: 'progress' as const,
+    };
+    const { rerender } = render(
+      <RevenueGoalCard
+        t={t}
+        avgPerMonth={0}
+        snapshot={snapshot}
+        onSave={() => {}}
+        onRemove={() => {}}
+      />,
+    );
+    const field = () => screen.getByRole('textbox', { name: 'Meta mensual' });
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    fireEvent.change(field(), { target: { value: '7.000.000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+
+    rerender(
+      <RevenueGoalCard
+        t={t}
+        avgPerMonth={0}
+        snapshot={{ ...snapshot, goal: 4_000_000 }}
+        onSave={() => {}}
+        onRemove={() => {}}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    expect(field()).toHaveValue('4.000.000');
+  });
+
+  it.each([
+    ['a meta muda em outro aparelho', { goal: 4_000_000 }, '4.000.000'],
+    ['o mês troca', { period: '2027-01', goal: null, status: 'empty' as const }, ''],
+  ])(
+    'with the sheet open, the old value gives way when %s, and Guardar never writes it back',
+    async (_case, change, shown) => {
+      const onSave = vi.fn();
+      const snapshot = {
+        period: '2026-12',
+        generated: 0,
+        goal: 2_000_000 as number | null,
+        percent: 0,
+        barPercent: 0,
+        status: 'progress' as 'progress' | 'empty',
+      };
+      const { rerender } = render(
+        <RevenueGoalCard
+          t={t}
+          avgPerMonth={0}
+          snapshot={snapshot}
+          onSave={onSave}
+          onRemove={() => {}}
+        />,
+      );
+      const field = () => screen.getByRole('textbox', { name: 'Meta mensual' });
+      fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+      expect(field()).toHaveValue('2.000.000');
+
+      rerender(
+        <RevenueGoalCard
+          t={t}
+          avgPerMonth={0}
+          snapshot={{ ...snapshot, ...change }}
+          onSave={onSave}
+          onRemove={() => {}}
+        />,
+      );
+      expect(field()).toHaveValue(shown);
+      fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(onSave).not.toHaveBeenCalled();
+
+      // Reopening shows the goal saved since, not the 2.000.000 the sheet opened with.
+      fireEvent.click(screen.getByRole('button', { name: /^(Editar|Definir meta)$/ }));
+      expect(field()).toHaveValue(shown);
+    },
+  );
+
+  it('does not show an unsaved 9.999.000 from another month over a saved 7.000.000', () => {
+    const november = {
+      period: '2026-11',
+      generated: 0,
+      goal: 5_000_000,
+      percent: 0,
+      barPercent: 0,
+      status: 'progress' as const,
+    };
+    const { rerender } = render(
+      <RevenueGoalCard
+        t={t}
+        avgPerMonth={0}
+        snapshot={november}
+        onSave={() => {}}
+        onRemove={() => {}}
+      />,
+    );
+    const field = () => screen.getByRole('textbox', { name: 'Meta mensual' });
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    fireEvent.change(field(), { target: { value: '9.999.000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+
+    rerender(
+      <RevenueGoalCard
+        t={t}
+        avgPerMonth={0}
+        snapshot={{ ...november, period: '2026-12', goal: 7_000_000 }}
+        onSave={() => {}}
+        onRemove={() => {}}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    expect(field()).toHaveValue('7.000.000');
   });
 
   it('renders the reached state with the real percentage and exceeded amount', () => {

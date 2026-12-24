@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { COUNTRIES, formatNumber, parseMoney, type Amount } from '@sun/core';
 import type { Translator } from '@sun/i18n';
-import { SolField, SolIcon, SolSheet } from '../components/Overlays';
+import { SolField, SolIcon, SolSheet, sheetDragLabels } from '../components/Overlays';
 import { compactMoney } from '../ui/names';
 import { DISPLAY, eyebrow } from '../ui/sol';
 import type { RevenueGoalSnapshot } from './resumenModel';
@@ -33,6 +33,13 @@ export function RevenueGoalCard({
   const [input, setInput] = useState('');
   const [error, setError] = useState<'invalid' | 'save' | null>(null);
   const [busy, setBusy] = useState(false);
+  /**
+   * What was typed when the sheet closed without saving, like a Registro draft: closing (drag,
+   * backdrop, Cerrar) never throws the edit away; reopening brings it back. It remembers the month
+   * and the saved goal it was typed over, so a goal that changed since (another device, another
+   * month) is shown instead of the old draft.
+   */
+  const [draft, setDraft] = useState<{ value: string; period: string; base: string } | null>(null);
   const currency = COUNTRIES[t.country].currency;
   const prefix = currency.symbol;
   const month = monthEyebrow(t, snapshot.period);
@@ -46,11 +53,28 @@ export function RevenueGoalCard({
     return [...new Set([avgPerMonth, rounded, rounded + 500_000])].filter((amount) => amount > 0);
   }, [avgPerMonth]);
 
+  const savedInput = snapshot.goal ? formatNumber(snapshot.goal, currency) : '';
+  /** The month and the saved goal the open sheet started from. */
+  const openedWith = useRef<{ period: string; base: string } | null>(null);
   const openSheet = () => {
-    setInput(snapshot.goal ? formatNumber(snapshot.goal, currency) : '');
+    const current = draft && draft.period === snapshot.period && draft.base === savedInput;
+    setInput(current ? draft.value : savedInput);
+    if (!current) setDraft(null);
+    openedWith.current = { period: snapshot.period, base: savedInput };
     setError(null);
     setSheetOpen(true);
   };
+  // While the sheet is open, the goal can change on another device or the month can turn. The
+  // value being edited was typed over the old goal, so it gives way to the new one: Guardar must
+  // never write the old value over a goal saved since.
+  useEffect(() => {
+    const opened = openedWith.current;
+    if (!sheetOpen || !opened) return;
+    if (opened.period === snapshot.period && opened.base === savedInput) return;
+    openedWith.current = { period: snapshot.period, base: savedInput };
+    setInput(savedInput);
+    setDraft(null);
+  }, [sheetOpen, snapshot.period, savedInput]);
 
   const save = async () => {
     const goal = parseMoney(input, currency);
@@ -62,6 +86,7 @@ export function RevenueGoalCard({
     setBusy(true);
     try {
       await onSave(goal);
+      setDraft(null);
       setSheetOpen(false);
     } catch {
       setError('save');
@@ -75,6 +100,7 @@ export function RevenueGoalCard({
     setBusy(true);
     try {
       await onRemove();
+      setDraft(null);
       setSheetOpen(false);
     } catch {
       setError('save');
@@ -256,8 +282,21 @@ export function RevenueGoalCard({
         <SolSheet
           manageFocus
           gap={12}
-          onClose={busy ? undefined : () => setSheetOpen(false)}
+          onClose={
+            busy
+              ? undefined
+              : () => {
+                  setDraft(
+                    input !== savedInput
+                      ? { value: input, period: snapshot.period, base: savedInput }
+                      : null,
+                  );
+                  setSheetOpen(false);
+                }
+          }
           label={t.t('res.goalSheetTitle')}
+          draggableLabels={sheetDragLabels(t)}
+          compactDrag
         >
           <h2 style={{ fontFamily: DISPLAY, margin: 0, fontSize: 24, lineHeight: 1.05 }}>
             {t.t('res.goalSheetTitle')}

@@ -429,3 +429,40 @@ describe('whole-sheet touch gesture', () => {
     expect(closeCalls).toBe(0);
   });
 });
+
+describe('compact draggable sheet (the add guardia gestures with a plain sheet look)', () => {
+  function openCompact(onClose?: () => void) {
+    const utils = render(
+      <SolSheet label="Meta mensual" draggableLabels={labels} compactDrag onClose={onClose}>
+        <p>Contenido corto</p>
+      </SolSheet>,
+    );
+    const dialog = utils.getByRole('dialog', { name: 'Meta mensual' });
+    const header = dialog.querySelector('.sol-sheet-drag-header') as HTMLElement;
+    return { dialog, header };
+  }
+
+  it('opens above the page, as tall as its content, and grows when dragged up', () => {
+    const { dialog, header } = openCompact(() => {});
+    expect(dialog.parentElement).toBe(document.body);
+    expect(header).toHaveClass('is-compact');
+    expect(dialog.style.height).toBe('');
+    drag(header, 400, 280);
+    expect(dialog.querySelector('button[aria-expanded]')).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('closes on a drag down, like the add guardia sheet', () => {
+    let closeCalls = 0;
+    const { header } = openCompact(() => closeCalls++);
+    drag(header, 300, 400);
+    expect(closeCalls).toBe(1);
+  });
+
+  it('stays open and in place while it cannot close (for example while saving)', () => {
+    const { dialog, header } = openCompact(undefined);
+    drag(header, 300, 400);
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(screen.getByRole('dialog', { name: 'Meta mensual' })).toBe(dialog);
+    expect(dialog.style.transform).toBe('');
+  });
+});
