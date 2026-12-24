@@ -446,7 +446,7 @@
    "id": "F4-1",
    "phase": "F4",
    "title": "QA dos fluxos principais",
-   "what": "Registrar, mover, cobrar, desmarcar, editar bloqueado, exportar e sincronizar. O Icaro confirmou as opções de exportação em Ajustes. Em 23/12 (Brasília), a equipe do OpenBot conferiu no emulador, com builds de teste, todos esses fluxos, inclusive a exportação dos arquivos. Segundo o Robin, falta comprovar os fluxos na web; o PR #254 acrescenta o teste de tela que faltava (editar bloqueado). Em 24/12 os fluxos na web passaram na main 16678d6, com a exportação em CSV e JSON (Questão). Falta conferir o conteúdo do PDF e, no próximo build do Android, a extensão .csv (PR #251) e a abertura do link da política de privacidade (PR #253).",
+   "what": "Registrar, mover, cobrar, desmarcar, editar bloqueado, exportar e sincronizar. O Icaro confirmou as opções de exportação em Ajustes. Em 23/12 (Brasília), a equipe do OpenBot conferiu no emulador, com builds de teste, todos esses fluxos, inclusive a exportação dos arquivos. O PR #254 acrescentou o teste de tela que faltava (editar bloqueado). Em 24/12 os fluxos na web passaram na main 16678d6, com a exportação em CSV e JSON (Questão). Na web está completo: o PDF também passou (Questão, 24/12), além do CSV e do JSON. Falta só, no próximo build do Android, conferir a extensão .csv (PR #251) e a abertura do link da política de privacidade (PR #253).",
    "doneWhen": "os fluxos passam na web e no emulador Android.",
    "status": "andamento"
   },
@@ -1409,6 +1409,10 @@
   {
    "date": "2026-12-24",
    "text": "Sair e entrar na conta resistem a fechar o Chrome logo depois (achados da Questão em 24/12, no app instalado pelo Chrome): fechar o Chrome logo após \"Cerrar sesión\" trazia a conta antiga de volta, e fechar logo após outra pessoa entrar podia perder a sessão nova. Causa: a sessão ficava no localStorage, que o Chrome grava no disco com atraso. Agora a sessão fica no IndexedDB, gravada no disco antes de entrar, renovar ou sair aparecerem como concluídos; quem já estava conectado continua, com a sessão copiada do localStorage uma única vez. O pedido de encerramento chega ao servidor uma vez (todas as sessões da conta); quem entra logo depois mantém a sessão nova, e entrar espera a resposta desse pedido por até 15 s. Ao abrir com internet, se o servidor diz que a sessão acabou, o aparelho sai também. Vale para Cerrar sesión, apagar a conta e o app do Android. Limites: saindo sem internet, a sessão no servidor só acaba sozinha, até uma hora depois do login; se o IndexedDB falhar, a sessão vale só até fechar o app. O visual não mudou. Também: o PDF agora diz \"1 diurna\" no singular."
+  },
+  {
+   "date": "2026-12-24",
+   "text": "Sem internet, o aviso \"Sin internet\" fica fixo embaixo e cobria quase todo o botão \"Cerrar sesión\" com Ajustes rolado até o fim (Questão). Agora, enquanto o aviso aparece, todas as telas que rolam ganham espaço no fim para o último item subir acima dele. O visual não mudou. F4-1: a web está completa (PDF, CSV e JSON); faltam as conferências no Android do #251 (.csv) e do #253 (link da política). F1-12 fechada, MVP 33 de 40."
   },
   {
    "date": "2026-12-24",
