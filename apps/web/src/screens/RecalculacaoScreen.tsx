@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react';
+import { capitalize } from '../calendar/calendarModel';
 import { useSun } from '../data/SunContext';
 import { ValidationException, type RecalculatePreviewSnapshot } from '../data/store';
 import type { AppRoute } from '../routes';
@@ -102,7 +103,7 @@ export function RecalculacaoScreen({ institutionId, period, onNavigate }: Recalc
   const changes = preview ?? [];
   const totalOld = total(changes.map((p) => p.oldAmount));
   const totalNew = total(changes.map((p) => p.newAmount));
-  const periodLabel = `${t.t(`mes.${period.slice(5)}`)} ${period.slice(0, 4)}`;
+  const periodLabel = `${capitalize(t.date(`${period}-01`, { month: 'long' }))} ${period.slice(0, 4)}`;
   const monthShort = (iso: string) =>
     t.date(iso, { month: 'short' }).replace(/\./g, '').toLocaleUpperCase();
 

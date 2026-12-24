@@ -403,6 +403,18 @@ export function LoteScreen({
     sheetAmount > 0 &&
     sheetAmount < left &&
     paySheet.choice === 'partial';
+  /**
+   * V2-3: the receipt photo goes with the payment that closes the lote. With partial payments
+   * on, an amount that is empty, invalid, partial or past what is left closes nothing, so the
+   * picker stays hidden (approved drawing "Folha de pagamento").
+   */
+  const sheetCloses =
+    paySheet !== null &&
+    (!partialPayments ||
+      (sheetAmount !== null &&
+        sheetAmount > 0 &&
+        !(sheetAmount < left && paySheet.choice === 'partial') &&
+        !(batch.paidSoFar > 0 && sheetAmount > left)));
 
   const overlaysEl = (
     <>
@@ -503,7 +515,7 @@ export function LoteScreen({
               {t.t('cobro.diffHint')}
             </span>
           )}
-          {!sheetKeepsOpen && (
+          {sheetCloses && (
             <ComprobantePicker
               t={t}
               value={paySheet.photo}

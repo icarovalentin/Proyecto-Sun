@@ -11,6 +11,10 @@ O gate exige o commit original, os assets de `dist` e a cópia Android idêntico
 destino correto, inicialização em callbacks de autenticação, rede nem entrega
 de eventos. Ela não é proteção contra alteração deliberada do pipeline.
 
+A preparação tira de `dist` a pasta `desenhos` (telas de referência publicadas só
+no site, em `/desenhos`) antes da cópia. O gate recusa o release se ela aparecer
+em `dist` ou na cópia Android. O build web comum continua gerando a pasta.
+
 ## Manifesto de plugins Android
 
 Instale com `pnpm install --frozen-lockfile` em checkout limpo. A preparação

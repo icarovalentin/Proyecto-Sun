@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import process from 'node:process';
@@ -8,6 +8,8 @@ import { TextDecoder } from 'node:util';
 
 const web = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const manifestName = 'sun-release-assets.json';
+// Published at /desenhos on the website for review; the app never opens it.
+const webOnlyDir = 'desenhos';
 const hash = (data) => createHash('sha256').update(data).digest('hex');
 
 function files(root, dir = '') {
@@ -41,7 +43,15 @@ function pluginHash(copied) {
   return hash(data);
 }
 
+/** Drops website-only files from the local build before it is copied into the Android project. */
+export function removeWebOnlyAssets(dist) {
+  rmSync(join(dist, webOnlyDir), { recursive: true, force: true });
+}
+
 export function verifyAssets(dist, copied, commit) {
+  if ([dist, copied].some((root) => existsSync(join(root, webOnlyDir)))) {
+    throw new Error('Os desenhos do site não podem entrar no pacote Android.');
+  }
   const source = files(dist);
   const actual = files(copied);
   const manifest = JSON.parse(readFileSync(join(copied, manifestName), 'utf8'));

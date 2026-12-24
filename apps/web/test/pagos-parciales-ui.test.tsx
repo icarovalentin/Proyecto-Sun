@@ -252,6 +252,24 @@ describe('V2-3 partial payment screens', () => {
     expect(screen.queryByRole('button', { name: 'Desmarcar y borrar pagos' })).toBeNull();
   });
 
+  it('shows the receipt photo only when the payment closes the lote', async () => {
+    await setup();
+    fireEvent.click(screen.getByRole('button', { name: /Marcar cobrado/ }));
+    const amountInput = screen.getByLabelText('MONTO RECIBIDO') as HTMLInputElement;
+    const full = amountInput.value;
+    expect(screen.getByText('COMPROBANTE · OPCIONAL')).toBeInTheDocument();
+    for (const invalid of ['', 'abc', '0']) {
+      fireEvent.change(amountInput, { target: { value: invalid } });
+      expect(screen.queryByText('COMPROBANTE · OPCIONAL')).not.toBeInTheDocument();
+    }
+    fireEvent.change(amountInput, { target: { value: '1.000' } });
+    expect(screen.queryByText('COMPROBANTE · OPCIONAL')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText(/Me pagaron menos y no va a haber más/));
+    expect(screen.getByText('COMPROBANTE · OPCIONAL')).toBeInTheDocument();
+    fireEvent.change(amountInput, { target: { value: full } });
+    expect(screen.getByText('COMPROBANTE · OPCIONAL')).toBeInTheDocument();
+  });
+
   it('works as before while the feature is off', async () => {
     const { batch } = await setup(false);
     openSheetWith('200.000');

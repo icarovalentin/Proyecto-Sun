@@ -1,9 +1,13 @@
 import { createHash } from 'node:crypto';
-import { cpSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { sealAssets, verifyAssets } from '../scripts/android-release-assets.mjs';
+import {
+  removeWebOnlyAssets,
+  sealAssets,
+  verifyAssets,
+} from '../scripts/android-release-assets.mjs';
 
 const roots: string[] = [];
 const commit = 'a'.repeat(40);
@@ -64,6 +68,26 @@ describe('assets Android de release', () => {
     const { dist, copied } = fixture();
     sealAssets(dist, copied, commit);
     expect(() => verifyAssets(dist, copied, commit)).not.toThrow();
+  });
+  it('tira só os desenhos do build local antes da cópia', () => {
+    const { dist, copied } = fixture();
+    mkdirSync(join(dist, 'desenhos', 'png'), { recursive: true });
+    writeFileSync(join(dist, 'desenhos', 'png', 'tela.png'), 'png');
+    writeFileSync(join(dist, 'plano.html'), 'painel');
+    removeWebOnlyAssets(dist);
+    expect(existsSync(join(dist, 'desenhos'))).toBe(false);
+    expect(existsSync(join(dist, 'plano.html'))).toBe(true);
+    expect(existsSync(join(dist, 'assets', 'app.js'))).toBe(true);
+    expect(() => removeWebOnlyAssets(dist)).not.toThrow();
+    cpSync(dist, copied, { recursive: true });
+    expect(() => sealAssets(dist, copied, commit)).not.toThrow();
+  });
+  it.each(['dist', 'copied'] as const)('rejeita release com desenhos em %s', (place) => {
+    const paths = fixture();
+    sealAssets(paths.dist, paths.copied, commit);
+    mkdirSync(join(paths[place], 'desenhos'));
+    expect(() => verifyAssets(paths.dist, paths.copied, commit)).toThrow('desenhos');
+    expect(() => sealAssets(paths.dist, paths.copied, commit)).toThrow('desenhos');
   });
   it('rejeita ausência de evidência e commit diferente', () => {
     const { dist, copied } = fixture();
