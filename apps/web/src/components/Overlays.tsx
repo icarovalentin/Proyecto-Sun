@@ -4,6 +4,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
   type KeyboardEvent,
   type MouseEvent,
@@ -12,6 +13,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import type { Translator } from '@sun/i18n';
+import { useSheetBack } from '../navigation/sheetBack';
 import { SOL_PATHS, type SolIconName } from './solPaths';
 
 /**
@@ -497,6 +499,23 @@ export function useManagedOverlayFocus<T extends HTMLElement = HTMLElement>(
   return { overlayRef, onKeyDown: enabled ? onKeyDown : undefined };
 }
 
+const subscribeNever = () => () => {};
+
+/**
+ * True when a list inside the sheet (between the finger and the sheet) can still scroll the way
+ * the finger moves, so the gesture belongs to that list and not to the sheet.
+ */
+function innerListScrolls(target: Element | null, sheet: Element, dy: number): boolean {
+  for (let el = target; el && el !== sheet; el = el.parentElement) {
+    if (dy > 0 && el.scrollTop > 0) return true;
+    if (dy < 0 && el.scrollHeight - el.clientHeight - el.scrollTop > 1) {
+      const overflow = getComputedStyle(el).overflowY;
+      if (overflow === 'auto' || overflow === 'scroll') return true;
+    }
+  }
+  return false;
+}
+
 /** Labels for the drag row of a draggable sheet, the same ones the add guardia sheet uses. */
 export function sheetDragLabels(t: Translator) {
   return {
@@ -535,6 +554,16 @@ export function SolSheet({
   className?: string;
 }) {
   const [expanded, setExpanded] = useState(false);
+  // A sheet that never had an onClose has no close button; one that loses it for a while (e.g. a
+  // save is running) keeps the button, marked as unavailable, so the focus stays in the sheet.
+  const [hasClose, setHasClose] = useState(Boolean(onClose));
+  if (onClose && !hasClose) setHasClose(true);
+  // Server rendering (renderToStaticMarkup) can't portal: render in place there.
+  const onClient = useSyncExternalStore(
+    subscribeNever,
+    () => true,
+    () => false,
+  );
   const drag = useRef<{
     id: number;
     y: number;
@@ -602,6 +631,13 @@ export function SolSheet({
     animation.finished.then(finish, () => {});
     timeout.current = setTimeout(finish, 450);
   };
+  // Android back closes this sheet first. While closing is blocked the press is ignored, so a save
+  // is not left halfway; a sheet that never closes leaves the press to the page.
+  useSheetBack(() => {
+    if (!hasClose) return false;
+    closeRef.current();
+    return true;
+  });
   useEffect(
     () => () => {
       if (timeout.current) clearTimeout(timeout.current);
@@ -729,6 +765,7 @@ export function SolSheet({
     y: number;
     time: number;
     dragging: boolean;
+    target: Element | null;
   } | null>(null);
   const touchHandlers = useRef<{
     start: (event: TouchEvent) => void;
@@ -755,6 +792,7 @@ export function SolSheet({
         y: point.clientY,
         time: event.timeStamp,
         dragging: false,
+        target,
       };
     },
     move: (event) => {
@@ -772,7 +810,10 @@ export function SolSheet({
         if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
         const sheet = overlayRef.current;
         const atTop = !sheet || sheet.scrollTop <= 0;
-        const takes = Math.abs(dy) > Math.abs(dx) && (dy > 0 ? atTop : !expanded);
+        const takes =
+          Math.abs(dy) > Math.abs(dx) &&
+          (dy > 0 ? atTop : !expanded) &&
+          !(sheet && innerListScrolls(state.target, sheet, dy));
         // The drag starts where and when the finger came down, so a quick flick keeps its speed.
         if (!takes || !beginDrag(-1 - state.id, state.y, state.time)) {
           touch.current = null;
@@ -895,9 +936,17 @@ export function SolSheet({
             >
               {expanded ? draggableLabels.collapse : draggableLabels.expand}
             </button>
-            <button type="button" onClick={() => closeRef.current()}>
-              {draggableLabels.close}
-            </button>
+            {hasClose && (
+              <button
+                type="button"
+                aria-disabled={onClose ? undefined : true}
+                onClick={() => {
+                  if (onClose) closeRef.current();
+                }}
+              >
+                {draggableLabels.close}
+              </button>
+            )}
           </div>
         ) : (
           <span
@@ -914,7 +963,7 @@ export function SolSheet({
       </section>
     </>
   );
-  return draggableLabels && typeof document !== 'undefined'
+  return draggableLabels && onClient && typeof document !== 'undefined'
     ? createPortal(content, document.body)
     : content;
 }
@@ -1128,6 +1177,7 @@ export function LogoutSheet({
   cancelLabel,
   onConfirm,
   onClose,
+  dragLabels,
 }: {
   pendingChanges: number;
   title: string;
@@ -1137,9 +1187,11 @@ export function LogoutSheet({
   cancelLabel: string;
   onConfirm: () => void;
   onClose: () => void;
+  /** Same drag row labels as the other sheets (sheetDragLabels). */
+  dragLabels?: { expand: string; collapse: string; close: string };
 }) {
   return (
-    <SolSheet gap={12} onClose={onClose}>
+    <SolSheet gap={12} onClose={onClose} draggableLabels={dragLabels} compactDrag>
       <h2
         style={{
           margin: '4px 0 0',

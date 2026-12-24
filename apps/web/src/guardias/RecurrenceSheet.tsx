@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import type { IsoDate } from '@sun/core';
 import type { Translator } from '@sun/i18n';
-import { SolBtn, SolIcon, SolSheet } from '../components/Overlays';
+import { SolBtn, SolIcon, SolSheet, sheetDragLabels } from '../components/Overlays';
 import { DISPLAY } from '../ui/sol';
 
 const RECURRENCE_FREQUENCIES = [
@@ -82,7 +82,14 @@ export function RecurrenceSheet({
   const update = (change: Partial<RecurrenceDraft>) => onChange({ ...draft, ...change });
 
   return (
-    <SolSheet manageFocus label={title} onClose={onClose} className="sol-recurrence-sheet">
+    <SolSheet
+      draggableLabels={sheetDragLabels(t)}
+      compactDrag
+      manageFocus
+      label={title}
+      onClose={onClose}
+      className="sol-recurrence-sheet"
+    >
       <header className="sol-recurrence-heading">
         <div className="sol-recurrence-title">
           <h2 style={{ margin: 0, fontFamily: DISPLAY, fontSize: 24 }}>{title}</h2>

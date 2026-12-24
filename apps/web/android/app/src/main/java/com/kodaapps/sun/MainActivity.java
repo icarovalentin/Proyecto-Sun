@@ -27,13 +27,26 @@ public class MainActivity extends BridgeActivity {
                     @Override
                     public void handleOnBackPressed() {
                         WebView webView = getBridge() == null ? null : getBridge().getWebView();
-                        if (webView != null && webView.canGoBack()) {
-                            webView.goBack();
+                        if (webView == null) {
+                            finish();
                             return;
                         }
-                        finish();
+                        // An open sheet closes first (navigation/sheetBack.ts); sheets are not in the page history.
+                        webView.evaluateJavascript(
+                                "window.sunHandleBack ? window.sunHandleBack() : false",
+                                handled -> {
+                                    if (!"true".equals(handled)) goBackOrFinish(webView);
+                                });
                     }
                 });
+    }
+
+    private void goBackOrFinish(WebView webView) {
+        if (webView.canGoBack()) {
+            webView.goBack();
+        } else {
+            finish();
+        }
     }
 
     @Override
