@@ -55,7 +55,7 @@ it('works out the preview on opening and applies it (ref 56)', async () => {
 
   expect(screen.getByRole('heading', { name: 'Recalcular' })).toBeInTheDocument();
   expect(await screen.findByRole('heading', { name: 'CAMBIOS' })).toBeInTheDocument();
-  expect(screen.getByText(/1 guardias cambian/)).toBeInTheDocument();
+  expect(screen.getByText('Diciembre 2026 · 1 guardias cambian')).toBeInTheDocument();
   expect(screen.getByText('CON TARIFAS ACTUALES')).toBeInTheDocument();
   expect(screen.getAllByRole('listitem')).toHaveLength(1);
 

@@ -42,6 +42,16 @@ function missingKeys(fileName: string, code: string): string[] {
     missing.add(`${line}: ${key}`);
   };
 
+  // `jornada.${x}`: the value is only known at run time, but the fixed start must exist.
+  const checkTemplate = (node: ts.TemplateExpression) => {
+    const head = node.head.text;
+    if (!/^[a-zA-Z]\w*\.[\w.-]*$/.test(head)) return;
+    // The translator drops unknown endings (`error.x.nocturna` shows `error.x`).
+    const base = head.slice(0, head.lastIndexOf('.'));
+    const found = KNOWN.has(base) || KEYS.some((key) => key.startsWith(head));
+    if (!found) report(node, `${head}\${…}`);
+  };
+
   // The argument of `t.t(...)`: every text it can evaluate to must be a key.
   const checkArgument = (node: ts.Expression): void => {
     if (ts.isParenthesizedExpression(node)) checkArgument(node.expression);
@@ -54,7 +64,7 @@ function missingKeys(fileName: string, code: string): string[] {
       }
     } else if (ts.isStringLiteralLike(node)) {
       if (!KNOWN.has(node.text)) report(node, node.text);
-    }
+    } else if (ts.isTemplateExpression(node)) checkTemplate(node);
   };
 
   const visit = (node: ts.Node): void => {
@@ -65,16 +75,8 @@ function missingKeys(fileName: string, code: string): string[] {
         report(node, node.text);
       }
     }
-    // `jornada.${x}`: the value is only known at run time, but the fixed start must exist.
-    if (ts.isTemplateExpression(node)) {
-      const head = node.head.text;
-      const group = head.split('.')[0]!;
-      if (/^[a-zA-Z]\w*\.[\w.-]*$/.test(head) && NAMESPACES.has(group)) {
-        // The translator drops unknown endings (`error.x.nocturna` shows `error.x`).
-        const base = head.slice(0, head.lastIndexOf('.'));
-        const found = KNOWN.has(base) || KEYS.some((key) => key.startsWith(head));
-        if (!found) report(node, `${head}\${…}`);
-      }
+    if (ts.isTemplateExpression(node) && NAMESPACES.has(node.head.text.split('.')[0]!)) {
+      checkTemplate(node);
     }
     ts.forEachChild(node, visit);
   };
@@ -114,6 +116,8 @@ describe('text keys used in the code', () => {
     expect(find(`t.t(key ?? 'fin.nope')`)).toEqual(['1: fin.nope']);
     expect(find(`const labels = { a: 'fin.nope' };`)).toEqual(['1: fin.nope']);
     expect(find('t.t(`fin.nope.${x}`)')).toEqual(['1: fin.nope.${…}']);
+    expect(find('t.t(`newgroup.${x}`)')).toEqual(['1: newgroup.${…}']);
+    expect(find("t.t(a ? `newgroup.${x}` : 'fin.title')")).toEqual(['1: newgroup.${…}']);
     expect(find('<b>{t.t("fin.nope")}</b>')).toEqual(['1: fin.nope']);
   });
 
