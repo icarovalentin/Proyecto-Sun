@@ -166,6 +166,42 @@ describe('RevenueGoalCard', () => {
     expect(field()).toHaveValue('7.000.000');
   });
 
+  it('drops the unsaved edit when the saved goal changed since, e.g. on another device', () => {
+    const snapshot = {
+      period: '2026-12',
+      generated: 0,
+      goal: 2_000_000,
+      percent: 0,
+      barPercent: 0,
+      status: 'progress' as const,
+    };
+    const { rerender } = render(
+      <RevenueGoalCard
+        t={t}
+        avgPerMonth={0}
+        snapshot={snapshot}
+        onSave={() => {}}
+        onRemove={() => {}}
+      />,
+    );
+    const field = () => screen.getByRole('textbox', { name: 'Meta mensual' });
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    fireEvent.change(field(), { target: { value: '7.000.000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+
+    rerender(
+      <RevenueGoalCard
+        t={t}
+        avgPerMonth={0}
+        snapshot={{ ...snapshot, goal: 4_000_000 }}
+        onSave={() => {}}
+        onRemove={() => {}}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    expect(field()).toHaveValue('4.000.000');
+  });
+
   it('renders the reached state with the real percentage and exceeded amount', () => {
     const html = renderToStaticMarkup(
       <RevenueGoalCard

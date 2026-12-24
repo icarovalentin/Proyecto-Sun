@@ -1409,6 +1409,10 @@
   {
    "date": "2026-12-24",
    "text": "Folhas do app (pedido do Icaro em 24/12): todas passam a se mover como o card de agregar guardia (sobem e descem com o dedo, fecham arrastando para baixo) e abrem por cima da barra de navegação, mantendo o visual de cada uma. Folhas ajustadas: pagamento do lote, feriado, repetir guardia, exportar CSV, instalar no iPhone, recuperar dados antigos, erro de sincronização, atualizar dados locais, sair da conta (Ajustes e Perfil no computador) e as quatro de Equipos (criar equipo, entrar com convite, atribuir guardia, pedir troca). A de agregar guardia e a da meta mensal já usavam esse mecanismo. Uma lista que rola dentro da folha, como as datas de Repetir guardia, rola primeiro: puxar a lista de volta não fecha a folha (achado do Robin)."
+   },
+   {
+    "date": "2026-12-24",
+   "text": "Meta mensual (achado do Batman em 24/12): o rascunho não salvo podia aparecer por cima de uma meta que mudou depois, em outro aparelho ou em outro mês. Agora o rascunho guarda a meta e o mês de onde partiu e é descartado se a meta mudou."
   },
   {
    "date": "2026-12-24",

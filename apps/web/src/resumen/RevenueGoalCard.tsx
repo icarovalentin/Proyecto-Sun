@@ -35,9 +35,11 @@ export function RevenueGoalCard({
   const [busy, setBusy] = useState(false);
   /**
    * What was typed when the sheet closed without saving, like a Registro draft: closing (drag,
-   * backdrop, Cerrar) never throws the edit away; reopening brings it back.
+   * backdrop, Cerrar) never throws the edit away; reopening brings it back. It remembers the month
+   * and the saved goal it was typed over, so a goal that changed since (another device, another
+   * month) is shown instead of the old draft.
    */
-  const [draft, setDraft] = useState<string | null>(null);
+  const [draft, setDraft] = useState<{ value: string; period: string; base: string } | null>(null);
   const currency = COUNTRIES[t.country].currency;
   const prefix = currency.symbol;
   const month = monthEyebrow(t, snapshot.period);
@@ -53,7 +55,9 @@ export function RevenueGoalCard({
 
   const savedInput = snapshot.goal ? formatNumber(snapshot.goal, currency) : '';
   const openSheet = () => {
-    setInput(draft ?? savedInput);
+    const current = draft && draft.period === snapshot.period && draft.base === savedInput;
+    setInput(current ? draft.value : savedInput);
+    if (!current) setDraft(null);
     setError(null);
     setSheetOpen(true);
   };
@@ -268,7 +272,11 @@ export function RevenueGoalCard({
             busy
               ? undefined
               : () => {
-                  setDraft(input !== savedInput ? input : null);
+                  setDraft(
+                    input !== savedInput
+                      ? { value: input, period: snapshot.period, base: savedInput }
+                      : null,
+                  );
                   setSheetOpen(false);
                 }
           }
