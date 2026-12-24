@@ -659,6 +659,14 @@
    "status": "andamento"
   },
   {
+   "id": "EX-24",
+   "phase": "EX",
+   "title": "Textos que faltavam em Finanzas, Resumen e Recalcular",
+   "what": "No computador, Finanzas e Resumen mostravam códigos (fin.heroAll, fin.heroMonth, fin.collected e fin.pending) no lugar dos textos. A tela de recálculo mostrava o mês como código (mes.12 2026). Acrescentar os quatro textos em espanhol, português e inglês e escrever o mês por extenso, sem mudar o desenho, e criar um teste que acusa texto usado no código e ausente do catálogo.",
+   "doneWhen": "as três telas mostram os textos com dados fictícios e o teste falha quando falta um texto no catálogo.",
+   "status": "concluido"
+  },
+  {
    "id": "V11-1",
    "phase": "V11",
    "title": "Lembretes push 2 h antes",
@@ -2526,6 +2534,10 @@
   {
    "date": "2026-12-23",
    "text": "EX-21: a política de privacidade passa a citar o Sentry (relatórios de erro). O texto foi comparado com o código: medições de rendimento e versão do app ficaram fora porque o app não as envia; idioma, fuso horário, ações recentes, endereços das requisições e mensagens técnicas entraram porque vão junto com o erro. Num teste local com dados fictícios e envio interceptado, o relatório também levou o identificador do usuário e, depois de tocar num plantão em Finanzas, o nome da instituição, a data, o horário e o valor. E-mail, senha e nota não saíram nesse teste. O SDK também pede ao Sentry que registre o IP. A política passa a citar tudo isso; o código não muda neste item, e a limpeza dos relatórios vem em outro PR. A v5 foi enviada às 06:27 de 23/12 (Brasília) com a política antiga dentro do app; a cópia do app é corrigida na v6. O texto final segue a decisão delegada pelo Icaro em 23/12."
+  },
+  {
+   "date": "2026-12-23",
+   "text": "EX-24 (autorizado pelo Icaro em 23/12): Finanzas e Resumen no computador voltam a mostrar os textos no lugar dos códigos (GENERADO, GENERADO EN NOVIEMBRE, Cobrado, Pendiente), também em português e inglês. Na revisão, o Robin achou o mesmo defeito na tela de recálculo, que mostrava mes.12 2026 e passa a mostrar Diciembre 2026. O teste foi ampliado para esse caso e não acusa outros textos ausentes. O teste novo falha sem a correção e passa com ela. As telas foram conferidas no navegador, em espanhol e com dados fictícios."
   },
   {
    "date": "2026-12-23",
