@@ -202,6 +202,54 @@ describe('RevenueGoalCard', () => {
     expect(field()).toHaveValue('4.000.000');
   });
 
+  it.each([
+    ['a meta muda em outro aparelho', { goal: 4_000_000 }, '4.000.000'],
+    ['o mês troca', { period: '2027-01', goal: null, status: 'empty' as const }, ''],
+  ])(
+    'with the sheet open, the old value gives way when %s, and Guardar never writes it back',
+    async (_case, change, shown) => {
+      const onSave = vi.fn();
+      const snapshot = {
+        period: '2026-12',
+        generated: 0,
+        goal: 2_000_000 as number | null,
+        percent: 0,
+        barPercent: 0,
+        status: 'progress' as 'progress' | 'empty',
+      };
+      const { rerender } = render(
+        <RevenueGoalCard
+          t={t}
+          avgPerMonth={0}
+          snapshot={snapshot}
+          onSave={onSave}
+          onRemove={() => {}}
+        />,
+      );
+      const field = () => screen.getByRole('textbox', { name: 'Meta mensual' });
+      fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+      expect(field()).toHaveValue('2.000.000');
+
+      rerender(
+        <RevenueGoalCard
+          t={t}
+          avgPerMonth={0}
+          snapshot={{ ...snapshot, ...change }}
+          onSave={onSave}
+          onRemove={() => {}}
+        />,
+      );
+      expect(field()).toHaveValue(shown);
+      fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(onSave).not.toHaveBeenCalled();
+
+      // Reopening shows the goal saved since, not the 2.000.000 the sheet opened with.
+      fireEvent.click(screen.getByRole('button', { name: /^(Editar|Definir meta)$/ }));
+      expect(field()).toHaveValue(shown);
+    },
+  );
+
   it('does not show an unsaved 9.999.000 from another month over a saved 7.000.000', () => {
     const november = {
       period: '2026-11',
