@@ -11,10 +11,10 @@ import {
   CuentaConfirmarScreen,
   CuentaEntrarScreen,
   CuentaErrorEnlaceScreen,
-  keyboardScrollDelta,
   CuentaNuevaClaveScreen,
   CuentaRecuperarScreen,
 } from '../src/screens/CuentaScreens';
+import { keyboardScrollDelta } from '../src/ui/keyboardScroll';
 
 /**
  * F3-2 / F3-5: fluxos das telas de conta (refs 16, 17, 18, nova senha e link inválido)
@@ -317,6 +317,25 @@ describe('CuentaEntrarScreen no celular (web móvel)', () => {
 });
 
 describe('CuentaEntrarScreen (ref 16)', () => {
+  it('"Mostrar contraseña" não tira o foco do campo de senha (o teclado não fecha no Chrome)', () => {
+    const auth = createAuth();
+    const { container } = renderWith(
+      auth.controller,
+      <CuentaEntrarScreen onBack={vi.fn()} onForgot={vi.fn()} onConfirmationRequired={vi.fn()} />,
+    );
+    const password = container.querySelector<HTMLInputElement>(
+      'input[autocomplete=current-password]',
+    )!;
+    act(() => password.focus());
+    const show = screen.getByRole('button', { name: 'Mostrar contraseña' });
+    // Pressing the button is cancelled, so the browser keeps the focus in the field.
+    expect(fireEvent.pointerDown(show)).toBe(false);
+    expect(fireEvent.mouseDown(show)).toBe(false);
+    fireEvent.click(show);
+    expect(password).toHaveFocus();
+    expect(password).toHaveAttribute('type', 'text');
+  });
+
   it('entra com o correo sem espaços e a senha digitada', async () => {
     const auth = createAuth();
     const { container } = renderWith(
