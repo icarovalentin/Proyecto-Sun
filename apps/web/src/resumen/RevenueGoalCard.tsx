@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { COUNTRIES, formatNumber, parseMoney, type Amount } from '@sun/core';
 import type { Translator } from '@sun/i18n';
-import { SolField, SolIcon, SolSheet } from '../components/Overlays';
+import { SolField, SolIcon, SolSheet, sheetDragLabels } from '../components/Overlays';
 import { compactMoney } from '../ui/names';
 import { DISPLAY, eyebrow } from '../ui/sol';
 import type { RevenueGoalSnapshot } from './resumenModel';
@@ -258,11 +258,8 @@ export function RevenueGoalCard({
           gap={12}
           onClose={busy ? undefined : () => setSheetOpen(false)}
           label={t.t('res.goalSheetTitle')}
-          draggableLabels={{
-            expand: t.t('cal.expandSheet'),
-            collapse: t.t('cal.collapseSheet'),
-            close: t.t('nav.close'),
-          }}
+          draggableLabels={sheetDragLabels(t)}
+          compactDrag
         >
           <h2 style={{ fontFamily: DISPLAY, margin: 0, fontSize: 24, lineHeight: 1.05 }}>
             {t.t('res.goalSheetTitle')}
