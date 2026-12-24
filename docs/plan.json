@@ -1407,6 +1407,10 @@
  ],
  "log": [
   {
+   "date": "2026-12-24",
+   "text": "Entrar na web móvel (achado da equipe no teste de 24/12): o teclado cobria o botão Entrar e a tecla Enter não enviava. Agora a tela de entrar e a de recuperar a senha são formulários: Enter envia, e, com o teclado aberto, a tela deixa espaço embaixo e traz o botão para a vista."
+  },
+  {
    "date": "2026-12-23",
    "text": "Folha de pagamento (ressalva do Robin): com pagamentos parciais ligados, a foto do comprovante só aparece quando o pagamento fecha o lote; com o valor vazio ou inválido, um pago parcial ou um valor acima do que falta, ela fica escondida, como no desenho aprovado. P-13 retomado. F2-1b e I-4: o Google já aprovou o teste fechado; faltam a versão nova, os convites e os 12 aceitarem."
   },

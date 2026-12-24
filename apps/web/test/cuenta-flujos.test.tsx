@@ -68,6 +68,59 @@ afterEach(async () => {
   await new SunDatabase('sun:guest').delete();
 });
 
+describe('CuentaEntrarScreen no celular (web móvel)', () => {
+  it('a tecla Enter envia, como tocar em Entrar', async () => {
+    const auth = createAuth();
+    const { container } = renderWith(
+      auth.controller,
+      <CuentaEntrarScreen onBack={vi.fn()} onForgot={vi.fn()} onConfirmationRequired={vi.fn()} />,
+    );
+    typeInto(container.querySelector('input[type=email]'), 'ana@ejemplo.com');
+    const password = container.querySelector('input[autocomplete=current-password]')!;
+    typeInto(password, 'clave-1234');
+    // Enter in a field submits its form; that is what the keyboard's Enter key does.
+    fireEvent.submit(password.closest('form')!);
+    await waitFor(() =>
+      expect(auth.controller.signInWithEmail).toHaveBeenCalledWith('ana@ejemplo.com', 'clave-1234'),
+    );
+    expect(auth.controller.signInWithEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it('com o teclado aberto, deixa espaço embaixo e traz o botão Entrar para a vista', () => {
+    const viewport = Object.assign(new EventTarget(), { height: 800, offsetTop: 0 });
+    vi.stubGlobal('visualViewport', viewport);
+    vi.stubGlobal('innerHeight', 800);
+    const scrolled = vi.fn();
+    const originalScroll = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scrolled;
+    const auth = createAuth();
+    const { container } = renderWith(
+      auth.controller,
+      <CuentaEntrarScreen onBack={vi.fn()} onForgot={vi.fn()} onConfirmationRequired={vi.fn()} />,
+    );
+    const email = container.querySelector<HTMLInputElement>('input[type=email]')!;
+    act(() => email.focus());
+    viewport.height = 450;
+    act(() => {
+      viewport.dispatchEvent(new Event('resize'));
+    });
+    const form = email.closest('form')!;
+    expect(form.style.paddingBottom).toBe('350px');
+    expect(scrolled).toHaveBeenCalled();
+    expect(scrolled.mock.contexts.at(-1)).toContainElement(
+      screen.getByRole('button', { name: 'Entrar' }),
+    );
+
+    viewport.height = 800;
+    act(() => {
+      viewport.dispatchEvent(new Event('resize'));
+    });
+    expect(form.style.paddingBottom).toBe('');
+    Element.prototype.scrollIntoView = originalScroll;
+    vi.unstubAllGlobals();
+  });
+});
+
 describe('CuentaEntrarScreen (ref 16)', () => {
   it('entra com o correo sem espaços e a senha digitada', async () => {
     const auth = createAuth();

@@ -36,6 +36,37 @@ const footerStyle: CSSProperties = {
   alignItems: 'stretch',
 };
 
+/**
+ * Web on a phone: the keyboard covers the bottom of the screen without making the page shorter,
+ * so the button under the fields (Entrar) stays hidden. While a field of this screen has the
+ * keyboard open, leave room for the keyboard under the page and bring the button into view.
+ */
+function useButtonAboveKeyboard(
+  page: RefObject<HTMLElement | null>,
+  button: RefObject<HTMLElement | null>,
+): number {
+  const [inset, setInset] = useState(0);
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const update = () => {
+      const active = document.activeElement;
+      const typing = Boolean(active && page.current?.contains(active) && active.matches('input'));
+      const covered = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+      const next = typing && covered > 80 ? Math.round(covered) : 0;
+      setInset((previous) => (previous === next ? previous : next));
+      if (next > 0) button.current?.scrollIntoView({ block: 'nearest' });
+    };
+    viewport.addEventListener('resize', update);
+    document.addEventListener('focusin', update);
+    return () => {
+      viewport.removeEventListener('resize', update);
+      document.removeEventListener('focusin', update);
+    };
+  }, [page, button]);
+  return inset;
+}
+
 function CuentaHeader({ backLabel, onBack }: { backLabel: string; onBack: () => void }) {
   useEffect(() => {
     if (Capacitor.getPlatform() !== 'android') return;
@@ -167,6 +198,9 @@ export function CuentaEntrarScreen({
   const [creatingAccount, setCreatingAccount] = useState(initialCreateAccount);
   const fieldsRef = useRef<HTMLElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const pageRef = useRef<HTMLFormElement>(null);
+  const footerRef = useRef<HTMLDivElement>(null);
+  const keyboardInset = useButtonAboveKeyboard(pageRef, footerRef);
   useEffect(() => {
     headingRef.current?.focus();
   }, []);
@@ -198,6 +232,7 @@ export function CuentaEntrarScreen({
   };
 
   const handleSubmit = async () => {
+    if (busy) return;
     if (!auth.configured) {
       setSoon(true);
       return;
@@ -231,7 +266,16 @@ export function CuentaEntrarScreen({
   };
 
   return (
-    <div style={pageStyle}>
+    <form
+      ref={pageRef}
+      noValidate
+      style={{ ...pageStyle, paddingBottom: keyboardInset || undefined }}
+      onSubmit={(event) => {
+        // Enter on the keyboard sends the form, like tapping Entrar.
+        event.preventDefault();
+        void handleSubmit();
+      }}
+    >
       <CuentaHeader backLabel={t.t('nav.back')} onBack={onBack} />
       <TitleBlock
         headingRef={headingRef}
@@ -311,8 +355,8 @@ export function CuentaEntrarScreen({
         </div>
       )}
 
-      <div style={footerStyle}>
-        <SolBtn kind="ink" disabled={busy} onClick={() => void handleSubmit()}>
+      <div ref={footerRef} style={footerStyle}>
+        <SolBtn kind="ink" type="submit" disabled={busy}>
           {t.t(creatingAccount ? 'onb.createAccount' : 'cuenta.loginCta')}
         </SolBtn>
         {!busy && (
@@ -321,7 +365,7 @@ export function CuentaEntrarScreen({
           </SolLink>
         )}
       </div>
-    </div>
+    </form>
   );
 }
 
@@ -343,9 +387,14 @@ export function CuentaRecuperarScreen({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const pageRef = useRef<HTMLFormElement>(null);
+  const footerRef = useRef<HTMLDivElement>(null);
+  const keyboardInset = useButtonAboveKeyboard(pageRef, footerRef);
+
   useDirtyForm(email !== initialEmailState);
 
   const handleSend = async () => {
+    if (busy) return;
     const clean = email.trim();
     if (!clean.includes('@') || !clean.includes('.')) {
       setError(t.t('cuenta.emailInvalid'));
@@ -369,7 +418,15 @@ export function CuentaRecuperarScreen({
   };
 
   return (
-    <div style={pageStyle}>
+    <form
+      ref={pageRef}
+      noValidate
+      style={{ ...pageStyle, paddingBottom: keyboardInset || undefined }}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void handleSend();
+      }}
+    >
       <CuentaHeader backLabel={t.t('nav.back')} onBack={onBack} />
 
       <section style={{ padding: '26px 22px 0px' }}>
@@ -414,13 +471,13 @@ export function CuentaRecuperarScreen({
         />
       </section>
 
-      <div style={footerStyle}>
-        <SolBtn kind="ink" disabled={busy} onClick={() => void handleSend()}>
+      <div ref={footerRef} style={footerStyle}>
+        <SolBtn kind="ink" type="submit" disabled={busy}>
           {t.t('cuenta.sendLink')}
         </SolBtn>
         <SolLink onClick={onBack}>{t.t('cuenta.backToLogin')}</SolLink>
       </div>
-    </div>
+    </form>
   );
 }
 
