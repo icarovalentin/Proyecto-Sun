@@ -76,6 +76,7 @@ import { InstitucionScreen } from './screens/InstitucionScreen';
 import { LoteScreen } from './screens/LoteScreen';
 import { OnboardingScreen } from './screens/OnboardingScreen';
 import { PapeleraScreen } from './screens/PapeleraScreen';
+import { CobroConflictToast } from './finanzas/CobroConflictToast';
 import { PerfilScreen } from './screens/PerfilScreen';
 import { RegistroScreen } from './screens/RegistroScreen';
 import { RecalculacaoScreen } from './screens/RecalculacaoScreen';
@@ -99,6 +100,19 @@ interface NavOpts {
   recovery?: boolean;
   returnTo?: AppRoute | 'onboarding';
   period?: string;
+}
+
+/** F3-4: main screens where the notice of a payment set aside by a sync can show. */
+const COBRO_NOTICE_ROUTES: ReadonlySet<string> = new Set([
+  'calendario',
+  'resumen',
+  'finanzas',
+  'guardias',
+  'lote',
+]);
+
+function isCobroNoticeRoute(route: string): route is AppRoute {
+  return COBRO_NOTICE_ROUTES.has(route);
 }
 
 function SunShellRouter({
@@ -904,7 +918,24 @@ function SunShellRouter({
       {route === 'feriados' && <FeriadosScreen onBack={() => navigate('ajustes')} />}
       {route === 'papelera' && (
         <PapeleraScreen
-          onBack={() => navigate(navOpts.returnTo === 'calendario' ? 'calendario' : 'ajustes')}
+          onBack={() =>
+            navOpts.returnTo && isCobroNoticeRoute(navOpts.returnTo)
+              ? navigate(navOpts.returnTo, { batchKey: navOpts.batchKey })
+              : navigate('ajustes')
+          }
+        />
+      )}
+      {state.ready && isCobroNoticeRoute(route) && (
+        <CobroConflictToast
+          key={owner}
+          owner={owner}
+          waitForGuardiaNotice={route === 'calendario'}
+          onView={() =>
+            navigate('papelera', {
+              returnTo: route,
+              batchKey: route === 'lote' ? navOpts.batchKey : undefined,
+            })
+          }
         />
       )}
       {route === 'recalculacao' && (

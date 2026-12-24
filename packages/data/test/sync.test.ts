@@ -603,3 +603,85 @@ describe('bonificación & atomic batch save sync', () => {
     expect(await repo.pendingChanges()).toBe(pendingAfterFirst);
   });
 });
+
+describe('F3-4: the same batch marked as paid on two devices offline', () => {
+  function cobro(c: Clock, institutionId: string, paidOn: string, note = ''): Cobro {
+    return createRecord<Omit<Cobro, keyof import('@sun/core').SyncMeta>>(
+      { institutionId, period: '2026-11', paidOn, amountReceived: null, note },
+      c,
+    ) as Cobro;
+  }
+
+  async function twoDevices() {
+    const c = clock('2026-12-22T12:00:00Z');
+    const remote = new MemoryRemote();
+    const phone = device(c);
+    const web = device(c);
+    const inst = await phone.repo.save('institutions', ips(c));
+    await syncOnce(phone.db, remote, c);
+    await syncOnce(web.db, remote, c);
+    return { c, remote, phone, web, inst };
+  }
+
+  it('keeps the older payment in the trash when it loses on push', async () => {
+    const { c, remote, phone, web, inst } = await twoDevices();
+    const older = await phone.repo.save('cobros', cobro(c, inst.id, '2026-12-20', 'parcial'));
+    c.advance(60_000);
+    const newer = await web.repo.save('cobros', cobro(c, inst.id, '2026-12-22'));
+    await syncOnce(web.db, remote, c);
+    await syncOnce(phone.db, remote, c);
+
+    expect((await phone.repo.list('cobros')).map((x) => x.id)).toEqual([newer.id]);
+    const trash = await phone.db.trash.toArray();
+    expect(trash).toHaveLength(1);
+    expect(trash[0]).toMatchObject({ entity: 'cobros', source: 'sync' });
+    expect((trash[0]!.record as Cobro).id).toBe(older.id);
+    expect((trash[0]!.record as Cobro).deletedAt).toBeNull();
+  });
+
+  it('keeps this device payment in the trash when a newer one arrives later', async () => {
+    const { c, remote, phone, web, inst } = await twoDevices();
+    const mine = await phone.repo.save('cobros', cobro(c, inst.id, '2026-12-20'));
+    await syncOnce(phone.db, remote, c);
+    c.advance(60_000);
+    const other = await web.repo.save('cobros', cobro(c, inst.id, '2026-12-22'));
+    await syncOnce(web.db, remote, c);
+    await syncOnce(phone.db, remote, c);
+
+    expect((await phone.repo.list('cobros')).map((x) => x.id)).toEqual([other.id]);
+    const trash = await phone.db.trash.toArray();
+    expect(trash).toHaveLength(1);
+    expect((trash[0]!.record as Cobro).id).toBe(mine.id);
+    expect(trash[0]!.source).toBe('sync');
+  });
+
+  it('drops nothing into the trash when the other device only unmarked the batch', async () => {
+    const { c, remote, phone, web, inst } = await twoDevices();
+    const mine = await phone.repo.save('cobros', cobro(c, inst.id, '2026-12-20'));
+    await syncOnce(phone.db, remote, c);
+    await syncOnce(web.db, remote, c);
+    c.advance(60_000);
+    await web.repo.unmarkPaid((await web.repo.get('cobros', mine.id))!);
+    await syncOnce(web.db, remote, c);
+    await syncOnce(phone.db, remote, c);
+
+    expect(await phone.repo.list('cobros')).toHaveLength(0);
+    expect(await phone.db.trash.toArray()).toHaveLength(0);
+  });
+
+  it('forgets a set-aside payment once its batch is unmarked', async () => {
+    const { c, remote, phone, web, inst } = await twoDevices();
+    await phone.repo.save('cobros', cobro(c, inst.id, '2026-12-20'));
+    c.advance(60_000);
+    const newer = await web.repo.save('cobros', cobro(c, inst.id, '2026-12-22'));
+    await syncOnce(web.db, remote, c);
+    await syncOnce(phone.db, remote, c);
+    expect(await phone.db.trash.count()).toBe(1);
+
+    c.advance(60_000);
+    await web.repo.unmarkPaid((await web.repo.get('cobros', newer.id))!);
+    await syncOnce(web.db, remote, c);
+    await syncOnce(phone.db, remote, c);
+    expect(await phone.db.trash.count()).toBe(0);
+  });
+});

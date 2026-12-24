@@ -406,7 +406,7 @@
    "id": "F3-4",
    "phase": "F3",
    "title": "Conflitos e lixeira",
-   "what": "Empate mantém a versão do servidor. Somente uma edição local divergente confirmada como perdida entra na lixeira. Em 23/12 (Brasília), a equipe do OpenBot conferiu no emulador, com builds de teste, os conflitos, a lixeira e os cobros feitos sem internet. Em 24/12, passou o teste com dois clientes sem internet (o app e a web, no mesmo emulador), mantendo o pagamento mais recente. Por decisão do Icaro (24/12, 11:47), falta implementar o aviso do pagamento descartado e repetir o teste sem internet.",
+   "what": "Empate mantém a versão do servidor. Somente uma edição local divergente confirmada como perdida entra na lixeira. Em 23/12 (Brasília), a equipe do OpenBot conferiu no emulador, com builds de teste, os conflitos, a lixeira e os cobros feitos sem internet. Em 24/12, passou o teste com dois clientes sem internet (o app e a web, no mesmo emulador), mantendo o pagamento mais recente. Por decisão do Icaro (24/12, 11:47), o aviso do pagamento descartado foi programado como no desenho aprovado em 24/12 (12:32): aviso escuro com \"Ver\" uma vez só, cartão na Papelera com os dois cobros lado a lado, \"Usar este cobro\" e \"Descartar\", sempre um só cobro por lote. Falta a revisão do Robin e repetir o teste sem internet.",
    "doneWhen": "editar em dois aparelhos avisa o que mudou.",
    "status": "andamento"
   },
@@ -1406,6 +1406,10 @@
   }
  ],
  "log": [
+  {
+   "date": "2026-12-24",
+   "text": "F3-4, aviso do cobro registrado em dois aparelhos sem internet (desenho aprovado pelo Icaro em 24/12): quando a sincronização deixa o cobro mais novo do lote, o deste aparelho vai para a Papelera e aparece uma vez o aviso escuro com \"Ver\". Na Papelera, os dois cobros ficam lado a lado, com as diferenças em âmbar; \"Usar este cobro\" troca e \"Descartar\" apaga o cartão. Continua um só cobro por lote. Sem migração no banco. Falta a revisão do Robin e o novo teste sem internet da Questão."
+  },
   {
    "date": "2026-12-24",
    "text": "Testes no emulador Android com builds de teste (equipe do OpenBot, 23 e 24/12): F3-3, F3-5 e F0-9 (com o B4, apagar só os 2 plantões de teste) passaram e ficam concluídos, como o Icaro decidiu em 23/12 (\"faça isso e ja aprova\"). F3-4: o teste com dois clientes sem internet passou, mantendo o pagamento mais recente; por decisão do Icaro, falta o aviso do pagamento descartado e repetir o teste. F4-1 espera os fluxos na web. MVP: 31 de 40. No próximo build do Android, falta conferir a extensão .csv (PR #251) e a abertura do link da política (PR #253)."

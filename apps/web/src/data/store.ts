@@ -71,6 +71,7 @@ import {
 } from '@sun/core';
 import { createTranslator, type Translator } from '@sun/i18n';
 import {
+  dropUnmarkedCobros,
   LocalRepository,
   LockedError,
   sameStoredValue,
@@ -640,6 +641,9 @@ export class SunStore {
   /** Resolves a LWW conflict item stored in trash: keep the discarded version or discard it. */
   async resolveConflict(seq: number, keepLost: boolean): Promise<void> {
     const item = await this.db.trash.get(seq);
+    if (item && keepLost && item.entity === 'cobros') {
+      await this.useSetAsideCobro(item.record as Cobro);
+    }
     if (item && keepLost && item.entity === 'guardias') {
       const lost = item.record as Guardia;
       await this.repo.save('guardias', {
@@ -650,6 +654,28 @@ export class SunStore {
     }
     await this.db.trash.delete(seq);
     await this.refreshAndPersist();
+  }
+
+  /**
+   * F3-4 "Usar este cobro": the payment set aside becomes the batch's payment again, and the one
+   * that was active goes to the Papelera, so a batch never has two payments.
+   */
+  private async useSetAsideCobro(lost: Cobro): Promise<void> {
+    const active = (await this.repo.list('cobros')).filter(
+      (c) => c.id !== lost.id && c.institutionId === lost.institutionId && c.period === lost.period,
+    );
+    const now = this.clock.now();
+    let latest = Date.parse(now);
+    for (const cobro of active) {
+      await this.db.trash.add({ entity: 'cobros', record: cobro, lostAt: now, source: 'swap' });
+      await this.repo.remove('cobros', cobro.id);
+      const removed = await this.repo.get('cobros', cobro.id);
+      if (removed) latest = Math.max(latest, Date.parse(removed.updatedAt));
+    }
+    // Strictly after the removal: the server refuses a payment that is not newer than the batch's
+    // latest unmark.
+    const updatedAt = new Date(latest + 1).toISOString();
+    await this.repo.save('cobros', { ...lost, deletedAt: null, updatedAt });
   }
 
   async saveProfile(
@@ -1779,6 +1805,8 @@ export class SunStore {
           }
         },
       );
+      // F3-4: a payment set aside for this batch no longer has another payment to compete with.
+      await dropUnmarkedCobros(this.db);
       this.notifyCobroPhotos();
       await this.refreshAndPersist();
     });

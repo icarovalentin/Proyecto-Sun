@@ -52,8 +52,11 @@ export interface TrashItem {
   entity: Entity;
   record: EntityMap[Entity];
   lostAt: string;
-  /** Why it is here: lost a sync merge to another device, or replaced by a backup import. Older items have none. */
-  source?: 'sync' | 'import';
+  /**
+   * Why it is here: lost a sync merge to another device, replaced by a backup import, or (cobros)
+   * set aside when the person chose the other payment in the Papelera. Older items have none.
+   */
+  source?: 'sync' | 'import' | 'swap';
 }
 
 export interface MetaItem {

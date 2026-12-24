@@ -6,6 +6,8 @@ import { useSun } from '../data/SunContext';
 import { shortName } from '../ui/names';
 import { circleBtn, eyebrow } from '../ui/sol';
 import { conflictChanges, type ConflictField } from './conflictDiff';
+import { CobroConflictCard } from '../finanzas/CobroConflictCard';
+import { cobroConflicts } from '../finanzas/cobroConflict';
 
 export interface ConflictVersionPair {
   kept: Guardia;
@@ -106,7 +108,8 @@ export function PapeleraScreen({
   conflict?: ConflictVersionPair | null;
 }) {
   const { store, state } = useSun();
-  const { t, institutions, guardias, deletedGuardias, conflicts } = state;
+  const { t, institutions, guardias, deletedGuardias, conflicts, cobros } = state;
+  const cobroCards = useMemo(() => cobroConflicts(conflicts, cobros), [conflicts, cobros]);
   const restoreBusy = useRef(false);
   const deletedHeadingRef = useRef<HTMLHeadingElement>(null);
   const restoreAlertRef = useRef<HTMLDivElement>(null);
@@ -292,6 +295,10 @@ export function PapeleraScreen({
         </h1>
         <span style={{ width: 44 }} />
       </header>
+
+      {cobroCards.map((item) => (
+        <CobroConflictCard key={item.seq} conflict={item} />
+      ))}
 
       {conflict && (
         <>

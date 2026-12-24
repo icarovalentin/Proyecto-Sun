@@ -138,7 +138,12 @@ async function runSync(
           const local = await table.get(row.id);
           if (local && (sameRecord(local, row) || resolveLww(local, row).winner === 'local'))
             continue;
-          if (local && pushesWithoutConfirmation.get(entity)?.delete(row.id)) {
+          const unconfirmed = local ? pushesWithoutConfirmation.get(entity)?.delete(row.id) : false;
+          // F3-4: the server removed a payment that is active here (another device marked the same
+          // batch, or unmarked it). Keep this device's version, so the app can say so if another
+          // payment took its place.
+          const removedCobro = entity === 'cobros' && local && !local.deletedAt && row.deletedAt;
+          if (local && (unconfirmed || removedCobro)) {
             await archive(entity, local, row);
           }
           await table.put(row);
@@ -149,5 +154,29 @@ async function runSync(
       since = cursor;
     }
   }
+  if (!skip.has('cobros')) await dropUnmarkedCobros(db);
   return report;
+}
+
+/**
+ * F3-4: a payment set aside only matters while another payment of the same batch is active. Once
+ * the batch is unmarked, the set-aside payment goes, so it never shows up against a later mark.
+ */
+export async function dropUnmarkedCobros(db: SunDatabase): Promise<void> {
+  await db.transaction('rw', [db.trash, db.cobros], async () => {
+    const items = await db.trash.where('entity').equals('cobros').toArray();
+    for (const item of items) {
+      const lost = item.record as EntityMap['cobros'];
+      const active = await db.cobros
+        .filter(
+          (c) =>
+            !c.deletedAt &&
+            c.id !== lost.id &&
+            c.institutionId === lost.institutionId &&
+            c.period === lost.period,
+        )
+        .count();
+      if (!active && item.seq !== undefined) await db.trash.delete(item.seq);
+    }
+  });
 }
