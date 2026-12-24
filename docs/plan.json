@@ -1407,6 +1407,10 @@
  ],
  "log": [
   {
+   "date": "2026-12-24",
+   "text": "CSV no Android (achado da equipe em 24/12): um arquivo repetido saía como \"….csv (3)\", sem a extensão no fim. O app mandava o tipo \"text/csv;charset=utf-8\" para a pasta Downloads, que só reconhece o tipo sem o charset. Agora vai \"text/csv\", e um nome repetido fica \"… (3).csv\". A correção do lado Android só chega com o próximo build."
+  },
+  {
    "date": "2026-12-23",
    "text": "F3-6: as 13 datas de 2027 conferem com a lista publicada em 21/12 (ABC Color, pela Lei 7544/2025). Nenhum decreto de traslado ou feriado adicional de 2027 até 23/12 no portal de decretos da Presidência. O item segue aberto: o decreto anual ainda pode sair até 31/12; nova consulta em 30/12."
   },
