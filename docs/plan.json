@@ -350,7 +350,7 @@
    "id": "F2-1b",
    "phase": "F2",
    "title": "Alfa no teste fechado (começa os 14 dias)",
-   "what": "Prioridade nº 1 (Icaro, 15/12/2026): ficha es-PY concluída (setup 12/12 + ID de publicidade = Não) e AAB assinado v3 (605c1c6, versionCode 3 / 1.0) enviado para revisão na trilha Teste fechado - Alpha (15 alterações em análise) com lista \"Testadores internos Sun\" (12 e-mails) vinculada. Produção inativa e teste aberto bloqueado. Pendente: aprovação do Google e opt-in contínuo dos 12 testadores por 14 dias.",
+   "what": "Prioridade nº 1 (Icaro, 15/12/2026): ficha es-PY concluída (setup 12/12 + ID de publicidade = Não) e AAB assinado v3 (605c1c6, versionCode 3 / 1.0) na trilha Teste fechado - Alpha, com a lista \"Testadores internos Sun\" (12 e-mails) vinculada. Produção inativa e teste aberto bloqueado. Segundo a equipe do OpenBot, que leu o Play Console em 23/12 às 05:25 (Brasília), o Google aprovou a trilha: a versão 3 está ativa desde 16/12, com 0 testadores participando. O Icaro confirmou em 23/12 que a lista tem 9 pessoas diferentes mais 3 contas dele e do Sun. Falta enviar a versão nova ao Alpha, mandar os convites e os 12 aceitarem; os 14 dias só contam a partir daí.",
    "doneWhen": "12 testadores inscritos e o prazo de 14 dias correndo.",
    "status": "andamento"
   },
@@ -641,6 +641,14 @@
    "what": "O build dedicado de teste pode liberar uma conta adicional por e-mail, para testar criar e apagar conta. Como o id dela só existe depois do cadastro, a conta só abre quando o servidor de login confirma o dono do token (id, e-mail e e-mail confirmado), no login, na restauração e nos eventos. Dado salvo no aparelho não basta e, sem conexão, a conta adicional fica fechada. O par principal e o app de produção não mudam (PR #240).",
    "doneWhen": "os testes provam o bloqueio de token de outra conta, e-mail diferente, token inválido, falta de conexão e identidade só declarada; o Robin aprova o PR.",
    "status": "concluido"
+  },
+  {
+   "id": "EX-22",
+   "phase": "EX",
+   "title": "App Android sem os desenhos do site",
+   "what": "A pasta de desenhos (telas de referência, cerca de 11 MB) ia junto no pacote Android e aumentou o download da versão 5. A preparação do release tira a pasta só do pacote Android; o site continua publicando /desenhos e o painel. O release é recusado se a pasta voltar. Vale a partir da versão 6. Pedido do Icaro em 23/12.",
+   "doneWhen": "o AAB da versão 6 sai sem a pasta desenhos e /desenhos continua abrindo no site.",
+   "status": "andamento"
   },
   {
    "id": "EX-21",
@@ -1094,7 +1102,7 @@
     "F2-1b",
     "F4-2"
    ],
-   "step": "A trilha Teste fechado - Alpha já existe, com o AAB em revisão e a lista de 12 e-mails vinculada; sunshift.app@gmail.com já está entre os testadores (conferido pelo OpenBot em 17/12). Falta: quando o Google aprovar, copiar o link de inscrição da trilha e mandar o convite pronto de docs/teste-fechado.md aos 12, e conferir que todos seguem inscritos por 14 dias seguidos. Vale fazer depois do Gmail do Sun, para os e-mails de confirmação de conta chegarem."
+   "step": "O Google já aprovou a trilha Teste fechado - Alpha: a versão 3 está ativa desde 16/12, com 0 testadores participando (Play Console lido pela equipe do OpenBot em 23/12, 05:25 Brasília). A lista tem 12 e-mails: 9 pessoas diferentes e 3 contas do Icaro e do Sun, confirmado por ele em 23/12. Falta: a versão nova chegar ao Alpha, os convites saírem do Gmail do Sun com o link de inscrição e os 12 aceitarem. Os 14 dias contam a partir daí."
   },
   {
    "id": "I-6",
@@ -1291,10 +1299,10 @@
   {
    "id": "P-13",
    "title": "Exportação verificável no emulador Android",
-   "status": "pausado",
+   "status": "retomado",
    "since": "2026-12-18",
    "reason": "JSON, CSV e PDF foram gerados e auditados no QA offline, sem login ou Supabase. A prova real no Android continua pendente.",
-   "unblock": "Login e sessão fictícia confirmada no emulador Android para gerar e conferir o conteúdo das exportações reais de JSON, CSV e PDF.",
+   "unblock": "Retomado em 23/12: o Icaro liberou às 05:19 (Brasília) o build novo de teste, com login e sessão reais no emulador Android, para conferir as exportações de JSON, CSV e PDF.",
    "items": [
     "F3-5",
     "F4-1"
@@ -1398,6 +1406,10 @@
   }
  ],
  "log": [
+  {
+   "date": "2026-12-23",
+   "text": "Folha de pagamento (ressalva do Robin): com pagamentos parciais ligados, a foto do comprovante só aparece quando o pagamento fecha o lote; com o valor vazio ou inválido, um pago parcial ou um valor acima do que falta, ela fica escondida, como no desenho aprovado. P-13 retomado. F2-1b e I-4: o Google já aprovou o teste fechado; faltam a versão nova, os convites e os 12 aceitarem."
+  },
   {
    "date": "2026-12-23",
    "text": "Às 05:19 (Brasília) o Icaro liberou o build novo de teste, com a conta sunshift.app@gmail.com aceita, e o fim do F0-9 (apagar só os 2 plantões de teste). P-21 retomado; F3-3, F3-4, F3-5, F4-1, F3-7 e F0-9 em teste no emulador. O rascunho #196 foi fechado, substituído pelo #226."
@@ -2517,11 +2529,19 @@
   },
   {
    "date": "2026-12-23",
+   "text": "EX-22: o pacote Android deixa de levar a pasta de desenhos do site (cerca de 11 MB). Vale para a versão 6; a versão 5, em revisão no Google, não muda."
+  },
+  {
+   "date": "2026-12-23",
    "text": "EX-21: a política de privacidade passa a citar o Sentry (relatórios de erro). O texto foi comparado com o código: medições de rendimento e versão do app ficaram fora porque o app não as envia; idioma, fuso horário, ações recentes, endereços das requisições e mensagens técnicas entraram porque vão junto com o erro. Num teste local com dados fictícios e envio interceptado, o relatório também levou o identificador do usuário e, depois de tocar num plantão em Finanzas, o nome da instituição, a data, o horário e o valor. E-mail, senha e nota não saíram nesse teste. O SDK também pede ao Sentry que registre o IP. A política passa a citar tudo isso; o código não muda neste item, e a limpeza dos relatórios vem em outro PR. A v5 foi enviada às 06:27 de 23/12 (Brasília) com a política antiga dentro do app; a cópia do app é corrigida na v6. O texto final segue a decisão delegada pelo Icaro em 23/12."
   },
   {
    "date": "2026-12-23",
    "text": "EX-24 (autorizado pelo Icaro em 23/12): Finanzas e Resumen no computador voltam a mostrar os textos no lugar dos códigos (GENERADO, GENERADO EN NOVIEMBRE, Cobrado, Pendiente), também em português e inglês. Na revisão, o Robin achou o mesmo defeito na tela de recálculo, que mostrava mes.12 2026 e passa a mostrar Diciembre 2026. O teste foi ampliado para esse caso e não acusa outros textos ausentes. O teste novo falha sem a correção e passa com ela. As telas foram conferidas no navegador, em espanhol e com dados fictícios."
+  },
+  {
+   "date": "2026-12-23",
+   "text": "V2-3 checagem no servidor: dois celulares sem internet podiam registrar pagamentos parciais que, somados, passavam do total do lote. Agora o banco confere a soma e guarda como excluído o pagamento que não cabe; o celular recebe essa resposta e a versão dele fica em recuperados, sem travar a sincronização. Os envios de pagamentos de uma mesma conta entram um de cada vez: a primeira versão travava por instituição e, com duas instituições em ordem inversa, o banco abortava um dos envios (achado do Batman e do Robin no PR #244). Migração 20261223010000_pagos_within_total testada em Postgres 16 local, com envios simultâneos e dados fictícios. Em 23/12, com o ok do Icaro, o Doutor Destino aplicou a migração no Supabase, e ela foi registrada no repositório. A função continua desligada no app."
   }
  ]
 }
