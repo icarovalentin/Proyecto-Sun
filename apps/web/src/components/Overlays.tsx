@@ -10,11 +10,13 @@ import {
   type MouseEvent,
   type ReactNode,
   type Ref,
+  type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
 import type { Translator } from '@sun/i18n';
 import { useSheetBack } from '../navigation/sheetBack';
 import { SOL_PATHS, type SolIconName } from './solPaths';
+import { KEYBOARD_STEP, keyboardScrollDelta, VISIBLE_MARGIN } from '../ui/keyboardScroll';
 
 /**
  * Pieces of docs/visual-reference/tools/sol.py ported 1:1 (svg, btn, link, note, banner, field,
@@ -90,8 +92,11 @@ export function SolBtn({
       type={type}
       onClick={onClick}
       disabled={disabled}
+      data-sol-btn={kind}
       style={{
         height: h,
+        // Never squeezed by a short sheet (the keyboard leaves little room): the sheet scrolls.
+        minHeight: h,
         borderRadius: 22,
         ...BTN[kind],
         display: 'flex',
@@ -526,6 +531,273 @@ export function sheetDragLabels(t: Translator) {
 }
 
 /** sol.py sheet(): bottom sheet over the dimmed screen. */
+/** The sheet's main action: the first full button after the field, not a quiet or ghost one. */
+/** Where a sheet with bottom 0 ends, read from an empty marker fixed there (innerHeight without layout). */
+function sheetBase(marker: HTMLElement | null): number {
+  const rect = marker?.getBoundingClientRect();
+  return rect && (rect.top > 0 || rect.bottom > 0) ? rect.top : window.innerHeight;
+}
+
+function mainActionAfter(sheet: HTMLElement, field: HTMLElement): HTMLElement | null {
+  for (const button of sheet.querySelectorAll<HTMLElement>('button[data-sol-btn]')) {
+    const kind = button.dataset.solBtn;
+    if (kind === 'ghost' || kind === 'outline' || kind === 'soft') continue;
+    if (field.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING) return button;
+  }
+  return null;
+}
+
+/**
+ * Phone keyboard over a sheet. In Chrome the keyboard covers the page without making it shorter,
+ * so the sheet (fixed to the bottom) would end under it: it moves up to sit on the keyboard and is
+ * no taller than what the keyboard leaves. Inside it, the field being typed in always shows, with
+ * the main button when both fit; the sheet only scrolls when a field takes focus or the keyboard
+ * opens, closes or changes size, never on each key or while the person scrolls it.
+ */
+function useSheetAboveKeyboard(
+  sheet: RefObject<HTMLElement | null>,
+  base: RefObject<HTMLElement | null>,
+) {
+  const [room, setRoom] = useState<{ bottom: number; height: number } | null>(null);
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    let frame = 0;
+    let settledHeight = viewport.height;
+    let movedByHand = false;
+    let largeClosed = 0;
+    let measuredWidth = window.innerWidth;
+    let barGap = 0;
+    const diagnostics = keyboardDiagnosticsOn();
+    const typingField = (): HTMLElement | null => {
+      const active = document.activeElement;
+      return active instanceof HTMLElement &&
+        sheet.current?.contains(active) &&
+        active.matches('input, textarea')
+        ? active
+        : null;
+    };
+    const measure = () => {
+      // The keyboard is open when it takes a real part of the screen's height. How far the sheet
+      // moves up is what lies between where it sits (bottom 0) and the bottom of the visible area,
+      // both read from the page: Chrome counts its bottom bar in innerHeight even after the
+      // keyboard hides it, which left a gap of that bar's height under the sheet (Questão, 24/12).
+      const bottomOfPage = sheetBase(base.current);
+      const keyboardOpen = bottomOfPage - viewport.height > 80;
+      // Chrome's bottom bar: once the keyboard opens the bar goes and its strip shows the page,
+      // but the visible height Chrome reports still leaves that strip out. 100lvh drops by the
+      // same strip when the keyboard opens (Questão, 24/12: 56 px), so it is added back. Where
+      // there is no such bar (other browsers, the app), 100lvh does not move and nothing changes.
+      // Turning the phone changes 100lvh: start over from what the new width shows.
+      if (window.innerWidth !== measuredWidth) {
+        measuredWidth = window.innerWidth;
+        largeClosed = 0;
+      }
+      const largeNow = largeViewportHeight();
+      // The largest value seen with the keyboard closed: 100lvh already drops while the
+      // keyboard is opening, before it counts as open (Questão, 24/12).
+      if (!keyboardOpen) largeClosed = Math.max(largeClosed, largeNow);
+      barGap = keyboardOpen ? Math.min(Math.max(0, largeClosed - largeNow), MAX_BAR_GAP) : 0;
+      const visible = viewport.height + barGap;
+      const covered = Math.max(0, bottomOfPage - viewport.offsetTop - visible);
+      const next = keyboardOpen
+        ? { bottom: Math.round(covered), height: Math.round(visible) }
+        : null;
+      setRoom((previous) =>
+        previous?.bottom === next?.bottom && previous?.height === next?.height ? previous : next,
+      );
+      if (diagnostics) {
+        const report = () =>
+          showKeyboardDiagnostics({
+            innerHeight: window.innerHeight,
+            clientHeight: document.documentElement.clientHeight,
+            visualHeight: viewport.height,
+            visualTop: viewport.offsetTop,
+            bottomOfPage,
+            largeClosed,
+            largeNow,
+            barGap,
+            covered,
+            sheet: sheet.current,
+          });
+        report();
+        requestAnimationFrame(() => requestAnimationFrame(report));
+      }
+    };
+    const reveal = (onlyIfHidden: boolean) => {
+      const field = typingField();
+      const box = sheet.current;
+      if (!field || !box) return;
+      const fieldRect = field.getBoundingClientRect();
+      const boxRect = box.getBoundingClientRect();
+      const visibleTop = Math.max(boxRect.top, viewport.offsetTop);
+      const visibleBottom = Math.min(boxRect.bottom, viewport.offsetTop + viewport.height + barGap);
+      if (
+        onlyIfHidden &&
+        fieldRect.top >= visibleTop + VISIBLE_MARGIN &&
+        fieldRect.bottom <= visibleBottom - VISIBLE_MARGIN
+      ) {
+        return;
+      }
+      const action = onlyIfHidden ? null : mainActionAfter(box, field);
+      const delta = keyboardScrollDelta({
+        fieldTop: fieldRect.top,
+        fieldBottom: fieldRect.bottom,
+        buttonBottom: action ? action.getBoundingClientRect().bottom : null,
+        visibleTop,
+        visibleBottom,
+      });
+      if (Math.abs(delta) >= 1) box.scrollTop += delta;
+    };
+    // Two frames: the sheet has moved and resized before measuring.
+    const revealSoon = (onlyIfHidden = false) => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => reveal(onlyIfHidden));
+      });
+    };
+    const onResize = () => {
+      measure();
+      if (!typingField()) return;
+      if (Math.abs(viewport.height - settledHeight) < KEYBOARD_STEP) {
+        if (!movedByHand) revealSoon(true);
+        return;
+      }
+      settledHeight = viewport.height;
+      movedByHand = false;
+      revealSoon();
+    };
+    const onFocus = () => {
+      measure();
+      settledHeight = viewport.height;
+      movedByHand = false;
+      if (typingField()) revealSoon();
+    };
+    const onHand = () => {
+      if (typingField()) movedByHand = true;
+    };
+    measure();
+    viewport.addEventListener('resize', onResize);
+    // Chrome shifts the visible area without resizing it: the sheet follows, its content does not
+    // scroll, so the person's own scrolling is left as it was.
+    viewport.addEventListener('scroll', measure);
+    document.addEventListener('focusin', onFocus);
+    window.addEventListener('touchmove', onHand, { passive: true });
+    window.addEventListener('wheel', onHand, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      viewport.removeEventListener('resize', onResize);
+      viewport.removeEventListener('scroll', measure);
+      document.removeEventListener('focusin', onFocus);
+      window.removeEventListener('touchmove', onHand);
+      window.removeEventListener('wheel', onHand);
+    };
+  }, [sheet, base]);
+  return room;
+}
+
+/**
+ * 100lvh read from an element made for the reading: Chrome keeps the old height on an element
+ * already in the page (Questão and Robin, 24/12: 661.7 there, 605.7 on a new one).
+ */
+function largeViewportHeight(): number {
+  const probe = document.createElement('div');
+  probe.setAttribute('data-sheet-large', '');
+  probe.setAttribute('aria-hidden', 'true');
+  Object.assign(probe.style, {
+    position: 'fixed',
+    left: '0',
+    top: '0',
+    width: '0',
+    height: '100lvh',
+    pointerEvents: 'none',
+    visibility: 'hidden',
+  });
+  document.body.appendChild(probe);
+  const height = probe.getBoundingClientRect().height;
+  probe.remove();
+  return height;
+}
+
+/** Chrome's bottom bar is about 56 px; a bigger drop of 100lvh is not that bar. */
+const MAX_BAR_GAP = 120;
+
+const KEYBOARD_DIAGNOSTICS_KEY = 'sun:diag-teclado';
+
+/**
+ * Test aid for the team (temporary): opening the app with ?diag=teclado shows, over the screen,
+ * the numbers the sheet uses with the keyboard open; ?diag=off hides them again.
+ */
+function keyboardDiagnosticsOn(): boolean {
+  try {
+    const asked = new URLSearchParams(window.location.search).get('diag');
+    if (asked === 'teclado') window.localStorage.setItem(KEYBOARD_DIAGNOSTICS_KEY, '1');
+    if (asked === 'off') window.localStorage.removeItem(KEYBOARD_DIAGNOSTICS_KEY);
+    return window.localStorage.getItem(KEYBOARD_DIAGNOSTICS_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function showKeyboardDiagnostics(n: {
+  innerHeight: number;
+  clientHeight: number;
+  visualHeight: number;
+  visualTop: number;
+  bottomOfPage: number;
+  largeClosed: number;
+  largeNow: number;
+  barGap: number;
+  covered: number;
+  sheet: HTMLElement | null;
+}) {
+  let panel = document.getElementById('sun-diag-teclado');
+  if (!panel) {
+    panel = document.createElement('pre');
+    panel.id = 'sun-diag-teclado';
+    Object.assign(panel.style, {
+      position: 'fixed',
+      top: '0',
+      left: '0',
+      right: '0',
+      margin: '0',
+      padding: '4px 6px',
+      background: 'rgba(0,0,0,0.78)',
+      color: '#fff',
+      font: '11px/1.35 monospace',
+      zIndex: '2147483647',
+      pointerEvents: 'none',
+      whiteSpace: 'pre-wrap',
+    });
+    document.body.appendChild(panel);
+  }
+  const f = (v: number) => (Math.round(v * 10) / 10).toString();
+  const box = n.sheet?.getBoundingClientRect();
+  const button = n.sheet?.querySelector<HTMLElement>(
+    'button[data-sol-btn="ink"], button[data-sol-btn="primary"]',
+  );
+  panel.textContent = [
+    `dpr ${f(window.devicePixelRatio)}  innerH ${f(n.innerHeight)}  clientH ${f(n.clientHeight)}`,
+    `vv.height ${f(n.visualHeight)}  vv.offsetTop ${f(n.visualTop)}  vv.fim ${f(n.visualTop + n.visualHeight)}`,
+    `base folha ${f(n.bottomOfPage)}  100lvh fechado ${f(n.largeClosed)}  agora ${f(n.largeNow)}`,
+    `barra ${f(n.barGap)}  coberto ${f(n.covered)}  bottom ${n.sheet?.style.bottom ?? '-'}`,
+    box ? `folha top ${f(box.top)}  fim ${f(box.bottom)}  altura ${f(box.height)}` : 'folha -',
+    button ? `botão altura ${f(button.getBoundingClientRect().height)}` : 'botão -',
+  ].join('\n');
+}
+
+/**
+ * With the keyboard open, a sheet takes at most what the keyboard leaves (a sheet as tall as its
+ * content stays so); the system bars are outside that area in the browser.
+ */
+function aboveKeyboard(
+  value: string | undefined,
+  room: { height: number } | null,
+): string | undefined {
+  if (!room || value === undefined) return value;
+  return `${room.height}px`;
+}
+
 export function SolSheet({
   children,
   gap = 14,
@@ -582,6 +854,8 @@ export function SolSheet({
   const { overlayRef, onKeyDown } = useManagedOverlayFocus(manageFocus, 'container', () =>
     closeRef.current(),
   );
+  const baseRef = useRef<HTMLDivElement>(null);
+  const keyboardRoom = useSheetAboveKeyboard(overlayRef, baseRef);
 
   const reducedMotion = () =>
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -865,6 +1139,20 @@ export function SolSheet({
           else onClose?.();
         }}
       />
+      <div
+        ref={baseRef}
+        aria-hidden="true"
+        data-sheet-base=""
+        style={{
+          position: 'fixed',
+          left: 0,
+          bottom: 0,
+          width: 0,
+          height: 0,
+          pointerEvents: 'none',
+          visibility: 'hidden',
+        }}
+      />
       <section
         ref={overlayRef}
         className={className ? `sol-overlay-surface ${className}` : 'sol-overlay-surface'}
@@ -883,7 +1171,7 @@ export function SolSheet({
           position: 'fixed',
           left: 0,
           right: 0,
-          bottom: 0,
+          bottom: keyboardRoom ? keyboardRoom.bottom : 0,
           maxWidth: 480,
           margin: '0 auto',
           padding: '10px 20px calc(28px + env(safe-area-inset-bottom, 0px))',
@@ -895,22 +1183,28 @@ export function SolSheet({
           gap,
           boxShadow: 'var(--sheet-shadow)',
           zIndex: 81,
-          maxHeight: draggableLabels
-            ? scaledViewport === null
-              ? 'calc(100dvh - env(safe-area-inset-top, 0px))'
-              : `calc(${scaledViewport}px - env(safe-area-inset-top, 0px))`
-            : '92vh',
-          height: draggableLabels
-            ? compactDrag && !expanded
-              ? undefined
-              : expanded
-                ? scaledViewport === null
-                  ? 'calc(100dvh - env(safe-area-inset-top, 0px))'
-                  : `calc(${scaledViewport}px - env(safe-area-inset-top, 0px))`
-                : scaledViewport === null
-                  ? 'min(70dvh, 620px)'
-                  : `${Math.min(scaledViewport * 0.7, 620)}px`
-            : undefined,
+          maxHeight: aboveKeyboard(
+            draggableLabels
+              ? scaledViewport === null
+                ? 'calc(100dvh - env(safe-area-inset-top, 0px))'
+                : `calc(${scaledViewport}px - env(safe-area-inset-top, 0px))`
+              : '92vh',
+            keyboardRoom,
+          ),
+          height: aboveKeyboard(
+            draggableLabels
+              ? compactDrag && !expanded
+                ? undefined
+                : expanded
+                  ? scaledViewport === null
+                    ? 'calc(100dvh - env(safe-area-inset-top, 0px))'
+                    : `calc(${scaledViewport}px - env(safe-area-inset-top, 0px))`
+                  : scaledViewport === null
+                    ? 'min(70dvh, 620px)'
+                    : `${Math.min(scaledViewport * 0.7, 620)}px`
+              : undefined,
+            keyboardRoom,
+          ),
           overflowY: 'auto',
           boxSizing: 'border-box',
         }}
