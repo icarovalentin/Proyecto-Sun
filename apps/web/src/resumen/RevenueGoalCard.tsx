@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { COUNTRIES, formatNumber, parseMoney, type Amount } from '@sun/core';
 import type { Translator } from '@sun/i18n';
 import { SolField, SolIcon, SolSheet, sheetDragLabels } from '../components/Overlays';
@@ -54,13 +54,27 @@ export function RevenueGoalCard({
   }, [avgPerMonth]);
 
   const savedInput = snapshot.goal ? formatNumber(snapshot.goal, currency) : '';
+  /** The month and the saved goal the open sheet started from. */
+  const openedWith = useRef<{ period: string; base: string } | null>(null);
   const openSheet = () => {
     const current = draft && draft.period === snapshot.period && draft.base === savedInput;
     setInput(current ? draft.value : savedInput);
     if (!current) setDraft(null);
+    openedWith.current = { period: snapshot.period, base: savedInput };
     setError(null);
     setSheetOpen(true);
   };
+  // While the sheet is open, the goal can change on another device or the month can turn. The
+  // value being edited was typed over the old goal, so it gives way to the new one: Guardar must
+  // never write the old value over a goal saved since.
+  useEffect(() => {
+    const opened = openedWith.current;
+    if (!sheetOpen || !opened) return;
+    if (opened.period === snapshot.period && opened.base === savedInput) return;
+    openedWith.current = { period: snapshot.period, base: savedInput };
+    setInput(savedInput);
+    setDraft(null);
+  }, [sheetOpen, snapshot.period, savedInput]);
 
   const save = async () => {
     const goal = parseMoney(input, currency);

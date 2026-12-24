@@ -1416,7 +1416,7 @@
    },
    {
     "date": "2026-12-24",
-   "text": "Meta mensual (achado do Batman em 24/12): o rascunho não salvo podia aparecer por cima de uma meta que mudou depois, em outro aparelho ou em outro mês. Agora o rascunho guarda a meta e o mês de onde partiu e é descartado se a meta mudou."
+   "text": "Meta mensual (achado do Batman em 24/12): o rascunho não salvo podia aparecer por cima de uma meta que mudou depois, em outro aparelho ou em outro mês. Agora o rascunho guarda a meta e o mês de onde partiu e é descartado se a meta mudou. Revisão do Robin (24/12): com a folha aberta, se a meta mudava em outro aparelho ou o mês trocava, o valor antigo continuava no campo e \"Guardar\" o salvaria por cima. Agora a folha guarda a meta e o mês de quando abriu e troca o valor pelo novo se algum dos dois muda."
   },
   {
    "date": "2026-12-24",
