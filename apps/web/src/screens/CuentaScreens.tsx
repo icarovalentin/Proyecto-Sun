@@ -37,17 +37,64 @@ const footerStyle: CSSProperties = {
   alignItems: 'stretch',
 };
 
+/** Gap kept between what must show and the edges of the visible area. */
+const VISIBLE_MARGIN = 8;
+/** A change of the visible height this big is the keyboard; smaller ones are Chrome's address bar. */
+const KEYBOARD_STEP = 100;
+
+export interface KeyboardScrollInput {
+  fieldTop: number;
+  fieldBottom: number;
+  /** Bottom of the main button, when it should come along with the field. */
+  buttonBottom: number | null;
+  visibleTop: number;
+  visibleBottom: number;
+}
+
 /**
- * Phone keyboard over the sign-in button. Two cases:
- * - the browser (Chrome) lays the keyboard over the page without making it shorter, so the page
- *   needs room under it before the button can move up;
- * - the Android app's WebView makes the page shorter instead, so there is no room to add, but the
- *   button at the bottom of the screen still ends up below the visible area.
- * While a field of this screen has focus, leave room when the keyboard covers the page, and after
- * every keyboard move or shift of the visible area (two frames, once the room is laid out) scroll the button into view if it is
- * still under the visible area (visualViewport).
+ * How far to scroll (positive: the page moves up) so the field being typed in shows, with the main
+ * button under it only when both fit. Moves as little as it can, and not at all when both already
+ * show, so the page never jumps away from where the person left it.
  */
-function useButtonAboveKeyboard(
+export function keyboardScrollDelta({
+  fieldTop,
+  fieldBottom,
+  buttonBottom,
+  visibleTop,
+  visibleBottom,
+}: KeyboardScrollInput): number {
+  const room = visibleBottom - visibleTop - 2 * VISIBLE_MARGIN;
+  const bothFit = buttonBottom !== null && buttonBottom - fieldTop <= room;
+  const lowest = bothFit ? buttonBottom : fieldBottom;
+  // Scrolling less than `least` leaves the bottom covered; more than `most` hides the field's top.
+  const least = lowest - (visibleBottom - VISIBLE_MARGIN);
+  const most = fieldTop - (visibleTop + VISIBLE_MARGIN);
+  if (least > most) return most;
+  if (least > 0) return least;
+  if (most < 0) return most;
+  return 0;
+}
+
+function scrollerOf(element: HTMLElement): Element {
+  for (let node = element.parentElement; node; node = node.parentElement) {
+    const { overflowY } = window.getComputedStyle(node);
+    if ((overflowY === 'auto' || overflowY === 'scroll') && node.scrollHeight > node.clientHeight) {
+      return node;
+    }
+  }
+  return document.scrollingElement ?? document.documentElement;
+}
+
+/**
+ * Phone keyboard over the sign-in form. What matters, in this order:
+ * - the field being typed in always shows;
+ * - the main button comes up with it only when both fit in what the keyboard leaves;
+ * - the person can scroll freely: the page only moves when a field takes focus or the keyboard
+ *   opens, closes or changes size, never on Chrome's own panning, on scrolling or on each key.
+ * In Chrome the keyboard covers the page without making it shorter, so the page gets room under
+ * it (the returned inset); in the Android app the page itself gets shorter and needs no room.
+ */
+function useFieldAboveKeyboard(
   page: RefObject<HTMLElement | null>,
   button: RefObject<HTMLElement | null>,
 ): number {
@@ -56,35 +103,64 @@ function useButtonAboveKeyboard(
     const viewport = window.visualViewport;
     if (!viewport) return;
     let frame = 0;
-    const bringButtonUp = () => {
-      const target = button.current;
-      if (!target) return;
-      const visibleBottom = viewport.offsetTop + viewport.height;
-      if (target.getBoundingClientRect().bottom > visibleBottom - 8) {
-        target.scrollIntoView({ block: 'end' });
+    let settledHeight = viewport.height;
+    const typingField = (): HTMLElement | null => {
+      const active = document.activeElement;
+      return active instanceof HTMLElement &&
+        page.current?.contains(active) &&
+        active.matches('input')
+        ? active
+        : null;
+    };
+    const reveal = () => {
+      const field = typingField();
+      if (!field) return;
+      const fieldRect = field.getBoundingClientRect();
+      const target = button.current?.querySelector('button[type=submit]') ?? button.current;
+      const delta = keyboardScrollDelta({
+        fieldTop: fieldRect.top,
+        fieldBottom: fieldRect.bottom,
+        buttonBottom: target ? target.getBoundingClientRect().bottom : null,
+        visibleTop: viewport.offsetTop,
+        visibleBottom: viewport.offsetTop + viewport.height,
+      });
+      if (Math.abs(delta) < 1) return;
+      const scroller = scrollerOf(field);
+      if (scroller === document.scrollingElement || scroller === document.documentElement) {
+        window.scrollBy(0, delta);
+      } else {
+        scroller.scrollTop += delta;
       }
     };
-    const update = () => {
-      const active = document.activeElement;
-      const typing = Boolean(active && page.current?.contains(active) && active.matches('input'));
-      const covered = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
-      const next = typing && covered > 80 ? Math.round(covered) : 0;
-      setInset((previous) => (previous === next ? previous : next));
+    // Two frames: the room under the page is laid out before measuring.
+    const revealSoon = () => {
       cancelAnimationFrame(frame);
-      if (!typing) return;
       frame = requestAnimationFrame(() => {
-        frame = requestAnimationFrame(bringButtonUp);
+        frame = requestAnimationFrame(reveal);
       });
     };
-    viewport.addEventListener('resize', update);
-    // Chrome can also move the visible area without changing its height (offsetTop changes).
-    viewport.addEventListener('scroll', update);
-    document.addEventListener('focusin', update);
+    const updateInset = () => {
+      const covered = Math.max(0, window.innerHeight - viewport.height);
+      const next = typingField() && covered > 80 ? Math.round(covered) : 0;
+      setInset((previous) => (previous === next ? previous : next));
+    };
+    const onResize = () => {
+      updateInset();
+      if (Math.abs(viewport.height - settledHeight) < KEYBOARD_STEP) return;
+      settledHeight = viewport.height;
+      if (typingField()) revealSoon();
+    };
+    const onFocus = () => {
+      updateInset();
+      settledHeight = viewport.height;
+      if (typingField()) revealSoon();
+    };
+    viewport.addEventListener('resize', onResize);
+    document.addEventListener('focusin', onFocus);
     return () => {
       cancelAnimationFrame(frame);
-      viewport.removeEventListener('resize', update);
-      viewport.removeEventListener('scroll', update);
-      document.removeEventListener('focusin', update);
+      viewport.removeEventListener('resize', onResize);
+      document.removeEventListener('focusin', onFocus);
     };
   }, [page, button]);
   return inset;
@@ -235,7 +311,7 @@ export function CuentaEntrarScreen({
   const headingRef = useRef<HTMLHeadingElement>(null);
   const pageRef = useRef<HTMLFormElement>(null);
   const footerRef = useRef<HTMLDivElement>(null);
-  const keyboardInset = useButtonAboveKeyboard(pageRef, footerRef);
+  const keyboardInset = useFieldAboveKeyboard(pageRef, footerRef);
   useEffect(() => {
     headingRef.current?.focus();
   }, []);
@@ -424,7 +500,7 @@ export function CuentaRecuperarScreen({
 
   const pageRef = useRef<HTMLFormElement>(null);
   const footerRef = useRef<HTMLDivElement>(null);
-  const keyboardInset = useButtonAboveKeyboard(pageRef, footerRef);
+  const keyboardInset = useFieldAboveKeyboard(pageRef, footerRef);
 
   useDirtyForm(email !== initialEmailState);
 
