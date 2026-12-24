@@ -106,6 +106,35 @@ describe('folha com o teclado do celular aberto (Chrome)', () => {
     expect(s.sheet.style.bottom).toBe('0px');
   });
 
+  it('devolve à folha a faixa da barra de baixo do Chrome, que 100lvh mostra ao abrir o teclado', () => {
+    const s = openSheet(800);
+    const base = document.querySelector('[data-sheet-base]')!;
+    const large = document.querySelector('[data-sheet-large]')!;
+    vi.spyOn(base, 'getBoundingClientRect').mockReturnValue({ top: 550, bottom: 550 } as DOMRect);
+    const largeRect = vi
+      .spyOn(large, 'getBoundingClientRect')
+      .mockReturnValue({ height: 800 } as DOMRect);
+    // Keyboard closed: 100lvh is read as it stands.
+    s.keyboard(550);
+    expect(s.sheet.style.bottom).toBe('0px');
+    // Keyboard open (Questão's numbers): Chrome reports 201.5 px visible, 100lvh drops 56 px.
+    act(() => s.field.focus());
+    largeRect.mockReturnValue({ height: 744 } as DOMRect);
+    s.keyboard(201.5);
+    expect(s.sheet.style.bottom).toBe('293px');
+    expect(s.sheet.style.maxHeight).toBe('258px');
+    // A browser without that bar: 100lvh stays, nothing is added.
+    largeRect.mockReturnValue({ height: 800 } as DOMRect);
+    s.keyboard(256);
+    expect(s.sheet.style.bottom).toBe('294px');
+    expect(s.sheet.style.maxHeight).toBe('256px');
+  });
+
+  it('o botão principal não achata quando a folha fica baixa', () => {
+    const s = openSheet(800);
+    expect(s.button.style.minHeight).toBe('58px');
+  });
+
   it('com o campo e o Marcar cobrado cabendo juntos, rola a folha até o botão', async () => {
     const s = openSheet(800);
     // After moving up, the sheet spans 60 to 450; the button sits below what shows.
