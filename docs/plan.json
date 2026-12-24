@@ -1407,6 +1407,10 @@
  ],
  "log": [
   {
+   "date": "2026-12-24",
+   "text": "F4-1 na web (revisão do Robin, 24/12): dos fluxos principais, \"editar bloqueado\" era o único sem teste na própria tela do app web. Agora um teste abre, na tela de registro, uma guardia de lote cobrado: ela aparece travada, com o aviso, e destrava ao desmarcar o cobro. Os outros fluxos já tinham testes de tela."
+  },
+  {
    "date": "2026-12-23",
    "text": "Folha de pagamento (ressalva do Robin): com pagamentos parciais ligados, a foto do comprovante só aparece quando o pagamento fecha o lote; com o valor vazio ou inválido, um pago parcial ou um valor acima do que falta, ela fica escondida, como no desenho aprovado. P-13 retomado. F2-1b e I-4: o Google já aprovou o teste fechado; faltam a versão nova, os convites e os 12 aceitarem."
   },
