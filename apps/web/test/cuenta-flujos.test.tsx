@@ -127,7 +127,8 @@ describe('CuentaEntrarScreen no celular (web móvel)', () => {
       k.place(k.button, 652, 700);
       act(() => k.email.focus());
       k.keyboard(450);
-      expect(k.email.closest('form')!.style.paddingBottom).toBe('350px');
+      // What the keyboard covers, plus room to scroll Entrar above Chrome's password bar.
+      expect(k.email.closest('form')!.style.paddingBottom).toBe('406px');
       // The button's bottom ends 8 px above the keyboard; the field stays in view above it.
       await waitFor(() => expect(k.scrollBy).toHaveBeenCalledWith(0, 258));
       k.keyboard(800);
