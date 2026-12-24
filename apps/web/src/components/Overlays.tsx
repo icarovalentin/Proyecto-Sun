@@ -530,6 +530,12 @@ export function sheetDragLabels(t: Translator) {
 
 /** sol.py sheet(): bottom sheet over the dimmed screen. */
 /** The sheet's main action: the first full button after the field, not a quiet or ghost one. */
+/** Where a sheet with bottom 0 ends, read from an empty marker fixed there (innerHeight without layout). */
+function sheetBase(marker: HTMLElement | null): number {
+  const rect = marker?.getBoundingClientRect();
+  return rect && (rect.top > 0 || rect.bottom > 0) ? rect.top : window.innerHeight;
+}
+
 function mainActionAfter(sheet: HTMLElement, field: HTMLElement): HTMLElement | null {
   for (const button of sheet.querySelectorAll<HTMLElement>('button[data-sol-btn]')) {
     const kind = button.dataset.solBtn;
@@ -546,7 +552,10 @@ function mainActionAfter(sheet: HTMLElement, field: HTMLElement): HTMLElement | 
  * the main button when both fit; the sheet only scrolls when a field takes focus or the keyboard
  * opens, closes or changes size, never on each key or while the person scrolls it.
  */
-function useSheetAboveKeyboard(sheet: RefObject<HTMLElement | null>) {
+function useSheetAboveKeyboard(
+  sheet: RefObject<HTMLElement | null>,
+  base: RefObject<HTMLElement | null>,
+) {
   const [room, setRoom] = useState<{ bottom: number; height: number } | null>(null);
   useEffect(() => {
     const viewport = window.visualViewport;
@@ -563,10 +572,13 @@ function useSheetAboveKeyboard(sheet: RefObject<HTMLElement | null>) {
         : null;
     };
     const measure = () => {
-      // The keyboard is open when it takes a real part of the screen's height; where the visible
-      // area then sits (Chrome can shift it) decides how far the sheet moves up, even by a little.
-      const keyboardOpen = window.innerHeight - viewport.height > 80;
-      const covered = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+      // The keyboard is open when it takes a real part of the screen's height. How far the sheet
+      // moves up is what lies between where it sits (bottom 0) and the bottom of the visible area,
+      // both read from the page: Chrome counts its bottom bar in innerHeight even after the
+      // keyboard hides it, which left a gap of that bar's height under the sheet (Questão, 24/12).
+      const bottomOfPage = sheetBase(base.current);
+      const keyboardOpen = bottomOfPage - viewport.height > 80;
+      const covered = Math.max(0, bottomOfPage - viewport.offsetTop - viewport.height);
       const next = keyboardOpen
         ? { bottom: Math.round(covered), height: Math.round(viewport.height) }
         : null;
@@ -642,7 +654,7 @@ function useSheetAboveKeyboard(sheet: RefObject<HTMLElement | null>) {
       window.removeEventListener('touchmove', onHand);
       window.removeEventListener('wheel', onHand);
     };
-  }, [sheet]);
+  }, [sheet, base]);
   return room;
 }
 
@@ -714,7 +726,8 @@ export function SolSheet({
   const { overlayRef, onKeyDown } = useManagedOverlayFocus(manageFocus, 'container', () =>
     closeRef.current(),
   );
-  const keyboardRoom = useSheetAboveKeyboard(overlayRef);
+  const baseRef = useRef<HTMLDivElement>(null);
+  const keyboardRoom = useSheetAboveKeyboard(overlayRef, baseRef);
 
   const reducedMotion = () =>
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -996,6 +1009,20 @@ export function SolSheet({
           if (onBackdropClick?.(event)) return;
           if (isDraggable) closeRef.current();
           else onClose?.();
+        }}
+      />
+      <div
+        ref={baseRef}
+        aria-hidden="true"
+        data-sheet-base=""
+        style={{
+          position: 'fixed',
+          left: 0,
+          bottom: 0,
+          width: 0,
+          height: 0,
+          pointerEvents: 'none',
+          visibility: 'hidden',
         }}
       />
       <section

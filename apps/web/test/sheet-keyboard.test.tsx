@@ -90,6 +90,22 @@ describe('folha com o teclado do celular aberto (Chrome)', () => {
     expect(s.sheet.style.maxHeight).toBe('453px');
   });
 
+  it('não conta como teclado a barra de baixo do Chrome que some quando ele abre', () => {
+    const s = openSheet(800);
+    // The page sits 144 px above innerHeight: Chrome's bottom bar, gone once the keyboard opens.
+    const base = document.querySelector('[data-sheet-base]')!;
+    vi.spyOn(base, 'getBoundingClientRect').mockReturnValue({ top: 656, bottom: 656 } as DOMRect);
+    act(() => s.field.focus());
+    s.keyboard(400);
+    expect(s.sheet.style.bottom).toBe('256px');
+    expect(s.sheet.style.maxHeight).toBe('400px');
+    // The visible area shifted 133 px: the sheet still ends where the keyboard starts.
+    s.keyboard(400, 133);
+    expect(s.sheet.style.bottom).toBe('123px');
+    s.keyboard(800);
+    expect(s.sheet.style.bottom).toBe('0px');
+  });
+
   it('com o campo e o Marcar cobrado cabendo juntos, rola a folha até o botão', async () => {
     const s = openSheet(800);
     // After moving up, the sheet spans 60 to 450; the button sits below what shows.
