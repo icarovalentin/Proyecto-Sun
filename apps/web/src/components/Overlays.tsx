@@ -4,6 +4,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
   type KeyboardEvent,
   type MouseEvent,
@@ -497,6 +498,8 @@ export function useManagedOverlayFocus<T extends HTMLElement = HTMLElement>(
   return { overlayRef, onKeyDown: enabled ? onKeyDown : undefined };
 }
 
+const subscribeNever = () => () => {};
+
 /** Labels for the drag row of a draggable sheet, the same ones the add guardia sheet uses. */
 export function sheetDragLabels(t: Translator) {
   return {
@@ -535,6 +538,12 @@ export function SolSheet({
   className?: string;
 }) {
   const [expanded, setExpanded] = useState(false);
+  // Server rendering (renderToStaticMarkup) can't portal: render in place there.
+  const onClient = useSyncExternalStore(
+    subscribeNever,
+    () => true,
+    () => false,
+  );
   const drag = useRef<{
     id: number;
     y: number;
@@ -914,7 +923,7 @@ export function SolSheet({
       </section>
     </>
   );
-  return draggableLabels && typeof document !== 'undefined'
+  return draggableLabels && onClient && typeof document !== 'undefined'
     ? createPortal(content, document.body)
     : content;
 }
@@ -1128,6 +1137,7 @@ export function LogoutSheet({
   cancelLabel,
   onConfirm,
   onClose,
+  dragLabels,
 }: {
   pendingChanges: number;
   title: string;
@@ -1137,9 +1147,11 @@ export function LogoutSheet({
   cancelLabel: string;
   onConfirm: () => void;
   onClose: () => void;
+  /** Same drag row labels as the other sheets (sheetDragLabels). */
+  dragLabels?: { expand: string; collapse: string; close: string };
 }) {
   return (
-    <SolSheet gap={12} onClose={onClose}>
+    <SolSheet gap={12} onClose={onClose} draggableLabels={dragLabels} compactDrag>
       <h2
         style={{
           margin: '4px 0 0',

@@ -466,3 +466,16 @@ describe('compact draggable sheet (the add guardia gestures with a plain sheet l
     expect(dialog.style.transform).toBe('');
   });
 });
+
+describe('draggable sheet outside the browser', () => {
+  it('renders in place when rendered on the server', async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const html = renderToStaticMarkup(
+      <SolSheet label="Exportar" draggableLabels={labels} compactDrag onClose={() => {}}>
+        <p>Contenido</p>
+      </SolSheet>,
+    );
+    expect(html).toContain('Contenido');
+    expect(html).toContain('sol-sheet-drag-header is-compact');
+  });
+});

@@ -6,7 +6,15 @@ import {
   type HolidayKind,
   type ValidatedCalendar,
 } from '@sun/core';
-import { SolBtn, SolField, SolIcon, SolLink, SolNote, SolSheet } from '../components/Overlays';
+import {
+  SolBtn,
+  SolField,
+  SolIcon,
+  SolLink,
+  SolNote,
+  SolSheet,
+  sheetDragLabels,
+} from '../components/Overlays';
 import { useSun } from '../data/SunContext';
 import { useDirtyForm } from '../pwa/swUpdate';
 import { pickerDateLabel, SolDateField } from '../ui/pickerFields';
@@ -408,6 +416,8 @@ export function FeriadosScreen({ onBack }: { onBack: () => void }) {
 
       {draft && (
         <SolSheet
+          draggableLabels={sheetDragLabels(t)}
+          compactDrag
           gap={12}
           manageFocus
           onClose={() => setDraft(null)}

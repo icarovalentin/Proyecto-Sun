@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { SolBtn, SolIcon, SolLink, SolNote, SolSheet } from './Overlays';
+import { SolBtn, SolIcon, SolLink, SolNote, SolSheet, sheetDragLabels } from './Overlays';
 import { DISPLAY, eyebrow } from '../ui/sol';
 import { readLegacyBackups, type LegacyBackup } from '../data/legacyRecovery';
 import { useSun } from '../data/SunContext';
@@ -79,7 +79,14 @@ export function LegacyRecovery({
     t.t(item.source === 'indexeddb' ? 'legacy.web' : 'legacy.android');
 
   return (
-    <SolSheet manageFocus gap={12} onClose={busy ? undefined : onClose} label={t.t('legacy.title')}>
+    <SolSheet
+      draggableLabels={sheetDragLabels(t)}
+      compactDrag
+      manageFocus
+      gap={12}
+      onClose={busy ? undefined : onClose}
+      label={t.t('legacy.title')}
+    >
       <h2
         style={{
           margin: 0,

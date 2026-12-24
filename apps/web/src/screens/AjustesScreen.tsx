@@ -1,6 +1,6 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { COUNTRIES } from '@sun/core';
-import { LogoutSheet } from '../components/Overlays';
+import { LogoutSheet, sheetDragLabels } from '../components/Overlays';
 import { useCsvExport } from '../components/ExportCsvSheet';
 import { useSun } from '../data/SunContext';
 import { downloadFile } from '../data/fileDownload';
@@ -474,6 +474,7 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
       {csvSheet}
       {logoutOpen && auth.user && (
         <LogoutSheet
+          dragLabels={sheetDragLabels(t)}
           pendingChanges={pendingChanges}
           title={t.t('logout.title')}
           text={t.t('logout.text', { email: auth.user.email ?? prefs.email })}

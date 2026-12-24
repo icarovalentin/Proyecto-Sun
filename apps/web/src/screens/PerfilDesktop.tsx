@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import type { Institution } from '@sun/core';
 import type { Translator } from '@sun/i18n';
 import { useCsvExport } from '../components/ExportCsvSheet';
-import { LogoutSheet, SolIcon } from '../components/Overlays';
+import { LogoutSheet, SolIcon, sheetDragLabels } from '../components/Overlays';
 import type { DevicePrefs } from '../data/store';
 import type { AppRoute } from '../routes';
 import type { ThemeMode } from '../theme';
@@ -494,6 +494,7 @@ export function PerfilDesktop({
       <div className="sol-csv-toast">{csvFeedback}</div>
       {logoutOpen && (
         <LogoutSheet
+          dragLabels={sheetDragLabels(t)}
           pendingChanges={pendingChanges}
           title={t.t('logout.title')}
           text={t.t('logout.text', {
