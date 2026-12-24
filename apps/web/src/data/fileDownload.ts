@@ -20,7 +20,9 @@ export async function downloadFile(
     const blob = content instanceof Blob ? content : new Blob([content], { type: mimeType });
     await SunDownload.writeFile({
       filename,
-      mimeType,
+      // Android's Downloads only knows a bare type: with "text/csv;charset=utf-8" it doesn't tie
+      // the type to ".csv" and names a repeated file "x.csv (3)" instead of "x (3).csv".
+      mimeType: mimeType.split(';')[0]!.trim(),
       data: base64(new Uint8Array(await blob.arrayBuffer())),
     });
     return;
