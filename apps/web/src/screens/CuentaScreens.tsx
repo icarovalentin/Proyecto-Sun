@@ -104,6 +104,9 @@ function useFieldAboveKeyboard(
     if (!viewport) return;
     let frame = 0;
     let settledHeight = viewport.height;
+    // Set when the person scrolls by hand; small changes of the visible area then leave the page
+    // where they put it. A new focus or a keyboard change clears it.
+    let movedByHand = false;
     const typingField = (): HTMLElement | null => {
       const active = document.activeElement;
       return active instanceof HTMLElement &&
@@ -112,17 +115,27 @@ function useFieldAboveKeyboard(
         ? active
         : null;
     };
-    const reveal = () => {
+    const reveal = (onlyIfHidden: boolean) => {
       const field = typingField();
       if (!field) return;
       const fieldRect = field.getBoundingClientRect();
+      const visibleTop = viewport.offsetTop;
+      const visibleBottom = viewport.offsetTop + viewport.height;
+      if (
+        onlyIfHidden &&
+        fieldRect.top >= visibleTop + VISIBLE_MARGIN &&
+        fieldRect.bottom <= visibleBottom - VISIBLE_MARGIN
+      ) {
+        return;
+      }
       const target = button.current?.querySelector('button[type=submit]') ?? button.current;
       const delta = keyboardScrollDelta({
         fieldTop: fieldRect.top,
         fieldBottom: fieldRect.bottom,
-        buttonBottom: target ? target.getBoundingClientRect().bottom : null,
-        visibleTop: viewport.offsetTop,
-        visibleBottom: viewport.offsetTop + viewport.height,
+        // A small change only brings the field back; the button waits for the next focus.
+        buttonBottom: target && !onlyIfHidden ? target.getBoundingClientRect().bottom : null,
+        visibleTop,
+        visibleBottom,
       });
       if (Math.abs(delta) < 1) return;
       const scroller = scrollerOf(field);
@@ -133,10 +146,10 @@ function useFieldAboveKeyboard(
       }
     };
     // Two frames: the room under the page is laid out before measuring.
-    const revealSoon = () => {
+    const revealSoon = (onlyIfHidden = false) => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        frame = requestAnimationFrame(reveal);
+        frame = requestAnimationFrame(() => reveal(onlyIfHidden));
       });
     };
     const updateInset = () => {
@@ -146,21 +159,36 @@ function useFieldAboveKeyboard(
     };
     const onResize = () => {
       updateInset();
-      if (Math.abs(viewport.height - settledHeight) < KEYBOARD_STEP) return;
+      if (!typingField()) return;
+      if (Math.abs(viewport.height - settledHeight) < KEYBOARD_STEP) {
+        // Address bar or a keyboard strip (suggestions) coming and going: bring the field back
+        // only if it ended up hidden and the person has not scrolled the page themselves.
+        if (!movedByHand) revealSoon(true);
+        return;
+      }
       settledHeight = viewport.height;
-      if (typingField()) revealSoon();
+      movedByHand = false;
+      revealSoon();
     };
     const onFocus = () => {
       updateInset();
       settledHeight = viewport.height;
+      movedByHand = false;
       if (typingField()) revealSoon();
+    };
+    const onHand = () => {
+      if (typingField()) movedByHand = true;
     };
     viewport.addEventListener('resize', onResize);
     document.addEventListener('focusin', onFocus);
+    window.addEventListener('touchmove', onHand, { passive: true });
+    window.addEventListener('wheel', onHand, { passive: true });
     return () => {
       cancelAnimationFrame(frame);
       viewport.removeEventListener('resize', onResize);
       document.removeEventListener('focusin', onFocus);
+      window.removeEventListener('touchmove', onHand);
+      window.removeEventListener('wheel', onHand);
     };
   }, [page, button]);
   return inset;

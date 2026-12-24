@@ -207,6 +207,54 @@ describe('CuentaEntrarScreen no celular (web móvel)', () => {
       expect(k.scrollBy).not.toHaveBeenCalled();
     });
 
+    it('Robin: se a área visível encolhe mais 68 px com o teclado aberto e esconde o campo, traz o campo de volta', async () => {
+      const k = keyboardScreen(800);
+      const rect = k.place(k.email, 300, 348);
+      k.place(k.button, 652, 700);
+      act(() => k.email.focus());
+      k.keyboard(450);
+      await waitFor(() => expect(k.scrollBy).toHaveBeenCalledWith(0, 258));
+      k.scrollBy.mockClear();
+      // After that scroll the field sits at 42 to 90; a strip of 68 px then takes the top away.
+      rect.mockReturnValue({ top: 42, bottom: 90 } as DOMRect);
+      k.viewport.offsetTop = 68;
+      k.keyboard(382);
+      // Only the field comes back, its top 8 px under the visible area's top.
+      await waitFor(() => expect(k.scrollBy).toHaveBeenCalledWith(0, 42 - (68 + 8)));
+    });
+
+    it('a mesma mudança pequena não move a tela quando o campo continua à vista', async () => {
+      const k = keyboardScreen(800);
+      const rect = k.place(k.email, 300, 348);
+      k.place(k.button, 652, 700);
+      act(() => k.email.focus());
+      k.keyboard(450);
+      await waitFor(() => expect(k.scrollBy).toHaveBeenCalled());
+      k.scrollBy.mockClear();
+      rect.mockReturnValue({ top: 200, bottom: 248 } as DOMRect);
+      k.keyboard(382);
+      await k.frames();
+      expect(k.scrollBy).not.toHaveBeenCalled();
+    });
+
+    it('depois que a pessoa rola à mão, uma mudança pequena não puxa o campo de volta', async () => {
+      const k = keyboardScreen(800);
+      const rect = k.place(k.email, 300, 348);
+      k.place(k.button, 652, 700);
+      act(() => k.email.focus());
+      k.keyboard(450);
+      await waitFor(() => expect(k.scrollBy).toHaveBeenCalled());
+      k.scrollBy.mockClear();
+      // The person drags the page and the field goes off the top; Chrome hides its address bar.
+      act(() => {
+        window.dispatchEvent(new Event('touchmove'));
+      });
+      rect.mockReturnValue({ top: -120, bottom: -72 } as DOMRect);
+      k.keyboard(506);
+      await k.frames();
+      expect(k.scrollBy).not.toHaveBeenCalled();
+    });
+
     it('passar do e-mail para a senha com o teclado aberto traz a senha para a vista', async () => {
       const k = keyboardScreen(800);
       k.place(k.email, 100, 148);
