@@ -3,6 +3,7 @@ import type { Catalog } from './es-PY';
 /** Portuguese (Brazil). Country disabled in the MVP; used for the store title and future launch. */
 export const ptBR: Catalog = {
   'sobre.title': 'Sobre o Sun',
+  'sobre.privacy': 'Política de privacidade',
   'sobre.version': 'Versão',
   'sobre.commit': 'Commit',
   'sobre.build': 'Compilação',
