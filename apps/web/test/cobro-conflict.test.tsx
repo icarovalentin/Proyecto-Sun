@@ -40,7 +40,7 @@ class OneShotRemote implements RemoteStore {
   }
 }
 
-async function setup() {
+async function setup(later = '2026-12-22T13:41:00Z') {
   let now = '2026-12-22T12:00:00Z';
   const db = new SunDatabase(`sun-cobro-conflict-${dbs.length + 1}`);
   dbs.push(db);
@@ -64,7 +64,6 @@ async function setup() {
     note: 'transferencia parcial',
   });
   // ...and the other device marked it later, on the 22nd, with another amount.
-  const later = '2026-12-22T13:41:00Z';
   const theirs: Cobro = {
     ...mine,
     id: '7a1d1c2e-0000-4000-8000-000000000001',
@@ -318,4 +317,41 @@ describe('F3-4: payment set aside when the batch was marked on two devices', () 
       }
     },
   );
+
+  describe("Robin's tests (third review)", () => {
+    const pic = { dataUrl: 'data:image/jpeg;base64,YWJj', width: 2, height: 2 };
+    const swap = (store: SunStore) =>
+      store.resolveConflict(store.getSnapshot().cobroConflicts[0]!.seq, true);
+
+    it('Robin: two receipts, three swaps', async () => {
+      const { store, mine, theirs, setNow } = await setup();
+      const other = { ...pic, dataUrl: 'data:image/jpeg;base64,ZGVm' };
+      await store.saveCobroPhoto(mine.id, pic);
+      await store.saveCobroPhoto(theirs.id, other);
+      const counts: number[] = [];
+      for (let i = 0; i < 3; i++) {
+        setNow(new Date(Date.parse('2026-12-22T14:00:00Z') + i * 60_000).toISOString());
+        await swap(store);
+        expect(await store.getCobroPhoto(store.getSnapshot().cobros[0]!.id)).toMatchObject(
+          i === 1 ? other : pic,
+        );
+        expect(JSON.parse(await store.exportBackupJson()).cobroPhotos).toHaveLength(1);
+        counts.push(await store.db.cobroPhotos.count());
+      }
+      expect(counts).toEqual([2, 2, 2]);
+    });
+
+    it.each([-60, 0, 60])('Robin: remote clock difference %i seconds', async (seconds) => {
+      const { store, mine, theirs } = await setup(
+        new Date(Date.parse('2026-12-22T14:00:00Z') + seconds * 1000).toISOString(),
+      );
+      const remote = new MemoryRemote();
+      remote.seed('cobros', theirs);
+      remote.seed('cobros', (await store.db.cobros.get(mine.id))!);
+      await swap(store);
+      const chosen = store.getSnapshot().cobros[0]!;
+      await store.syncWithRemote(remote);
+      expect(store.getSnapshot().cobros.map((x) => x.id)).toEqual([chosen.id]);
+    });
+  });
 });
