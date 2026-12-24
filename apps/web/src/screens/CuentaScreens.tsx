@@ -12,6 +12,7 @@ import { useSun } from '../data/SunContext';
 import { DISPLAY, Rich, SolBtn, SolField, SolIcon, SolLink, SolNote } from '../components/Overlays';
 import { useDirtyForm } from '../pwa/swUpdate';
 import { circleBtn } from '../ui/sol';
+import { KEYBOARD_STEP, keyboardScrollDelta, VISIBLE_MARGIN } from '../ui/keyboardScroll';
 
 const pageStyle: CSSProperties = {
   position: 'relative',
@@ -36,44 +37,6 @@ const footerStyle: CSSProperties = {
   gap: 12,
   alignItems: 'stretch',
 };
-
-/** Gap kept between what must show and the edges of the visible area. */
-const VISIBLE_MARGIN = 8;
-/** A change of the visible height this big is the keyboard; smaller ones are Chrome's address bar. */
-const KEYBOARD_STEP = 100;
-
-export interface KeyboardScrollInput {
-  fieldTop: number;
-  fieldBottom: number;
-  /** Bottom of the main button, when it should come along with the field. */
-  buttonBottom: number | null;
-  visibleTop: number;
-  visibleBottom: number;
-}
-
-/**
- * How far to scroll (positive: the page moves up) so the field being typed in shows, with the main
- * button under it only when both fit. Moves as little as it can, and not at all when both already
- * show, so the page never jumps away from where the person left it.
- */
-export function keyboardScrollDelta({
-  fieldTop,
-  fieldBottom,
-  buttonBottom,
-  visibleTop,
-  visibleBottom,
-}: KeyboardScrollInput): number {
-  const room = visibleBottom - visibleTop - 2 * VISIBLE_MARGIN;
-  const bothFit = buttonBottom !== null && buttonBottom - fieldTop <= room;
-  const lowest = bothFit ? buttonBottom : fieldBottom;
-  // Scrolling less than `least` leaves the bottom covered; more than `most` hides the field's top.
-  const least = lowest - (visibleBottom - VISIBLE_MARGIN);
-  const most = fieldTop - (visibleTop + VISIBLE_MARGIN);
-  if (least > most) return most;
-  if (least > 0) return least;
-  if (most < 0) return most;
-  return 0;
-}
 
 function scrollerOf(element: HTMLElement): Element {
   for (let node = element.parentElement; node; node = node.parentElement) {
@@ -449,6 +412,10 @@ export function CuentaEntrarScreen({
               type="button"
               aria-label={showPwd ? t.t('cuenta.hidePassword') : t.t('cuenta.showPassword')}
               onClick={() => setShowPwd((v) => !v)}
+              // Pressing it must not take the focus from the password field: in Chrome on Android
+              // that closes the keyboard in the middle of typing.
+              onPointerDown={(event) => event.preventDefault()}
+              onMouseDown={(event) => event.preventDefault()}
               style={{
                 border: 'none',
                 background: 'transparent',

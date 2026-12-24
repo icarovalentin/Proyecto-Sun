@@ -568,7 +568,6 @@ function useSheetAboveKeyboard(
     let largeClosed = 0;
     let measuredWidth = window.innerWidth;
     let barGap = 0;
-    const diagnostics = keyboardDiagnosticsOn();
     const typingField = (): HTMLElement | null => {
       const active = document.activeElement;
       return active instanceof HTMLElement &&
@@ -606,23 +605,6 @@ function useSheetAboveKeyboard(
       setRoom((previous) =>
         previous?.bottom === next?.bottom && previous?.height === next?.height ? previous : next,
       );
-      if (diagnostics) {
-        const report = () =>
-          showKeyboardDiagnostics({
-            innerHeight: window.innerHeight,
-            clientHeight: document.documentElement.clientHeight,
-            visualHeight: viewport.height,
-            visualTop: viewport.offsetTop,
-            bottomOfPage,
-            largeClosed,
-            largeNow,
-            barGap,
-            covered,
-            sheet: sheet.current,
-          });
-        report();
-        requestAnimationFrame(() => requestAnimationFrame(report));
-      }
     };
     const reveal = (onlyIfHidden: boolean) => {
       const field = typingField();
@@ -721,70 +703,6 @@ function largeViewportHeight(): number {
 
 /** Chrome's bottom bar is about 56 px; a bigger drop of 100lvh is not that bar. */
 const MAX_BAR_GAP = 120;
-
-const KEYBOARD_DIAGNOSTICS_KEY = 'sun:diag-teclado';
-
-/**
- * Test aid for the team (temporary): opening the app with ?diag=teclado shows, over the screen,
- * the numbers the sheet uses with the keyboard open; ?diag=off hides them again.
- */
-function keyboardDiagnosticsOn(): boolean {
-  try {
-    const asked = new URLSearchParams(window.location.search).get('diag');
-    if (asked === 'teclado') window.localStorage.setItem(KEYBOARD_DIAGNOSTICS_KEY, '1');
-    if (asked === 'off') window.localStorage.removeItem(KEYBOARD_DIAGNOSTICS_KEY);
-    return window.localStorage.getItem(KEYBOARD_DIAGNOSTICS_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function showKeyboardDiagnostics(n: {
-  innerHeight: number;
-  clientHeight: number;
-  visualHeight: number;
-  visualTop: number;
-  bottomOfPage: number;
-  largeClosed: number;
-  largeNow: number;
-  barGap: number;
-  covered: number;
-  sheet: HTMLElement | null;
-}) {
-  let panel = document.getElementById('sun-diag-teclado');
-  if (!panel) {
-    panel = document.createElement('pre');
-    panel.id = 'sun-diag-teclado';
-    Object.assign(panel.style, {
-      position: 'fixed',
-      top: '0',
-      left: '0',
-      right: '0',
-      margin: '0',
-      padding: '4px 6px',
-      background: 'rgba(0,0,0,0.78)',
-      color: '#fff',
-      font: '11px/1.35 monospace',
-      zIndex: '2147483647',
-      pointerEvents: 'none',
-      whiteSpace: 'pre-wrap',
-    });
-    document.body.appendChild(panel);
-  }
-  const f = (v: number) => (Math.round(v * 10) / 10).toString();
-  const box = n.sheet?.getBoundingClientRect();
-  const button = n.sheet?.querySelector<HTMLElement>(
-    'button[data-sol-btn="ink"], button[data-sol-btn="primary"]',
-  );
-  panel.textContent = [
-    `dpr ${f(window.devicePixelRatio)}  innerH ${f(n.innerHeight)}  clientH ${f(n.clientHeight)}`,
-    `vv.height ${f(n.visualHeight)}  vv.offsetTop ${f(n.visualTop)}  vv.fim ${f(n.visualTop + n.visualHeight)}`,
-    `base folha ${f(n.bottomOfPage)}  100lvh fechado ${f(n.largeClosed)}  agora ${f(n.largeNow)}`,
-    `barra ${f(n.barGap)}  coberto ${f(n.covered)}  bottom ${n.sheet?.style.bottom ?? '-'}`,
-    box ? `folha top ${f(box.top)}  fim ${f(box.bottom)}  altura ${f(box.height)}` : 'folha -',
-    button ? `botão altura ${f(button.getBoundingClientRect().height)}` : 'botão -',
-  ].join('\n');
-}
 
 /**
  * With the keyboard open, a sheet takes at most what the keyboard leaves (a sheet as tall as its
