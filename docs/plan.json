@@ -1412,7 +1412,7 @@
   },
   {
    "date": "2026-12-24",
-   "text": "Meta mensual (relato do Icaro em 24/12): a folha abria dentro da tela do Resumen, que se move ao deslizar entre telas, e por isso ficava atrás da barra de navegação, escondendo as sugestões e o botão Guardar meta. Agora ela usa a mesma folha do card de agregar guardia: abre por cima de tudo, sobe e desce com o dedo e mostra o botão. Testes: a folha abre fora da tela que se move, salva uma sugestão, e a meta continua depois de recarregar o app."
+   "text": "Meta mensual (relato do Icaro em 24/12): a folha abria dentro da tela do Resumen, que se move ao deslizar entre telas, e por isso ficava atrás da barra de navegação, escondendo as sugestões e o botão Guardar meta. Agora ela usa a mesma folha do card de agregar guardia: abre por cima de tudo, sobe e desce com o dedo e mostra o botão. Fechar a folha arrastando, pelo fundo ou em Cerrar não perde o valor digitado: ao reabrir ele volta, como o rascunho do Registro (achado do Batman). Testes: a folha abre fora da tela que se move, salva uma sugestão, e a meta continua depois de recarregar o app."
   },
   {
    "date": "2026-12-23",

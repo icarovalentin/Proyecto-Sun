@@ -134,6 +134,38 @@ describe('RevenueGoalCard', () => {
     expect(onSave).toHaveBeenCalledWith(3_500_000);
   });
 
+  it('keeps an unsaved edit when the sheet is dragged or tapped closed, like a Registro draft', () => {
+    const onSave = vi.fn();
+    render(
+      <RevenueGoalCard
+        t={t}
+        avgPerMonth={0}
+        snapshot={{
+          period: '2026-12',
+          generated: 0,
+          goal: 2_000_000,
+          percent: 0,
+          barPercent: 0,
+          status: 'progress',
+        }}
+        onSave={onSave}
+        onRemove={() => {}}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    const field = () => screen.getByRole('textbox', { name: 'Meta mensual' });
+    expect(field()).toHaveValue('2.000.000');
+    fireEvent.change(field(), { target: { value: '7.000.000' } });
+    // The drag row's close does what a drag down does.
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(onSave).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    expect(field()).toHaveValue('7.000.000');
+  });
+
   it('renders the reached state with the real percentage and exceeded amount', () => {
     const html = renderToStaticMarkup(
       <RevenueGoalCard
