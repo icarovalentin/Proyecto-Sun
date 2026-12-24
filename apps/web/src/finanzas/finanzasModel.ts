@@ -177,6 +177,24 @@ export function visibleBatchesForPeriod(
   );
 }
 
+/**
+ * Guardias and hours of the chosen month: only the batches of that month, by each guardia's start
+ * date. Overdue batches of other months still show in the list (visibleBatchesForPeriod), but they
+ * are not counted here, so the number matches the month on screen (Questão, 24/12: November showed
+ * 13 instead of 11).
+ */
+export function periodGuardiaStats(
+  batches: readonly Batch[],
+  periodFilter: PeriodFilter,
+): { count: number; hours: number } {
+  const inScope =
+    periodFilter === 'all' ? batches : batches.filter((b) => b.period === periodFilter);
+  return {
+    count: inScope.reduce((acc, b) => acc + b.count, 0),
+    hours: inScope.reduce((acc, b) => acc + b.hours, 0),
+  };
+}
+
 /** Overdue summary across all live batches so overdue debts never hide behind a month filter. */
 export function overdueSummary(batches: readonly Batch[]): OverdueSummary {
   const overdue = batches
