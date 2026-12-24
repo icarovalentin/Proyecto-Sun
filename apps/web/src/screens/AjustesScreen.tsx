@@ -8,6 +8,7 @@ import { ValidationException } from '../data/store';
 import type { AppRoute } from '../routes';
 import type { ThemeMode } from '../theme';
 import { DISPLAY, PATH, Svg, circleBtn, eyebrow } from '../ui/sol';
+import { PRIVACY_POLICY_URL } from '../legal';
 import { ReminderSwitches } from '../reminders/RemindersSettings';
 
 export interface AjustesScreenProps {
@@ -84,40 +85,41 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
   const sub: CSSProperties = { fontSize: 12, fontWeight: 600, color: 'var(--muted)' };
   const line = '1px solid var(--line-soft)';
 
-  const actionRow = (icon: ReactNode, text: string, onClick: () => void, last: boolean) => (
-    <button
-      type="button"
-      onClick={onClick}
-      style={{
-        width: '100%',
-        minHeight: 54,
-        padding: '0px 14px',
-        display: 'flex',
-        alignItems: 'center',
-        gap: 12,
-        border: 'none',
-        borderBottom: last ? 'none' : line,
-        background: 'transparent',
-        font: '700 14.5px Manrope, sans-serif',
-        color: 'var(--ink)',
-        textAlign: 'left',
-      }}
+  const rowStyle = (last: boolean): CSSProperties => ({
+    width: '100%',
+    minHeight: 54,
+    padding: '0px 14px',
+    display: 'flex',
+    alignItems: 'center',
+    gap: 12,
+    border: 'none',
+    borderBottom: last ? 'none' : line,
+    background: 'transparent',
+    font: '700 14.5px Manrope, sans-serif',
+    color: 'var(--ink)',
+    textAlign: 'left',
+    textDecoration: 'none',
+  });
+  const rowChevron = (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="var(--muted)"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
     >
+      <path d="M9 6l6 6-6 6" />
+    </svg>
+  );
+  const actionRow = (icon: ReactNode, text: string, onClick: () => void, last: boolean) => (
+    <button type="button" onClick={onClick} style={rowStyle(last)}>
       <Svg size={20}>{icon}</Svg>
       <span style={{ flex: '1 1 0%' }}>{text}</span>
-      <svg
-        width="18"
-        height="18"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="var(--muted)"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M9 6l6 6-6 6" />
-      </svg>
+      {rowChevron}
     </button>
   );
 
@@ -369,8 +371,20 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
             <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 8v5m0-8h.01" />,
             t.t('sobre.title'),
             () => onNavigate('sobre'),
-            true,
+            false,
           )}
+          <a
+            href={PRIVACY_POLICY_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={rowStyle(true)}
+          >
+            <Svg size={20}>
+              <path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z" />
+            </Svg>
+            <span style={{ flex: '1 1 0%' }}>{t.t('sobre.privacy')}</span>
+            {rowChevron}
+          </a>
           <input
             ref={fileInputRef}
             type="file"

@@ -101,3 +101,20 @@ it('shows installed Android version and build while keeping the bundle commit', 
   cleanup();
   await db.delete();
 });
+
+it('links to the public privacy policy from settings, opening outside the app', async () => {
+  const db = new SunDatabase(`privacy-${crypto.randomUUID()}`);
+  const store = new SunStore({ db });
+  await store.refresh();
+  render(
+    <SunProvider store={store}>
+      <AjustesScreen onNavigate={vi.fn()} />
+    </SunProvider>,
+  );
+  const link = screen.getByRole('link', { name: /Política de privacidad/ });
+  expect(link).toHaveAttribute('href', 'https://sunguardias.vercel.app/privacidad');
+  expect(link).toHaveAttribute('target', '_blank');
+  expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  cleanup();
+  await db.delete();
+});
