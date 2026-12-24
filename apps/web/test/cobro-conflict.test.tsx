@@ -4,13 +4,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { DEFAULT_TIMES, type Cobro } from '@sun/core';
-import {
-  SunDatabase,
-  type Entity,
-  type EntityMap,
-  type RemoteStore,
-  type UserEntity,
-} from '@sun/data';
+import { SunDatabase, type Entity, type EntityMap, type RemoteStore } from '@sun/data';
 import { SunProvider } from '../src/data/SunContext';
 import { SunStore } from '../src/data/store';
 import { PapeleraScreen } from '../src/screens/PapeleraScreen';
@@ -36,7 +30,7 @@ afterEach(async () => {
 /** A server that answers the first pull with the given rows and confirms nothing on push. */
 class OneShotRemote implements RemoteStore {
   constructor(private readonly rows: Partial<Record<Entity, unknown[]>>) {}
-  async push<E extends UserEntity>(): Promise<void> {}
+  async push(): Promise<void> {}
   async pull<E extends Entity>(entity: E, since: string | null) {
     const rows = (since ? [] : (this.rows[entity] ?? [])) as EntityMap[E][];
     return { rows, cursor: rows.length > 0 ? '1' : since };
