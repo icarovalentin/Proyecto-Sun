@@ -564,9 +564,10 @@ describe('combinações com o cliente real do Supabase', () => {
     const { ctrl, notSaved } = controller(tab);
     writesFail();
     expect((await ctrl.getUser())?.id).toBe('u-real');
-    for (let i = 0; i < 50 && !notSaved.mock.calls.length; i++) await flush();
+    // Each failed removal is tried three times, for each of the SDK's keys: allow a few seconds.
+    for (let i = 0; i < 200 && !notSaved.mock.calls.length; i++) await flush();
     expect(notSaved).toHaveBeenCalled();
     expect(await userOf(tab.client)).toBeNull();
     expect(await userOf(await tab.reopen())).toBeNull();
-  });
+  }, 10_000);
 });
