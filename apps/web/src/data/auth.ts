@@ -124,12 +124,18 @@ export function createAuthController(
     bridge = SunAuth,
     debugGuard = createEnvironmentDebugAccountGuard(),
     serverSignOutWaitMs = 5000,
+    signInWaitMs = 15000,
   }: {
     native?: boolean;
     bridge?: typeof SunAuth;
     debugGuard?: DebugAccountGuard;
     /** How long "Cerrar sesión" waits for the server before it reports done. */
     serverSignOutWaitMs?: number;
+    /**
+     * How long signing in waits for the server's answer to a sign-out still on its way. The sign-out
+     * ends every session of the account, so a late answer could end a new session of the same one.
+     */
+    signInWaitMs?: number;
   } = {},
 ): AuthController {
   const webCallback =
@@ -276,6 +282,15 @@ export function createAuthController(
 
   const finishWeb = () => (webInitialization ??= finishWebCallback());
 
+  let serverSignOut: Promise<void> | null = null;
+
+  /** Waits for the server's answer to the last sign-out, but never longer than `ms`. */
+  async function waitForServerSignOut(ms: number) {
+    const pending = serverSignOut;
+    if (!pending) return;
+    await Promise.race([pending, new Promise((resolve) => setTimeout(resolve, ms))]);
+  }
+
   /**
    * Ends the session in a way that survives closing the app right away. The access token is kept in
    * memory first, because once the "signed out" mark is on disk the SDK no longer sees the session.
@@ -289,23 +304,21 @@ export function createAuthController(
     const { data } = await client.auth.getSession();
     const token = data.session?.access_token ?? null;
     await markSignedOut(data.session?.user.id ?? null);
-    await whileSigningOut(async () => {
-      const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
-      const revoke =
-        token && !offline
-          ? (async () => {
-              await client.auth.admin.signOut(token, 'global');
-            })().catch(() => undefined)
-          : null;
-      // The mark hides the session, so this removes it from this device without a second request.
-      await client.auth.signOut({ scope: 'local' }).catch(() => undefined);
-      if (revoke) {
-        await Promise.race([
-          revoke,
-          new Promise((resolve) => setTimeout(resolve, serverSignOutWaitMs)),
-        ]);
-      }
-    });
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    if (token && !offline) {
+      const request = (async () => {
+        await client.auth.admin.signOut(token, 'global');
+      })().catch(() => undefined);
+      serverSignOut = request;
+      void request.then(() => {
+        if (serverSignOut === request) serverSignOut = null;
+      });
+    }
+    // Session writes are held back only while this device signs out, not while the server answers:
+    // someone signing in meanwhile keeps the new session. The mark hides the old session, so this
+    // removes it without a second request.
+    await whileSigningOut(() => client.auth.signOut({ scope: 'local' }).catch(() => undefined));
+    await waitForServerSignOut(serverSignOutWaitMs);
   }
 
   const checkedOnServer = new Set<string>();
@@ -472,6 +485,7 @@ export function createAuthController(
     async signInWithGoogle() {
       if (!client) return { ok: false, message: 'not_configured' };
       if (debugGuard.enabled) return blocked();
+      await waitForServerSignOut(signInWaitMs);
       const { data, error } = await client.auth.signInWithOAuth({
         provider: 'google',
         options: native
@@ -493,6 +507,7 @@ export function createAuthController(
     async signUpWithEmail(email, password) {
       if (!client) return { ok: false, message: 'not_configured' };
       if (!debugGuard.isAllowedEmail(email)) return blocked();
+      await waitForServerSignOut(signInWaitMs);
       const { data, error } = await client.auth.signUp({
         email: email.trim(),
         password,
@@ -506,6 +521,7 @@ export function createAuthController(
     async signInWithEmail(email, password) {
       if (!client) return { ok: false, message: 'not_configured' };
       if (!debugGuard.isAllowedEmail(email)) return blocked();
+      await waitForServerSignOut(signInWaitMs);
       const { data, error } = await client.auth.signInWithPassword({
         email: email.trim(),
         password,
