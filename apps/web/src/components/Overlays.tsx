@@ -10,11 +10,13 @@ import {
   type MouseEvent,
   type ReactNode,
   type Ref,
+  type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
 import type { Translator } from '@sun/i18n';
 import { useSheetBack } from '../navigation/sheetBack';
 import { SOL_PATHS, type SolIconName } from './solPaths';
+import { KEYBOARD_STEP, keyboardScrollDelta, VISIBLE_MARGIN } from '../ui/keyboardScroll';
 
 /**
  * Pieces of docs/visual-reference/tools/sol.py ported 1:1 (svg, btn, link, note, banner, field,
@@ -90,6 +92,7 @@ export function SolBtn({
       type={type}
       onClick={onClick}
       disabled={disabled}
+      data-sol-btn={kind}
       style={{
         height: h,
         borderRadius: 22,
@@ -526,6 +529,127 @@ export function sheetDragLabels(t: Translator) {
 }
 
 /** sol.py sheet(): bottom sheet over the dimmed screen. */
+/** The sheet's main action: the first full button after the field, not a quiet or ghost one. */
+function mainActionAfter(sheet: HTMLElement, field: HTMLElement): HTMLElement | null {
+  for (const button of sheet.querySelectorAll<HTMLElement>('button[data-sol-btn]')) {
+    const kind = button.dataset.solBtn;
+    if (kind === 'ghost' || kind === 'outline' || kind === 'soft') continue;
+    if (field.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING) return button;
+  }
+  return null;
+}
+
+/**
+ * Phone keyboard over a sheet. In Chrome the keyboard covers the page without making it shorter,
+ * so the sheet (fixed to the bottom) would end under it: it moves up to sit on the keyboard and is
+ * no taller than what the keyboard leaves. Inside it, the field being typed in always shows, with
+ * the main button when both fit; the sheet only scrolls when a field takes focus or the keyboard
+ * opens, closes or changes size, never on each key or while the person scrolls it.
+ */
+function useSheetAboveKeyboard(sheet: RefObject<HTMLElement | null>) {
+  const [room, setRoom] = useState<{ bottom: number; height: number } | null>(null);
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    let frame = 0;
+    let settledHeight = viewport.height;
+    let movedByHand = false;
+    const typingField = (): HTMLElement | null => {
+      const active = document.activeElement;
+      return active instanceof HTMLElement &&
+        sheet.current?.contains(active) &&
+        active.matches('input, textarea')
+        ? active
+        : null;
+    };
+    const measure = () => {
+      const covered = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+      const next =
+        covered > 80 ? { bottom: Math.round(covered), height: Math.round(viewport.height) } : null;
+      setRoom((previous) =>
+        previous?.bottom === next?.bottom && previous?.height === next?.height ? previous : next,
+      );
+    };
+    const reveal = (onlyIfHidden: boolean) => {
+      const field = typingField();
+      const box = sheet.current;
+      if (!field || !box) return;
+      const fieldRect = field.getBoundingClientRect();
+      const boxRect = box.getBoundingClientRect();
+      const visibleTop = Math.max(boxRect.top, viewport.offsetTop);
+      const visibleBottom = Math.min(boxRect.bottom, viewport.offsetTop + viewport.height);
+      if (
+        onlyIfHidden &&
+        fieldRect.top >= visibleTop + VISIBLE_MARGIN &&
+        fieldRect.bottom <= visibleBottom - VISIBLE_MARGIN
+      ) {
+        return;
+      }
+      const action = onlyIfHidden ? null : mainActionAfter(box, field);
+      const delta = keyboardScrollDelta({
+        fieldTop: fieldRect.top,
+        fieldBottom: fieldRect.bottom,
+        buttonBottom: action ? action.getBoundingClientRect().bottom : null,
+        visibleTop,
+        visibleBottom,
+      });
+      if (Math.abs(delta) >= 1) box.scrollTop += delta;
+    };
+    // Two frames: the sheet has moved and resized before measuring.
+    const revealSoon = (onlyIfHidden = false) => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => reveal(onlyIfHidden));
+      });
+    };
+    const onResize = () => {
+      measure();
+      if (!typingField()) return;
+      if (Math.abs(viewport.height - settledHeight) < KEYBOARD_STEP) {
+        if (!movedByHand) revealSoon(true);
+        return;
+      }
+      settledHeight = viewport.height;
+      movedByHand = false;
+      revealSoon();
+    };
+    const onFocus = () => {
+      measure();
+      settledHeight = viewport.height;
+      movedByHand = false;
+      if (typingField()) revealSoon();
+    };
+    const onHand = () => {
+      if (typingField()) movedByHand = true;
+    };
+    measure();
+    viewport.addEventListener('resize', onResize);
+    document.addEventListener('focusin', onFocus);
+    window.addEventListener('touchmove', onHand, { passive: true });
+    window.addEventListener('wheel', onHand, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      viewport.removeEventListener('resize', onResize);
+      document.removeEventListener('focusin', onFocus);
+      window.removeEventListener('touchmove', onHand);
+      window.removeEventListener('wheel', onHand);
+    };
+  }, [sheet]);
+  return room;
+}
+
+/**
+ * With the keyboard open, a sheet takes at most what the keyboard leaves (a sheet as tall as its
+ * content stays so); the system bars are outside that area in the browser.
+ */
+function aboveKeyboard(
+  value: string | undefined,
+  room: { height: number } | null,
+): string | undefined {
+  if (!room || value === undefined) return value;
+  return `${room.height}px`;
+}
+
 export function SolSheet({
   children,
   gap = 14,
@@ -582,6 +706,7 @@ export function SolSheet({
   const { overlayRef, onKeyDown } = useManagedOverlayFocus(manageFocus, 'container', () =>
     closeRef.current(),
   );
+  const keyboardRoom = useSheetAboveKeyboard(overlayRef);
 
   const reducedMotion = () =>
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -883,7 +1008,7 @@ export function SolSheet({
           position: 'fixed',
           left: 0,
           right: 0,
-          bottom: 0,
+          bottom: keyboardRoom ? keyboardRoom.bottom : 0,
           maxWidth: 480,
           margin: '0 auto',
           padding: '10px 20px calc(28px + env(safe-area-inset-bottom, 0px))',
@@ -895,22 +1020,28 @@ export function SolSheet({
           gap,
           boxShadow: 'var(--sheet-shadow)',
           zIndex: 81,
-          maxHeight: draggableLabels
-            ? scaledViewport === null
-              ? 'calc(100dvh - env(safe-area-inset-top, 0px))'
-              : `calc(${scaledViewport}px - env(safe-area-inset-top, 0px))`
-            : '92vh',
-          height: draggableLabels
-            ? compactDrag && !expanded
-              ? undefined
-              : expanded
-                ? scaledViewport === null
-                  ? 'calc(100dvh - env(safe-area-inset-top, 0px))'
-                  : `calc(${scaledViewport}px - env(safe-area-inset-top, 0px))`
-                : scaledViewport === null
-                  ? 'min(70dvh, 620px)'
-                  : `${Math.min(scaledViewport * 0.7, 620)}px`
-            : undefined,
+          maxHeight: aboveKeyboard(
+            draggableLabels
+              ? scaledViewport === null
+                ? 'calc(100dvh - env(safe-area-inset-top, 0px))'
+                : `calc(${scaledViewport}px - env(safe-area-inset-top, 0px))`
+              : '92vh',
+            keyboardRoom,
+          ),
+          height: aboveKeyboard(
+            draggableLabels
+              ? compactDrag && !expanded
+                ? undefined
+                : expanded
+                  ? scaledViewport === null
+                    ? 'calc(100dvh - env(safe-area-inset-top, 0px))'
+                    : `calc(${scaledViewport}px - env(safe-area-inset-top, 0px))`
+                  : scaledViewport === null
+                    ? 'min(70dvh, 620px)'
+                    : `${Math.min(scaledViewport * 0.7, 620)}px`
+              : undefined,
+            keyboardRoom,
+          ),
           overflowY: 'auto',
           boxSizing: 'border-box',
         }}

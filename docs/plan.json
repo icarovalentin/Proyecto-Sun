@@ -1408,6 +1408,10 @@
  "log": [
   {
    "date": "2026-12-24",
+   "text": "Folhas com o teclado aberto no Chrome do Android (achado da Questão em 24/12, já na main): o botão Marcar cobrado ficava escondido pelo teclado. Agora toda folha sobe para cima do teclado e fica só da altura que sobra; o campo em foco sempre aparece, o botão principal sobe junto quando os dois cabem, e a folha não se move a cada tecla nem quando a pessoa rola. Vale para as folhas com campo de texto: marcar o mês como pago, meta mensual, exportar CSV, repetir guardia, feriados e Equipos. O visual não mudou. Falta a revisão do Robin e o teste da Questão no Chrome e no app."
+  },
+  {
+   "date": "2026-12-24",
    "text": "Testes no emulador Android com builds de teste (equipe do OpenBot, 23 e 24/12): F3-3, F3-5 e F0-9 (com o B4, apagar só os 2 plantões de teste) passaram e ficam concluídos, como o Icaro decidiu em 23/12 (\"faça isso e ja aprova\"). F3-4: o teste com dois clientes sem internet passou, mantendo o pagamento mais recente; por decisão do Icaro, falta o aviso do pagamento descartado e repetir o teste. F4-1 espera os fluxos na web. MVP: 31 de 40. No próximo build do Android, falta conferir a extensão .csv (PR #251) e a abertura do link da política (PR #253)."
   },
   {
