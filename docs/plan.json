@@ -1,6 +1,6 @@
 {
  "project": "Sun Shift",
- "updated": "2026-12-23",
+ "updated": "2026-12-24",
  "statuses": [
   {
    "id": "backlog",
@@ -222,9 +222,9 @@
    "id": "F0-9",
    "phase": "F0",
    "title": "Incluir segurança nas verificações de release",
-   "what": "Auditar dependências no CI, revisar permissões de dados e validar proteções web e Android antes do release. Auditoria, testes de acesso e CSP já estão no CI (PR #93); o roteiro de homologação de conta, sincronização e cópia de segurança com dados fictícios está em docs/homologacao.md e falta ser rodado. Em 17/12 o Icaro liberou a conta de homologação como conta real para estes testes; falta o OpenBot rodar o teste com ela no APK novo. Às 05:19 de 23/12 (Brasília), o Icaro autorizou a última parte: apagar só os 2 plantões de teste do emulador, depois dos outros testes. Em teste no emulador com o build novo, liberado pelo Icaro às 05:19 de 23/12 (Brasília); só fica concluído com o resultado da equipe.",
+   "what": "Auditar dependências no CI, revisar permissões de dados e validar proteções web e Android antes do release. Auditoria, testes de acesso e CSP já estão no CI (PR #93); o roteiro de homologação de conta, sincronização e cópia de segurança com dados fictícios está em docs/homologacao.md. Em 23 e 24/12 (Brasília), a equipe do OpenBot rodou esse roteiro no emulador, com builds de teste e a conta de homologação, e fez o B4: apagou só os 2 plantões de teste, como o Icaro autorizou às 05:19 de 23/12 (Brasília). O Robin aceitou fechar. Concluído.",
    "doneWhen": "a auditoria e os testes de acesso passam no CI; os fluxos de conta, sincronização e backup passam em homologação com dados de teste.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "F1-0",
@@ -350,7 +350,7 @@
    "id": "F2-1b",
    "phase": "F2",
    "title": "Alfa no teste fechado (começa os 14 dias)",
-   "what": "Prioridade nº 1 (Icaro, 15/12/2026): ficha es-PY concluída (setup 12/12 + ID de publicidade = Não) e AAB assinado v3 (605c1c6, versionCode 3 / 1.0) na trilha Teste fechado - Alpha, com a lista \"Testadores internos Sun\" (12 e-mails) vinculada. Produção inativa e teste aberto bloqueado. Segundo a equipe do OpenBot, que leu o Play Console em 23/12 às 05:25 (Brasília), o Google aprovou a trilha: a versão 3 está ativa desde 16/12, com 0 testadores participando. O Icaro confirmou em 23/12 que a lista tem 9 pessoas diferentes mais 3 contas dele e do Sun. Falta enviar a versão nova ao Alpha, mandar os convites e os 12 aceitarem; os 14 dias só contam a partir daí.",
+   "what": "Prioridade nº 1 (Icaro, 15/12/2026): ficha es-PY concluída (setup 12/12 + ID de publicidade = Não) e AAB assinado v3 (605c1c6, versionCode 3 / 1.0) na trilha Teste fechado - Alpha, com a lista \"Testadores internos Sun\" (12 e-mails) vinculada. Produção inativa e teste aberto bloqueado. Segundo a equipe do OpenBot, que leu o Play Console em 23/12 às 05:25 (Brasília), o Google aprovou a trilha: a versão 3 está ativa desde 16/12, com 0 testadores participando. O Icaro confirmou em 23/12 que a lista tem 9 pessoas diferentes mais 3 contas dele e do Sun. Falta enviar a versão nova ao Alpha, mandar os convites e os 12 aceitarem; os 14 dias só contam a partir daí. Em 24/12, a versão 5 já está disponível na faixa Alfa e 8 dos 12 testadores tinham entrado às 09:30 (Brasília); os 14 dias começam quando os 12 entrarem.",
    "doneWhen": "12 testadores inscritos e o prazo de 14 dias correndo.",
    "status": "andamento"
   },
@@ -398,15 +398,15 @@
    "id": "F3-3",
    "phase": "F3",
    "title": "Sincronização automática com o Supabase",
-   "what": "Cache, perfil e fila separados por conta. A releitura paginada recupera transações confirmadas fora de ordem. A função de conciliação de cobranças passou no banco de produção com dados sintéticos revertidos. Falta validar a sincronização offline e online entre dois clientes autenticados no aparelho ou emulador. Em teste no emulador com o build novo, liberado pelo Icaro às 05:19 de 23/12 (Brasília); só fica concluído com o resultado da equipe.",
+   "what": "Cache, perfil e fila separados por conta. A releitura paginada recupera transações confirmadas fora de ordem. A função de conciliação de cobranças passou no banco de produção com dados sintéticos revertidos. Em 24/12 (Brasília), a equipe do OpenBot conferiu no emulador, com builds de teste, a sincronização entre dois clientes autenticados: registrar sem sinal e sincronizar depois não perdeu nada, e a mesma conta viu os mesmos dados. Concluído.",
    "doneWhen": "registrar sem sinal e sincronizar depois não perde nada; mesma conta vê os mesmos dados em todo lugar.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "F3-4",
    "phase": "F3",
    "title": "Conflitos e lixeira",
-   "what": "Empate mantém a versão do servidor. Somente uma edição local divergente confirmada como perdida entra na lixeira. Em 23/12 (Brasília), a equipe do OpenBot conferiu no emulador os conflitos e a lixeira. Falta provar no emulador o caso de cobros feitos offline em dois aparelhos que precisam virar um só pagamento ativo. Em teste no emulador com o build novo, liberado pelo Icaro às 05:19 de 23/12 (Brasília); só fica concluído com o resultado da equipe.",
+   "what": "Empate mantém a versão do servidor. Somente uma edição local divergente confirmada como perdida entra na lixeira. Em 23/12 (Brasília), a equipe do OpenBot conferiu no emulador, com builds de teste, os conflitos, a lixeira e os cobros feitos sem internet. Em 24/12, passou o teste com dois clientes sem internet (o app e a web, no mesmo emulador), mantendo o pagamento mais recente. Por decisão do Icaro (24/12, 11:47), falta implementar o aviso do pagamento descartado e repetir o teste sem internet.",
    "doneWhen": "editar em dois aparelhos avisa o que mudou.",
    "status": "andamento"
   },
@@ -414,9 +414,9 @@
    "id": "F3-5",
    "phase": "F3",
    "title": "Backup e exportação",
-   "what": "Importação local atômica preserva versões anteriores e sincroniza exclusões dos registros conhecidos no modo substituir. Backup JSON preserva a origem. Em 23/12 (Brasília), a equipe do OpenBot conferiu no emulador o backup com login e sessão reais. Falta provar no emulador a entrega dos arquivos exportados (JSON, CSV e PDF): a geração foi auditada só no QA offline, e os testes do PR #233 (PDF) são simulados, segundo o Robin. Em teste no emulador com o build novo, liberado pelo Icaro às 05:19 de 23/12 (Brasília); só fica concluído com o resultado da equipe.",
+   "what": "Importação local atômica preserva versões anteriores e sincroniza exclusões dos registros conhecidos no modo substituir. Backup JSON preserva a origem. Em 23/12 (Brasília), a equipe do OpenBot conferiu no emulador, com builds de teste, o backup com login e sessão reais e a entrega dos arquivos exportados (JSON, CSV e PDF). Concluído.",
    "doneWhen": "restaurar um backup deixa o app idêntico.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "F3-6",
@@ -446,7 +446,7 @@
    "id": "F4-1",
    "phase": "F4",
    "title": "QA dos fluxos principais",
-   "what": "Registrar, mover, cobrar, desmarcar, editar bloqueado, exportar e sincronizar. O Icaro confirmou as opções de exportação em Ajustes. Em 23/12 (Brasília), a equipe do OpenBot conferiu no emulador registrar, mover, cobrar, desmarcar, editar bloqueado e sincronizar. Falta provar no emulador a exportação dos arquivos (P-13). Em teste no emulador com o build novo, liberado pelo Icaro às 05:19 de 23/12 (Brasília); só fica concluído com o resultado da equipe.",
+   "what": "Registrar, mover, cobrar, desmarcar, editar bloqueado, exportar e sincronizar. O Icaro confirmou as opções de exportação em Ajustes. Em 23/12 (Brasília), a equipe do OpenBot conferiu no emulador, com builds de teste, todos esses fluxos, inclusive a exportação dos arquivos. Segundo o Robin, falta comprovar os fluxos na web; o PR #254 acrescenta o teste de tela que faltava (editar bloqueado). Falta também conferir no próximo build do Android a extensão .csv (PR #251) e a abertura do link da política de privacidade (PR #253).",
    "doneWhen": "os fluxos passam na web e no emulador Android.",
    "status": "andamento"
   },
@@ -1409,6 +1409,10 @@
   {
    "date": "2026-12-24",
    "text": "Entrar na web móvel (achado da equipe no teste de 24/12): o teclado cobria o botão Entrar e a tecla Enter não enviava. Agora a tela de entrar e a de recuperar a senha são formulários: Enter envia, e, com o teclado aberto, a tela deixa espaço embaixo e traz o botão para a vista. Revisão do Robin (24/12): em telas menores o botão ainda ficava escondido, e o primeiro toque em Entrar ou Recuperar só fechava o teclado. Agora a tela rola só depois de abrir o espaço, medindo a área visível, e o toque no botão não tira o foco do campo, então o primeiro toque já envia. Teste no Android (Questão, 24/12): em tela pequena, o Entrar ainda ficava escondido ao abrir o teclado, porque no app a tela encolhe em vez de ficar por baixo do teclado. Agora a tela também rola até o botão nesse caso. Revisão do Robin (24/12): no Chrome, a área visível pode se deslocar sem mudar de altura; a tela agora também acompanha esse deslocamento."
+  },
+  {
+   "date": "2026-12-24",
+   "text": "Testes no emulador Android com builds de teste (equipe do OpenBot, 23 e 24/12): F3-3, F3-5 e F0-9 (com o B4, apagar só os 2 plantões de teste) passaram e ficam concluídos, como o Icaro decidiu em 23/12 (\"faça isso e ja aprova\"). F3-4: o teste com dois clientes sem internet passou, mantendo o pagamento mais recente; por decisão do Icaro, falta o aviso do pagamento descartado e repetir o teste. F4-1 espera os fluxos na web. MVP: 31 de 40. No próximo build do Android, falta conferir a extensão .csv (PR #251) e a abertura do link da política (PR #253)."
   },
   {
    "date": "2026-12-24",
