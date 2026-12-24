@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render } from '@testing-library/react';
 import { createTranslator } from '@sun/i18n';
@@ -25,7 +26,7 @@ describe('espaço no fim da página com o aviso "Sin internet"', () => {
   });
 
   it('a regra vale para todas as telas que rolam, inclusive as de tela cheia', () => {
-    const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+    const css = readFileSync(resolve(__dirname, '../src/styles.css'), 'utf8');
     const rule = css.slice(css.indexOf('html.sun-offline .sol-main,'));
     expect(rule).toContain('html.sun-offline .sol-main.sol-main--fullscreen');
     expect(rule).toContain('html.sun-offline .sol-main.sol-main--bare');
