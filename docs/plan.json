@@ -627,6 +627,14 @@
    "status": "andamento"
   },
   {
+   "id": "EX-23",
+   "phase": "EX",
+   "title": "Relatórios de erro sem dados pessoais",
+   "what": "O que o app envia ao Sentry passa por uma limpeza: saem o identificador da conta, e-mail, tokens, nome da instituição, data, horário e valor do plantão, e o app pede ao Sentry que não registre o IP. Ficam o tipo e a pilha do erro, o aparelho e o caminho técnico (tipo de toque, endereço sem parâmetros). Pedido do Icaro em 23/12.",
+   "doneWhen": "os testes com o SDK real e envio interceptado não encontram dado pessoal no relatório, e a mudança está na main.",
+   "status": "andamento"
+  },
+  {
    "id": "EX-20",
    "phase": "EX",
    "title": "Segunda conta de teste no build de teste",
@@ -2490,6 +2498,10 @@
   {
    "date": "2026-12-23",
    "text": "EX-20 (ajuste pedido pelo Robin no PR #240): a conta adicional do build de teste só abre depois que o servidor confirma a identidade; o que está salvo no aparelho não é mais aceito como prova. A confirmação não é reaproveitada (sem conexão ou com a sessão revogada, a conta fecha) e uma saída durante a consulta mantém a conta fechada."
+  },
+  {
+   "date": "2026-12-23",
+   "text": "EX-23: os relatórios de erro deixam de levar dados pessoais. Treze testes passam pelo SDK real do Sentry com envio interceptado e dados fictícios; retirar qualquer uma das proteções derruba algum teste. Nada foi enviado ao Sentry e a mudança não foi testada em aparelho. Só vale no app Android a partir da próxima versão."
   },
   {
    "date": "2026-12-23",
