@@ -1408,6 +1408,10 @@
  "log": [
   {
    "date": "2026-12-24",
+   "text": "Política de privacidade no app (achado da equipe em 24/12): o app não tinha caminho para ela. Com o desenho aprovado pelo Icaro às 11:07 de 24/12 (Brasília), Ajustes ganha a linha \"Política de privacidad\" depois de \"Acerca de Sun\", e o Perfil no computador ganha a mesma linha. Ela abre a página pública /privacidad; no Android, abre no navegador."
+  },
+  {
+   "date": "2026-12-24",
    "text": "CSV no Android (achado da equipe em 24/12): um arquivo repetido saía como \"….csv (3)\", sem a extensão no fim. O app mandava o tipo \"text/csv;charset=utf-8\" para a pasta Downloads, que só reconhece o tipo sem o charset. Agora vai \"text/csv\", e um nome repetido fica \"… (3).csv\". A correção do lado Android só chega com o próximo build."
   },
   {
