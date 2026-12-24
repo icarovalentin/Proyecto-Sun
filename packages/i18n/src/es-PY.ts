@@ -794,7 +794,8 @@ export const esPY = {
   'pdf.payDay': 'Día de pago',
   'pdf.payDayValue': '{day} del mes siguiente',
   'pdf.kGuardias': 'GUARDIAS',
-  'pdf.kGuardiasSub': '{d} diurnas · {n} nocturnas',
+  'pdf.kGuardiasSub':
+    '{d, plural, one {# diurna} other {# diurnas}} · {n, plural, one {# nocturna} other {# nocturnas}}',
   'pdf.kHours': 'HORAS',
   'pdf.kHoursSub': '12 h por guardia',
   'pdf.kAvg': 'PROMEDIO',

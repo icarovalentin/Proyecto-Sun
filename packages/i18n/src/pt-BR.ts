@@ -791,7 +791,8 @@ export const ptBR: Catalog = {
   'pdf.payDay': 'Dia de pagamento',
   'pdf.payDayValue': 'dia {day} do mês seguinte',
   'pdf.kGuardias': 'PLANTÕES',
-  'pdf.kGuardiasSub': '{d} diurnos · {n} noturnos',
+  'pdf.kGuardiasSub':
+    '{d, plural, one {# diurno} other {# diurnos}} · {n, plural, one {# noturno} other {# noturnos}}',
   'pdf.kHours': 'HORAS',
   'pdf.kHoursSub': '12 h por plantão',
   'pdf.kAvg': 'MÉDIA',

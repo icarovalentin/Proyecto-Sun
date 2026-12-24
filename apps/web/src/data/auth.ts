@@ -8,6 +8,7 @@ import {
   webAuthCallback,
 } from './authCallback';
 import { createEnvironmentDebugAccountGuard, type DebugAccountGuard } from './debugAccountGuard';
+import { markAwareStorage, markSignedOut, whileSigningOut } from './signedOutMark';
 
 export interface AuthUser {
   id: string;
@@ -97,37 +98,16 @@ export function createBrowserSupabaseClient(
     auth: {
       persistSession: true,
       autoRefreshToken: true,
+      // Both stores honour the "signed out" mark, so a session that Chrome had not yet written
+      // away when it was closed does not come back (see signedOutMark.ts).
       ...(debugGuard.enabled
         ? {
             storageKey: 'sun-debug-auth',
-            storage: {
-              getItem: async (key: string) => {
-                try {
-                  const value = debugStorageArea()?.getItem(key);
-                  if (!value) return null;
-                  return isAllowedDebugSession(value, debugGuard) ? value : null;
-                } catch {
-                  return null;
-                }
-              },
-              setItem: async (key: string, value: string) => {
-                if (!isAllowedDebugSession(value, debugGuard)) return;
-                try {
-                  debugStorageArea()?.setItem(key, value);
-                } catch {
-                  // Storage full or unavailable: the session simply is not persisted.
-                }
-              },
-              removeItem: async (key: string) => {
-                try {
-                  debugStorageArea()?.removeItem(key);
-                } catch {
-                  // Storage unavailable: nothing to remove.
-                }
-              },
-            },
+            storage: markAwareStorage(debugStorageArea, (value) =>
+              isAllowedDebugSession(value, debugGuard),
+            ),
           }
-        : {}),
+        : { storage: markAwareStorage(() => window.localStorage) }),
       detectSessionInUrl: !debugGuard.enabled && !native,
       flowType: native ? 'pkce' : 'implicit',
     },
@@ -289,6 +269,49 @@ export function createAuthController(
 
   const finishWeb = () => (webInitialization ??= finishWebCallback());
 
+  /**
+   * Ends the session on this device in a way that survives closing the app right away: the
+   * "signed out" mark is on disk before anything else, then the server is asked to end every
+   * session of the account. Without a connection the server cannot be asked; the session is then
+   * removed from this device only, and the mark keeps it away.
+   */
+  async function endSession() {
+    if (!client) return;
+    const { data } = await client.auth.getSession();
+    await markSignedOut(data.session?.user.id ?? null);
+    await whileSigningOut(async () => {
+      const { error } = await client.auth.signOut();
+      if (error) await client.auth.signOut({ scope: 'local' }).catch(() => undefined);
+    });
+  }
+
+  const checkedOnServer = new Set<string>();
+
+  /**
+   * With a connection, asks the server whether the restored session still exists; when the server
+   * says it ended (signed out elsewhere, or the account was deleted), this device signs out too.
+   * Without a connection nothing happens, and the session stays as it is.
+   */
+  async function confirmStillOpen(token: string | undefined) {
+    if (!client || !token || checkedOnServer.has(token)) return;
+    if (typeof client.auth.getUser !== 'function') return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    checkedOnServer.add(token);
+    try {
+      const { error } = await client.auth.getUser(token);
+      const status = (error as { status?: number } | null)?.status;
+      if (status === 401 || status === 403) {
+        const current = (await client.auth.getSession()).data.session;
+        if (current?.access_token !== token) return;
+        await markSignedOut(current.user.id);
+        await whileSigningOut(() => client.auth.signOut({ scope: 'local' }));
+      }
+    } catch {
+      // No answer: keep the session; the next opening asks again.
+      checkedOnServer.delete(token);
+    }
+  }
+
   return {
     configured: client !== null,
     client,
@@ -302,6 +325,7 @@ export function createAuthController(
         return null;
       }
       const user = mapSupabaseUser(raw);
+      if (user && !debugGuard.enabled) void confirmStillOpen(data.session?.access_token);
       if (webCallbackPending && webCallback?.recovery && !webCallbackFailed && user) {
         setRecovery(user.id);
       }
@@ -498,16 +522,16 @@ export function createAuthController(
 
     async signOut() {
       if (!client) return { ok: true };
-      const { error } = await client.auth.signOut();
-      if (!error) setRecovery(null);
-      return error ? { ok: false, message: error.message } : { ok: true };
+      await endSession();
+      setRecovery(null);
+      return { ok: true };
     },
 
     async deleteAccount() {
       if (!client) return { ok: true };
       const { error } = await client.rpc('delete_my_account');
       if (error) return { ok: false, message: error.message };
-      await client.auth.signOut();
+      await endSession();
       return { ok: true };
     },
   };

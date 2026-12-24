@@ -1408,6 +1408,10 @@
  "log": [
   {
    "date": "2026-12-24",
+   "text": "Sair da conta que não volta sozinha (achado da Questão em 24/12, no app instalado pelo Chrome): depois de \"Cerrar sesión\", fechar o Chrome logo em seguida trazia a sessão antiga de volta em 2 de 3 vezes, uma delas mostrando \"Cuenta conectada\" sem sessão no servidor. Causa: a sessão só era apagada do aparelho depois da resposta do servidor, e o Chrome grava essa parte com atraso. Agora uma marca de \"saiu\" é gravada no aparelho antes de tudo e vence a sessão antiga ao abrir; sem internet a saída vale neste aparelho; ao abrir com internet, se o servidor diz que a sessão acabou, o aparelho sai também. Vale para Cerrar sesión, para apagar a conta e para o app do Android. O visual não mudou. Também: o PDF agora diz \"1 diurna\" no singular."
+  },
+  {
+   "date": "2026-12-24",
    "text": "Limpeza depois das folhas acima do teclado: saiu o modo de diagnóstico ?diag=teclado; a tela Entrar e as folhas passaram a usar a mesma regra de rolagem com o teclado (antes eram duas cópias); e tocar em \"Mostrar contraseña\" não tira mais o foco do campo de senha, que no Chrome do Android fechava o teclado no meio da digitação. Pendência anotada no F3-4: relógio do aparelho 48 h adiantado."
   },
   {
