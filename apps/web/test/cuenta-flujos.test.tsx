@@ -11,6 +11,7 @@ import {
   CuentaConfirmarScreen,
   CuentaEntrarScreen,
   CuentaErrorEnlaceScreen,
+  keyboardScrollDelta,
   CuentaNuevaClaveScreen,
   CuentaRecuperarScreen,
 } from '../src/screens/CuentaScreens';
@@ -66,6 +67,253 @@ afterEach(async () => {
   cleanup();
   vi.useRealTimers();
   await new SunDatabase('sun:guest').delete();
+});
+
+describe('CuentaEntrarScreen no celular (web móvel)', () => {
+  it('a tecla Enter envia, como tocar em Entrar', async () => {
+    const auth = createAuth();
+    const { container } = renderWith(
+      auth.controller,
+      <CuentaEntrarScreen onBack={vi.fn()} onForgot={vi.fn()} onConfirmationRequired={vi.fn()} />,
+    );
+    typeInto(container.querySelector('input[type=email]'), 'ana@ejemplo.com');
+    const password = container.querySelector('input[autocomplete=current-password]')!;
+    typeInto(password, 'clave-1234');
+    // Enter in a field submits its form; that is what the keyboard's Enter key does.
+    fireEvent.submit(password.closest('form')!);
+    await waitFor(() =>
+      expect(auth.controller.signInWithEmail).toHaveBeenCalledWith('ana@ejemplo.com', 'clave-1234'),
+    );
+    expect(auth.controller.signInWithEmail).toHaveBeenCalledTimes(1);
+  });
+
+  describe('teclado do celular: o campo em foco sempre aparece', () => {
+    function keyboardScreen(height: number) {
+      const viewport = Object.assign(new EventTarget(), { height, offsetTop: 0 });
+      vi.stubGlobal('visualViewport', viewport);
+      vi.stubGlobal('innerHeight', height);
+      const scrollBy = vi.fn();
+      vi.stubGlobal('scrollBy', scrollBy);
+      const auth = createAuth();
+      const { container } = renderWith(
+        auth.controller,
+        <CuentaEntrarScreen onBack={vi.fn()} onForgot={vi.fn()} onConfirmationRequired={vi.fn()} />,
+      );
+      const email = container.querySelector<HTMLInputElement>('input[type=email]')!;
+      const password = container.querySelector<HTMLInputElement>(
+        'input[autocomplete=current-password]',
+      )!;
+      const button = screen.getByRole('button', { name: 'Entrar' });
+      const place = (el: Element, top: number, bottom: number) =>
+        vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({ top, bottom } as DOMRect);
+      const keyboard = (visible: number, shrinkPage = false) => {
+        viewport.height = visible;
+        if (shrinkPage) vi.stubGlobal('innerHeight', visible);
+        act(() => {
+          viewport.dispatchEvent(new Event('resize'));
+        });
+      };
+      const frames = () => new Promise((resolve) => setTimeout(resolve, 60));
+      return { viewport, scrollBy, email, password, button, place, keyboard, frames };
+    }
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it('tela comum: com o teclado aberto, sobe o campo e o Entrar juntos, e deixa espaço embaixo', async () => {
+      const k = keyboardScreen(800);
+      k.place(k.email, 300, 348);
+      k.place(k.button, 652, 700);
+      act(() => k.email.focus());
+      k.keyboard(450);
+      expect(k.email.closest('form')!.style.paddingBottom).toBe('350px');
+      // The button's bottom ends 8 px above the keyboard; the field stays in view above it.
+      await waitFor(() => expect(k.scrollBy).toHaveBeenCalledWith(0, 258));
+      k.keyboard(800);
+      expect(k.email.closest('form')!.style.paddingBottom).toBe('');
+    });
+
+    it('tela pequena: quando os dois não cabem, mostra o campo e deixa o botão para a rolagem', async () => {
+      const k = keyboardScreen(568);
+      k.place(k.email, 260, 310);
+      k.place(k.button, 492, 540);
+      act(() => k.email.focus());
+      k.keyboard(250);
+      // Only the field is brought up: its bottom 8 px above the keyboard.
+      await waitFor(() => expect(k.scrollBy).toHaveBeenCalledWith(0, 68));
+    });
+
+    it('no app Android (a tela encolhe com o teclado), traz o campo e o Entrar sem espaço extra', async () => {
+      const k = keyboardScreen(800);
+      k.place(k.email, 300, 348);
+      k.place(k.button, 652, 700);
+      act(() => k.email.focus());
+      k.keyboard(450, true);
+      expect(k.email.closest('form')!.style.paddingBottom).toBe('');
+      await waitFor(() => expect(k.scrollBy).toHaveBeenCalledWith(0, 258));
+    });
+
+    it.each([
+      ['e-mail', 'email' as const, 950, 998],
+      ['senha', 'password' as const, 1040, 1088],
+    ])(
+      'no Chrome, com a área visível deslocada, o campo de %s fica à vista e digitar não move a tela',
+      async (_name, which, top, bottom) => {
+        const k = keyboardScreen(1800);
+        // Chrome has panned the visible area 300 px down, as on the 1080x1800 emulator.
+        k.viewport.offsetTop = 300;
+        const field = k[which];
+        k.place(field, top, bottom);
+        k.place(k.button, 1130, 1178);
+        act(() => field.focus());
+        k.keyboard(600);
+        // Visible area: 300 to 900, and the field is under the keyboard. Field and button fit
+        // together, so the button's bottom ends 8 px above the keyboard.
+        const expected = 1178 - (900 - 8);
+        await waitFor(() => expect(k.scrollBy).toHaveBeenCalledWith(0, expected));
+        const after = top - expected;
+        expect(after).toBeGreaterThanOrEqual(308);
+        expect(after + (bottom - top)).toBeLessThanOrEqual(892);
+        k.scrollBy.mockClear();
+
+        // Typing: Chrome pans the visible area to the caret; the page must not answer each key.
+        for (const key of ['a', 'n', 'a']) {
+          k.viewport.offsetTop += 40;
+          act(() => {
+            k.viewport.dispatchEvent(new Event('scroll'));
+            fireEvent.input(field, { target: { value: field.value + key } });
+          });
+        }
+        // The person scrolls the page by hand: nothing pulls it back.
+        act(() => {
+          window.dispatchEvent(new Event('scroll'));
+        });
+        await k.frames();
+        expect(k.scrollBy).not.toHaveBeenCalled();
+      },
+    );
+
+    it('a barra de endereço do Chrome sumindo (mudança pequena) não move a tela', async () => {
+      const k = keyboardScreen(800);
+      k.place(k.email, 300, 348);
+      k.place(k.button, 652, 700);
+      act(() => k.email.focus());
+      k.keyboard(450);
+      await waitFor(() => expect(k.scrollBy).toHaveBeenCalled());
+      k.scrollBy.mockClear();
+      k.keyboard(506);
+      await k.frames();
+      expect(k.scrollBy).not.toHaveBeenCalled();
+    });
+
+    it('Robin: se a área visível encolhe mais 68 px com o teclado aberto e esconde o campo, traz o campo de volta', async () => {
+      const k = keyboardScreen(800);
+      const rect = k.place(k.email, 300, 348);
+      k.place(k.button, 652, 700);
+      act(() => k.email.focus());
+      k.keyboard(450);
+      await waitFor(() => expect(k.scrollBy).toHaveBeenCalledWith(0, 258));
+      k.scrollBy.mockClear();
+      // After that scroll the field sits at 42 to 90; a strip of 68 px then takes the top away.
+      rect.mockReturnValue({ top: 42, bottom: 90 } as DOMRect);
+      k.viewport.offsetTop = 68;
+      k.keyboard(382);
+      // Only the field comes back, its top 8 px under the visible area's top.
+      await waitFor(() => expect(k.scrollBy).toHaveBeenCalledWith(0, 42 - (68 + 8)));
+    });
+
+    it('a mesma mudança pequena não move a tela quando o campo continua à vista', async () => {
+      const k = keyboardScreen(800);
+      const rect = k.place(k.email, 300, 348);
+      k.place(k.button, 652, 700);
+      act(() => k.email.focus());
+      k.keyboard(450);
+      await waitFor(() => expect(k.scrollBy).toHaveBeenCalled());
+      k.scrollBy.mockClear();
+      rect.mockReturnValue({ top: 200, bottom: 248 } as DOMRect);
+      k.keyboard(382);
+      await k.frames();
+      expect(k.scrollBy).not.toHaveBeenCalled();
+    });
+
+    it('depois que a pessoa rola à mão, uma mudança pequena não puxa o campo de volta', async () => {
+      const k = keyboardScreen(800);
+      const rect = k.place(k.email, 300, 348);
+      k.place(k.button, 652, 700);
+      act(() => k.email.focus());
+      k.keyboard(450);
+      await waitFor(() => expect(k.scrollBy).toHaveBeenCalled());
+      k.scrollBy.mockClear();
+      // The person drags the page and the field goes off the top; Chrome hides its address bar.
+      act(() => {
+        window.dispatchEvent(new Event('touchmove'));
+      });
+      rect.mockReturnValue({ top: -120, bottom: -72 } as DOMRect);
+      k.keyboard(506);
+      await k.frames();
+      expect(k.scrollBy).not.toHaveBeenCalled();
+    });
+
+    it('passar do e-mail para a senha com o teclado aberto traz a senha para a vista', async () => {
+      const k = keyboardScreen(800);
+      k.place(k.email, 100, 148);
+      k.place(k.password, 520, 568);
+      k.place(k.button, 652, 700);
+      act(() => k.email.focus());
+      k.keyboard(450);
+      await k.frames();
+      k.scrollBy.mockClear();
+      act(() => k.password.focus());
+      // Password and button fit together: the button's bottom ends 8 px above the keyboard.
+      await waitFor(() => expect(k.scrollBy).toHaveBeenCalledWith(0, 258));
+    });
+  });
+
+  it('o cálculo nunca esconde o topo do campo e não mexe quando tudo já aparece', () => {
+    const base = { visibleTop: 0, visibleBottom: 450 };
+    expect(
+      keyboardScrollDelta({ ...base, fieldTop: 100, fieldBottom: 148, buttonBottom: 300 }),
+    ).toBe(0);
+    expect(keyboardScrollDelta({ ...base, fieldTop: -40, fieldBottom: 8, buttonBottom: 200 })).toBe(
+      -48,
+    );
+    expect(
+      keyboardScrollDelta({ ...base, fieldTop: 460, fieldBottom: 508, buttonBottom: 900 }),
+    ).toBe(66);
+  });
+
+  it('o primeiro toque em Entrar com o teclado aberto envia, sem só fechar o teclado', async () => {
+    const auth = createAuth();
+    const { container } = renderWith(
+      auth.controller,
+      <CuentaEntrarScreen onBack={vi.fn()} onForgot={vi.fn()} onConfirmationRequired={vi.fn()} />,
+    );
+    typeInto(container.querySelector('input[type=email]'), 'ana@ejemplo.com');
+    const password = container.querySelector<HTMLInputElement>(
+      'input[autocomplete=current-password]',
+    )!;
+    typeInto(password, 'clave-1234');
+    act(() => password.focus());
+    const entrar = screen.getByRole('button', { name: 'Entrar' });
+    // false: the tap does not take focus off the field, so the keyboard stays and nothing shifts.
+    expect(fireEvent.mouseDown(entrar)).toBe(false);
+    expect(document.activeElement).toBe(password);
+    fireEvent.click(entrar);
+    await waitFor(() => expect(auth.controller.signInWithEmail).toHaveBeenCalledTimes(1));
+  });
+
+  it('o primeiro toque em Enviar enlace (recuperar) com o teclado aberto também envia', () => {
+    const auth = createAuth();
+    const { container } = renderWith(
+      auth.controller,
+      <CuentaRecuperarScreen onBack={vi.fn()} onSent={vi.fn()} />,
+    );
+    const email = container.querySelector<HTMLInputElement>('input[type=email]')!;
+    act(() => email.focus());
+    expect(fireEvent.mouseDown(screen.getByRole('button', { name: 'Enviar enlace' }))).toBe(false);
+    expect(document.activeElement).toBe(email);
+  });
 });
 
 describe('CuentaEntrarScreen (ref 16)', () => {

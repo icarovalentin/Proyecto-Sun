@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type MouseEvent as ReactMouseEvent,
   type ReactNode,
   type RefObject,
 } from 'react';
@@ -35,6 +36,175 @@ const footerStyle: CSSProperties = {
   gap: 12,
   alignItems: 'stretch',
 };
+
+/** Gap kept between what must show and the edges of the visible area. */
+const VISIBLE_MARGIN = 8;
+/** A change of the visible height this big is the keyboard; smaller ones are Chrome's address bar. */
+const KEYBOARD_STEP = 100;
+
+export interface KeyboardScrollInput {
+  fieldTop: number;
+  fieldBottom: number;
+  /** Bottom of the main button, when it should come along with the field. */
+  buttonBottom: number | null;
+  visibleTop: number;
+  visibleBottom: number;
+}
+
+/**
+ * How far to scroll (positive: the page moves up) so the field being typed in shows, with the main
+ * button under it only when both fit. Moves as little as it can, and not at all when both already
+ * show, so the page never jumps away from where the person left it.
+ */
+export function keyboardScrollDelta({
+  fieldTop,
+  fieldBottom,
+  buttonBottom,
+  visibleTop,
+  visibleBottom,
+}: KeyboardScrollInput): number {
+  const room = visibleBottom - visibleTop - 2 * VISIBLE_MARGIN;
+  const bothFit = buttonBottom !== null && buttonBottom - fieldTop <= room;
+  const lowest = bothFit ? buttonBottom : fieldBottom;
+  // Scrolling less than `least` leaves the bottom covered; more than `most` hides the field's top.
+  const least = lowest - (visibleBottom - VISIBLE_MARGIN);
+  const most = fieldTop - (visibleTop + VISIBLE_MARGIN);
+  if (least > most) return most;
+  if (least > 0) return least;
+  if (most < 0) return most;
+  return 0;
+}
+
+function scrollerOf(element: HTMLElement): Element {
+  for (let node = element.parentElement; node; node = node.parentElement) {
+    const { overflowY } = window.getComputedStyle(node);
+    if ((overflowY === 'auto' || overflowY === 'scroll') && node.scrollHeight > node.clientHeight) {
+      return node;
+    }
+  }
+  return document.scrollingElement ?? document.documentElement;
+}
+
+/**
+ * Phone keyboard over the sign-in form. What matters, in this order:
+ * - the field being typed in always shows;
+ * - the main button comes up with it only when both fit in what the keyboard leaves;
+ * - the person can scroll freely: the page only moves when a field takes focus or the keyboard
+ *   opens, closes or changes size, never on Chrome's own panning, on scrolling or on each key.
+ * In Chrome the keyboard covers the page without making it shorter, so the page gets room under
+ * it (the returned inset); in the Android app the page itself gets shorter and needs no room.
+ */
+function useFieldAboveKeyboard(
+  page: RefObject<HTMLElement | null>,
+  button: RefObject<HTMLElement | null>,
+): number {
+  const [inset, setInset] = useState(0);
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    let frame = 0;
+    let settledHeight = viewport.height;
+    // Set when the person scrolls by hand; small changes of the visible area then leave the page
+    // where they put it. A new focus or a keyboard change clears it.
+    let movedByHand = false;
+    const typingField = (): HTMLElement | null => {
+      const active = document.activeElement;
+      return active instanceof HTMLElement &&
+        page.current?.contains(active) &&
+        active.matches('input')
+        ? active
+        : null;
+    };
+    const reveal = (onlyIfHidden: boolean) => {
+      const field = typingField();
+      if (!field) return;
+      const fieldRect = field.getBoundingClientRect();
+      const visibleTop = viewport.offsetTop;
+      const visibleBottom = viewport.offsetTop + viewport.height;
+      if (
+        onlyIfHidden &&
+        fieldRect.top >= visibleTop + VISIBLE_MARGIN &&
+        fieldRect.bottom <= visibleBottom - VISIBLE_MARGIN
+      ) {
+        return;
+      }
+      const target = button.current?.querySelector('button[type=submit]') ?? button.current;
+      const delta = keyboardScrollDelta({
+        fieldTop: fieldRect.top,
+        fieldBottom: fieldRect.bottom,
+        // A small change only brings the field back; the button waits for the next focus.
+        buttonBottom: target && !onlyIfHidden ? target.getBoundingClientRect().bottom : null,
+        visibleTop,
+        visibleBottom,
+      });
+      if (Math.abs(delta) < 1) return;
+      const scroller = scrollerOf(field);
+      if (scroller === document.scrollingElement || scroller === document.documentElement) {
+        window.scrollBy(0, delta);
+      } else {
+        scroller.scrollTop += delta;
+      }
+    };
+    // Two frames: the room under the page is laid out before measuring.
+    const revealSoon = (onlyIfHidden = false) => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => reveal(onlyIfHidden));
+      });
+    };
+    const updateInset = () => {
+      const covered = Math.max(0, window.innerHeight - viewport.height);
+      const next = typingField() && covered > 80 ? Math.round(covered) : 0;
+      setInset((previous) => (previous === next ? previous : next));
+    };
+    const onResize = () => {
+      updateInset();
+      if (!typingField()) return;
+      if (Math.abs(viewport.height - settledHeight) < KEYBOARD_STEP) {
+        // Address bar or a keyboard strip (suggestions) coming and going: bring the field back
+        // only if it ended up hidden and the person has not scrolled the page themselves.
+        if (!movedByHand) revealSoon(true);
+        return;
+      }
+      settledHeight = viewport.height;
+      movedByHand = false;
+      revealSoon();
+    };
+    const onFocus = () => {
+      updateInset();
+      settledHeight = viewport.height;
+      movedByHand = false;
+      if (typingField()) revealSoon();
+    };
+    const onHand = () => {
+      if (typingField()) movedByHand = true;
+    };
+    viewport.addEventListener('resize', onResize);
+    document.addEventListener('focusin', onFocus);
+    window.addEventListener('touchmove', onHand, { passive: true });
+    window.addEventListener('wheel', onHand, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      viewport.removeEventListener('resize', onResize);
+      document.removeEventListener('focusin', onFocus);
+      window.removeEventListener('touchmove', onHand);
+      window.removeEventListener('wheel', onHand);
+    };
+  }, [page, button]);
+  return inset;
+}
+
+/**
+ * A tap on the buttons under the fields would first move focus off the field: the keyboard closes,
+ * the page shifts and the tap lands on nothing, so the first tap on Entrar only closed the
+ * keyboard. Keeping focus on the field lets that first tap send.
+ */
+function keepFieldFocus(event: ReactMouseEvent) {
+  const active = document.activeElement;
+  if (active?.matches('input') && event.currentTarget.closest('form')?.contains(active)) {
+    event.preventDefault();
+  }
+}
 
 function CuentaHeader({ backLabel, onBack }: { backLabel: string; onBack: () => void }) {
   useEffect(() => {
@@ -167,6 +337,9 @@ export function CuentaEntrarScreen({
   const [creatingAccount, setCreatingAccount] = useState(initialCreateAccount);
   const fieldsRef = useRef<HTMLElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const pageRef = useRef<HTMLFormElement>(null);
+  const footerRef = useRef<HTMLDivElement>(null);
+  const keyboardInset = useFieldAboveKeyboard(pageRef, footerRef);
   useEffect(() => {
     headingRef.current?.focus();
   }, []);
@@ -198,6 +371,7 @@ export function CuentaEntrarScreen({
   };
 
   const handleSubmit = async () => {
+    if (busy) return;
     if (!auth.configured) {
       setSoon(true);
       return;
@@ -231,7 +405,16 @@ export function CuentaEntrarScreen({
   };
 
   return (
-    <div style={pageStyle}>
+    <form
+      ref={pageRef}
+      noValidate
+      style={{ ...pageStyle, paddingBottom: keyboardInset || undefined }}
+      onSubmit={(event) => {
+        // Enter on the keyboard sends the form, like tapping Entrar.
+        event.preventDefault();
+        void handleSubmit();
+      }}
+    >
       <CuentaHeader backLabel={t.t('nav.back')} onBack={onBack} />
       <TitleBlock
         headingRef={headingRef}
@@ -311,8 +494,8 @@ export function CuentaEntrarScreen({
         </div>
       )}
 
-      <div style={footerStyle}>
-        <SolBtn kind="ink" disabled={busy} onClick={() => void handleSubmit()}>
+      <div ref={footerRef} style={footerStyle} onMouseDown={keepFieldFocus}>
+        <SolBtn kind="ink" type="submit" disabled={busy}>
           {t.t(creatingAccount ? 'onb.createAccount' : 'cuenta.loginCta')}
         </SolBtn>
         {!busy && (
@@ -321,7 +504,7 @@ export function CuentaEntrarScreen({
           </SolLink>
         )}
       </div>
-    </div>
+    </form>
   );
 }
 
@@ -343,9 +526,14 @@ export function CuentaRecuperarScreen({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const pageRef = useRef<HTMLFormElement>(null);
+  const footerRef = useRef<HTMLDivElement>(null);
+  const keyboardInset = useFieldAboveKeyboard(pageRef, footerRef);
+
   useDirtyForm(email !== initialEmailState);
 
   const handleSend = async () => {
+    if (busy) return;
     const clean = email.trim();
     if (!clean.includes('@') || !clean.includes('.')) {
       setError(t.t('cuenta.emailInvalid'));
@@ -369,7 +557,15 @@ export function CuentaRecuperarScreen({
   };
 
   return (
-    <div style={pageStyle}>
+    <form
+      ref={pageRef}
+      noValidate
+      style={{ ...pageStyle, paddingBottom: keyboardInset || undefined }}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void handleSend();
+      }}
+    >
       <CuentaHeader backLabel={t.t('nav.back')} onBack={onBack} />
 
       <section style={{ padding: '26px 22px 0px' }}>
@@ -414,13 +610,13 @@ export function CuentaRecuperarScreen({
         />
       </section>
 
-      <div style={footerStyle}>
-        <SolBtn kind="ink" disabled={busy} onClick={() => void handleSend()}>
+      <div ref={footerRef} style={footerStyle} onMouseDown={keepFieldFocus}>
+        <SolBtn kind="ink" type="submit" disabled={busy}>
           {t.t('cuenta.sendLink')}
         </SolBtn>
         <SolLink onClick={onBack}>{t.t('cuenta.backToLogin')}</SolLink>
       </div>
-    </div>
+    </form>
   );
 }
 

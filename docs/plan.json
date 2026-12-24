@@ -1412,6 +1412,10 @@
   },
   {
    "date": "2026-12-24",
+   "text": "Entrar na web móvel (achado da equipe no teste de 24/12): o teclado cobria o botão Entrar e a tecla Enter não enviava. Agora a tela de entrar e a de recuperar a senha são formulários: Enter envia, e, com o teclado aberto, a tela deixa espaço embaixo e traz o botão para a vista. Revisão do Robin (24/12): em telas menores o botão ainda ficava escondido, e o primeiro toque em Entrar ou Recuperar só fechava o teclado. Agora a tela rola só depois de abrir o espaço, medindo a área visível, e o toque no botão não tira o foco do campo, então o primeiro toque já envia. Teste no Android (Questão, 24/12): em tela pequena, o Entrar ainda ficava escondido ao abrir o teclado, porque no app a tela encolhe em vez de ficar por baixo do teclado. Agora a tela também rola até o botão nesse caso. Teste no Chrome (Robin e Questão, 24/12): o campo de e-mail saía da tela ao digitar, rolar não o trazia de volta, e no campo de senha sumiam os dois campos, porque a tela puxava o botão a cada movimento da área visível. Agora o campo em foco é o que sempre aparece; o botão Entrar sobe junto só quando os dois cabem acima do teclado; e a tela só se move quando um campo recebe o foco ou o teclado abre, fecha ou muda de tamanho, nunca a cada tecla nem quando a pessoa rola. Revisão do Robin (24/12): se a área visível encolhia um pouco depois de o teclado abrir, o campo podia ficar escondido; agora a tela traz o campo de volta nesse caso, a menos que a pessoa tenha rolado à mão. O visual da tela não mudou."
+  },
+  {
+   "date": "2026-12-24",
    "text": "Testes no emulador Android com builds de teste (equipe do OpenBot, 23 e 24/12): F3-3, F3-5 e F0-9 (com o B4, apagar só os 2 plantões de teste) passaram e ficam concluídos, como o Icaro decidiu em 23/12 (\"faça isso e ja aprova\"). F3-4: o teste com dois clientes sem internet passou, mantendo o pagamento mais recente; por decisão do Icaro, falta o aviso do pagamento descartado e repetir o teste. F4-1 espera os fluxos na web. MVP: 31 de 40. No próximo build do Android, falta conferir a extensão .csv (PR #251) e a abertura do link da política (PR #253)."
   },
   {
