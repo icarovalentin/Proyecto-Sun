@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createTranslator } from '@sun/i18n';
 import type { TeamProfession, TeamShift } from '../src/equipos/equiposClient';
 import { monthCsv } from '../src/equipos/TeamBoard';
+import { buildTeamReport } from '../src/pdf/reportModel';
 import {
   coverageOf,
   freePlaces,
@@ -112,5 +113,25 @@ describe('team planning', () => {
       '200000',
       '1200000',
     ]);
+  });
+
+  it('builds the PDF of the month with names, roles and private amounts left out', () => {
+    const input = {
+      t: createTranslator('PY', 'es-PY'),
+      period: '2026-12' as const,
+      team: { name: 'Clínica Ñandutí', color: '#0D9488' },
+      shifts: rules.shifts,
+      members: [
+        { id: 'm1', userId: 'u1', role: 'member' as const, createdAt: '', displayName: 'Ana Ruiz' },
+      ],
+      roles: rules.roles,
+    };
+    expect(buildTeamReport(input)).toMatchObject({
+      filename: 'sun-equipo-clinica-nanduti-2026-12.pdf',
+      total: 1_200_000,
+      groups: [{ name: 'Ana Ruiz', hours: 12, total: 1_200_000 }],
+    });
+    const hidden = rules.shifts.map((s) => ({ ...s, amount: null }));
+    expect(buildTeamReport({ ...input, shifts: hidden }).total).toBeNull();
   });
 });

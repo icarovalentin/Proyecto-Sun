@@ -14,6 +14,7 @@ vi.mock('@capacitor/core', () => ({
 }));
 
 import { deliverInforme } from '../src/pdf/generate';
+import { readyPdf } from '../src/pdf/readyPdf';
 import type { InformeData } from '../src/pdf/informeModel';
 
 function informe(institutionName: string): InformeData {
@@ -131,5 +132,17 @@ describe('deliverInforme', () => {
     expect(result).toBe('downloaded');
     expect(click).toHaveBeenCalledTimes(1);
     expect(writeFile).not.toHaveBeenCalled();
+  });
+
+  it('on a computer offers what to do with the PDF and never opens the share window', async () => {
+    state.platform = 'web';
+    const share = stubShare({ canShare: true });
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('pointer: fine') }));
+    vi.stubGlobal('URL', { createObjectURL: () => 'blob:pdf' });
+    await expect(deliverInforme(blob, informe('Clínica Ñandutí'))).resolves.toBe('offered');
+    expect(share).not.toHaveBeenCalled();
+    expect(readyPdf.get()).toEqual({ blob, name: fileName, url: 'blob:pdf' });
+    readyPdf.close();
+    expect(readyPdf.get()).toBeNull();
   });
 });

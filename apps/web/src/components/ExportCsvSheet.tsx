@@ -11,6 +11,8 @@ import {
 import { SolBtn, SolIcon, SolSheet, sheetDragLabels } from './Overlays';
 import { useSun } from '../data/SunContext';
 import { downloadFile } from '../data/fileDownload';
+import { buildPersonalReport } from '../pdf/reportModel';
+import { useInforme } from '../pdf/useInforme';
 
 interface ExportOptions {
   dataset?: 'guardias' | 'cobros';
@@ -63,11 +65,12 @@ function ExportCsvSheet({
   onSuccess: (message: string) => void;
 }) {
   const id = useId();
-  const { state } = useSun();
+  const { state, auth } = useSun();
   const { batches, country, guardias, institutions, t, today } = state;
   const [period] = useState(() =>
     options.period && options.period !== 'all' ? options.period : periodOf(today),
   );
+  const [format, setFormat] = useState<'pdf' | 'csv'>('pdf');
   const [dataset, setDataset] = useState(options.dataset ?? 'guardias');
   const [range, setRange] = useState<CsvExportRange>(options.period === 'all' ? 'all' : 'month');
   const [institutionId, setInstitutionId] = useState(options.institutionId ?? null);
@@ -90,6 +93,44 @@ function ExportCsvSheet({
     all: t.t('exportCsv.periodAll'),
   };
   const title = t.t('exportCsv.sheetTitle');
+  const { status: pdf, generate: generateInforme, download } = useInforme();
+  const busy = pdf.kind === 'busy';
+  const isPdf = format === 'pdf';
+  const filename = isPdf ? file.filename.replace(/csv$/, 'pdf') : file.filename;
+  const downloadReport = () => {
+    const { prefs, profile } = state;
+    void download(
+      buildPersonalReport({
+        t,
+        dataset,
+        range,
+        period,
+        institutionId,
+        guardias,
+        batches,
+        institutions,
+        person: {
+          name: profile?.displayName ?? '',
+          details: [
+            prefs.profession,
+            prefs.regProf && `${t.t('pdf.regProfShort')} ${prefs.regProf}`,
+            prefs.ci && `${t.t('pdf.ci')} ${prefs.ci}`,
+            prefs.phone,
+            auth.user?.email || prefs.email,
+          ],
+        },
+      }),
+    );
+  };
+  // The report made for the billing office is one per institution and month.
+  const treasury =
+    isPdf && range === 'month'
+      ? batches.flatMap((batch) => {
+          const inst = institutions.find((i) => i.id === batch.institutionId);
+          const wanted = !institutionId || institutionId === batch.institutionId;
+          return inst && wanted && batch.period === period ? [{ batch, inst }] : [];
+        })
+      : [];
 
   return (
     <SolSheet
@@ -114,6 +155,22 @@ function ExportCsvSheet({
           <SolIcon name="close" size={18} />
         </button>
       </header>
+      <fieldset className="sol-csv-options" role="radiogroup" aria-labelledby={id + '-format'}>
+        <legend id={id + '-format'}>{t.t('exportCsv.format')}</legend>
+        <div>
+          {(['pdf', 'csv'] as const).map((value) => (
+            <label key={value}>
+              <input
+                type="radio"
+                name={id + '-format'}
+                checked={format === value}
+                onChange={() => setFormat(value)}
+              />
+              <span>{t.t(value === 'pdf' ? 'exportCsv.formatPdf' : 'exportCsv.formatCsv')}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <fieldset className="sol-csv-options" role="radiogroup" aria-labelledby={id + '-dataset'}>
         <legend id={id + '-dataset'}>{t.t('exportCsv.whatLabel')}</legend>
         <div>
@@ -178,7 +235,9 @@ function ExportCsvSheet({
                   { count: file.rowCount, period: periodLabels[range] },
                 )}
               </strong>
-              <p>{t.t('exportCsv.previewHint', { file: file.filename })}</p>
+              <p>
+                {t.t(isPdf ? 'exportCsv.pdfPreview' : 'exportCsv.previewHint', { file: filename })}
+              </p>
             </>
           ) : (
             <strong>{t.t('exportCsv.emptyTitle')}</strong>
@@ -196,30 +255,77 @@ function ExportCsvSheet({
           </button>
         )}
       </div>
-      {failed && (
+      {failed && !isPdf && (
         <div className="sol-csv-error" role="alert">
           {t.t('exportCsv.error')}
         </div>
       )}
-      <SolBtn
-        kind="sun"
-        h={52}
-        icon="download"
-        disabled={!file.rowCount}
-        onClick={() => {
-          try {
-            void downloadCsv(file)
-              .then(() => {
-                onSuccess(t.t('exportCsv.success', { file: file.filename, count: file.rowCount }));
-              })
-              .catch(() => setFailed(true));
-          } catch {
-            setFailed(true);
-          }
-        }}
-      >
-        {t.t('exportCsv.cta')}
-      </SolBtn>
+      {isPdf ? (
+        <SolBtn
+          kind="sun"
+          h={52}
+          icon="download"
+          disabled={!file.rowCount || busy}
+          onClick={downloadReport}
+        >
+          {t.t(busy ? 'pdf.generating' : 'exportCsv.pdfCta')}
+        </SolBtn>
+      ) : (
+        <SolBtn
+          kind="sun"
+          h={52}
+          icon="download"
+          disabled={!file.rowCount}
+          onClick={() => {
+            try {
+              void downloadCsv(file)
+                .then(() => {
+                  onSuccess(
+                    t.t('exportCsv.success', { file: file.filename, count: file.rowCount }),
+                  );
+                })
+                .catch(() => setFailed(true));
+            } catch {
+              setFailed(true);
+            }
+          }}
+        >
+          {t.t('exportCsv.cta')}
+        </SolBtn>
+      )}
+      <div role="status" aria-live="polite">
+        {pdf.kind === 'done' && (
+          <div className="sol-csv-feedback">{t.t('pdf.ready', { name: pdf.name })}</div>
+        )}
+      </div>
+      {(pdf.kind === 'error' || pdf.kind === 'update-required') && (
+        <div className="sol-csv-error" role="alert">
+          {t.t(pdf.kind === 'error' ? 'pdf.error' : 'pdf.updateRequired')}
+        </div>
+      )}
+      {treasury.length > 0 && (
+        <div className="sol-pdf-list" role="group" aria-labelledby={id + '-treasury'}>
+          <span id={id + '-treasury'}>{t.t('exportCsv.pdfTreasury')}</span>
+          <p>{t.t('exportCsv.pdfTreasuryBody')}</p>
+          {treasury.map(({ batch, inst }) => (
+            <button
+              key={inst.id}
+              type="button"
+              disabled={busy}
+              onClick={() => void generateInforme(inst.id, period)}
+            >
+              <i aria-hidden="true" style={{ background: inst.color }} />
+              <span>
+                <strong>{inst.name}</strong>
+                <small>
+                  {`${t.t('pdf.guardiasCount', { count: batch.count })} · ${t.money(batch.total)}`}
+                </small>
+              </span>
+              <SolIcon name="download" size={18} sw={2.1} />
+            </button>
+          ))}
+        </div>
+      )}
       <SolBtn kind="ghost" onClick={onClose}>
         {t.t('common.cancel')}
       </SolBtn>

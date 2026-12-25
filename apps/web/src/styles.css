@@ -6526,6 +6526,67 @@ button {
   color: var(--ok-dark);
 }
 
+.sol-pdf-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+}
+
+.sol-pdf-list > button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 18px;
+  background: var(--cell);
+  color: var(--ink);
+  font:
+    700 14px Manrope,
+    sans-serif;
+  letter-spacing: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sol-pdf-list > button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.sol-pdf-list i {
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.sol-pdf-list button > span {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+
+.sol-pdf-list strong {
+  font-weight: 800;
+}
+
+.sol-pdf-list small,
+.sol-pdf-list p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
 .sol-csv-toast {
   position: fixed;
   z-index: 25;

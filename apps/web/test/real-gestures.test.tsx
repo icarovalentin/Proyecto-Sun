@@ -626,7 +626,7 @@ it.each(['mobile', 'desktop'])(
         <CalendarioScreen initialPeriod="2027-01" onNavigate={vi.fn()} />
       </SunProvider>,
     );
-    // EX-32: once saved, the bell tells it; nothing is left under the month.
+    // EX-33: once saved, the bell tells it; nothing is left under the month.
     expect(screen.getByRole('grid')).toBeTruthy();
     expect(screen.queryByText('Jornadas seguidas sin descanso')).toBeNull();
   },

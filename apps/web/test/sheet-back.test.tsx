@@ -165,7 +165,7 @@ describe('Android back with a sheet open', () => {
       </SunProvider>,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Exportar' }));
-    expect(screen.getByRole('dialog', { name: 'Exportar planilla' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Descargar informe' })).toBeInTheDocument();
     expect(pressBack()).toBe(true);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Exportar' })).toBeInTheDocument();
