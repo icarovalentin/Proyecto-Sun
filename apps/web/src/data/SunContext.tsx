@@ -361,7 +361,8 @@ export function SunProvider({
 
   // Debounced sync after local mutations queued in outbox
   useEffect(() => {
-    if (!state.ready || !user || !remote || state.pendingChanges === 0) return;
+    // Changes the server refused stay queued; on their own they must not sync in a loop.
+    if (!state.ready || !user || !remote || state.pendingChanges <= state.rejectedChanges) return;
     if (
       syncState?.store === store &&
       (syncState.status === 'syncing' || syncState.status === 'error')
@@ -371,7 +372,16 @@ export function SunProvider({
       void syncNow();
     }, 1500);
     return () => window.clearTimeout(id);
-  }, [state.ready, state.pendingChanges, user, remote, store, syncState, syncNow]);
+  }, [
+    state.ready,
+    state.pendingChanges,
+    state.rejectedChanges,
+    user,
+    remote,
+    store,
+    syncState,
+    syncNow,
+  ]);
 
   const auth = useMemo<SunAuthContext>(
     () => ({

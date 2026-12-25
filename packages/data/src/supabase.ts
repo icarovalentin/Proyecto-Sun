@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Entity, EntityMap, UserEntity } from './db';
-import type { PullPage, RemoteStore } from './remote';
+import { PushRejectedError, type PullPage, type RemoteStore } from './remote';
 
 export type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -52,7 +52,27 @@ export function toRowFor(entity: Entity, record: object): Record<string, unknown
     row.country_code = row.country;
     delete row.country;
   }
+  // PostgREST fills a column that only some rows of a batch carry with NULL, not with its default,
+  // so an older guardia without these fields would make the server refuse the whole batch.
+  if (entity === 'guardias') {
+    row.bonificacion ??= 0;
+    row.tipo ??= 'regular';
+  }
   return row;
+}
+
+/** Codes that blame the row: bad value (22), broken constraint (23), other owner, row limit. */
+const REJECTED_ROW = /^(?:22|23)[0-9A-Z]{3}$|^42501$|^54000$|^PGRST204$/;
+
+/**
+ * Turns a refused write into an error that says whether the data is to blame. A profile refused for
+ * its owner means the account itself is gone or changed, which is not something to set aside.
+ */
+function pushError(entity: Entity, error: { code?: string; message: string } | null): Error {
+  const code = error?.code ?? '';
+  const accountProblem = entity === 'profiles' && (code === '42501' || code === '23503');
+  if (REJECTED_ROW.test(code) && !accountProblem) return new PushRejectedError(entity, code);
+  return new Error(`push ${entity}: ${error?.message ?? 'no answer from the server'}`);
 }
 
 /** Server row → local record, keeping fields that only some entities store. */
@@ -147,7 +167,7 @@ export class SupabaseRemote implements RemoteStore {
       if (error?.code === 'PGRST202') {
         canonical.push(...(await this.pushRows(entity, [row])));
       } else {
-        if (error || !data) throw new Error('push cobros: server rejected the payment');
+        if (error || !data) throw pushError(entity, error);
         canonical.push(fromRow<EntityMap[E]>(data as Record<string, unknown>));
       }
     }
@@ -170,7 +190,7 @@ export class SupabaseRemote implements RemoteStore {
         .upsert(payload, { onConflict: 'id' })
         .select('*')
         .setHeader('Authorization', header);
-      if (result.error) throw new Error(`push ${entity}: ${result.error.message}`);
+      if (result.error) throw pushError(entity, result.error);
       const confirmed = (result.data ?? []) as Record<string, unknown>[];
       const confirmedIds = new Set(confirmed.map((row) => row.id));
       const skipped = batch.filter((row) => !confirmedIds.has(row.id)).map((row) => row.id);

@@ -260,10 +260,16 @@ export function resolveHolidaysWithTransferContract(
     entriesMap.delete(date);
   }
 
-  // Apply active rows (override defaults and deleted, concat if multiple active on same date)
-  for (const a of active) {
-    const existing = entriesMap.get(a.date) ?? [];
-    entriesMap.set(a.date, [...existing, { date: a.date, name: a.name, kind: a.kind }]);
+  // Apply active rows: they replace the default of their date, and only different names of several
+  // active rows are joined ("Navidad" in the table and built in is one holiday, not two).
+  for (const [date, activeRows] of activeByDate) {
+    const seen = new Set<string>();
+    entriesMap.set(
+      date,
+      activeRows
+        .filter((a) => !seen.has(a.name.trim()) && seen.add(a.name.trim()))
+        .map((a) => ({ date, name: a.name, kind: a.kind })),
+    );
   }
 
   // Apply confirmed transfers (suppress old date entirely, ensure new date with active entry)

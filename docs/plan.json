@@ -667,6 +667,14 @@
    "status": "concluido"
   },
   {
+   "id": "EX-25",
+   "phase": "EX",
+   "title": "Revisão profunda de segurança e dados",
+   "what": "Pedido do Icaro em 25/12: revisar item por item banco, acessos, login, sincronização, backup, contas de dinheiro, dados no aparelho, Equipos, dependências, cabeçalhos do site e política de privacidade, e corrigir o que for preciso.",
+   "doneWhen": "a migração security_review está aplicada no Supabase, o PR está na main e o app no ar abre e sincroniza. As mudanças do Android entram na próxima versão enviada ao teste.",
+   "status": "concluido"
+  },
+  {
    "id": "V11-1",
    "phase": "V11",
    "title": "Lembretes push 2 h antes",
@@ -1433,6 +1441,10 @@
   }
  ],
  "log": [
+  {
+   "date": "2026-12-25",
+   "text": "EX-25 Revisão profunda de segurança e dados (pedido do Icaro, 25/12). Sincronização: uma linha que o servidor recusa não trava mais o resto; ela fica na fila, separada, e volta a ser enviada quando for editada ou depois de 6 horas. Backup: a importação confere cada campo, refaz as horas e não mistura registros de outra conta. Dinheiro: recalcular usa a tarifa da instituição original nas coberturas e apagar uma instituição respeita os lotes já cobrados. Feriados: a tabela substitui o feriado interno da mesma data, sem repetir o nome. Planilha CSV: horas com vírgula decimal, porque o Excel em espanhol lia 7.5 como data. Banco (migração security_review): permissões só do que o app usa, limites de tamanho e de quantidade, horários futuros trazidos para agora, índices, e em Equipos o pedido de troca pode ser retirado, um plano vencido não recebe pessoas a mais e quem apaga a conta não deixa troca pendente. Android: sessão e guardias fora do backup do Google e da cópia entre celulares, e salvar em Descargas pede a permissão no Android 8 e 9; ainda não testado em aparelho. Site: o navegador só fala com o Supabase do Sun e a política de privacidade explica Equipos e o que vai ao Sentry."
+  },
   {
    "date": "2026-12-25",
    "text": "V2-1 Equipos (pedido do Icaro, 25/12): aba liberada para todos, paga só por quem mantém a equipe. O servidor recusa criar equipe, convidar, atribuir guardia e fechar o mês sem plano ativo, e limita os convites às pessoas pagas; ver, trocar guardias e sair seguem funcionando se o plano vence. Folha do plano com o total e pedido de pagamento por transferência com código (no Android, só avisa que o plano se contrata pela web, por regra do Google Play). As guardias da equipe aparecem no calendário pessoal, sem somar em Finanzas. Migração teams_completion_plan (troca a do PR #198) testada em Postgres 16 local, ida e volta, e aplicada no Supabase em 25/12 com o ok do Icaro. O pagamento por cartão/QR pelo site e o Google Play vêm depois (I-14)."

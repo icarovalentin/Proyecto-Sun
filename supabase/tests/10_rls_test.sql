@@ -189,7 +189,7 @@ declare
   input jsonb := jsonb_build_object(
     'institution_id', '11111111-1111-4111-8111-111111111111',
     'period', '2027-01', 'paid_on', '2027-02-05',
-    'created_at', '2027-01-01T00:00:00Z', 'updated_at', '2027-01-01T00:00:00Z'
+    'created_at', '2026-11-01T00:00:00Z', 'updated_at', '2026-11-01T00:00:00Z'
   );
   result public.cobros;
 begin
@@ -197,7 +197,7 @@ begin
   assert result.deleted_at is null, 'first payment is active';
   result := public.sync_cobro(input || jsonb_build_object('id', rejected_id));
   assert result.id = rejected_id and result.deleted_at is not null, 'server wins a tie across IDs';
-  input := input || jsonb_build_object('id', winner_id, 'updated_at', '2027-01-02T00:00:00Z');
+  input := input || jsonb_build_object('id', winner_id, 'updated_at', '2026-11-02T00:00:00Z');
   result := public.sync_cobro(input);
   assert result.id = winner_id and result.deleted_at is null, 'newer payment wins';
   assert (select deleted_at is not null from public.cobros where id = first_id),
@@ -207,17 +207,17 @@ begin
   assert (public.sync_cobro(input)).server_updated_at = result.server_updated_at,
     'an acknowledgement retry changes nothing';
   result := public.sync_cobro(input || jsonb_build_object(
-    'id', first_id, 'updated_at', '2027-01-04T00:00:00Z', 'deleted_at', '2027-01-04T00:00:00Z'
+    'id', first_id, 'updated_at', '2026-11-04T00:00:00Z', 'deleted_at', '2026-11-04T00:00:00Z'
   ));
   assert result.deleted_at is not null, 'unmark is acknowledged under the submitted ID';
   assert (select count(*) from public.cobros where period = '2027-01' and deleted_at is null) = 0,
     'a newer unmark also clears the other active ID';
   result := public.sync_cobro(input || jsonb_build_object(
-    'id', '66666666-6666-4666-8666-666666666667', 'updated_at', '2027-01-03T00:00:00Z'
+    'id', '66666666-6666-4666-8666-666666666667', 'updated_at', '2026-11-03T00:00:00Z'
   ));
   assert result.deleted_at is not null, 'a delayed offline mark cannot resurrect the batch';
   result := public.sync_cobro(input || jsonb_build_object(
-    'id', '66666666-6666-4666-8666-666666666668', 'updated_at', '2027-01-05T00:00:00Z'
+    'id', '66666666-6666-4666-8666-666666666668', 'updated_at', '2026-11-05T00:00:00Z'
   ));
   assert result.deleted_at is null, 'a newer explicit mark is allowed';
 
@@ -463,48 +463,48 @@ declare
   got public.pagos;
 begin
   insert into public.pagos (id, institution_id, period, paid_on, amount, created_at, updated_at)
-  values (phone_a, ips, '2027-04', '2027-05-02', 600, now(), '2027-05-02T10:00:00Z') returning * into got;
+  values (phone_a, ips, '2027-04', '2027-05-02', 600, now(), '2026-05-02T10:00:00Z') returning * into got;
   assert got.deleted_at is null, 'the first phone payment is accepted';
 
   insert into public.pagos (id, institution_id, period, paid_on, amount, created_at, updated_at)
-  values (phone_b, ips, '2027-04', '2027-05-02', 600, now(), '2027-05-02T11:00:00Z') returning * into got;
+  values (phone_b, ips, '2027-04', '2027-05-02', 600, now(), '2026-05-02T11:00:00Z') returning * into got;
   assert got.id = phone_b and got.deleted_at = got.updated_at,
     'the second phone payment goes over the total and comes back deleted';
 
   -- The first answer was lost: the phone sends the same upsert again.
   insert into public.pagos (id, institution_id, period, paid_on, amount, created_at, updated_at, deleted_at)
-  values (phone_b, ips, '2027-04', '2027-05-02', 600, now(), '2027-05-02T11:00:00Z', null)
+  values (phone_b, ips, '2027-04', '2027-05-02', 600, now(), '2026-05-02T11:00:00Z', null)
   on conflict (id) do update set amount = excluded.amount, updated_at = excluded.updated_at,
     deleted_at = excluded.deleted_at;
   assert (select deleted_at is not null from public.pagos where id = phone_b), 'a retry does not revive it';
 
   insert into public.pagos (id, institution_id, period, paid_on, amount, created_at, updated_at)
-  values (fits, ips, '2027-04', '2027-05-03', 400, now(), '2027-05-03T10:00:00Z') returning * into got;
+  values (fits, ips, '2027-04', '2027-05-03', 400, now(), '2026-05-03T10:00:00Z') returning * into got;
   assert got.deleted_at is null, 'a payment that completes the total exactly is accepted';
 
   -- Neither a bigger amount nor bringing the refused payment back can go over the total.
-  update public.pagos set amount = 401, updated_at = '2027-05-04T10:00:00Z' where id = fits returning * into got;
+  update public.pagos set amount = 401, updated_at = '2026-05-04T10:00:00Z' where id = fits returning * into got;
   assert got.deleted_at is not null, 'raising a payment over the total is refused';
-  update public.pagos set amount = 400, deleted_at = null, updated_at = '2027-05-04T11:00:00Z'
+  update public.pagos set amount = 400, deleted_at = null, updated_at = '2026-05-04T11:00:00Z'
     where id = fits returning * into got;
   assert got.deleted_at is null, 'the same payment returns when it fits again';
-  update public.pagos set deleted_at = null, updated_at = '2027-05-04T12:00:00Z'
+  update public.pagos set deleted_at = null, updated_at = '2026-05-04T12:00:00Z'
     where id = phone_b returning * into got;
   assert got.deleted_at is not null, 'a refused payment does not return while there is no room';
 
   -- Raising an accepted payment counts its new amount only, not the old one too.
   insert into public.pagos (id, institution_id, period, paid_on, amount, created_at, updated_at)
-  values ('66666666-6666-4666-8666-666666666666', ips, '2027-05', '2027-06-02', 500, now(), '2027-06-02T10:00:00Z');
-  update public.pagos set amount = 900, updated_at = '2027-06-02T11:00:00Z'
+  values ('66666666-6666-4666-8666-666666666666', ips, '2027-05', '2027-06-02', 500, now(), '2026-06-02T10:00:00Z');
+  update public.pagos set amount = 900, updated_at = '2026-06-02T11:00:00Z'
     where id = '66666666-6666-4666-8666-666666666666' returning * into got;
   assert got.deleted_at is null and got.amount = 900, 'raising a payment that still fits is accepted';
 
   -- One request that removes a payment first and adds two others after.
   insert into public.pagos (id, institution_id, period, paid_on, amount, created_at, updated_at, deleted_at)
   values
-    (phone_a, ips, '2027-04', '2027-05-02', 600, now(), '2027-05-05T10:00:00Z', '2027-05-05T10:00:00Z'),
-    ('66666666-6666-4666-8666-666666666664', ips, '2027-04', '2027-05-05', 500, now(), '2027-05-05T10:00:01Z', null),
-    ('66666666-6666-4666-8666-666666666665', ips, '2027-04', '2027-05-05', 101, now(), '2027-05-05T10:00:02Z', null)
+    (phone_a, ips, '2027-04', '2027-05-02', 600, now(), '2026-05-05T10:00:00Z', '2026-05-05T10:00:00Z'),
+    ('66666666-6666-4666-8666-666666666664', ips, '2027-04', '2027-05-05', 500, now(), '2026-05-05T10:00:01Z', null),
+    ('66666666-6666-4666-8666-666666666665', ips, '2027-04', '2027-05-05', 101, now(), '2026-05-05T10:00:02Z', null)
   on conflict (id) do update set updated_at = excluded.updated_at, deleted_at = excluded.deleted_at;
   assert (select sum(amount) from public.pagos
           where institution_id = ips and period = '2027-04' and deleted_at is null) = 900,
@@ -514,12 +514,12 @@ begin
   update public.guardias set deleted_at = now(), updated_at = now() + interval '1 day'
     where id = '99999999-9999-4999-8999-999999999993';
   insert into public.pagos (id, institution_id, period, paid_on, amount, note, created_at, updated_at)
-  values (fits, ips, '2027-04', '2027-05-03', 400, 'nota', now(), '2027-05-06T10:00:00Z')
+  values (fits, ips, '2027-04', '2027-05-03', 400, 'nota', now(), '2026-05-06T10:00:00Z')
   on conflict (id) do update set note = excluded.note, updated_at = excluded.updated_at,
     deleted_at = excluded.deleted_at returning * into got;
   assert got.deleted_at is null and got.note = 'nota', 'editing the note of an accepted payment keeps it';
   -- Moving it to another batch is checked against that batch.
-  update public.pagos set period = '2027-06', updated_at = '2027-05-07T10:00:00Z' where id = fits returning * into got;
+  update public.pagos set period = '2027-06', updated_at = '2026-05-07T10:00:00Z' where id = fits returning * into got;
   assert got.deleted_at is not null, 'a batch with no guardias takes no payment';
 end $$;
 reset role;

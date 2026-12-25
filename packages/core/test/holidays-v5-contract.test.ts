@@ -403,6 +403,19 @@ describe('V5 Holiday Contract — Incerteza Explícita + Bloqueio Tarifa', () =>
       expect(result.blockedDates.size).toBe(0);
     });
 
+    it('Linha ativa troca o feriado padrão da mesma data em vez de repetir o nome', () => {
+      const table: HolidayRow[] = [
+        activeRow('2027-12-25', 'Navidad', 'fixed'),
+        activeRow('2027-12-08', 'Día de la Virgen de Caacupé', 'fixed'),
+        activeRow('2027-01-01', 'Año Nuevo', 'fixed'),
+        activeRow('2027-01-01', 'Año Nuevo', 'fixed'),
+      ];
+      const lookup = holidayLookupContract(PY, table);
+      expect(lookup('2027-12-25')).toBe('Navidad');
+      expect(lookup('2027-12-08')).toBe('Día de la Virgen de Caacupé');
+      expect(lookup('2027-01-01')).toBe('Año Nuevo');
+    });
+
     it('Uma ativa + uma deletada na mesma data → ativa preservada', () => {
       const table: HolidayRow[] = [
         deletedRow('2027-12-08', 'Removido', 'fixed'),
