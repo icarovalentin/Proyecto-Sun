@@ -468,7 +468,7 @@ export const esPY = {
   'equipos.transferAdmin': 'Pasar admin',
   'equipos.transferTitle': '¿Transferir administración?',
   'equipos.transferText':
-    'Vas a pasar la administración a <b>{member}</b>. Vas a quedar como miembro común.',
+    'Vas a pasar la administración a <b>{member}</b>. Vas a quedar como miembro común. El plan del equipo pasa a depender de esa persona.',
   'equipos.transferConfirm': 'Confirmar transferencia',
   'equipos.invitesHeading': 'INVITACIONES ACTIVAS',
   'equipos.inviteCreate': 'Crear invitación',
@@ -552,6 +552,31 @@ export const esPY = {
     'La guardia de <b>{member}</b> del {date} sale del calendario. Si tenía un cambio pendiente, se cancela.',
   'equipos.leftBanner': 'Saliste de {team}.',
   'equipos.archivedBanner': '{team} quedó archivado.',
+  'equipos.planTitle': 'Plan de Equipos',
+  'equipos.planBody':
+    'Lo paga solo quien administra el equipo. Las personas que invitás entran gratis.',
+  'equipos.planSeats': 'PERSONAS QUE VAS A INVITAR',
+  'equipos.planSeatLess': 'Una persona menos',
+  'equipos.planSeatMore': 'Una persona más',
+  'equipos.planBase': 'Plan por {months} meses',
+  'equipos.planPeople':
+    '{count, plural, one {# persona} other {# personas}} · {amount} por mes × {months}',
+  'equipos.planTotal': 'Total',
+  'equipos.planSee': 'Ver el plan',
+  'equipos.planSoon': 'El pago del plan se habilita muy pronto.',
+  'equipos.planInactiveAdmin':
+    'El plan del equipo no está activo. Se puede ver todo, pero no invitar, asignar guardias ni cerrar el mes.',
+  'equipos.planInactiveMember':
+    'El plan del equipo no está activo. Tus guardias siguen acá; avisale a quien administra el equipo.',
+  'equipos.err.planRequired': 'Necesitás el plan de Equipos activo para hacer esto.',
+  'equipos.err.seatsFull':
+    'No quedan lugares en el plan del equipo. Quien administra puede sumar personas.',
+  'equipos.planPayTransfer': 'Pagar por transferencia',
+  'equipos.planTransferTitle': 'TRANSFERÍ EL TOTAL A',
+  'equipos.planTransferCode': 'Poné este código en el concepto: <b>{code}</b>',
+  'equipos.planTransferWait': 'Activamos tu plan cuando confirmamos la transferencia.',
+  'equipos.planOnWeb': 'El plan se contrata desde la web de Sun, con esta misma cuenta.',
+  'equipos.planStatus': 'Plan activo hasta el {date} · {used} de {seats} personas',
   'equipos.sunEyebrow': 'SOL DEL EQUIPO · {month}',
   'equipos.sunGuardias': 'guardias',
   'equipos.sunLabel': 'Sol del equipo de {month}: {total} guardias. {members}.',

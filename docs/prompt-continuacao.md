@@ -21,8 +21,8 @@ voseo** ("registrá", "tenés").
   login por e-mail e senha no Supabase, lixeira de conflitos, apagar conta, feriados remotos, coberturas e guardias
   esporádicas, gate de migrations, projeto Capacitor `com.kodaapps.sun`, `versionCode` 3 e gate de release com Sentry.
   CI verde e gate local com 713 testes. O Supabase tem as migrations até `20261208153103`.
-- **Decisões novas do Icaro (15/12):** (1) **conta obrigatória**, sem uso como visitante; (2) **Equipos fica bloqueado
-  com aviso** e o código existente está **congelado**; (3) **o design Solsticio não muda**; (4) o Icaro revisa e mescla
+- **Decisões novas do Icaro (15/12):** (1) **conta obrigatória**, sem uso como visitante; (2) Equipos bloqueado (**trocado em
+  25/12/2026: Equipos é liberado e pago por quem mantém a equipe**, ver `AGENTS.md`); (3) **o design Solsticio não muda**; (4) o Icaro revisa e mescla
   os PRs.
 - **Falta:** F1-12 (PWA e iPhone em aparelho real), SMTP próprio para e-mails, QA dos fluxos reais,
   **teste fechado na Play** e a F4. O Sentry já está configurado e recebeu eventos reais. APK e AAB assinados de `655185d`
@@ -42,7 +42,7 @@ voseo** ("registrá", "tenés").
 3. **F1-12:** validar o PWA em Android e iPhone reais (instalar, abrir offline, atualizar sem perder dados).
 4. **F4:** QA final, ficha da loja, política de privacidade e página de exclusão, formulário de segurança de dados e
    produção após os 14 dias.
-5. **Não faça** Equipos, notificações, widget nem as telas novas sem referência. Isso é v1.1 e v2.
+5. **Não faça** notificações, widget nem as telas novas sem referência. Isso é v1.1 e v2.
 
 ## 4. Regras para não errar
 
@@ -57,7 +57,7 @@ voseo** ("registrá", "tenés").
 - **Textos** só pelo catálogo (`packages/i18n`), com as mesmas chaves em es-PY, pt-BR e en (há teste).
 - **PRs pequenos**, um branch por tarefa, nunca commit direto na `main`. O Icaro revisa e mescla; deixe o CI verde antes de pedir.
 - **Design imutável:** o visual Solsticio é o padrão. Nenhuma tela nova ou mudada sem referência aprovada em `docs/visual-reference/`.
-- **Conta obrigatória e Equipos bloqueado:** não reabra essas decisões.
+- **Conta obrigatória e Equipos pago por quem mantém a equipe:** não reabra essas decisões.
 - **Migrations:** mudou o schema? Crie um arquivo novo em `supabase/migrations`, peça ao Icaro para aplicar, e só então registre em `state.json` (`pnpm db:check-migrations --apply=<arquivo>`).
 - **Sem segredos** no repositório (só a chave `anon` do Supabase, e em variável de ambiente).
 - **Poucos testes:** só os necessários para o que você mudou.

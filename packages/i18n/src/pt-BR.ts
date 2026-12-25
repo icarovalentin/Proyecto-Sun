@@ -465,7 +465,7 @@ export const ptBR: Catalog = {
   'equipos.transferAdmin': 'Passar admin',
   'equipos.transferTitle': 'Transferir administração?',
   'equipos.transferText':
-    'Você vai passar a administração para <b>{member}</b>. Você passará a ser membro comum.',
+    'Você vai passar a administração para <b>{member}</b>. Você passará a ser membro comum. O plano da equipe passa a depender dessa pessoa.',
   'equipos.transferConfirm': 'Confirmar transferência',
   'equipos.invitesHeading': 'CONVITES ATIVOS',
   'equipos.inviteCreate': 'Criar convite',
@@ -549,6 +549,31 @@ export const ptBR: Catalog = {
     'O plantão de <b>{member}</b> em {date} sai do calendário. Se havia uma troca pendente, ela é cancelada.',
   'equipos.leftBanner': 'Você saiu de {team}.',
   'equipos.archivedBanner': '{team} foi arquivada.',
+  'equipos.planTitle': 'Plano de Equipes',
+  'equipos.planBody':
+    'Só quem administra a equipe paga. As pessoas que você convida entram de graça.',
+  'equipos.planSeats': 'PESSOAS QUE VOCÊ VAI CONVIDAR',
+  'equipos.planSeatLess': 'Uma pessoa a menos',
+  'equipos.planSeatMore': 'Uma pessoa a mais',
+  'equipos.planBase': 'Plano por {months} meses',
+  'equipos.planPeople':
+    '{count, plural, one {# pessoa} other {# pessoas}} · {amount} por mês × {months}',
+  'equipos.planTotal': 'Total',
+  'equipos.planSee': 'Ver o plano',
+  'equipos.planSoon': 'O pagamento do plano será liberado em breve.',
+  'equipos.planInactiveAdmin':
+    'O plano da equipe não está ativo. Dá para ver tudo, mas não convidar, atribuir plantões nem fechar o mês.',
+  'equipos.planInactiveMember':
+    'O plano da equipe não está ativo. Seus plantões continuam aqui; avise quem administra a equipe.',
+  'equipos.err.planRequired': 'Você precisa do plano de Equipes ativo para fazer isso.',
+  'equipos.err.seatsFull':
+    'Não há mais vagas no plano da equipe. Quem administra pode adicionar pessoas.',
+  'equipos.planPayTransfer': 'Pagar por transferência',
+  'equipos.planTransferTitle': 'TRANSFIRA O TOTAL PARA',
+  'equipos.planTransferCode': 'Coloque este código na descrição: <b>{code}</b>',
+  'equipos.planTransferWait': 'Ativamos seu plano quando a transferência for confirmada.',
+  'equipos.planOnWeb': 'O plano é contratado pelo site do Sun, com esta mesma conta.',
+  'equipos.planStatus': 'Plano ativo até {date} · {used} de {seats} pessoas',
   'equipos.sunEyebrow': 'SOL DA EQUIPE · {month}',
   'equipos.sunGuardias': 'plantões',
   'equipos.sunLabel': 'Sol da equipe de {month}: {total} plantões. {members}.',

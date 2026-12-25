@@ -7,6 +7,7 @@ import {
   useState,
   type CSSProperties,
 } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { periodOf, type IsoDate, type Period } from '@sun/core';
 import { SolBanner, SolBtn, SolLink } from '../components/Overlays';
 import type { AuthUser } from '../data/auth';
@@ -27,6 +28,7 @@ import {
   type TeamSnapshot,
 } from '../equipos/equiposClient';
 import {
+  asuncionDateOf,
   buildTeamMonthGrid,
   equiposErrorMessageKey,
   equiposTabIndexForKey,
@@ -44,6 +46,7 @@ import {
   SwapsPanel,
   TeamCalendarPanel,
   TeamManagementPanel,
+  TeamPlanSheet,
 } from '../equipos/EquiposPanels';
 import { useDirtyForm } from '../pwa/swUpdate';
 import {
@@ -315,6 +318,7 @@ export function EquiposScreen({
 
   const [createOpen, setCreateOpen] = useState(false);
   const [joinOpen, setJoinOpen] = useState(false);
+  const [planOpen, setPlanOpen] = useState(false);
   const [assignDate, setAssignDate] = useState<IsoDate | null>(null);
   const [swapShift, setSwapShift] = useState<TeamShift | null>(null);
 
@@ -613,6 +617,34 @@ export function EquiposScreen({
       })
     : [];
 
+  // Without the plan the server refuses a new team; show what it costs instead of the form.
+  const planOffer = snapshot?.planOffer ?? null;
+  const planMissing = snapshot?.plan?.active === false;
+  // Google Play does not allow offering another way to pay inside the Android app.
+  const isNative = Capacitor.isNativePlatform();
+  const openPlan = () => {
+    setSheetError(null);
+    setPlanOpen(true);
+  };
+  const handleTransfer = async (seats: number) => {
+    if (!api?.orderPlan) return;
+    setBusy(true);
+    setSheetError(null);
+    try {
+      const order = await api.orderPlan(seats, 'transfer');
+      setSnapshot((current) => (current ? { ...current, planOrder: order } : current));
+    } catch (err) {
+      setSheetError(t.t(equiposErrorMessageKey(classifyEquiposError(err).code)));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const openCreate = () => {
+    setSheetError(null);
+    if (planMissing && planOffer) setPlanOpen(true);
+    else setCreateOpen(true);
+  };
+
   const handleAcceptToken = async (token: string, fromBanner = false) => {
     const res = await runAction(
       `accept_invite:${token}`,
@@ -896,15 +928,33 @@ export function EquiposScreen({
           icon="alert"
           margin="0px"
           action={
-            errorCode === 'OFFLINE' || errorCode === 'UNKNOWN' ? t.t('equipos.retry') : undefined
+            errorCode === 'OFFLINE' || errorCode === 'UNKNOWN'
+              ? t.t('equipos.retry')
+              : errorCode === 'SEATS_FULL' && isAdmin && planOffer
+                ? t.t('equipos.planSee')
+                : undefined
           }
           onAction={
             errorCode === 'OFFLINE' || errorCode === 'UNKNOWN'
               ? () => void loadSnapshot(selectedTeamId)
-              : undefined
+              : errorCode === 'SEATS_FULL' && isAdmin && planOffer
+                ? openPlan
+                : undefined
           }
         >
           {t.t(equiposErrorMessageKey(errorCode))}
+        </SolBanner>
+      )}
+
+      {activeTeam && snapshot?.teamPlanActive === false && (
+        <SolBanner
+          kind="amb"
+          icon="alert"
+          margin="0px"
+          action={isAdmin && planOffer ? t.t('equipos.planSee') : undefined}
+          onAction={isAdmin && planOffer ? openPlan : undefined}
+        >
+          {t.t(isAdmin ? 'equipos.planInactiveAdmin' : 'equipos.planInactiveMember')}
         </SolBanner>
       )}
 
@@ -998,15 +1048,7 @@ export function EquiposScreen({
 
       {snapshot && snapshot.teams.length === 0 && (
         <TeamSunSeed title={t.t('equipos.emptyTitle')} body={t.t('equipos.emptyBody')}>
-          <SolBtn
-            kind="sun"
-            h={54}
-            icon="plus"
-            onClick={() => {
-              setSheetError(null);
-              setCreateOpen(true);
-            }}
-          >
+          <SolBtn kind="sun" h={54} icon="plus" onClick={openCreate}>
             {t.t('equipos.createTeamCta')}
           </SolBtn>
           <button
@@ -1081,10 +1123,7 @@ export function EquiposScreen({
               })}
               <button
                 type="button"
-                onClick={() => {
-                  setSheetError(null);
-                  setCreateOpen(true);
-                }}
+                onClick={openCreate}
                 style={{
                   ...eqControlBtn,
                   height: 38,
@@ -1262,6 +1301,21 @@ export function EquiposScreen({
               hidden={tab !== 'team'}
               tabIndex={0}
             >
+              {tab === 'team' && isAdmin && planOffer && snapshot.plan?.active && (
+                <SolBanner
+                  kind="ok"
+                  icon="check"
+                  margin="0px 0px 12px"
+                  action={t.t('equipos.planSee')}
+                  onAction={openPlan}
+                >
+                  {t.t('equipos.planStatus', {
+                    date: t.date(asuncionDateOf(snapshot.plan.activeUntil!)),
+                    used: snapshot.plan.seatsUsed,
+                    seats: snapshot.plan.seats,
+                  })}
+                </SolBanner>
+              )}
               {tab === 'team' && (
                 <TeamManagementPanel
                   t={t}
@@ -1314,6 +1368,22 @@ export function EquiposScreen({
             </div>
           </div>
         </div>
+      )}
+
+      {planOpen && planOffer && (
+        <TeamPlanSheet
+          t={t}
+          plan={snapshot?.plan}
+          offer={planOffer}
+          busy={busy}
+          error={sheetError}
+          note={t.t(isNative ? 'equipos.planOnWeb' : 'equipos.planSoon')}
+          order={snapshot?.planOrder}
+          onTransfer={
+            isNative || !api?.orderPlan ? undefined : (seats) => void handleTransfer(seats)
+          }
+          onClose={() => setPlanOpen(false)}
+        />
       )}
 
       {createOpen && (

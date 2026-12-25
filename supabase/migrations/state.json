@@ -12,7 +12,8 @@
     "20261204020001_validated_calendar",
     "20261208000000_guardia_cobertura",
     "20261223000000_pagos_parciales",
-    "20261223010000_pagos_within_total"
+    "20261223010000_pagos_within_total",
+    "20261225000000_teams_completion_plan"
   ],
-  "updatedAt": "2026-12-24T02:12:50.263Z"
+  "updatedAt": "2026-12-25T06:14:20.164Z"
 }

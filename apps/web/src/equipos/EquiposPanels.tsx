@@ -36,6 +36,7 @@ import {
   isTeamAmount,
   memberColor,
   memberLabel,
+  planQuote,
   pendingSwapsForMonth,
   shiftsForMonth,
   shiftRangeIso,
@@ -49,6 +50,9 @@ import {
   type TeamInvite,
   type TeamMember,
   type TeamPaymentOrder,
+  type TeamPlan,
+  type TeamPlanOffer,
+  type TeamPlanOrder,
   type TeamShift,
   type TeamSwap,
 } from './equiposClient';
@@ -1430,6 +1434,193 @@ export function ClosingOrdersPanel({
         />
       )}
     </div>
+  );
+}
+
+/** What the plan costs and how many people it covers. Only whoever runs the team sees it. */
+export function TeamPlanSheet({
+  t,
+  plan,
+  offer,
+  busy,
+  error,
+  note,
+  order,
+  nowMs = Date.now(),
+  onTransfer,
+  onClose,
+}: {
+  t: Translator;
+  plan: TeamPlan | undefined;
+  offer: TeamPlanOffer;
+  busy: boolean;
+  error: string | null;
+  /** Shown instead of the button where the plan cannot be paid from (the Android app). */
+  note?: string;
+  /** The payment already asked for, waiting to be confirmed. */
+  order?: TeamPlanOrder | null;
+  nowMs?: number;
+  onTransfer?: (seats: number) => void;
+  onClose: () => void;
+}) {
+  const min = Math.max(1, plan?.seatsUsed ?? 0);
+  const [seats, setSeats] = useState(Math.max(min, order?.seats ?? (plan?.seats || 5)));
+  const quote = planQuote(offer, plan, seats, nowMs);
+  const pending = order && order.seats === seats ? order : null;
+  const step = (delta: number, label: string, sign: string) => (
+    <button
+      type="button"
+      aria-label={label}
+      disabled={busy || seats + delta < min || seats + delta > 1000}
+      onClick={() => setSeats((n) => n + delta)}
+      style={{
+        ...eqControlBtn,
+        width: 44,
+        height: 44,
+        borderRadius: '50%',
+        border: 'none',
+        background: 'var(--soft)',
+        color: 'var(--ink)',
+        font: '800 20px Manrope, sans-serif',
+      }}
+    >
+      {sign}
+    </button>
+  );
+  const line = (label: string, amount: number) => (
+    <span style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+      <span>{label}</span>
+      <b style={{ color: 'var(--ink)', whiteSpace: 'nowrap' }}>{t.money(amount)}</b>
+    </span>
+  );
+  return (
+    <SolSheet
+      draggableLabels={sheetDragLabels(t)}
+      compactDrag
+      manageFocus
+      onClose={busy ? undefined : onClose}
+      label={t.t('equipos.planTitle')}
+    >
+      <h2 style={{ margin: '4px 0 0', fontFamily: DISPLAY, fontSize: 24, fontWeight: 800 }}>
+        {t.t('equipos.planTitle')}
+      </h2>
+      <p
+        style={{
+          margin: 0,
+          fontSize: 14,
+          fontWeight: 600,
+          lineHeight: 1.45,
+          color: 'var(--ink-2)',
+        }}
+      >
+        {t.t('equipos.planBody')}
+      </p>
+      <div
+        role="group"
+        aria-label={t.t('equipos.planSeats')}
+        style={{ display: 'flex', alignItems: 'center', gap: 12 }}
+      >
+        <span style={{ flex: 1 }}>
+          <SolLabel>{t.t('equipos.planSeats')}</SolLabel>
+        </span>
+        {step(-1, t.t('equipos.planSeatLess'), '−')}
+        <output
+          aria-live="polite"
+          style={{
+            minWidth: 34,
+            textAlign: 'center',
+            fontFamily: DISPLAY,
+            fontSize: 24,
+            fontWeight: 800,
+          }}
+        >
+          {seats}
+        </output>
+        {step(1, t.t('equipos.planSeatMore'), '+')}
+      </div>
+      <div
+        style={{
+          padding: 16,
+          borderRadius: 20,
+          background: 'var(--cell)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 8,
+          fontSize: 13.5,
+          fontWeight: 600,
+          color: 'var(--muted)',
+        }}
+      >
+        {quote.base > 0 && line(t.t('equipos.planBase', { months: quote.months }), quote.base)}
+        {line(
+          t.t('equipos.planPeople', {
+            count: quote.people,
+            amount: t.money(offer.perSeatMonth),
+            months: quote.months,
+          }),
+          quote.total - quote.base,
+        )}
+        <span
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'baseline',
+            gap: 12,
+            color: 'var(--ink)',
+            fontWeight: 800,
+          }}
+        >
+          <span>{t.t('equipos.planTotal')}</span>
+          <span style={{ fontFamily: DISPLAY, fontSize: 26 }}>
+            {t.money(pending?.amount ?? quote.total)}
+          </span>
+        </span>
+      </div>
+      {error && (
+        <SolBanner kind="bad" icon="alert" margin="0px">
+          {error}
+        </SolBanner>
+      )}
+      {pending && onTransfer && offer.transferInfo ? (
+        <section
+          role="status"
+          style={{
+            padding: 16,
+            borderRadius: 20,
+            border: '1.5px solid var(--sol)',
+            background: 'var(--cell)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 8,
+            fontSize: 13.5,
+            fontWeight: 600,
+            lineHeight: 1.5,
+          }}
+        >
+          <SolLabel>{t.t('equipos.planTransferTitle')}</SolLabel>
+          <span style={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere', userSelect: 'text' }}>
+            {offer.transferInfo}
+          </span>
+          <span>
+            <Rich text={t.t('equipos.planTransferCode', { code: pending.code })} />
+          </span>
+          <span style={{ color: 'var(--muted)' }}>{t.t('equipos.planTransferWait')}</span>
+        </section>
+      ) : onTransfer && offer.transferInfo ? (
+        <SolBtn kind="sun" h={54} disabled={busy} onClick={() => onTransfer(seats)}>
+          {t.t('equipos.planPayTransfer')}
+        </SolBtn>
+      ) : (
+        note && (
+          <SolBanner kind="amb" icon="alert" margin="0px">
+            {note}
+          </SolBanner>
+        )
+      )}
+      <SolBtn kind="ghost" h={48} onClick={onClose}>
+        {t.t(pending ? 'nav.close' : 'common.cancel')}
+      </SolBtn>
+    </SolSheet>
   );
 }
 
