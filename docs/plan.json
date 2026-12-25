@@ -1403,12 +1403,38 @@
     "F3-7",
     "F0-9"
    ]
+  },
+  {
+   "id": "P-22",
+   "title": "Endereço #/entrar depois de sair da conta",
+   "status": "pausado",
+   "since": "2026-12-24",
+   "reason": "Depois de Cerrar sesión a tela de entrada aparece, mas o endereço continua #/calendario (Questão). Corrigir mexe no fluxo de entrar e sair, que o PR #259 acabou de mudar.",
+   "unblock": "Um PR pequeno depois do #259 (já mesclado) faz o endereço ir para #/entrar ao sair, com revisão do Robin.",
+   "items": []
+  },
+  {
+   "id": "P-23",
+   "title": "Botão \"Pintar días\" com 28 px de altura",
+   "status": "pausado",
+   "since": "2026-12-24",
+   "reason": "O botão tem 28 px de altura, abaixo do tamanho de toque que o resto do app usa (Questão). Mudar o tamanho é mudança visual, e o desenho precisa ser aprovado antes.",
+   "unblock": "Desenho do botão maior aprovado pelo Icaro.",
+   "items": []
   }
  ],
  "log": [
   {
    "date": "2026-12-24",
    "text": "Android: com o Sun no tema claro e o celular no modo escuro, a hora e os ícones do topo ficavam brancos sobre o creme (Questão, no S21). Agora a barra de status segue o tema do Sun, não o do celular: escura sobre o tema claro e clara sobre o escuro. Só contraste, o desenho não mudou. Vale a partir do próximo build do Android, fora da versão 6."
+  },
+  {
+   "date": "2026-12-24",
+   "text": "Na web (Chrome no Android ou no computador), o botão Voltar com uma folha aberta, como \"Exportar planilla\" em Ajustes, agora fecha só a folha e fica na página; antes levava ao calendário. Vale igual para todas as folhas, como no app Android. Enquanto uma folha que fecha está aberta, há uma entrada a mais no histórico para a mesma página; ela sai quando a última folha fecha, e abrir outra página ou trocar de aba a partir da folha não deixa entrada sobrando. Uma folha salvando continua aberta e o Voltar seguinte ainda é dela; uma folha que não fecha deixa o Voltar para a página."
+  },
+  {
+   "date": "2026-12-24",
+   "text": "Finanzas conta as guardias só do mês escolhido (pergunta aberta desde 11:09, decidida em 24/12 porque o número tem de bater com o período da tela): novembro mostrava 13 em vez de 11, porque o lote vencido de outro mês, que continua na lista para nunca ficar escondido, entrava na conta. Vale a data de início: a noturna que começa no último dia do mês conta nesse mês. E, sem internet, a página começa abaixo da etiqueta \"Sin conexión\" do topo, que cobria parte do nome no Perfil; só espaço, o desenho não mudou."
   },
   {
    "date": "2026-12-24",
