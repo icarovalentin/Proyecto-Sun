@@ -124,6 +124,9 @@ export interface TeamNoticeData {
   bonus?: number;
   fromId?: string;
   toId?: string;
+  /** Names as they were then; null when the person has none. */
+  from?: string | null;
+  to?: string | null;
 }
 
 export interface TeamNotice {

@@ -67,7 +67,6 @@ import {
 import {
   ApplicationsPanel,
   MonthPeople,
-  NoticesSheet,
   TeamDot,
   TeamNowCard,
   TeamsSheet,
@@ -83,6 +82,7 @@ import {
   teamSlots,
   type BusySlot,
 } from '../equipos/clashes';
+import { NoticeBell, type NoticeTarget } from '../equipos/Notices';
 import { useMyTeamShifts } from '../equipos/useMyTeamShifts';
 import { eqControlBtn } from '../equipos/TeamControls';
 import {
@@ -102,6 +102,8 @@ import { useOnline } from '../ui/useOnline';
 import { useDesktop } from '../ui/useDesktop';
 
 export interface EquiposScreenProps {
+  /** What a tapped notice wants to show. */
+  target?: NoticeTarget | null;
   previewOnly?: boolean;
   inviteUnavailable?: boolean;
   inviteToken?: string | null;
@@ -353,6 +355,7 @@ export function EquiposScreen({
   inviteToken = null,
   onOpenAccount,
   onInviteHandled,
+  target = null,
   api: providedApi,
   initialSnapshot = null,
   initialUser = null,
@@ -396,7 +399,6 @@ export function EquiposScreen({
     null,
   );
   const [daySheet, setDaySheet] = useState<IsoDate | null>(null);
-  const [noticesOpen, setNoticesOpen] = useState(false);
   const myTeamShifts = useMyTeamShifts(!previewOnly);
   const [clashAsk, setClashAsk] = useState<{
     slots: readonly BusySlot[];
@@ -480,10 +482,23 @@ export function EquiposScreen({
       setLastCreatedInvite(null);
       if (!currentUser || !api) return;
     }
-    void loadSnapshot(sameUser ? selectedTeamId : null);
+    void loadSnapshot(target?.teamId ?? (sameUser ? selectedTeamId : null));
     // Load when signed-in user or API instance changes; explicit switches call loadSnapshot directly.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser?.id, api]);
+
+  // A notice opens its team on the day it talks about, also when this screen is already open.
+  const openedTarget = useRef<NoticeTarget | null>(null);
+  useEffect(() => {
+    if (!target || openedTarget.current === target) return;
+    openedTarget.current = target;
+    setTab(target.requests ? 'swaps' : 'calendario');
+    if (target.date) {
+      setSelectedDate(target.date);
+      setPeriod(periodOf(target.date));
+    }
+    void loadSnapshot(target.teamId);
+  }, [target, loadSnapshot]);
 
   // Colleagues change the team from their own phones: ask again when the person comes back.
   useEffect(() => {
@@ -720,8 +735,6 @@ export function EquiposScreen({
     holidays: state.ratingContext.holidays,
   };
   const applications = snapshot?.applications ?? [];
-  const notices = snapshot?.notices ?? [];
-  const unread = notices.filter((n) => !n.read).length;
   const closedMonths = new Set(snapshot?.closings.map((c) => c.month));
   const openRequests = isAdmin
     ? pendingApplications(applications).filter((a) => !closedMonths.has(a.date.slice(0, 7))).length
@@ -1028,11 +1041,6 @@ export function EquiposScreen({
     setPeriod(periodOf(day.date));
   };
 
-  const openNotices = () => {
-    setNoticesOpen(true);
-    if (unread > 0) void act('read_notices', {});
-  };
-
   const handleRequestSwap = async (targetMemberId: string) => {
     if (!activeTeam || !swapShift) return;
     const key = `request_swap:${activeTeam.id}:${swapShift.id}:${targetMemberId}`;
@@ -1191,6 +1199,7 @@ export function EquiposScreen({
           </h1>
         </div>
         <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
+          {!desktop && <NoticeBell />}
           {activeTeam && (
             <>
               <button
@@ -1202,40 +1211,6 @@ export function EquiposScreen({
                 <Svg size={18} sw={2.2}>
                   <path d="M7 7h11l-3-3M17 17H6l3 3" />
                 </Svg>
-              </button>
-              <button
-                type="button"
-                onClick={openNotices}
-                aria-label={
-                  unread > 0
-                    ? t.t('equipos.noticesUnread', { count: unread })
-                    : t.t('equipos.noticesTitle')
-                }
-                style={{ ...roundBtn, position: 'relative' }}
-              >
-                <Svg size={18} sw={2.2}>
-                  <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4" />
-                </Svg>
-                {unread > 0 && (
-                  <span
-                    aria-hidden="true"
-                    style={{
-                      position: 'absolute',
-                      top: -3,
-                      right: -3,
-                      minWidth: 20,
-                      height: 20,
-                      padding: '0px 5px',
-                      boxSizing: 'border-box',
-                      borderRadius: 10,
-                      background: 'var(--sol)',
-                      color: 'var(--on-sol)',
-                      font: '800 11px/20px Manrope, sans-serif',
-                    }}
-                  >
-                    {unread}
-                  </span>
-                )}
               </button>
             </>
           )}
@@ -1885,20 +1860,6 @@ export function EquiposScreen({
             void act('clear_day', { date }, { inSheet: true }).then((ok) => ok && setDaySheet(null))
           }
           onClose={() => setDaySheet(null)}
-        />
-      )}
-
-      {noticesOpen && snapshot && (
-        <NoticesSheet
-          t={t}
-          notices={notices}
-          members={snapshot.members}
-          currentUserId={currentUser.id}
-          taken={taken}
-          emailOn={snapshot.emailNotices ?? true}
-          busy={busy}
-          onEmail={(enabled) => void act('set_email', { enabled })}
-          onClose={() => setNoticesOpen(false)}
         />
       )}
 

@@ -8,6 +8,7 @@ import { initialsFrom } from '../ui/names';
 import { DISPLAY, PATH, Svg, circleBtn } from '../ui/sol';
 import { useDesktop } from '../ui/useDesktop';
 import { PerfilDesktop } from './PerfilDesktop';
+import { NoticeBell } from '../equipos/Notices';
 import { ReminderSwitches } from '../reminders/RemindersSettings';
 
 export interface PerfilScreenProps {
@@ -145,17 +146,20 @@ export function PerfilScreen({ onNavigate, onOpenGestureDemo }: PerfilScreenProp
         >
           {t.t('nav.perfil')}
         </h1>
-        <button
-          type="button"
-          aria-label={t.t('perfil.settingsAria')}
-          onClick={() => onNavigate('ajustes')}
-          style={circleBtn}
-        >
-          <Svg size={20}>
-            <circle cx="12" cy="12" r="3" />
-            <path d={GEAR} />
-          </Svg>
-        </button>
+        <span style={{ display: 'flex', gap: 8 }}>
+          <NoticeBell />
+          <button
+            type="button"
+            aria-label={t.t('perfil.settingsAria')}
+            onClick={() => onNavigate('ajustes')}
+            style={circleBtn}
+          >
+            <Svg size={20}>
+              <circle cx="12" cy="12" r="3" />
+              <path d={GEAR} />
+            </Svg>
+          </button>
+        </span>
       </header>
 
       <section

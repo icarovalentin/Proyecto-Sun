@@ -12,6 +12,7 @@ import {
   type AppRoute,
   type TabRoute,
 } from '../routes';
+import { NoticeBell } from '../equipos/Notices';
 import { useDesktop } from '../ui/useDesktop';
 import {
   IconCalendario,
@@ -102,6 +103,9 @@ export function AppShell({
           <div className="sol-sidebar-brand">
             <SunMark size={34} bg="#F6F1E7" label={t.t('app.name')} />
             <span className="sol-sidebar-wordmark">{t.t('app.name')}</span>
+            <span className="sol-brand-bell">
+              <NoticeBell onDark />
+            </span>
           </div>
 
           <a

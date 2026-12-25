@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { IsoDate } from '@sun/core';
 import { capitalize } from '../calendar/calendarModel';
+import { NoticeBell } from '../equipos/Notices';
 import { SolEmptyState } from '../components/Overlays';
 import { useSun } from '../data/SunContext';
 import { BillingAlertBanner } from '../finanzas/BillingAlertBanner';
@@ -521,7 +522,10 @@ export function ResumenScreen({
         >
           {titleNode}
         </h1>
-        {scopeMenuEl}
+        <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {scopeMenuEl}
+          <NoticeBell />
+        </span>
       </header>
       {billingAlerts}
 

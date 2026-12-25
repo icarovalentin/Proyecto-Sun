@@ -707,6 +707,14 @@
       "status": "andamento"
     },
     {
+      "id": "EX-30",
+      "phase": "EX",
+      "title": "Botão de avisos no topo do app",
+      "what": "Pedido do Icaro em 25/12: um sino no topo das telas principais, com o número de avisos novos e o histórico do que mudou nas equipes da pessoa, os mesmos avisos que saem por e-mail. Tocar em um aviso abre a equipe no dia certo.",
+      "doneWhen": "migração my_notices aplicada, sino no ar na web e a versão nova do Android enviada ao teste.",
+      "status": "andamento"
+    },
+    {
       "id": "EX-31",
       "phase": "EX",
       "title": "Calendário fixo que se adapta a cada tela",
@@ -715,7 +723,7 @@
       "status": "andamento"
     },
     {
-      "id": "EX-30",
+      "id": "EX-32",
       "phase": "EX",
       "title": "PDF ao lado da planilha no botão de baixar",
       "what": "Pedido do Icaro em 25/12: o botão de baixar de Guardias & Finanzas só oferecia CSV, e o PDF ficava escondido dentro de cada lote. Agora a mesma folha oferece PDF ou planilha, para guardias e cobros, por mês, ano ou tudo, e o informe por instituição para a tesouraria. A aba Mes do Equipos também baixa em PDF. No computador, todo PDF pronto oferece ver, baixar, imprimir e compartilhar, em vez de abrir direto a janela de compartilhar.",
@@ -1405,7 +1413,11 @@
   "log": [
     {
       "date": "2026-12-25",
-      "text": "EX-30: o botão de baixar passa a oferecer PDF além da planilha, para guardias e cobros, por mês, ano ou tudo, com atalho para o informe de cada instituição. O mês do Equipos também sai em PDF. No computador dá para ver, baixar, imprimir ou compartilhar cada PDF. No Android chega com a próxima versão."
+      "text": "EX-32: o botão de baixar passa a oferecer PDF além da planilha, para guardias e cobros, por mês, ano ou tudo, com atalho para o informe de cada instituição. O mês do Equipos também sai em PDF. No computador dá para ver, baixar, imprimir ou compartilhar cada PDF. No Android chega com a próxima versão."
+    },
+    {
+      "date": "2026-12-25",
+      "text": "EX-30: sino de avisos no topo das telas principais, com contador e histórico de todas as equipes da pessoa. O sino que existia só dentro do Equipos virou este."
     },
     {
       "date": "2026-12-25",

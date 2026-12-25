@@ -721,7 +721,11 @@ export const en: Catalog = {
   'equipos.colorOrange': 'Orange',
   'equipos.noticesTitle': 'Notices',
   'equipos.noticesUnread': 'Notices: {count, plural, one {# new} other {# new}}',
-  'equipos.noticesEmpty': 'When something changes in your shifts, you see it here.',
+  'equipos.noticesEmpty':
+    'What changes in your teams stays here: assigned shifts, swaps, requests and special days.',
+  'equipos.someone': 'Somebody on the team',
+  'equipos.noticesToday': 'Today',
+  'equipos.noticeNew': 'New',
   'equipos.noticeBefore': 'before: {value}',
   'equipos.emailToggle': 'Tell me by email too',
   'equipos.notice.shift_assigned': 'You were given a shift',

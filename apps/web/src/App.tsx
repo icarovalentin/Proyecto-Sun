@@ -28,6 +28,7 @@ import {
   rememberIncomingInvite,
   type InviteIntent,
 } from './equipos/inviteSession';
+import { NoticesProvider, type NoticeTarget } from './equipos/Notices';
 import { isValidInviteToken } from './equipos/equiposClient';
 import { initialsFrom } from './ui/names';
 import { useLeaveGuard } from './ui/useLeaveGuard';
@@ -107,6 +108,7 @@ interface NavOpts {
   recovery?: boolean;
   returnTo?: AppRoute | 'onboarding';
   period?: string;
+  notice?: NoticeTarget;
 }
 
 const LEAVE_GUARDED_ROUTES: ReadonlySet<AppRoute> = new Set<AppRoute>([
@@ -761,414 +763,424 @@ function SunShellRouter({
   };
 
   return (
-    <AppShell
+    <NoticesProvider
+      enabled={equiposV2Enabled && auth.configured}
       route={route}
-      onNavigate={(next) =>
-        guardLeave(() =>
-          navigate(
-            next,
-            next === 'registro' && route === 'calendario'
-              ? {
-                  date: defaultDateForPeriod(visibleCalendarPeriod, state.today),
-                  automaticDate: true,
-                }
-              : undefined,
-          ),
-        )
-      }
-      t={t}
-      userName={state.profile?.displayName ?? undefined}
-      userInitials={initialsFrom(state.profile?.displayName)}
-      syncStatus={syncStatus}
-      equiposAvailable={equiposV2Enabled && auth.configured}
-      previewIdentity={`${store.db.name}:${auth.user?.id ?? 'guest'}:${auth.loading}`}
-      previewData={
-        auth.loading
-          ? undefined
-          : {
-              state,
-              calendarPeriod: visibleCalendarPeriod,
-              institutionFilter: calendarInstitutionFilter,
-            }
-      }
+      onOpenTarget={(notice) => guardLeave(() => navigate('equipos', { notice }))}
     >
-      {leaveDialog}
-      {!online && <OfflineBanner pendingChanges={state.pendingChanges} t={t} />}
-      {online && sync.error && !syncErrorOpen && (
-        <div
-          role="alert"
-          style={{
-            margin: '10px 16px 0px',
-            padding: '10px 14px',
-            borderRadius: 18,
-            background: 'var(--amb-bg)',
-            color: 'var(--amb-ink)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 10,
-            fontSize: 12.5,
-            fontWeight: 700,
-          }}
-        >
-          <span>{t.t('syncErr.title')}</span>
-          <button
-            type="button"
-            onClick={() => setSyncErrorOpen(true)}
+      <AppShell
+        route={route}
+        onNavigate={(next) =>
+          guardLeave(() =>
+            navigate(
+              next,
+              next === 'registro' && route === 'calendario'
+                ? {
+                    date: defaultDateForPeriod(visibleCalendarPeriod, state.today),
+                    automaticDate: true,
+                  }
+                : undefined,
+            ),
+          )
+        }
+        t={t}
+        userName={state.profile?.displayName ?? undefined}
+        userInitials={initialsFrom(state.profile?.displayName)}
+        syncStatus={syncStatus}
+        equiposAvailable={equiposV2Enabled && auth.configured}
+        previewIdentity={`${store.db.name}:${auth.user?.id ?? 'guest'}:${auth.loading}`}
+        previewData={
+          auth.loading
+            ? undefined
+            : {
+                state,
+                calendarPeriod: visibleCalendarPeriod,
+                institutionFilter: calendarInstitutionFilter,
+              }
+        }
+      >
+        {leaveDialog}
+        {!online && <OfflineBanner pendingChanges={state.pendingChanges} t={t} />}
+        {online && sync.error && !syncErrorOpen && (
+          <div
+            role="alert"
             style={{
-              height: 30,
-              padding: '0 12px',
-              borderRadius: 15,
-              border: 'none',
-              background: 'var(--ink)',
-              color: 'var(--bg)',
-              font: '800 12px Manrope, sans-serif',
+              margin: '10px 16px 0px',
+              padding: '10px 14px',
+              borderRadius: 18,
+              background: 'var(--amb-bg)',
+              color: 'var(--amb-ink)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 10,
+              fontSize: 12.5,
+              fontWeight: 700,
             }}
           >
-            {t.t('syncErr.detail')}
-          </button>
-        </div>
-      )}
-      {syncErrorOpen && sync.error && (
-        <SolSheet
-          draggableLabels={sheetDragLabels(t)}
-          compactDrag
-          gap={8}
-          onClose={() => setSyncErrorOpen(false)}
-          label={t.t('syncErr.title')}
-        >
-          <SyncErrorCard
-            t={t}
-            lastAttempt={sync.lastAttempt ?? ''}
-            pendingCount={state.pendingChanges}
-            items={[]}
-            onRetry={() => {
-              setSyncErrorOpen(false);
-              void sync.syncNow();
-            }}
-          />
-        </SolSheet>
-      )}
-      {route !== 'registro' &&
-        currentRegistroEntries
-          .filter((entry) => entry.dirty)
-          .map((entry) => (
-            <section
-              key={entry.key}
-              aria-label={t.t('reg.draftPending')}
+            <span>{t.t('syncErr.title')}</span>
+            <button
+              type="button"
+              onClick={() => setSyncErrorOpen(true)}
               style={{
-                margin: '12px 16px',
-                padding: 12,
-                border: '1px solid var(--line-soft)',
-                borderRadius: 16,
-                background: 'var(--bg)',
+                height: 30,
+                padding: '0 12px',
+                borderRadius: 15,
+                border: 'none',
+                background: 'var(--ink)',
+                color: 'var(--bg)',
+                font: '800 12px Manrope, sans-serif',
               }}
             >
-              <p>{t.t('reg.draftPending')}</p>
-              <SolBtn
-                onClick={() => {
-                  navigate('registro', entry.opts);
-                  const nextKey = historyKeys.current[historyKeys.current.length - 1];
-                  if (nextKey)
-                    setRegistroEntries((entries) =>
-                      entries.map((item) =>
-                        item.key === entry.key ? { ...item, historyKey: nextKey } : item,
-                      ),
-                    );
-                }}
-              >
-                {t.t('reg.resumeDraft')}
-              </SolBtn>
-              <SolBtn kind="ghost" onClick={() => setPendingDraftDiscard(entry.key)}>
-                {t.t('reg.discardDraft')}
-              </SolBtn>
-            </section>
-          ))}
-      {pendingDraftDiscard &&
-        currentRegistroEntries.some((entry) => entry.key === pendingDraftDiscard) && (
-          <SolDialog
-            icon="trash"
-            kind="bad"
-            manageFocus
-            title={t.t('reg.discardDraftTitle')}
-            text={t.t('reg.discardDraftText')}
-            onClose={() => setPendingDraftDiscard(null)}
-            actions={
-              <>
-                <SolBtn
-                  kind="bad"
-                  onClick={() => {
-                    setRegistroEntries((entries) =>
-                      entries.filter((entry) => entry.key !== pendingDraftDiscard),
-                    );
-                    setPendingDraftDiscard(null);
-                  }}
-                >
-                  {t.t('reg.discardDraft')}
-                </SolBtn>
-                <SolBtn kind="ghost" onClick={() => setPendingDraftDiscard(null)}>
-                  {t.t('common.cancel')}
-                </SolBtn>
-              </>
-            }
-          />
+              {t.t('syncErr.detail')}
+            </button>
+          </div>
         )}
-      {loadingData && <LoadingScreen t={t} />}
-      {!loadingData && route === 'calendario' && (
-        <CalendarioScreen
-          onNavigate={navigate}
-          viewPeriod={visibleCalendarPeriod}
-          onPeriodChange={setCalendarPeriod}
-          institutionFilter={calendarInstitutionFilter}
-          onInstitutionFilterChange={setCalendarInstitutionFilter}
-          isSessionCurrent={isSessionCurrent}
-          undoSession={{
-            moved: activeMoved,
-            deleted: activeDeleted,
-            setMoved: setSessionMoved,
-            clearMoved: clearSessionMoved,
-            setDeleted: setSessionDeleted,
-            clearDeleted: clearSessionDeleted,
-          }}
-        />
-      )}
-      {!loadingData && route === 'resumen' && <ResumenScreen onNavigate={navigate} />}
-      {!loadingData && (route === 'finanzas' || route === 'guardias') && (
-        <FinanzasScreen
-          key={route}
-          activeLens={route}
-          initialPeriodFilter={navOpts.periodFilter}
-          onNavigate={navigate}
-        />
-      )}
-      {!loadingData && route === 'lote' && (
-        <LoteScreen batchKey={navOpts.batchKey} onNavigate={navigate} />
-      )}
-      {route === 'equipos' && (
-        <EquiposScreen
-          key={auth.user?.id ?? 'guest'}
-          previewOnly={!showingInvite && (!equiposV2Enabled || !auth.configured)}
-          inviteUnavailable={!equiposV2Enabled || (!auth.configured && !auth.loading)}
-          inviteToken={invite}
-          onOpenAccount={
-            equiposV2Enabled && auth.configured && !auth.loading
-              ? () => {
-                  if (invite) markInviteAuthReturn(invite);
-                  navigate('entrar', { returnTo: 'equipos' });
-                }
-              : undefined
-          }
-          onInviteHandled={() => {
-            if (invite !== null) clearPendingInvite(invite);
-            setInviteIntent((current) => (current === inviteIntent ? null : current));
-          }}
-        />
-      )}
-      {!loadingData && route === 'perfil' && (
-        <PerfilScreen onNavigate={navigate} onOpenGestureDemo={() => setDemoReplayOpen(true)} />
-      )}
-      {!loadingData && route === 'institucion' && (
-        <InstitucionScreen
-          institutionId={navOpts.institutionId}
-          onNavigate={(next, opts) => navigate(next === 'perfil' ? institutionBack : next, opts)}
-        />
-      )}
-      {!loadingData && route === 'institucion-informe' && (
-        <InstitucionInformeScreen
-          institutionId={navOpts.institutionId}
-          onBack={() => navigate('institucion', { institutionId: navOpts.institutionId })}
-        />
-      )}
-      {!loadingData && route === 'editar-perfil' && (
-        <EditarPerfilScreen onBack={() => navigate('perfil')} />
-      )}
-      {route === 'copia' && <CopiaSeguridadScreen onBack={() => navigate('ajustes')} />}
-      {route === 'borrar-cuenta' && (
-        <BorrarCuentaScreen
-          onBack={() => navigate('ajustes')}
-          onWiped={() => navigate('calendario')}
-        />
-      )}
-      {route === 'ajustes' && <AjustesScreen onNavigate={(next) => navigate(next)} />}
-      {route === 'sobre' && <SobreScreen onBack={() => navigate('ajustes')} />}
-      {!loadingData && route === 'feriados' && (
-        <FeriadosScreen onBack={() => navigate('ajustes')} />
-      )}
-      {route === 'papelera' && (
-        <PapeleraScreen
-          onBack={() =>
-            navOpts.returnTo && isCobroNoticeRoute(navOpts.returnTo)
-              ? navigate(navOpts.returnTo, { batchKey: navOpts.batchKey })
-              : navigate('ajustes')
-          }
-        />
-      )}
-      {state.ready && isCobroNoticeRoute(route) && (
-        <CobroConflictToast
-          key={owner}
-          owner={owner}
-          waitForGuardiaNotice={route === 'calendario'}
-          onView={() =>
-            navigate('papelera', {
-              returnTo: route,
-              batchKey: route === 'lote' ? navOpts.batchKey : undefined,
-            })
-          }
-        />
-      )}
-      {!loadingData && route === 'recalculacao' && (
-        <RecalculacaoScreen
-          institutionId={navOpts.institutionId as string}
-          period={navOpts.period as Period}
-          onNavigate={navigate}
-        />
-      )}
-      {route === 'entrar' && (
-        <CuentaEntrarScreen
-          initialEmail={navOpts.email}
-          initialCreateAccount={navOpts.createAccount}
-          onBack={() =>
-            navigate(
-              navOpts.returnTo === 'onboarding' || navOpts.returnTo === 'equipos'
-                ? accountBack
-                : 'ajustes',
-            )
-          }
-          onSignedIn={() => navigate(accountBack)}
-          onForgot={(email) => navigate('recuperar', { email, returnTo: navOpts.returnTo })}
-          onConfirmationRequired={(email) =>
-            navigate('confirmar', { email, returnTo: navOpts.returnTo, createAccount: true })
-          }
-        />
-      )}
-      {route === 'recuperar' && (
-        <CuentaRecuperarScreen
-          initialEmail={navOpts.email}
-          onBack={() => navigate('entrar', { email: navOpts.email, returnTo: navOpts.returnTo })}
-          onSent={(email) =>
-            navigate('confirmar', {
-              email,
-              returnTo: navOpts.returnTo ?? 'recuperar',
-              recovery: true,
-            })
-          }
-        />
-      )}
-      {route === 'confirmar' && (
-        <CuentaConfirmarScreen
-          email={navOpts.email}
-          recovery={navOpts.recovery || navOpts.returnTo === 'recuperar'}
-          onSignIn={() =>
-            navigate('entrar', { email: navOpts.email, returnTo: navOpts.returnTo ?? 'onboarding' })
-          }
-          onBack={() => {
-            if (navOpts.recovery || navOpts.returnTo === 'recuperar') {
-              navigate('recuperar', { email: navOpts.email, returnTo: navOpts.returnTo });
-            } else if (navOpts.returnTo === 'onboarding') {
-              navigate('calendario');
-            } else if (navOpts.returnTo === 'equipos') {
-              navigate('equipos');
-            } else {
-              navigate('entrar', { email: navOpts.email, returnTo: navOpts.returnTo });
-            }
-          }}
-          onChangeEmail={() => {
-            if (navOpts.createAccount) {
-              navigate('entrar', {
-                email: navOpts.email,
-                returnTo: navOpts.returnTo,
-                createAccount: true,
-              });
-            } else if (navOpts.recovery || navOpts.returnTo === 'recuperar') {
-              navigate('recuperar', { email: navOpts.email, returnTo: navOpts.returnTo });
-            } else if (navOpts.returnTo === 'onboarding') {
-              navigate('calendario');
-            } else {
-              navigate('entrar', { email: navOpts.email, returnTo: navOpts.returnTo });
-            }
-          }}
-        />
-      )}
-      {route === 'registro' && (
-        <>
-          {desktop && (
-            <CalendarioScreen
-              onNavigate={navigate}
-              viewPeriod={visibleCalendarPeriod}
-              onPeriodChange={setCalendarPeriod}
-              institutionFilter={calendarInstitutionFilter}
-              onInstitutionFilterChange={setCalendarInstitutionFilter}
-              isSessionCurrent={isSessionCurrent}
-              undoSession={{
-                moved: activeMoved,
-                deleted: activeDeleted,
-                setMoved: setSessionMoved,
-                clearMoved: clearSessionMoved,
-                setDeleted: setSessionDeleted,
-                clearDeleted: clearSessionDeleted,
+        {syncErrorOpen && sync.error && (
+          <SolSheet
+            draggableLabels={sheetDragLabels(t)}
+            compactDrag
+            gap={8}
+            onClose={() => setSyncErrorOpen(false)}
+            label={t.t('syncErr.title')}
+          >
+            <SyncErrorCard
+              t={t}
+              lastAttempt={sync.lastAttempt ?? ''}
+              pendingCount={state.pendingChanges}
+              items={[]}
+              onRetry={() => {
+                setSyncErrorOpen(false);
+                void sync.syncNow();
               }}
             />
+          </SolSheet>
+        )}
+        {route !== 'registro' &&
+          currentRegistroEntries
+            .filter((entry) => entry.dirty)
+            .map((entry) => (
+              <section
+                key={entry.key}
+                aria-label={t.t('reg.draftPending')}
+                style={{
+                  margin: '12px 16px',
+                  padding: 12,
+                  border: '1px solid var(--line-soft)',
+                  borderRadius: 16,
+                  background: 'var(--bg)',
+                }}
+              >
+                <p>{t.t('reg.draftPending')}</p>
+                <SolBtn
+                  onClick={() => {
+                    navigate('registro', entry.opts);
+                    const nextKey = historyKeys.current[historyKeys.current.length - 1];
+                    if (nextKey)
+                      setRegistroEntries((entries) =>
+                        entries.map((item) =>
+                          item.key === entry.key ? { ...item, historyKey: nextKey } : item,
+                        ),
+                      );
+                  }}
+                >
+                  {t.t('reg.resumeDraft')}
+                </SolBtn>
+                <SolBtn kind="ghost" onClick={() => setPendingDraftDiscard(entry.key)}>
+                  {t.t('reg.discardDraft')}
+                </SolBtn>
+              </section>
+            ))}
+        {pendingDraftDiscard &&
+          currentRegistroEntries.some((entry) => entry.key === pendingDraftDiscard) && (
+            <SolDialog
+              icon="trash"
+              kind="bad"
+              manageFocus
+              title={t.t('reg.discardDraftTitle')}
+              text={t.t('reg.discardDraftText')}
+              onClose={() => setPendingDraftDiscard(null)}
+              actions={
+                <>
+                  <SolBtn
+                    kind="bad"
+                    onClick={() => {
+                      setRegistroEntries((entries) =>
+                        entries.filter((entry) => entry.key !== pendingDraftDiscard),
+                      );
+                      setPendingDraftDiscard(null);
+                    }}
+                  >
+                    {t.t('reg.discardDraft')}
+                  </SolBtn>
+                  <SolBtn kind="ghost" onClick={() => setPendingDraftDiscard(null)}>
+                    {t.t('common.cancel')}
+                  </SolBtn>
+                </>
+              }
+            />
           )}
-        </>
-      )}
-      {displayedRegistroEntries.map((entry) => (
-        <div key={entry.key} hidden={entry.historyKey !== registroKey}>
-          <RegistroScreen
-            active={entry.historyKey === registroKey}
-            onDirtyChange={(dirty) =>
-              setRegistroEntries((entries) =>
-                entries.some((item) => item.key === entry.key && item.dirty !== dirty)
-                  ? entries.map((item) => (item.key === entry.key ? { ...item, dirty } : item))
-                  : entries,
-              )
-            }
+        {loadingData && <LoadingScreen t={t} />}
+        {!loadingData && route === 'calendario' && (
+          <CalendarioScreen
+            onNavigate={navigate}
+            viewPeriod={visibleCalendarPeriod}
+            onPeriodChange={setCalendarPeriod}
+            institutionFilter={calendarInstitutionFilter}
+            onInstitutionFilterChange={setCalendarInstitutionFilter}
             isSessionCurrent={isSessionCurrent}
-            initialDate={entry.opts.date}
-            automaticDate={entry.opts.automaticDate ?? !entry.opts.date}
-            initialDates={entry.opts.dates}
-            editGuardiaId={entry.opts.editId}
-            duplicateFromId={entry.opts.duplicateId}
-            initialBlockMode={entry.opts.blockMode}
-            onComplete={() =>
-              setRegistroEntries((entries) => entries.filter((item) => item.key !== entry.key))
-            }
-            onNavigate={(next) => navigate(next)}
-          />
-        </div>
-      ))}
-      {!loadingData && route === 'guardia' && (
-        <GuardiaDetalleScreen
-          isSessionCurrent={isSessionCurrent}
-          guardiaId={navOpts.guardiaId}
-          onBack={() =>
-            navOpts.returnTo && navOpts.returnTo !== 'onboarding'
-              ? navigate(navOpts.returnTo, { batchKey: navOpts.batchKey })
-              : navigate('calendario')
-          }
-          onNavigate={(next, opts) => navigate(next, opts)}
-        />
-      )}
-      {route === 'calendario' &&
-        state.ready &&
-        iosTipEligible &&
-        !state.prefs.installTipDismissed &&
-        !demoOpen && (
-          <InstalarIphoneSheet
-            t={t}
-            onDismiss={() => void store.savePrefs({ installTipDismissed: true })}
+            undoSession={{
+              moved: activeMoved,
+              deleted: activeDeleted,
+              setMoved: setSessionMoved,
+              clearMoved: clearSessionMoved,
+              setDeleted: setSessionDeleted,
+              clearDeleted: clearSessionDeleted,
+            }}
           />
         )}
-      <PdfReadySheet t={t} />
-      {demoOpen && (
-        <GestureDemoOverlay
-          key={owner}
-          t={t}
-          mode={demoReplayOpen ? 'replay' : 'onboarding'}
-          onClose={closeGestureDemo}
-          onComplete={closeGestureDemo}
-        />
-      )}
-    </AppShell>
+        {!loadingData && route === 'resumen' && <ResumenScreen onNavigate={navigate} />}
+        {!loadingData && (route === 'finanzas' || route === 'guardias') && (
+          <FinanzasScreen
+            key={route}
+            activeLens={route}
+            initialPeriodFilter={navOpts.periodFilter}
+            onNavigate={navigate}
+          />
+        )}
+        {!loadingData && route === 'lote' && (
+          <LoteScreen batchKey={navOpts.batchKey} onNavigate={navigate} />
+        )}
+        {route === 'equipos' && (
+          <EquiposScreen
+            key={auth.user?.id ?? 'guest'}
+            previewOnly={!showingInvite && (!equiposV2Enabled || !auth.configured)}
+            inviteUnavailable={!equiposV2Enabled || (!auth.configured && !auth.loading)}
+            inviteToken={invite}
+            target={navOpts.notice ?? null}
+            onOpenAccount={
+              equiposV2Enabled && auth.configured && !auth.loading
+                ? () => {
+                    if (invite) markInviteAuthReturn(invite);
+                    navigate('entrar', { returnTo: 'equipos' });
+                  }
+                : undefined
+            }
+            onInviteHandled={() => {
+              if (invite !== null) clearPendingInvite(invite);
+              setInviteIntent((current) => (current === inviteIntent ? null : current));
+            }}
+          />
+        )}
+        {!loadingData && route === 'perfil' && (
+          <PerfilScreen onNavigate={navigate} onOpenGestureDemo={() => setDemoReplayOpen(true)} />
+        )}
+        {!loadingData && route === 'institucion' && (
+          <InstitucionScreen
+            institutionId={navOpts.institutionId}
+            onNavigate={(next, opts) => navigate(next === 'perfil' ? institutionBack : next, opts)}
+          />
+        )}
+        {!loadingData && route === 'institucion-informe' && (
+          <InstitucionInformeScreen
+            institutionId={navOpts.institutionId}
+            onBack={() => navigate('institucion', { institutionId: navOpts.institutionId })}
+          />
+        )}
+        {!loadingData && route === 'editar-perfil' && (
+          <EditarPerfilScreen onBack={() => navigate('perfil')} />
+        )}
+        {route === 'copia' && <CopiaSeguridadScreen onBack={() => navigate('ajustes')} />}
+        {route === 'borrar-cuenta' && (
+          <BorrarCuentaScreen
+            onBack={() => navigate('ajustes')}
+            onWiped={() => navigate('calendario')}
+          />
+        )}
+        {route === 'ajustes' && <AjustesScreen onNavigate={(next) => navigate(next)} />}
+        {route === 'sobre' && <SobreScreen onBack={() => navigate('ajustes')} />}
+        {!loadingData && route === 'feriados' && (
+          <FeriadosScreen onBack={() => navigate('ajustes')} />
+        )}
+        {route === 'papelera' && (
+          <PapeleraScreen
+            onBack={() =>
+              navOpts.returnTo && isCobroNoticeRoute(navOpts.returnTo)
+                ? navigate(navOpts.returnTo, { batchKey: navOpts.batchKey })
+                : navigate('ajustes')
+            }
+          />
+        )}
+        {state.ready && isCobroNoticeRoute(route) && (
+          <CobroConflictToast
+            key={owner}
+            owner={owner}
+            waitForGuardiaNotice={route === 'calendario'}
+            onView={() =>
+              navigate('papelera', {
+                returnTo: route,
+                batchKey: route === 'lote' ? navOpts.batchKey : undefined,
+              })
+            }
+          />
+        )}
+        {!loadingData && route === 'recalculacao' && (
+          <RecalculacaoScreen
+            institutionId={navOpts.institutionId as string}
+            period={navOpts.period as Period}
+            onNavigate={navigate}
+          />
+        )}
+        {route === 'entrar' && (
+          <CuentaEntrarScreen
+            initialEmail={navOpts.email}
+            initialCreateAccount={navOpts.createAccount}
+            onBack={() =>
+              navigate(
+                navOpts.returnTo === 'onboarding' || navOpts.returnTo === 'equipos'
+                  ? accountBack
+                  : 'ajustes',
+              )
+            }
+            onSignedIn={() => navigate(accountBack)}
+            onForgot={(email) => navigate('recuperar', { email, returnTo: navOpts.returnTo })}
+            onConfirmationRequired={(email) =>
+              navigate('confirmar', { email, returnTo: navOpts.returnTo, createAccount: true })
+            }
+          />
+        )}
+        {route === 'recuperar' && (
+          <CuentaRecuperarScreen
+            initialEmail={navOpts.email}
+            onBack={() => navigate('entrar', { email: navOpts.email, returnTo: navOpts.returnTo })}
+            onSent={(email) =>
+              navigate('confirmar', {
+                email,
+                returnTo: navOpts.returnTo ?? 'recuperar',
+                recovery: true,
+              })
+            }
+          />
+        )}
+        {route === 'confirmar' && (
+          <CuentaConfirmarScreen
+            email={navOpts.email}
+            recovery={navOpts.recovery || navOpts.returnTo === 'recuperar'}
+            onSignIn={() =>
+              navigate('entrar', {
+                email: navOpts.email,
+                returnTo: navOpts.returnTo ?? 'onboarding',
+              })
+            }
+            onBack={() => {
+              if (navOpts.recovery || navOpts.returnTo === 'recuperar') {
+                navigate('recuperar', { email: navOpts.email, returnTo: navOpts.returnTo });
+              } else if (navOpts.returnTo === 'onboarding') {
+                navigate('calendario');
+              } else if (navOpts.returnTo === 'equipos') {
+                navigate('equipos');
+              } else {
+                navigate('entrar', { email: navOpts.email, returnTo: navOpts.returnTo });
+              }
+            }}
+            onChangeEmail={() => {
+              if (navOpts.createAccount) {
+                navigate('entrar', {
+                  email: navOpts.email,
+                  returnTo: navOpts.returnTo,
+                  createAccount: true,
+                });
+              } else if (navOpts.recovery || navOpts.returnTo === 'recuperar') {
+                navigate('recuperar', { email: navOpts.email, returnTo: navOpts.returnTo });
+              } else if (navOpts.returnTo === 'onboarding') {
+                navigate('calendario');
+              } else {
+                navigate('entrar', { email: navOpts.email, returnTo: navOpts.returnTo });
+              }
+            }}
+          />
+        )}
+        {route === 'registro' && (
+          <>
+            {desktop && (
+              <CalendarioScreen
+                onNavigate={navigate}
+                viewPeriod={visibleCalendarPeriod}
+                onPeriodChange={setCalendarPeriod}
+                institutionFilter={calendarInstitutionFilter}
+                onInstitutionFilterChange={setCalendarInstitutionFilter}
+                isSessionCurrent={isSessionCurrent}
+                undoSession={{
+                  moved: activeMoved,
+                  deleted: activeDeleted,
+                  setMoved: setSessionMoved,
+                  clearMoved: clearSessionMoved,
+                  setDeleted: setSessionDeleted,
+                  clearDeleted: clearSessionDeleted,
+                }}
+              />
+            )}
+          </>
+        )}
+        {displayedRegistroEntries.map((entry) => (
+          <div key={entry.key} hidden={entry.historyKey !== registroKey}>
+            <RegistroScreen
+              active={entry.historyKey === registroKey}
+              onDirtyChange={(dirty) =>
+                setRegistroEntries((entries) =>
+                  entries.some((item) => item.key === entry.key && item.dirty !== dirty)
+                    ? entries.map((item) => (item.key === entry.key ? { ...item, dirty } : item))
+                    : entries,
+                )
+              }
+              isSessionCurrent={isSessionCurrent}
+              initialDate={entry.opts.date}
+              automaticDate={entry.opts.automaticDate ?? !entry.opts.date}
+              initialDates={entry.opts.dates}
+              editGuardiaId={entry.opts.editId}
+              duplicateFromId={entry.opts.duplicateId}
+              initialBlockMode={entry.opts.blockMode}
+              onComplete={() =>
+                setRegistroEntries((entries) => entries.filter((item) => item.key !== entry.key))
+              }
+              onNavigate={(next) => navigate(next)}
+            />
+          </div>
+        ))}
+        {!loadingData && route === 'guardia' && (
+          <GuardiaDetalleScreen
+            isSessionCurrent={isSessionCurrent}
+            guardiaId={navOpts.guardiaId}
+            onBack={() =>
+              navOpts.returnTo && navOpts.returnTo !== 'onboarding'
+                ? navigate(navOpts.returnTo, { batchKey: navOpts.batchKey })
+                : navigate('calendario')
+            }
+            onNavigate={(next, opts) => navigate(next, opts)}
+          />
+        )}
+        {route === 'calendario' &&
+          state.ready &&
+          iosTipEligible &&
+          !state.prefs.installTipDismissed &&
+          !demoOpen && (
+            <InstalarIphoneSheet
+              t={t}
+              onDismiss={() => void store.savePrefs({ installTipDismissed: true })}
+            />
+          )}
+        <PdfReadySheet t={t} />
+        {demoOpen && (
+          <GestureDemoOverlay
+            key={owner}
+            t={t}
+            mode={demoReplayOpen ? 'replay' : 'onboarding'}
+            onClose={closeGestureDemo}
+            onComplete={closeGestureDemo}
+          />
+        )}
+      </AppShell>
+    </NoticesProvider>
   );
 }
 
