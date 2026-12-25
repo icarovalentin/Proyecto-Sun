@@ -19,8 +19,6 @@ type OpenSheet = { handler: { current: BackHandler }; depth: number | null };
  * planilla" open, back left Ajustes for the calendar).
  */
 const openSheets: OpenSheet[] = [];
-/** Our own steps back, taken when a sheet closes by its own buttons, to drop its entry. */
-let ownPops = 0;
 let listening = false;
 
 const usesWebHistory = () =>
@@ -34,12 +32,9 @@ function entryDepth(): number {
 }
 
 function onPopState() {
-  if (ownPops > 0) {
-    ownPops--;
-    return;
-  }
   const depth = entryDepth();
-  // Close the sheets above the entry we came back to, top first. One that cannot close now (a
+  // Close the sheets above the entry we came back to, top first. Our own step back after a sheet
+  // closed by its buttons finds no sheet above, so it changes nothing. One that cannot close now (a
   // save under way) keeps its entry, so the next back press asks it again.
   for (let i = openSheets.length - 1; i >= 0; i--) {
     const sheet = openSheets[i]!;
@@ -70,7 +65,6 @@ export function useSheetBack(onBack: BackHandler) {
       openSheets.splice(openSheets.indexOf(sheet), 1);
       // Closed by its own buttons while its entry is still the current one: drop the entry.
       if (sheet.depth !== null && entryDepth() === sheet.depth) {
-        ownPops++;
         window.history.back();
       }
     };

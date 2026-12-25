@@ -35,6 +35,8 @@ const dbs: SunDatabase[] = [];
 beforeEach(() => installBackHandler());
 afterEach(async () => {
   cleanup();
+  // Let the steps back that closing sheets take finish before the next test.
+  await new Promise((done) => setTimeout(done, 30));
   delete window.sunHandleBack;
   for (const db of dbs.splice(0)) await db.delete();
 });
