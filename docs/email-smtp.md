@@ -61,8 +61,24 @@ Senhas nunca passam pelos Claudes nem pelos agentes: a senha de app vai direto n
 6. Teste: criar uma conta fictícia com um e-mail de fora da equipe (seguindo `docs/homologacao.md`),
    conferir que o e-mail chega na caixa de entrada e não no spam, e que o botão abre o app.
 
+## Avisos do Equipos por e-mail (EX-27)
+
+Quando uma guardia do Equipos muda, o app chama a função `team-mail`, que manda os avisos ainda não
+enviados pelo mesmo Gmail do Sun. Ela tem os próprios segredos, separados do SMTP do Auth, e usa a
+porta 465, porque o Supabase bloqueia as portas 25 e 587 nas funções. Sem os segredos nada quebra: o
+aviso aparece no app e o e-mail não sai.
+
+1. Na conta `sunshift.app@gmail.com`, em Senhas de app, gerar uma segunda senha: "Sun Equipos".
+2. No Supabase, em Edge Functions > Secrets, criar:
+   - `SMTP_USER`: `sunshift.app@gmail.com`
+   - `SMTP_PASS`: a senha de app, sem espaços
+3. Teste: com duas contas numa equipe, mudar a guardia da outra pessoa e conferir o e-mail.
+
+A função é publicada com `verify_jwt` desligado, porque ela mesma confere quem chama. O limite de 500
+e-mails por dia do Gmail vale para o Auth e o Equipos somados.
+
 ## Quando trocar para domínio próprio
 
 Com um domínio, o remetente vira algo como `no-reply@dominio`, com SPF, DKIM e DMARC configurados no
-provedor. Muda só o passo 3 (host, usuário e senha do Resend ou do Brevo); os modelos continuam os
-mesmos.
+provedor. Muda o passo 3 (host, usuário e senha do Resend ou do Brevo), e na função `team-mail` o
+servidor, que está no código, e os segredos. Os modelos continuam os mesmos.

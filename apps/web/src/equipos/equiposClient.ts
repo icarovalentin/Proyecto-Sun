@@ -25,6 +25,8 @@ export interface TeamMember {
   displayName?: string | null;
   /** Set when the member was removed or left; the row stays for shift and payment history. */
   removedAt?: string | null;
+  /** The profession the admin gave this person (see TeamProfession). */
+  roleId?: string | null;
 }
 
 export interface TeamInvite {
@@ -41,6 +43,92 @@ export interface TeamShift {
   endsAt: string;
   /** Null for other members' shifts when viewed by a non-admin member. */
   amount: number | null;
+  /** The part of `amount` that is a bonus. */
+  bonus?: number | null;
+  /** The profession this guardia fills; null on the ones written by hand. */
+  roleId?: string | null;
+}
+
+/** 'day' runs 07:00–19:00 and 'night' 19:00–07:00, as everywhere in Sun. */
+export type TeamTurn = 'day' | 'night';
+
+/** Weekday, weekend and holiday; an empty one takes the weekday value. */
+export type TeamRates = [number | null, number | null, number | null];
+
+/** A profession of the team: how many people each turn needs and what a guardia pays. */
+export interface TeamProfession {
+  id: string;
+  name: string;
+  archived: boolean;
+  /** Seven values, Sunday first. */
+  needDay: number[];
+  needNight: number[];
+  /** Null for a member with another profession. */
+  rateDay: TeamRates | null;
+  rateNight: TeamRates | null;
+}
+
+export interface TeamDayRole {
+  roleId: string;
+  needDay: number | null;
+  needNight: number | null;
+  amountDay: number | null;
+  amountNight: number | null;
+}
+
+/** A date with its own rules: a name, a bonus per guardia, other places or other values. */
+export interface TeamDay {
+  date: string;
+  label: string | null;
+  bonus: number;
+  roles: TeamDayRole[];
+}
+
+/** Somebody asking for a free place. Members only see their own. */
+export interface TeamApplication {
+  id: string;
+  memberId: string;
+  roleId: string;
+  date: string;
+  turn: TeamTurn;
+  status: SwapStatus;
+  createdAt: string;
+  resolvedAt: string | null;
+}
+
+export type TeamNoticeKind =
+  | 'shift_assigned'
+  | 'shift_changed'
+  | 'shift_removed'
+  | 'application_new'
+  | 'application_accepted'
+  | 'application_rejected'
+  | 'swap_requested'
+  | 'swap_accepted'
+  | 'swap_rejected'
+  | 'swap_done'
+  | 'special_day';
+
+export interface TeamNoticeData {
+  role?: string;
+  startsAt?: string;
+  endsAt?: string;
+  amount?: number;
+  before?: { role: string; startsAt: string; endsAt: string; amount: number };
+  date?: string;
+  turn?: TeamTurn;
+  label?: string | null;
+  bonus?: number;
+  fromId?: string;
+  toId?: string;
+}
+
+export interface TeamNotice {
+  id: string;
+  kind: TeamNoticeKind;
+  data: TeamNoticeData;
+  createdAt: string;
+  read: boolean;
 }
 
 export interface TeamSwap {
@@ -120,6 +208,14 @@ export interface TeamSnapshot {
   swaps: TeamSwap[];
   closings: TeamClosing[];
   paymentOrders: TeamPaymentOrder[];
+  /** The rest is absent before the team_admin migration. */
+  roles?: TeamProfession[];
+  days?: TeamDay[];
+  applications?: TeamApplication[];
+  /** My own notices, newest first. */
+  notices?: TeamNotice[];
+  /** Whether I get the notices by mail too. */
+  emailNotices?: boolean;
 }
 
 export interface TeamActionPayloads {
@@ -146,6 +242,46 @@ export interface TeamActionPayloads {
   cancel_shift: { requestId: string; teamId: string; shiftId: string };
   /** Withdraws a swap nobody answered: whoever asked for it, or the admin. */
   cancel_swap: { requestId: string; teamId: string; swapId: string };
+  rename_team: { requestId: string; teamId: string; name: string };
+  save_role: {
+    requestId: string;
+    teamId: string;
+    roleId: string | null;
+    name: string;
+    needDay: number[];
+    needNight: number[];
+    rateDay: TeamRates;
+    rateNight: TeamRates;
+  };
+  remove_role: { requestId: string; teamId: string; roleId: string };
+  set_member_role: { requestId: string; teamId: string; memberId: string; roleId: string | null };
+  save_day: TeamDay & { requestId: string; teamId: string; announce: boolean };
+  clear_day: { requestId: string; teamId: string; date: string };
+  /** With `shiftId` it changes that guardia; without it, it creates one. */
+  save_shift: TeamShiftDraft & { requestId: string; teamId: string };
+  apply: { requestId: string; teamId: string; roleId: string; date: string; turn: TeamTurn };
+  cancel_application: { requestId: string; teamId: string; applicationId: string };
+  resolve_application: {
+    requestId: string;
+    teamId: string;
+    applicationId: string;
+    accept: boolean;
+    amount?: number;
+    bonus?: number;
+  };
+  read_notices: { requestId: string; teamId: string };
+  set_email: { requestId: string; teamId: string; enabled: boolean };
+}
+
+export interface TeamShiftDraft {
+  shiftId: string | null;
+  memberId: string;
+  roleId: string | null;
+  role: string;
+  startsAt: string;
+  endsAt: string;
+  amount: number;
+  bonus: number;
 }
 
 export interface TeamActionResults {
@@ -163,6 +299,18 @@ export interface TeamActionResults {
   archive_team: { teamId: string; archived: true };
   cancel_shift: { shiftId: string; cancelled: true };
   cancel_swap: { swapId: string; status: 'cancelled' };
+  rename_team: { teamId: string };
+  save_role: { roleId: string };
+  remove_role: { roleId: string; removed: true };
+  set_member_role: { memberId: string };
+  save_day: { date: string };
+  clear_day: { date: string };
+  save_shift: { shiftId: string };
+  apply: { applicationId: string; status: 'pending' };
+  cancel_application: { applicationId: string; status: 'cancelled' };
+  resolve_application: { applicationId: string; status: 'accepted' | 'rejected' };
+  read_notices: { read: true };
+  set_email: { enabled: boolean };
 }
 
 /** Actions served by `sun_team_manage` (teams_completion_plan, security_review); the rest go to `sun_team_action`. */
@@ -172,6 +320,34 @@ export const MANAGE_ACTIONS: ReadonlySet<TeamActionName> = new Set<TeamActionNam
   'archive_team',
   'cancel_shift',
   'cancel_swap',
+]);
+
+/** Actions served by `sun_team_admin` (team_admin migration). */
+export const ADMIN_ACTIONS: ReadonlySet<TeamActionName> = new Set<TeamActionName>([
+  'rename_team',
+  'save_role',
+  'remove_role',
+  'set_member_role',
+  'save_day',
+  'clear_day',
+  'save_shift',
+  'apply',
+  'cancel_application',
+  'resolve_application',
+  'read_notices',
+  'set_email',
+]);
+
+/** Actions that leave a notice for somebody else, so their mail goes out right after. */
+const NOTIFYING_ACTIONS: ReadonlySet<TeamActionName> = new Set<TeamActionName>([
+  'assign_shift',
+  'save_shift',
+  'cancel_shift',
+  'save_day',
+  'apply',
+  'resolve_application',
+  'request_swap',
+  'resolve_swap',
 ]);
 
 export type TeamActionName = keyof TeamActionPayloads;
@@ -190,6 +366,9 @@ export type EquiposErrorCode =
   | 'ADMIN_MUST_TRANSFER'
   | 'PLAN_REQUIRED'
   | 'SEATS_FULL'
+  | 'TURN_FULL'
+  | 'ROLE_EXISTS'
+  | 'ROLE_MISMATCH'
   | 'IDEMPOTENCY_KEY_REUSED'
   | 'UNKNOWN_ACTION'
   | 'OFFLINE'
@@ -228,6 +407,9 @@ const KNOWN_CODES: readonly EquiposErrorCode[] = [
   'ADMIN_MUST_TRANSFER',
   'PLAN_REQUIRED',
   'SEATS_FULL',
+  'TURN_FULL',
+  'ROLE_EXISTS',
+  'ROLE_MISMATCH',
   'UNAUTHENTICATED',
   'NOT_FOUND',
   'FORBIDDEN',
@@ -343,12 +525,20 @@ export function createSupabaseEquiposApi(client: SupabaseClient): EquiposApi {
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         throw new EquiposError('OFFLINE', 'offline');
       }
-      const rpc = MANAGE_ACTIONS.has(action) ? 'sun_team_manage' : 'sun_team_action';
+      const rpc = MANAGE_ACTIONS.has(action)
+        ? 'sun_team_manage'
+        : ADMIN_ACTIONS.has(action)
+          ? 'sun_team_admin'
+          : 'sun_team_action';
       const { data, error } = await client.rpc(rpc, {
         p_action: action,
         p_payload: payload,
       });
       if (error) throw classifyEquiposError(error);
+      // The notice is already saved in the app; the mail is a copy and never holds the screen.
+      if (NOTIFYING_ACTIONS.has(action)) {
+        void client.functions?.invoke('team-mail', { body: {} }).catch(() => undefined);
+      }
       return data as TeamActionResults[typeof action];
     },
   };

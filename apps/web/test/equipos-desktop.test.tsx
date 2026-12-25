@@ -11,7 +11,7 @@ import { SunStore } from '../src/data/store';
 import type { EquiposApi, TeamSnapshot } from '../src/equipos/equiposClient';
 import { EquiposScreen } from '../src/screens/EquiposScreen';
 
-// Approved desktop drawing ("Equipos: antes e depois", PC): the team sun stays on the left
+// Approved desktop drawing ("Equipos: antes e depois", PC): who is on duty stays on the left
 // and the tabs only change the right column. Equipos itself stays behind its flag.
 
 const dbs: SunDatabase[] = [];
@@ -118,22 +118,21 @@ describe('Equipos on the computer', () => {
     expect(sun.getAttribute('width')).toBe('440');
   });
 
-  it('keeps the team sun fixed while the tabs change the right column', async () => {
+  it('keeps who is on duty fixed while the tabs change the right column', async () => {
     stubWidth(true);
     await renderScreen(
       <EquiposScreen api={fakeApi()} initialUser={ADMIN} initialSnapshot={snap} />,
       ADMIN,
     );
     const stage = screen.getByRole('region', { name: 'Urgencias Ingavi' });
-    const sunColumn = stage.parentElement!;
-    expect(sunColumn.getAttribute('style')).toContain('sticky');
+    const sideColumn = stage.parentElement!;
+    expect(sideColumn.getAttribute('style')).toContain('sticky');
     const tablist = screen.getByRole('tablist');
-    expect(sunColumn).not.toContainElement(tablist);
-    expect(stage.querySelector('.sol-teamsun')!.getAttribute('width')).toBe('420');
+    expect(sideColumn).not.toContainElement(tablist);
 
-    fireEvent.click(screen.getByRole('tab', { name: /Equipo/ }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Administrar' }));
     expect(screen.getByRole('region', { name: 'Urgencias Ingavi' })).toBe(stage);
-    expect(sunColumn).not.toContainElement(screen.getByRole('tabpanel'));
+    expect(sideColumn).not.toContainElement(screen.getByRole('tabpanel'));
   });
 
   it('leaves the phone layout as it was', async () => {
@@ -144,6 +143,5 @@ describe('Equipos on the computer', () => {
     );
     const stage = screen.getByRole('region', { name: 'Urgencias Ingavi' });
     expect(stage.parentElement!.getAttribute('style') ?? '').not.toContain('sticky');
-    expect(stage.querySelector('.sol-teamsun')!.getAttribute('width')).toBe('250');
   });
 });

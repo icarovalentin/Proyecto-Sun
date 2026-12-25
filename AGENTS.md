@@ -104,6 +104,7 @@ PGHOST=... PGUSER=postgres supabase/tests/run.sh   # testes do banco
 - **Falta (veja `docs/plan.json`):** aprovação da revisão do Google e opt-in contínuo dos 12 testadores por 14 dias (`F2-1b`), F1-12 (PWA/iPhone em aparelho real), aparelho físico e fluxos pós-login (`F2-1`/`F4-1`), e-mail público (SMTP próprio), atualização remota de feriados no Supabase (`F3-6`) e a F4 (lançamento).
 - **Prioridade nº 1:** acompanhar a aprovação do teste fechado e iniciar a contagem contínua dos 14 dias. Veja `docs/prompt-continuacao.md`.
 - **Equipos:** pago por quem mantém a equipe; ver "Monetização" e V2-1 em `docs/plan.json`.
+- **Equipos, regras do administrador (EX-27):** turnos fixos de 07:00 a 19:00 e de 19:00 a 07:00; lugares por profissão e dia da semana, com exceção por data; valores por turno e tipo de dia, e o vazio herda o do dia de semana. `shift.amount` já inclui o `bonus`. Cada pessoa vê só os valores da própria profissão. Os avisos nascem em gatilhos do banco, para valerem também com o app Android antigo, e quem faz a mudança não recebe o próprio aviso. As contas ficam em `apps/web/src/equipos/teamPlanning.ts`; o e-mail sai da função `supabase/functions/team-mail`.
 - **Design:** padrão Solsticio, sem mudanças. Veja a regra das telas abaixo.
 - **Fluxo de trabalho:** PRs pequenos, com CI verde. O Icaro revisa e mescla todos os PRs na `main`. Nada de commit direto na `main`.
 - **Continuação:** o prompt para a próxima IA está em `docs/prompt-continuacao.md`. Detalhes em `docs/handoff.md`.

@@ -285,6 +285,12 @@ export function equiposErrorMessageKey(code: EquiposErrorCode): string {
       return 'equipos.err.planRequired';
     case 'SEATS_FULL':
       return 'equipos.err.seatsFull';
+    case 'TURN_FULL':
+      return 'equipos.err.turnFull';
+    case 'ROLE_EXISTS':
+      return 'equipos.err.roleExists';
+    case 'ROLE_MISMATCH':
+      return 'equipos.err.roleMismatch';
     case 'IDEMPOTENCY_KEY_REUSED':
       return 'equipos.err.idempotency';
     case 'UNKNOWN_ACTION':
