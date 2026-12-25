@@ -68,12 +68,10 @@ export function PerfilScreen({ onNavigate, onOpenGestureDemo }: PerfilScreenProp
         onNavigate={onNavigate}
         onOpenGestureDemo={onOpenGestureDemo}
         onSelectTheme={(theme) => void store.savePrefs({ theme })}
-        onConfirmLogout={() => {
-          void (async () => {
-            await auth.signOut();
-            await store.wipeLocalData();
-            onNavigate('calendario');
-          })();
+        onConfirmLogout={async () => {
+          await auth.signOut();
+          await store.wipeLocalData();
+          onNavigate('calendario');
         }}
       />
     );

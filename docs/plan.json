@@ -1408,6 +1408,10 @@
  "log": [
   {
    "date": "2026-12-24",
+   "text": "Sair da conta mostra \"Cerrando sesión…\" (desenho aprovado pelo Icaro em 24/12): depois de tocar em Cerrar sesión, a folha fica aberta até a saída estar gravada no aparelho, com o botão apagado e girando e a frase \"Un momento, no cierres Sun.\" no lugar de Cancelar; nada fecha a folha nesse tempo. Corrige o achado do teste do #259 no 5554 e no S21: fechar o app à força logo depois de tocar em sair deixava a conta aberta. Com internet, a espera inclui o aviso ao servidor (até 5 s, em geral bem menos). Vale em Ajustes e no Perfil; fora da versão 6."
+  },
+  {
+   "date": "2026-12-24",
    "text": "Notas da revisão do PR #259 (Robin e Batman): no cadastro das boas-vindas, quando a conta é criada mas a sessão não pode ser guardada no aparelho, agora aparece o mesmo aviso da tela de Entrar (\"Tu cuenta está bien, pero no pudimos guardar la sesión en este dispositivo\"), em vez de \"No pudimos crear tu cuenta\". E o registro do #259 no painel foi corrigido para dizer isso. Não entra na versão 6."
   },
   {

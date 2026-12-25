@@ -971,6 +971,8 @@ export const ptBR: Catalog = {
   'logout.pending':
     'Há <b>{count, plural, one {# alteração} other {# alterações}}</b> sem enviar. Espere ter conexão ou elas se perdem.',
   'logout.confirm': 'Sair da conta',
+  'logout.busy': 'Saindo da conta…',
+  'logout.busyNote': 'Um momento, não feche o Sun.',
   'empty.calSub': 'Sem plantões neste mês',
   'empty.calTitle': 'Seu mês está livre',
   'empty.calBody':

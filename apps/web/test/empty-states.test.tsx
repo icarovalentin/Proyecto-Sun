@@ -98,7 +98,9 @@ describe('Empty states 32–35 & Logout dialog 31', () => {
         pendingText="Hay <b>2 cambios</b> sin subir. Esperá a tener conexión o se pierden."
         confirmLabel="Cerrar sesión"
         cancelLabel="Cancelar"
-        onConfirm={() => {}}
+        busyLabel="Cerrando sesión…"
+        busyNote="Un momento, no cierres Sun."
+        onConfirm={async () => {}}
         onClose={() => {}}
       />,
     );
