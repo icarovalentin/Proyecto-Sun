@@ -57,7 +57,7 @@ describe('translator', () => {
     expect(t.locale).toBe('es-PY');
     expect(t.t('conflict.overlap.action')).toBe('Guardar igual');
     expect(t.t('batch.atrasado', { days: 3 })).toBe('Atrasado 3 días');
-    expect(t.money(2_040_000)).toBe('₲ 2.040.000');
+    expect(t.money(2_040_000)).toBe('₲\u00a02.040.000');
   });
   it('resolves suffixed validation keys from the core', () => {
     expect(t.t('error.institution.rateInvalid.nocturna.finde')).toBe(
