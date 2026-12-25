@@ -62,6 +62,7 @@ import { eqCard, eqControlBtn, eqField, MoneyField, Segmented } from './TeamCont
 import {
   activeRoles,
   coverageOf,
+  fullTurnFor,
   freePlaces,
   payFor,
   roleOfShift,
@@ -314,7 +315,9 @@ export function TeamCalendarPanel({
                       width: '100%',
                       ...eqControlBtn,
                       padding: 0,
-                      border: selected ? '2px solid var(--ink)' : '1px solid transparent',
+                      // Today already has its black circle; a ring there reads as a second choice.
+                      border:
+                        selected && !c.isToday ? '2px solid var(--ink)' : '1px solid transparent',
                       borderRadius: 13,
                       background: 'transparent',
                       minHeight: 52,
@@ -325,6 +328,7 @@ export function TeamCalendarPanel({
                       size="calendar"
                       dayNumber={c.dayNumber}
                       isToday={c.isToday}
+                      ringToday={false}
                       isOutsideMonth={c.isOutsideMonth}
                       topColor={c.topColor}
                       bottomColor={c.bottomColor}
@@ -418,7 +422,11 @@ export function TeamCalendarPanel({
             <button
               type="button"
               disabled={busy}
-              onClick={() => onOpenAssign(selectedDate)}
+              onClick={() => {
+                const open = coverageOf(rules, selectedDate).find((c) => c.free > 0);
+                const place = open?.roles.find((r) => r.free > 0);
+                onOpenAssign(selectedDate, open?.turn, place?.role.id);
+              }}
               style={{
                 ...eqControlBtn,
                 height: 40,
@@ -1939,6 +1947,18 @@ export function ShiftSheet({
     forMe && isIsoDate(draft.date) && isHHMM(start) && isHHMM(end)
       ? clashesWith([rangeOfTimes(draft.date, start, end)], taken)
       : [];
+  const full =
+    isIsoDate(draft.date) && isHHMM(start) && isHHMM(end)
+      ? fullTurnFor(
+          rules,
+          {
+            roleId: role?.id ?? null,
+            role: role?.name ?? draft.role,
+            ...shiftRangeIso(draft.date, start, end),
+          },
+          shift,
+        )
+      : null;
   const title = t.t(
     application ? 'equipos.acceptRequest' : shift ? 'equipos.editShift' : 'equipos.assignShift',
   );
@@ -2107,12 +2127,23 @@ export function ShiftSheet({
           </strong>
         )}
         <ClashBanner t={t} slots={clashes} />
+        {full && (
+          <SolBanner kind="bad" icon="alert" margin="0px" title={t.t('equipos.fullTitle')}>
+            {t.t('equipos.fullBody', {
+              role: full.role.name,
+              filled: full.filled,
+              need: full.need,
+              day: t.date(full.date, { day: 'numeric', month: 'short' }).replace(/\./g, ''),
+              turn: t.t(full.turn === 'day' ? 'jornada.diurna' : 'jornada.nocturna'),
+            })}
+          </SolBanner>
+        )}
         {(localError || error) && (
           <SolBanner kind="bad" icon="alert" margin="0px">
             {localError ?? error}
           </SolBanner>
         )}
-        <SolBtn type="submit" kind="sun" h={54} disabled={busy}>
+        <SolBtn type="submit" kind="sun" h={54} disabled={busy || full !== null}>
           {t.t(application ? 'equipos.acceptRequest' : 'equipos.assignSave')}
         </SolBtn>
         <SolBtn kind="ghost" h={48} disabled={busy} onClick={onClose}>

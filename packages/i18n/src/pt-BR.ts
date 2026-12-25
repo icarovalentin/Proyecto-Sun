@@ -711,6 +711,13 @@ export const ptBR: Catalog = {
   'clash.tag': 'Choca com {place}',
   'equipos.clashUpcoming':
     '{count, plural, one {Um plantão desta equipe choca com outro seu} other {# plantões desta equipe chocam com outros seus}}',
+  'equipos.overTitle': 'Há mais pessoas do que vagas',
+  'equipos.overBody': 'Tire uma pessoa ou mude as vagas desse dia.',
+  'equipos.overDays':
+    '{count, plural, one {Um dia passa do limite que você definiu} other {# dias passam do limite que você definiu}}',
+  'equipos.fullTitle': 'Esse turno já está completo',
+  'equipos.fullBody':
+    '{role} · {day} · {turn}: {filled} de {need}. Se precisar de mais alguém nesse dia, mude as vagas em “Mudar este dia”.',
   'equipos.clashSee': 'Ver o dia',
   'equipos.colorLabel': 'COR DA EQUIPE',
   'equipos.colorHint':

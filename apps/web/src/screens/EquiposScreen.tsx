@@ -87,6 +87,7 @@ import { eqControlBtn } from '../equipos/TeamControls';
 import {
   activeRoles,
   coverageOf,
+  overfullDates,
   freePlaces,
   payFor,
   TURN_HOURS,
@@ -747,6 +748,7 @@ export function EquiposScreen({
     )
     .map((s) => asuncionDateOf(s.startsAt))
     .sort();
+  const overDates = isAdmin ? overfullDates(rules, today) : [];
   const goToDay = (date: IsoDate) => {
     setSelectedDate(date);
     setPeriod(periodOf(date));
@@ -1451,6 +1453,18 @@ export function EquiposScreen({
                 onAction={() => goToDay(myClashDates[0]!)}
               >
                 {t.t('equipos.clashUpcoming', { count: myClashDates.length })}
+              </SolBanner>
+            )}
+            {overDates.length > 0 && (
+              <SolBanner
+                kind="bad"
+                icon="alert"
+                margin="0px"
+                title={t.t('equipos.overTitle')}
+                action={t.t('equipos.clashSee')}
+                onAction={() => goToDay(overDates[0]!)}
+              >
+                {t.t('equipos.overDays', { count: overDates.length })}
               </SolBanner>
             )}
             {isAdmin &&

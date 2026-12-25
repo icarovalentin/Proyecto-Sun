@@ -588,7 +588,7 @@ button {
   border-radius: 12px;
 }
 
-.sol-split.is-today {
+.sol-split.is-ringed {
   border: 2px solid var(--ink);
 }
 

@@ -15,6 +15,8 @@ export interface SplitDayCellProps {
   bottomOmitted?: number;
   dayNumber?: number;
   isToday?: boolean;
+  /** False leaves today with its circle only, for calendars whose ring means "selected". */
+  ringToday?: boolean;
   isHoliday?: boolean;
   isOutsideMonth?: boolean;
   locked?: boolean;
@@ -37,6 +39,7 @@ export function SplitDayCell({
   bottomOmitted = 0,
   dayNumber,
   isToday = false,
+  ringToday = true,
   isHoliday = false,
   isOutsideMonth = false,
   locked = false,
@@ -51,6 +54,7 @@ export function SplitDayCell({
         'sol-split',
         `sol-split--${size}`,
         isToday ? 'is-today' : '',
+        isToday && ringToday ? 'is-ringed' : '',
         isHoliday ? 'is-holiday' : '',
         isOutsideMonth ? 'is-out' : '',
       ]

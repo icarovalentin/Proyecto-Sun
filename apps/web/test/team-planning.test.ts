@@ -5,9 +5,12 @@ import { monthCsv } from '../src/equipos/TeamBoard';
 import {
   coverageOf,
   freePlaces,
+  fullTurnFor,
   monthReport,
   needFor,
+  overfullDates,
   payFor,
+  turnsOfShift,
   type TeamRules,
 } from '../src/equipos/teamPlanning';
 
@@ -58,6 +61,26 @@ describe('team planning', () => {
   it('counts the places still free', () => {
     expect(freePlaces(coverageOf(rules, '2026-12-25'))).toBe(3);
     expect(freePlaces(coverageOf(rules, '2026-12-25'), 'another')).toBe(0);
+  });
+
+  it('refuses one person more than the turn asks for', () => {
+    // 26/12 is a Saturday: one doctor by day, one by night.
+    const day = { ...shift, startsAt: '2026-12-26T10:00:00Z', endsAt: '2026-12-26T22:00:00Z' };
+    const night = { ...day, startsAt: '2026-12-26T22:00:00Z', endsAt: '2026-12-27T10:00:00Z' };
+    const taken = { ...rules, shifts: [day] };
+    expect(fullTurnFor(taken, day)).toMatchObject({ turn: 'day', need: 1, filled: 1 });
+    expect(fullTurnFor(taken, { ...day, roleId: null, role: ' médico/a' })).not.toBeNull();
+    expect(fullTurnFor(taken, day, day)).toBeNull();
+    expect(fullTurnFor(taken, night)).toBeNull();
+    // A 24-hour guardia fills both turns; staying one hour longer does not.
+    const whole = { ...day, endsAt: '2026-12-27T10:00:00Z' };
+    expect(turnsOfShift(whole)).toHaveLength(2);
+    expect(turnsOfShift({ ...day, endsAt: '2026-12-26T23:00:00Z' })).toHaveLength(1);
+    expect(fullTurnFor({ ...rules, shifts: [whole] }, night)).toMatchObject({ turn: 'night' });
+    // Two that were already there are pointed out and can still be edited.
+    const over = { ...rules, shifts: [day, { ...day, id: 's2', memberId: 'm2' }] };
+    expect(overfullDates(over, '2026-12-25')).toEqual(['2026-12-26']);
+    expect(fullTurnFor(over, { ...day, endsAt: '2026-12-26T21:00:00Z' }, day)).toBeNull();
   });
 
   it('pays by type of day and turn, and adds the bonus of the day', () => {
