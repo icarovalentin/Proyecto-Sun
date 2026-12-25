@@ -1,4 +1,4 @@
-import { Capacitor, SystemBars, SystemBarsStyle, SystemBarType } from '@capacitor/core';
+import { Capacitor } from '@capacitor/core';
 import {
   useEffect,
   useRef,
@@ -14,6 +14,7 @@ import { useDirtyForm } from '../pwa/swUpdate';
 import { authFailureText, isEmailNotConfirmed, webmailFor } from '../ui/authMessages';
 import { circleBtn } from '../ui/sol';
 import { KEYBOARD_STEP, keyboardScrollDelta, VISIBLE_MARGIN } from '../ui/keyboardScroll';
+import { syncStatusBarWithTheme } from '../theme';
 
 const pageStyle: CSSProperties = {
   position: 'relative',
@@ -183,19 +184,14 @@ function CuentaHeader({ backLabel, onBack }: { backLabel: string; onBack: () => 
   useEffect(() => {
     if (Capacitor.getPlatform() !== 'android') return;
 
-    const root = document.documentElement;
-    const bar = SystemBarType.StatusBar;
-    const updateStyle = () => {
-      const style = root.dataset.theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light;
-      void SystemBars.setStyle({ bar, style }).catch(() => {});
-    };
-    const themeObserver = new MutationObserver(updateStyle);
-    themeObserver.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-    updateStyle();
-    return () => {
-      themeObserver.disconnect();
-      void SystemBars.setStyle({ bar, style: SystemBarsStyle.Default }).catch(() => {});
-    };
+    const themeObserver = new MutationObserver(syncStatusBarWithTheme);
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+    syncStatusBarWithTheme();
+    // No reset on the way out: the status bar keeps following Sun's theme, not the phone's.
+    return () => themeObserver.disconnect();
   }, []);
 
   return (

@@ -16,7 +16,7 @@ import { useDirtyForm } from '../pwa/swUpdate';
 import { useSun } from '../data/SunContext';
 import { ValidationException } from '../data/store';
 import { weekStripFor } from '../guardias/registroModel';
-import { INSTITUTION_COLORS } from '../theme';
+import { INSTITUTION_COLORS, syncStatusBarWithTheme } from '../theme';
 import { authFailureText } from '../ui/authMessages';
 import { DISPLAY, PATH, Svg, circleBtn, eyebrow } from '../ui/sol';
 
@@ -62,9 +62,7 @@ export function OnboardingScreen({
     const bar = SystemBarType.StatusBar;
     // The welcome background stays dark even when the device is in light mode.
     void SystemBars.setStyle({ bar, style: SystemBarsStyle.Dark }).catch(() => {});
-    return () => {
-      void SystemBars.setStyle({ bar, style: SystemBarsStyle.Default }).catch(() => {});
-    };
+    return syncStatusBarWithTheme;
   }, [step]);
   const [showCountries, setShowCountries] = useState(false);
   const [email, setEmail] = useState('');

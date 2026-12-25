@@ -1443,6 +1443,10 @@
   },
   {
    "date": "2026-12-24",
+   "text": "Android: com o Sun no tema claro e o celular no modo escuro, a hora e os ícones do topo ficavam brancos sobre o creme (Questão, no S21). Agora a barra de status segue o tema do Sun, não o do celular: escura sobre o tema claro e clara sobre o escuro. Só contraste, o desenho não mudou. Vale a partir do próximo build do Android, fora da versão 6."
+  },
+  {
+   "date": "2026-12-24",
    "text": "Na web (Chrome no Android ou no computador), o botão Voltar com uma folha aberta, como \"Exportar planilla\" em Ajustes, agora fecha só a folha e fica na página; antes levava ao calendário. Vale igual para todas as folhas, como no app Android. Enquanto uma folha que fecha está aberta, há uma entrada a mais no histórico para a mesma página; ela sai quando a última folha fecha, e abrir outra página ou trocar de aba a partir da folha não deixa entrada sobrando. Uma folha salvando continua aberta e o Voltar seguinte ainda é dela; uma folha que não fecha deixa o Voltar para a página."
   },
   {
