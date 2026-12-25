@@ -8,7 +8,7 @@ import {
   type CSSProperties,
 } from 'react';
 import { Capacitor } from '@capacitor/core';
-import { periodOf, type IsoDate, type Period } from '@sun/core';
+import { addDays, periodOf, type IsoDate, type Period } from '@sun/core';
 import { SolBanner, SolBtn, SolLink } from '../components/Overlays';
 import type { AuthUser } from '../data/auth';
 import { useSun } from '../data/SunContext';
@@ -23,9 +23,14 @@ import {
   type TeamActionName,
   type TeamActionPayloads,
   type TeamActionResults,
+  type TeamApplication,
+  type TeamDay,
   type TeamMember,
+  type TeamProfession,
   type TeamShift,
+  type TeamShiftDraft,
   type TeamSnapshot,
+  type TeamTurn,
 } from '../equipos/equiposClient';
 import {
   asuncionDateOf,
@@ -37,26 +42,47 @@ import {
   type InviteExpiryDays,
 } from '../equipos/equiposModel';
 import {
-  AssignShiftSheet,
   ClosingOrdersPanel,
   CreateTeamSheet,
-  eqControlBtn,
   InviteRecoveryLink,
   JoinInviteSheet,
   RequestSwapSheet,
+  ShiftSheet,
   SwapsPanel,
   TeamCalendarPanel,
   TeamManagementPanel,
   TeamPlanSheet,
+  type ShiftSheetStart,
 } from '../equipos/EquiposPanels';
-import { useDirtyForm } from '../pwa/swUpdate';
 import {
-  InviteStage,
-  TeamHeroCard,
-  TeamStage,
-  TeamSunSeed,
-  TeamSunTeaser,
-} from '../equipos/TeamStage';
+  AdminMenu,
+  DaysPanel,
+  DaySheet,
+  RolesPanel,
+  RoleSheet,
+  SectionPage,
+  TeamNameForm,
+  type AdminSection,
+} from '../equipos/TeamAdmin';
+import {
+  ApplicationsPanel,
+  MonthPeople,
+  NoticesSheet,
+  TeamNowCard,
+  TeamsSheet,
+  TeamTodo,
+} from '../equipos/TeamBoard';
+import { eqControlBtn } from '../equipos/TeamControls';
+import {
+  activeRoles,
+  coverageOf,
+  freePlaces,
+  payFor,
+  pendingApplications,
+  type TeamRules,
+} from '../equipos/teamPlanning';
+import { useDirtyForm } from '../pwa/swUpdate';
+import { InviteStage, TeamStage, TeamSunSeed, TeamSunTeaser } from '../equipos/TeamStage';
 import { DISPLAY, PATH, Svg } from '../ui/sol';
 import { useOnline } from '../ui/useOnline';
 import { useDesktop } from '../ui/useDesktop';
@@ -83,6 +109,8 @@ const STALE_VIEW_ERRORS: ReadonlySet<EquiposErrorCode> = new Set<EquiposErrorCod
   'SEATS_FULL',
   'PLAN_REQUIRED',
   'FORBIDDEN',
+  'TURN_FULL',
+  'ROLE_MISMATCH',
 ]);
 
 type EquiposTab = 'calendario' | 'swaps' | 'team' | 'closing';
@@ -101,7 +129,12 @@ const TAB_ICONS = {
       <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" />
     </>
   ),
-  closing: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  closing: (
+    <>
+      <rect x="3" y="6" width="18" height="14" rx="3" />
+      <path d="M3 10h18M15.5 15h2.5" />
+    </>
+  ),
 } as const;
 
 const LOCK = (
@@ -110,6 +143,19 @@ const LOCK = (
     <path d="M8 11V8a4 4 0 0 1 8 0v3" />
   </>
 );
+
+const roundBtn: CSSProperties = {
+  ...eqControlBtn,
+  width: 44,
+  height: 44,
+  borderRadius: '50%',
+  border: 'none',
+  background: 'var(--soft)',
+  color: 'var(--ink)',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+};
 
 function EquiposHero({
   t,
@@ -330,7 +376,14 @@ export function EquiposScreen({
   const [createOpen, setCreateOpen] = useState(false);
   const [joinOpen, setJoinOpen] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
-  const [assignDate, setAssignDate] = useState<IsoDate | null>(null);
+  const [shiftSheet, setShiftSheet] = useState<ShiftSheetStart | null>(null);
+  const [section, setSection] = useState<AdminSection>('menu');
+  const [roleSheet, setRoleSheet] = useState<{ role: TeamProfession | null; name: string } | null>(
+    null,
+  );
+  const [daySheet, setDaySheet] = useState<IsoDate | null>(null);
+  const [noticesOpen, setNoticesOpen] = useState(false);
+  const [teamsOpen, setTeamsOpen] = useState(false);
   const [swapShift, setSwapShift] = useState<TeamShift | null>(null);
 
   // Kept strictly in memory for one-time link display and idempotent retries.
@@ -641,6 +694,34 @@ export function EquiposScreen({
         .length
     : 0;
 
+  const rules: TeamRules = {
+    roles: snapshot?.roles ?? [],
+    days: snapshot?.days ?? [],
+    shifts: snapshot?.shifts ?? [],
+    holidays: state.ratingContext.holidays,
+  };
+  const applications = snapshot?.applications ?? [];
+  const notices = snapshot?.notices ?? [];
+  const unread = notices.filter((n) => !n.read).length;
+  const closedMonths = new Set(snapshot?.closings.map((c) => c.month));
+  const openRequests = isAdmin
+    ? pendingApplications(applications).filter((a) => !closedMonths.has(a.date.slice(0, 7))).length
+    : 0;
+  const pendingCount = incomingPendingCount + openRequests;
+  // The next week: what the admin has to cover, or what the member may ask for.
+  const freeDays = Array.from({ length: 7 }, (_, i) => addDays(today, i))
+    .filter((date) => !closedMonths.has(date.slice(0, 7)))
+    .map((date) => ({
+      date,
+      free: freePlaces(coverageOf(rules, date), isAdmin ? null : myMember?.roleId),
+    }))
+    .filter((d) => d.free > 0);
+  const goToDay = (date: IsoDate) => {
+    setSelectedDate(date);
+    setPeriod(periodOf(date));
+    setTab('calendario');
+  };
+
   const cells = snapshot
     ? buildTeamMonthGrid({
         period,
@@ -817,26 +898,81 @@ export function EquiposScreen({
     await loadSnapshot(activeTeam.id);
   };
 
-  const handleAssignShift = async (payload: {
-    memberId: string;
-    role: string;
-    startsAt: string;
-    endsAt: string;
-    amount: number;
-  }) => {
-    if (!activeTeam) return;
-    const key = `assign_shift:${activeTeam.id}:${payload.memberId}:${payload.startsAt}:${payload.endsAt}:${payload.role}:${payload.amount}`;
+  /** The usual shape of an action on the open team: run it, and show the team as it is now. */
+  const act = async <A extends TeamActionName>(
+    action: A,
+    payload: Omit<TeamActionPayloads[A], 'requestId' | 'teamId'>,
+    opts: { inSheet?: boolean } = {},
+  ): Promise<boolean> => {
+    if (!activeTeam) return false;
     const res = await runAction(
-      key,
-      'assign_shift',
-      (requestId) => ({ requestId, teamId: activeTeam.id, ...payload }),
-      { keepRequestIdOnRetryableError: true, inSheet: true },
+      `${action}:${activeTeam.id}:${JSON.stringify(payload)}`,
+      action,
+      (requestId) =>
+        ({ ...payload, requestId, teamId: activeTeam.id }) as unknown as TeamActionPayloads[A],
+      { keepRequestIdOnRetryableError: true, inSheet: opts.inSheet },
     );
-    if (!res) return;
-    setAssignDate(null);
-    setSelectedDate(asuncionDateOf(payload.startsAt));
-    setPeriod(asuncionPeriodOf(payload.startsAt));
-    await loadSnapshot(activeTeam.id);
+    if (!res) return false;
+    await loadSnapshot(activeTeam.id, { background: true });
+    return true;
+  };
+
+  const openShiftSheet = (start: ShiftSheetStart) => {
+    setSheetError(null);
+    setShiftSheet(start);
+  };
+
+  const handleSaveShift = async (draft: TeamShiftDraft) => {
+    const application = shiftSheet?.application;
+    const saved = application
+      ? await act(
+          'resolve_application',
+          {
+            applicationId: application.id,
+            accept: true,
+            amount: draft.amount,
+            bonus: draft.bonus,
+          },
+          { inSheet: true },
+        )
+      : await act('save_shift', draft, { inSheet: true });
+    if (!saved) return;
+    setShiftSheet(null);
+    if (application) return;
+    setSelectedDate(asuncionDateOf(draft.startsAt));
+    setPeriod(asuncionPeriodOf(draft.startsAt));
+  };
+
+  // One tap when the team's rules already say what the guardia pays; otherwise ask for the amount.
+  const handleAcceptApplication = (a: TeamApplication) => {
+    const role = rules.roles.find((r) => r.id === a.roleId);
+    const pay = role && payFor(rules, role, a.date, a.turn);
+    if (pay && pay.amount !== null) {
+      void act('resolve_application', {
+        applicationId: a.id,
+        accept: true,
+        amount: pay.amount,
+        bonus: pay.bonus,
+      });
+    } else {
+      openShiftSheet({ date: a.date, turn: a.turn, roleId: a.roleId, application: a });
+    }
+  };
+
+  const handleApply = async (date: IsoDate, turn: TeamTurn, roleId: string) => {
+    if (await act('apply', { date, turn, roleId })) setStatusBanner(t.t('equipos.requestSent'));
+  };
+
+  const handleSaveDay = async (day: TeamDay, announce: boolean) => {
+    if (!(await act('save_day', { ...day, announce }, { inSheet: true }))) return;
+    setDaySheet(null);
+    setSelectedDate(day.date);
+    setPeriod(periodOf(day.date));
+  };
+
+  const openNotices = () => {
+    setNoticesOpen(true);
+    if (unread > 0) void act('read_notices', {});
   };
 
   const handleRequestSwap = async (targetMemberId: string) => {
@@ -895,16 +1031,59 @@ export function EquiposScreen({
     await loadSnapshot(activeTeam.id);
   };
 
-  // Approved desktop layout: the team sun stays fixed on the left and the tabs
+  const backToMenu = () => setSection('menu');
+  const teamPanel = (show: 'all' | 'people' | 'exit') =>
+    snapshot &&
+    activeTeam && (
+      <TeamManagementPanel
+        t={t}
+        show={show}
+        roles={rules.roles}
+        onSetRole={(m, roleId) => void act('set_member_role', { memberId: m.id, roleId })}
+        members={snapshot.members}
+        shifts={snapshot.shifts}
+        period={period}
+        invites={snapshot.invites}
+        myMember={myMember}
+        isAdmin={isAdmin}
+        busy={busy}
+        expiryDays={inviteExpiryByTeam[activeTeam.id] ?? 7}
+        onExpiryDaysChange={(days) =>
+          setInviteExpiryByTeam((current) => ({ ...current, [activeTeam.id]: days }))
+        }
+        lastCreatedInvite={
+          // Once somebody used it, its link is no longer worth copying.
+          snapshot.invites.some((inv) => inv.id === lastCreatedInvite?.inviteId)
+            ? lastCreatedInvite
+            : null
+        }
+        onDismissInvite={() => setLastCreatedInvite(null)}
+        onCreateInvite={(days) => void handleCreateInvite(days)}
+        onRevokeInvite={(inviteId) => void handleRevokeInvite(inviteId)}
+        onTransferAdmin={(m) => void handleTransferAdmin(m)}
+        teamName={activeTeam.name}
+        onRemoveMember={(m) => void handleRemoveMember(m)}
+        onLeaveTeam={() => void handleExitTeam('leave_team')}
+        onArchiveTeam={() => void handleExitTeam('archive_team')}
+      />
+    );
+
+  // Approved desktop layout: who is on duty stays fixed on the left and the tabs
   // only change the right column. On the phone both wrappers are transparent.
   const contentsStyle: CSSProperties = { display: 'contents' };
   const desktopGrid: CSSProperties = {
     display: 'grid',
-    gridTemplateColumns: 'minmax(0px, 1.05fr) minmax(0px, 1fr)',
+    gridTemplateColumns: 'minmax(0px, 1fr) minmax(0px, 1.5fr)',
     gap: 24,
     alignItems: 'start',
   };
-  const desktopSunColumn: CSSProperties = { position: 'sticky', top: 16 };
+  const desktopSideColumn: CSSProperties = {
+    position: 'sticky',
+    top: 16,
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 14,
+  };
   const desktopPanelColumn: CSSProperties = {
     display: 'flex',
     flexDirection: 'column',
@@ -923,35 +1102,83 @@ export function EquiposScreen({
       <header
         style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}
       >
-        <h1
-          style={{
-            margin: 0,
-            fontFamily: DISPLAY,
-            fontSize: desktop ? 44 : 30,
-            fontWeight: 800,
-            letterSpacing: desktop ? -1.6 : undefined,
-          }}
-        >
-          {t.t('equipos.heading')}
-        </h1>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ minWidth: 0, flex: 1 }}>
+          {activeTeam && (
+            <span
+              style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1.2, color: 'var(--sol-ink)' }}
+            >
+              {t.t(isAdmin ? 'equipos.eyebrowAdmin' : 'equipos.eyebrowMember')}
+            </span>
+          )}
+          <h1
+            style={{
+              margin: 0,
+              fontFamily: DISPLAY,
+              fontSize: desktop ? 44 : activeTeam ? 25 : 30,
+              fontWeight: 800,
+              lineHeight: 1.1,
+              letterSpacing: desktop ? -1.6 : -0.6,
+              overflowWrap: 'anywhere',
+            }}
+          >
+            {activeTeam ? activeTeam.name : t.t('equipos.heading')}
+          </h1>
+        </div>
+        <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
+          {activeTeam && (
+            <>
+              <button
+                type="button"
+                onClick={() => setTeamsOpen(true)}
+                aria-label={t.t('equipos.teamsTitle')}
+                style={roundBtn}
+              >
+                <Svg size={18} sw={2.2}>
+                  <path d="M7 7h11l-3-3M17 17H6l3 3" />
+                </Svg>
+              </button>
+              <button
+                type="button"
+                onClick={openNotices}
+                aria-label={
+                  unread > 0
+                    ? t.t('equipos.noticesUnread', { count: unread })
+                    : t.t('equipos.noticesTitle')
+                }
+                style={{ ...roundBtn, position: 'relative' }}
+              >
+                <Svg size={18} sw={2.2}>
+                  <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4" />
+                </Svg>
+                {unread > 0 && (
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      position: 'absolute',
+                      top: -3,
+                      right: -3,
+                      minWidth: 20,
+                      height: 20,
+                      padding: '0px 5px',
+                      boxSizing: 'border-box',
+                      borderRadius: 10,
+                      background: 'var(--sol)',
+                      color: 'var(--on-sol)',
+                      font: '800 11px/20px Manrope, sans-serif',
+                    }}
+                  >
+                    {unread}
+                  </span>
+                )}
+              </button>
+            </>
+          )}
           <button
             type="button"
             disabled={loading || busy}
             onClick={() => void loadSnapshot(selectedTeamId)}
             aria-label={t.t('equipos.refresh')}
-            style={{
-              ...eqControlBtn,
-              width: 44,
-              height: 44,
-              borderRadius: '50%',
-              border: 'none',
-              background: 'var(--soft)',
-              color: 'var(--ink)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
+            style={roundBtn}
           >
             <Svg size={18} sw={2.2}>
               <path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5M20 20v-4h-4" />
@@ -1126,90 +1353,51 @@ export function EquiposScreen({
 
       {snapshot && activeTeam && (
         <div style={desktop ? desktopGrid : contentsStyle}>
-          <div style={desktop ? desktopSunColumn : contentsStyle}>
-            <TeamHeroCard
+          <div style={desktop ? desktopSideColumn : contentsStyle}>
+            <TeamNowCard
               t={t}
               teamName={activeTeam.name}
-              role={isAdmin ? 'admin' : 'member'}
-              period={period}
               members={snapshot.members}
               shifts={snapshot.shifts}
-              currentUserId={currentUser.id}
+              myMember={myMember}
               nowMs={Date.now()}
-              sunSize={desktop ? 420 : 250}
             />
+            <TeamTodo
+              items={[
+                {
+                  id: 'requests',
+                  count: pendingCount,
+                  label: t.t('equipos.todoRequests', { count: pendingCount }),
+                  onClick: () => setTab('swaps'),
+                },
+                {
+                  id: 'free',
+                  count: freeDays.reduce((sum, d) => sum + d.free, 0),
+                  label: t.t(isAdmin ? 'equipos.todoFree' : 'equipos.todoFreeMember'),
+                  onClick: () => goToDay(freeDays[0]!.date),
+                },
+              ].filter((item) => item.count > 0)}
+            />
+            {isAdmin &&
+              tab !== 'team' &&
+              snapshot.roles &&
+              activeRoles(rules.roles).length === 0 && (
+                <SolBanner
+                  kind="info"
+                  icon="info"
+                  margin="0px"
+                  title={t.t('equipos.setupTitle')}
+                  action={t.t('equipos.setupCta')}
+                  onAction={() => {
+                    setTab('team');
+                    setSection('roles');
+                  }}
+                >
+                  {t.t('equipos.setupBody')}
+                </SolBanner>
+              )}
           </div>
           <div style={desktop ? desktopPanelColumn : contentsStyle}>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-              {snapshot.teams.map((tm) => {
-                const on = tm.id === activeTeam.id;
-                return (
-                  <button
-                    key={tm.id}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => {
-                      setLastCreatedInvite(null);
-                      void loadSnapshot(tm.id);
-                    }}
-                    style={{
-                      ...eqControlBtn,
-                      height: 38,
-                      padding: '0px 14px',
-                      borderRadius: 19,
-                      border: on ? 'none' : '1.5px solid var(--line)',
-                      background: on ? 'var(--ink)' : 'var(--cell)',
-                      color: on ? 'var(--bg)' : 'var(--ink)',
-                      font: '800 13px Manrope, sans-serif',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 6,
-                    }}
-                  >
-                    <span>{tm.name}</span>
-                    <span style={{ opacity: 0.75, fontSize: 11 }}>
-                      {t.t(tm.role === 'admin' ? 'equipos.roleAdmin' : 'equipos.roleMember')}
-                    </span>
-                  </button>
-                );
-              })}
-              <button
-                type="button"
-                onClick={openCreate}
-                style={{
-                  ...eqControlBtn,
-                  height: 38,
-                  padding: '0px 12px',
-                  borderRadius: 19,
-                  border: '1.5px dashed var(--line)',
-                  background: 'transparent',
-                  color: 'var(--ink)',
-                  font: '700 12.5px Manrope, sans-serif',
-                }}
-              >
-                + {t.t('equipos.createTeamCta')}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setSheetError(null);
-                  setJoinOpen(true);
-                }}
-                style={{
-                  ...eqControlBtn,
-                  height: 38,
-                  padding: '0px 12px',
-                  borderRadius: 19,
-                  border: '1.5px solid var(--line)',
-                  background: 'transparent',
-                  color: 'var(--ink)',
-                  font: '700 12.5px Manrope, sans-serif',
-                }}
-              >
-                {t.t('equipos.joinInviteCta')}
-              </button>
-            </div>
-
             <div
               role="tablist"
               aria-label={t.t('equipos.heading')}
@@ -1234,13 +1422,17 @@ export function EquiposScreen({
                   {
                     id: 'swaps',
                     label:
-                      incomingPendingCount > 0
-                        ? `${t.t('equipos.tabSwaps')} (${incomingPendingCount})`
+                      pendingCount > 0
+                        ? `${t.t('equipos.tabSwaps')} (${pendingCount})`
                         : t.t('equipos.tabSwaps'),
                     icon: TAB_ICONS.swaps,
                   },
-                  { id: 'team', label: t.t('equipos.tabTeam'), icon: TAB_ICONS.team },
                   { id: 'closing', label: t.t('equipos.tabClosing'), icon: TAB_ICONS.closing },
+                  {
+                    id: 'team',
+                    label: t.t(isAdmin ? 'equipos.tabAdmin' : 'equipos.tabTeam'),
+                    icon: TAB_ICONS.team,
+                  },
                 ] as const
               ).map((item, index, items) => {
                 const on = tab === item.id;
@@ -1253,7 +1445,10 @@ export function EquiposScreen({
                     aria-controls={`${tabGroupId}-${item.id}-panel`}
                     aria-selected={on}
                     tabIndex={on ? 0 : -1}
-                    onClick={() => setTab(item.id)}
+                    onClick={() => {
+                      setTab(item.id);
+                      setSection('menu');
+                    }}
                     onKeyDown={(event) => {
                       const nextIndex = equiposTabIndexForKey(event, index, items.length);
                       if (nextIndex === null) return;
@@ -1282,9 +1477,11 @@ export function EquiposScreen({
                       gap: 6,
                     }}
                   >
-                    <Svg size={15} sw={2.2}>
-                      {item.icon}
-                    </Svg>
+                    {desktop && (
+                      <Svg size={15} sw={2.2}>
+                        {item.icon}
+                      </Svg>
+                    )}
                     <span>{item.label}</span>
                   </button>
                 );
@@ -1303,7 +1500,9 @@ export function EquiposScreen({
                   period={period}
                   selectedDate={selectedDate}
                   cells={cells}
-                  shifts={snapshot.shifts}
+                  rules={rules}
+                  applications={applications}
+                  today={today}
                   swaps={snapshot.swaps}
                   members={snapshot.members}
                   closings={snapshot.closings}
@@ -1312,10 +1511,17 @@ export function EquiposScreen({
                   busy={busy}
                   onSelectDate={setSelectedDate}
                   onChangePeriod={setPeriod}
-                  onOpenAssign={(d) => {
+                  onOpenAssign={(date, turn, roleId) => openShiftSheet({ date, turn, roleId })}
+                  onEditShift={(shift) =>
+                    openShiftSheet({ date: asuncionDateOf(shift.startsAt), shift })
+                  }
+                  onEditDay={(date) => {
                     setSheetError(null);
-                    setAssignDate(d);
+                    setDaySheet(date);
                   }}
+                  onApply={(date, turn, roleId) => void handleApply(date, turn, roleId)}
+                  onWithdraw={(applicationId) => void act('cancel_application', { applicationId })}
+                  onOpenRequests={() => setTab('swaps')}
                   onOpenSwap={(sh) => {
                     setSheetError(null);
                     setSwapShift(sh);
@@ -1332,6 +1538,27 @@ export function EquiposScreen({
               hidden={tab !== 'swaps'}
               tabIndex={0}
             >
+              {tab === 'swaps' && snapshot.roles && (
+                <div style={{ marginBottom: 14 }}>
+                  <ApplicationsPanel
+                    t={t}
+                    applications={applications}
+                    rules={rules}
+                    members={snapshot.members}
+                    closings={snapshot.closings}
+                    myMember={myMember}
+                    isAdmin={isAdmin}
+                    busy={busy}
+                    onAccept={handleAcceptApplication}
+                    onReject={(a) =>
+                      void act('resolve_application', { applicationId: a.id, accept: false })
+                    }
+                    onWithdraw={(applicationId) =>
+                      void act('cancel_application', { applicationId })
+                    }
+                  />
+                </div>
+              )}
               {tab === 'swaps' && (
                 <SwapsPanel
                   t={t}
@@ -1355,54 +1582,87 @@ export function EquiposScreen({
               hidden={tab !== 'team'}
               tabIndex={0}
             >
-              {tab === 'team' && isAdmin && planOffer && snapshot.plan?.active && (
-                <SolBanner
-                  kind="ok"
-                  icon="check"
-                  margin="0px 0px 12px"
-                  action={t.t('equipos.planSee')}
-                  onAction={openPlan}
-                >
-                  {t.t('equipos.planStatus', {
-                    date: t.date(asuncionDateOf(snapshot.plan.activeUntil!), {
-                      day: 'numeric',
-                      month: 'long',
-                      year: 'numeric',
-                    }),
-                    used: snapshot.plan.seatsUsed,
-                    seats: snapshot.plan.seats,
-                  })}
-                </SolBanner>
-              )}
-              {tab === 'team' && (
-                <TeamManagementPanel
+              {tab === 'team' && !isAdmin && teamPanel('all')}
+              {tab === 'team' && isAdmin && section === 'menu' && (
+                <AdminMenu
                   t={t}
-                  members={snapshot.members}
-                  shifts={snapshot.shifts}
-                  period={period}
-                  invites={snapshot.invites}
-                  myMember={myMember}
-                  isAdmin={isAdmin}
-                  busy={busy}
-                  expiryDays={inviteExpiryByTeam[activeTeam.id] ?? 7}
-                  onExpiryDaysChange={(days) =>
-                    setInviteExpiryByTeam((current) => ({ ...current, [activeTeam.id]: days }))
-                  }
-                  lastCreatedInvite={
-                    // Once somebody used it, its link is no longer worth copying.
-                    snapshot.invites.some((inv) => inv.id === lastCreatedInvite?.inviteId)
-                      ? lastCreatedInvite
+                  teamName={activeTeam.name}
+                  roles={rules.roles}
+                  peopleCount={snapshot.members.filter((m) => !m.removedAt).length}
+                  specialDays={rules.days.filter((d) => d.date >= today).length}
+                  planSub={
+                    planOffer && snapshot.plan
+                      ? snapshot.plan.active
+                        ? t.t('equipos.planStatus', {
+                            date: t.date(asuncionDateOf(snapshot.plan.activeUntil!), {
+                              day: 'numeric',
+                              month: 'long',
+                              year: 'numeric',
+                            }),
+                            used: snapshot.plan.seatsUsed,
+                            seats: snapshot.plan.seats,
+                          })
+                        : t.t('equipos.planSee')
                       : null
                   }
-                  onDismissInvite={() => setLastCreatedInvite(null)}
-                  onCreateInvite={(days) => void handleCreateInvite(days)}
-                  onRevokeInvite={(inviteId) => void handleRevokeInvite(inviteId)}
-                  onTransferAdmin={(m) => void handleTransferAdmin(m)}
-                  teamName={activeTeam.name}
-                  onRemoveMember={(m) => void handleRemoveMember(m)}
-                  onLeaveTeam={() => void handleExitTeam('leave_team')}
-                  onArchiveTeam={() => void handleExitTeam('archive_team')}
+                  onOpen={setSection}
+                  onOpenPlan={openPlan}
                 />
+              )}
+              {tab === 'team' && isAdmin && section === 'people' && (
+                <SectionPage t={t} title={t.t('equipos.menuPeople')} onBack={backToMenu}>
+                  {teamPanel('people')}
+                </SectionPage>
+              )}
+              {tab === 'team' && isAdmin && section === 'profile' && (
+                <SectionPage t={t} title={t.t('equipos.menuProfile')} onBack={backToMenu}>
+                  <TeamNameForm
+                    key={activeTeam.name}
+                    t={t}
+                    name={activeTeam.name}
+                    busy={busy}
+                    onSave={(name) => void act('rename_team', { name })}
+                  />
+                  {teamPanel('exit')}
+                </SectionPage>
+              )}
+              {tab === 'team' && isAdmin && section === 'roles' && (
+                <SectionPage
+                  t={t}
+                  title={t.t('equipos.menuRoles')}
+                  body={t.t('equipos.rolesBody')}
+                  onBack={backToMenu}
+                >
+                  <RolesPanel
+                    t={t}
+                    roles={rules.roles}
+                    busy={busy}
+                    onEdit={(role, name = '') => {
+                      setSheetError(null);
+                      setRoleSheet({ role, name });
+                    }}
+                  />
+                </SectionPage>
+              )}
+              {tab === 'team' && isAdmin && section === 'days' && (
+                <SectionPage
+                  t={t}
+                  title={t.t('equipos.menuDays')}
+                  body={t.t('equipos.daysBody')}
+                  onBack={backToMenu}
+                >
+                  <DaysPanel
+                    t={t}
+                    days={rules.days}
+                    roles={rules.roles}
+                    today={today}
+                    busy={busy}
+                    onEdit={(date) => {
+                      setSheetError(null);
+                      setDaySheet(date);
+                    }}
+                  />
+                </SectionPage>
               )}
             </div>
 
@@ -1427,7 +1687,17 @@ export function EquiposScreen({
                   busy={busy}
                   onChangePeriod={setPeriod}
                   onCloseMonth={(m) => void handleCloseMonth(m)}
-                />
+                >
+                  <MonthPeople
+                    t={t}
+                    period={period}
+                    shifts={snapshot.shifts}
+                    members={snapshot.members}
+                    roles={rules.roles}
+                    myMember={myMember}
+                    isAdmin={isAdmin}
+                  />
+                </ClosingOrdersPanel>
               )}
             </div>
           </div>
@@ -1470,17 +1740,93 @@ export function EquiposScreen({
         />
       )}
 
-      {assignDate && snapshot && (
-        <AssignShiftSheet
+      {shiftSheet && snapshot && (
+        <ShiftSheet
           t={t}
-          initialDate={assignDate}
+          start={shiftSheet}
           members={snapshot.members}
-          shifts={snapshot.shifts}
+          rules={rules}
           currentUserId={currentUser.id}
           busy={busy}
           error={sheetError}
-          onSubmit={(payload) => void handleAssignShift(payload)}
-          onClose={() => setAssignDate(null)}
+          onSubmit={(draft) => void handleSaveShift(draft)}
+          onClose={() => setShiftSheet(null)}
+        />
+      )}
+
+      {roleSheet && (
+        <RoleSheet
+          t={t}
+          role={roleSheet.role}
+          initialName={roleSheet.name}
+          busy={busy}
+          error={sheetError}
+          onSubmit={(draft) =>
+            void act('save_role', draft, { inSheet: true }).then((ok) => ok && setRoleSheet(null))
+          }
+          onRemove={(role) =>
+            void act('remove_role', { roleId: role.id }, { inSheet: true }).then(
+              (ok) => ok && setRoleSheet(null),
+            )
+          }
+          onClose={() => setRoleSheet(null)}
+        />
+      )}
+
+      {daySheet && snapshot && (
+        <DaySheet
+          t={t}
+          initialDate={daySheet}
+          days={rules.days}
+          roles={rules.roles}
+          closings={snapshot.closings}
+          holidays={rules.holidays}
+          today={today}
+          busy={busy}
+          error={sheetError}
+          onSubmit={(day, announce) => void handleSaveDay(day, announce)}
+          onClear={(date) =>
+            void act('clear_day', { date }, { inSheet: true }).then((ok) => ok && setDaySheet(null))
+          }
+          onClose={() => setDaySheet(null)}
+        />
+      )}
+
+      {noticesOpen && snapshot && (
+        <NoticesSheet
+          t={t}
+          notices={notices}
+          members={snapshot.members}
+          currentUserId={currentUser.id}
+          emailOn={snapshot.emailNotices ?? true}
+          busy={busy}
+          onEmail={(enabled) => void act('set_email', { enabled })}
+          onClose={() => setNoticesOpen(false)}
+        />
+      )}
+
+      {teamsOpen && snapshot && activeTeam && (
+        <TeamsSheet
+          t={t}
+          teams={snapshot.teams}
+          activeId={activeTeam.id}
+          onSelect={(id) => {
+            setTeamsOpen(false);
+            if (id === activeTeam.id) return;
+            setLastCreatedInvite(null);
+            setSection('menu');
+            void loadSnapshot(id);
+          }}
+          onCreate={() => {
+            setTeamsOpen(false);
+            openCreate();
+          }}
+          onJoin={() => {
+            setTeamsOpen(false);
+            setSheetError(null);
+            setJoinOpen(true);
+          }}
+          onClose={() => setTeamsOpen(false)}
         />
       )}
 

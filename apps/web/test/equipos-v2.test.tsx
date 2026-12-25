@@ -467,7 +467,7 @@ describe('EquiposScreen v2 UI states (simulated Auth + RPC)', () => {
     );
     expect(memberHtml).toContain('Monto privado');
     expect(memberHtml).toContain('Pedir cambio');
-    expect(memberHtml).toContain('Cambios (1)');
+    expect(memberHtml).toContain('Pedidos (1)');
     expect(memberHtml).not.toContain('Asignar guardia');
     expect(memberHtml).not.toContain('Quitar guardia');
 

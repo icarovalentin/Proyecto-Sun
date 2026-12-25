@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createTranslator } from '@sun/i18n';
-import { TeamHeroCard, TeamSunSeed, TeamSunTeaser, teamSunMembers } from '../src/equipos/TeamStage';
+import { TeamNowCard } from '../src/equipos/TeamBoard';
+import { TeamSunSeed, TeamSunTeaser, teamSunMembers } from '../src/equipos/TeamStage';
 import { initialsOf, layoutTeamSun } from '../src/equipos/teamSunModel';
 import { MemberRays, TeamAvatar } from '../src/equipos/TeamAvatar';
 import { ClosingOrdersPanel, SwapsPanel, TeamManagementPanel } from '../src/equipos/EquiposPanels';
@@ -88,41 +89,21 @@ describe('Sol del equipo', () => {
     expect(sun[0]?.initials).toBe('AR');
   });
 
-  it('renders the hero with an accessible summary and the on-duty line', () => {
-    const html = renderToStaticMarkup(
-      <TeamHeroCard
-        t={t}
-        teamName="Urgencias Ingavi"
-        role="admin"
-        period="2026-12"
-        members={members}
-        shifts={shifts}
-        currentUserId="u2"
-        nowMs={now}
-      />,
-    );
-    expect(html).toContain('Urgencias Ingavi');
-    expect(html).toContain('SOL DEL EQUIPO · DICIEMBRE');
-    expect(html).toContain('role="img"');
-    expect(html).toContain('Sol del equipo de Diciembre: 3 guardias.');
-    expect(html).toContain('De guardia ahora: Ana Ruiz');
-    expect(html).toContain('sol-teamsun-spin');
-  });
-
-  it('says nobody is on duty when no shift is running', () => {
-    const html = renderToStaticMarkup(
-      <TeamHeroCard
-        t={t}
-        teamName="Urgencias"
-        role="member"
-        period="2026-12"
-        members={members}
-        shifts={shifts}
-        currentUserId="u2"
-        nowMs={Date.parse('2026-12-19T02:00:00Z')}
-      />,
-    );
-    expect(html).toContain('Nadie del equipo está de guardia ahora');
+  it('says who is on duty now and when my next guardia is', () => {
+    const card = (nowMs: number) =>
+      renderToStaticMarkup(
+        <TeamNowCard
+          t={t}
+          teamName="Urgencias Ingavi"
+          members={members}
+          shifts={shifts}
+          myMember={members[1]!}
+          nowMs={nowMs}
+        />,
+      );
+    expect(card(now)).toContain('Ana Ruiz (guardia)');
+    expect(card(now)).toContain('Lunes, 21 dic');
+    expect(card(Date.parse('2026-12-19T02:00:00Z'))).toContain('Nadie en este momento');
   });
 
   it('teaser and seed are decorative suns', () => {

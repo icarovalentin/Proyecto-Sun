@@ -683,6 +683,14 @@
    "status": "concluido"
   },
   {
+   "id": "EX-27",
+   "phase": "EX",
+   "title": "Painel do administrador do Equipos",
+   "what": "Pedido do Icaro em 25/12: quem mantém a equipe define as profissões, quantas pessoas vão em cada plantão (com exceção por dia da semana e por data), os valores por profissão, turno e tipo de dia, e os bônus. A pessoa da equipe pede um lugar livre e o administrador aceita. Toda mudança vira aviso no app e e-mail. A aba Mes mostra quem trabalhou, horas e valores, com planilha para baixar. A tela inicial do Equipos foi refeita. Aviso no celular (push) fica para depois.",
+   "doneWhen": "migração team_admin aplicada, telas no ar na web, função team-mail publicada com a senha de app do Gmail configurada pelo Icaro e a versão nova do Android enviada ao teste.",
+   "status": "andamento"
+  },
+  {
    "id": "V11-1",
    "phase": "V11",
    "title": "Lembretes push 2 h antes",
@@ -1449,6 +1457,10 @@
   }
  ],
  "log": [
+  {
+   "date": "2026-12-25",
+   "text": "EX-27: painel do administrador do Equipos. Profissões com lugares e valores, dias especiais com bônus, pedido de guardia com aceite, avisos no app e por e-mail, e a aba Mes com horas, valores e planilha. A tela inicial ganhou um cartão compacto com quem está de guardia no lugar do sol grande. Percorrido no app com contas de teste e banco local. O e-mail só começa a sair quando o Icaro puser a senha de app do Gmail nos segredos do Supabase (docs/email-smtp.md); no Android chega com a próxima versão."
+  },
   {
    "date": "2026-12-25",
    "text": "F2-1b: versão 8 (1.0) enviada em 25/12 ao teste fechado (Alfa), para todos os testadores da faixa. O Play Console mostra a alteração em análise; aprovada, sai sozinha. O pacote foi gerado do commit 2ee6749 e assinado com o mesmo certificado da versão 7. No emulador só foi conferido que o app abre na tela de entrada; login e as outras telas não foram testados nesta versão. A versão 7 foi aprovada e está disponível aos testadores. O Icaro recebeu o APK da versão 8. Faltam a aprovação do Google e os testes no celular."
