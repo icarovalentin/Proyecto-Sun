@@ -34,10 +34,11 @@ describe('Onboarding Step 1 responsive layout', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Empezar' }));
 
+    // Back to Sun's own (light) theme, not the phone's setting.
     expect(SystemBars.setStyle).toHaveBeenCalledTimes(2);
     expect(SystemBars.setStyle).toHaveBeenLastCalledWith({
       bar: SystemBarType.StatusBar,
-      style: SystemBarsStyle.Default,
+      style: SystemBarsStyle.Light,
     });
   });
 

@@ -26,12 +26,16 @@ const DARK_QUERY = '(prefers-color-scheme: dark)';
  */
 export function syncStatusBarWithTheme() {
   if (Capacitor.getPlatform() !== 'android') return;
-  // SystemBarsStyle.Dark means light content, for a dark background.
-  const style =
-    document.documentElement.dataset.theme === 'dark'
-      ? SystemBarsStyle.Dark
-      : SystemBarsStyle.Light;
-  void SystemBars.setStyle({ bar: SystemBarType.StatusBar, style }).catch(() => {});
+  try {
+    // SystemBarsStyle.Dark means light content, for a dark background.
+    const style =
+      document.documentElement.dataset.theme === 'dark'
+        ? SystemBarsStyle.Dark
+        : SystemBarsStyle.Light;
+    void SystemBars.setStyle({ bar: SystemBarType.StatusBar, style }).catch(() => {});
+  } catch {
+    // The status bar is only looks: never let it stop the theme from applying.
+  }
 }
 
 function setTheme(theme: 'light' | 'dark') {
