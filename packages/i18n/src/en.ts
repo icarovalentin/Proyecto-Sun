@@ -707,6 +707,13 @@ export const en: Catalog = {
   'clash.tag': 'Clashes with {place}',
   'equipos.clashUpcoming':
     '{count, plural, one {One shift in this team clashes with another of yours} other {# shifts in this team clash with others of yours}}',
+  'equipos.overTitle': 'More people than places',
+  'equipos.overBody': "Remove somebody or change that day's places.",
+  'equipos.overDays':
+    '{count, plural, one {One day is over the limit you set} other {# days are over the limit you set}}',
+  'equipos.fullTitle': 'That shift is already full',
+  'equipos.fullBody':
+    '{role} · {day} · {turn}: {filled} of {need}. If that day needs one more person, change the places in “Change this day”.',
   'equipos.clashSee': 'See the day',
   'equipos.colorLabel': 'TEAM COLOR',
   'equipos.colorHint': "Everyone sees this team's shifts in this color on their own calendar.",

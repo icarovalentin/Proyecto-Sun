@@ -1,4 +1,12 @@
-import { dayOfWeek, isWeekend, jornadaOf, type HHMM, type IsoDate, type Period } from '@sun/core';
+import {
+  addDays,
+  dayOfWeek,
+  isWeekend,
+  jornadaOf,
+  type HHMM,
+  type IsoDate,
+  type Period,
+} from '@sun/core';
 import { asuncionDateOf, asuncionPeriodOf, asuncionTimeOf } from './equiposModel';
 import type {
   TeamApplication,
@@ -27,6 +35,30 @@ export interface TeamRules {
 
 export function turnOfShift(shift: Pick<TeamShift, 'startsAt'>): TeamTurn {
   return jornadaOf(asuncionTimeOf(shift.startsAt)) === 'diurna' ? 'day' : 'night';
+}
+
+export interface TurnRef {
+  date: IsoDate;
+  turn: TeamTurn;
+}
+
+/**
+ * Turns a guardia fills, same rule as turns_of() in the database: the one it starts in and every
+ * later one it covers at least half of. A 24-hour guardia fills the day and the night.
+ */
+export function turnsOfShift(shift: Pick<TeamShift, 'startsAt' | 'endsAt'>): TurnRef[] {
+  const date = asuncionDateOf(shift.startsAt);
+  const [hour, minute] = asuncionTimeOf(shift.startsAt).split(':').map(Number);
+  const startHour = hour! + minute! / 60;
+  const endHour = startHour + shiftHours(shift);
+  const turns: TurnRef[] = [{ date, turn: turnOfShift(shift) }];
+  for (let from = startHour < 7 ? 7 : startHour < 19 ? 19 : 31; from + 6 <= endHour; from += 12) {
+    turns.push({
+      date: addDays(date, Math.floor(from / 24)),
+      turn: from % 24 === 7 ? 'day' : 'night',
+    });
+  }
+  return turns;
 }
 
 export function activeRoles(roles: readonly TeamProfession[]): TeamProfession[] {
@@ -92,8 +124,10 @@ export interface RoleCoverage {
   role: TeamProfession;
   need: number;
   shifts: TeamShift[];
-  /** Places still free; never negative when the admin adds somebody extra. */
+  /** Places still free; never negative. */
   free: number;
+  /** People above the limit: guardias from before the limit, or places taken away later. */
+  over: number;
 }
 
 export interface TurnCoverage {
@@ -108,14 +142,24 @@ export function coverageOf(
   rules: Pick<TeamRules, 'roles' | 'days' | 'shifts'>,
   date: IsoDate,
 ): TurnCoverage[] {
-  const own = rules.shifts.filter((s) => asuncionDateOf(s.startsAt) === date);
+  const own = rules.shifts.flatMap((shift) =>
+    turnsOfShift(shift)
+      .filter((o) => o.date === date)
+      .map(({ turn }) => ({ shift, turn })),
+  );
   return TURNS.map((turn) => {
-    const inTurn = own.filter((s) => turnOfShift(s) === turn);
+    const inTurn = own.filter((o) => o.turn === turn).map((o) => o.shift);
     const roles = activeRoles(rules.roles)
       .map((role): RoleCoverage => {
         const shifts = inTurn.filter((s) => roleOfShift(s, rules.roles)?.id === role.id);
         const need = needFor(role, rules.days, date, turn);
-        return { role, need, shifts, free: Math.max(0, need - shifts.length) };
+        return {
+          role,
+          need,
+          shifts,
+          free: Math.max(0, need - shifts.length),
+          over: Math.max(0, shifts.length - need),
+        };
       })
       .filter((c) => c.need > 0 || c.shifts.length > 0);
     const placed = new Set(roles.flatMap((c) => c.shifts.map((s) => s.id)));
@@ -133,6 +177,44 @@ export function freePlaces(coverage: readonly TurnCoverage[], roleId?: string | 
     .flatMap((c) => c.roles)
     .filter((c) => !roleId || c.role.id === roleId)
     .reduce((sum, c) => sum + c.free, 0);
+}
+
+/**
+ * The first turn that already has everybody it asks for, or null when the guardia fits. The server
+ * refuses the same ones: it only looks at the turns the guardia did not fill before the change.
+ */
+export function fullTurnFor(
+  rules: Pick<TeamRules, 'roles' | 'days' | 'shifts'>,
+  next: Pick<TeamShift, 'roleId' | 'role' | 'startsAt' | 'endsAt'>,
+  editing?: TeamShift,
+): (TurnRef & { role: TeamProfession; need: number; filled: number }) | null {
+  const role = roleOfShift(next, rules.roles);
+  if (!role) return null;
+  const before =
+    editing && roleOfShift(editing, rules.roles)?.id === role.id ? turnsOfShift(editing) : [];
+  for (const { date, turn } of turnsOfShift(next)) {
+    if (before.some((b) => b.date === date && b.turn === turn)) continue;
+    const need = needFor(role, rules.days, date, turn);
+    const filled = rules.shifts.filter(
+      (s) =>
+        s.id !== editing?.id &&
+        roleOfShift(s, rules.roles)?.id === role.id &&
+        turnsOfShift(s).some((o) => o.date === date && o.turn === turn),
+    ).length;
+    if (filled >= need) return { date, turn, role, need, filled };
+  }
+  return null;
+}
+
+/** Days from `today` on with more people than places, for the admin to sort out. */
+export function overfullDates(
+  rules: Pick<TeamRules, 'roles' | 'days' | 'shifts'>,
+  today: IsoDate,
+): IsoDate[] {
+  const dates = new Set(rules.shifts.flatMap((s) => turnsOfShift(s).map((o) => o.date)));
+  return [...dates]
+    .filter((d) => d >= today && coverageOf(rules, d).some((c) => c.roles.some((r) => r.over > 0)))
+    .sort();
 }
 
 export function pendingApplications(

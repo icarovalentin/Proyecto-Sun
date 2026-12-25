@@ -716,6 +716,13 @@ export const esPY = {
   'clash.tag': 'Choca con {place}',
   'equipos.clashUpcoming':
     '{count, plural, one {Una guardia de este equipo choca con otra tuya} other {# guardias de este equipo chocan con otras tuyas}}',
+  'equipos.overTitle': 'Hay más personas que lugares',
+  'equipos.overBody': 'Quitá a una persona o cambiá los lugares de ese día.',
+  'equipos.overDays':
+    '{count, plural, one {Un día pasa el límite que definiste} other {# días pasan el límite que definiste}}',
+  'equipos.fullTitle': 'Ese turno ya está completo',
+  'equipos.fullBody':
+    '{role} · {day} · {turn}: {filled} de {need}. Si ese día hace falta otra persona, cambiá los lugares en “Cambiar este día”.',
   'equipos.clashSee': 'Ver el día',
   'equipos.colorLabel': 'COLOR DEL EQUIPO',
   'equipos.colorHint':

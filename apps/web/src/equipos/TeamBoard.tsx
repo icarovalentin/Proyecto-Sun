@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { escapeCsvCell, type IsoDate, type Period } from '@sun/core';
 import type { Translator } from '@sun/i18n';
-import { SolBtn, SolIcon } from '../components/Overlays';
+import { SolBanner, SolBtn, SolIcon } from '../components/Overlays';
 import { downloadFile } from '../data/fileDownload';
 import { DISPLAY, eyebrow } from '../ui/sol';
 import type {
@@ -432,10 +432,24 @@ export function DayCoverage({
             <div key={r.role.id} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               <span style={{ ...eyebrow, display: 'flex', justifyContent: 'space-between' }}>
                 <span>{r.role.name.toUpperCase()}</span>
-                <span style={{ color: r.free > 0 ? 'var(--sol-ink)' : 'var(--ok-ink)' }}>
+                <span
+                  style={{
+                    color:
+                      r.over > 0
+                        ? 'var(--bad-ink)'
+                        : r.free > 0
+                          ? 'var(--sol-ink)'
+                          : 'var(--ok-ink)',
+                  }}
+                >
                   {t.t('equipos.filledOf', { filled: r.shifts.length, need: r.need })}
                 </span>
               </span>
+              {r.over > 0 && isAdmin && (
+                <SolBanner kind="bad" icon="alert" margin="0px" title={t.t('equipos.overTitle')}>
+                  {t.t('equipos.overBody')}
+                </SolBanner>
+              )}
               {r.shifts.map((s) => person(s, false))}
               {vacancy(c.turn, r)}
             </div>

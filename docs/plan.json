@@ -699,6 +699,14 @@
    "status": "andamento"
   },
   {
+   "id": "EX-29",
+   "phase": "EX",
+   "title": "Limite de pessoas por plantão no Equipos",
+   "what": "Pedido do Icaro em 25/12: com um lugar de médico por plantão, dava para colocar dois no mesmo horário. Agora a tela avisa e o banco recusa, ao atribuir, editar ou aceitar pedido. Quem já passava do limite fica sinalizado, sem apagar nada. No calendário da equipe, o dia de hoje fica só com a bolinha preta.",
+   "doneWhen": "migração turn_limit aplicada, telas no ar na web e a versão nova do Android enviada ao teste.",
+   "status": "andamento"
+  },
+  {
    "id": "V11-1",
    "phase": "V11",
    "title": "Lembretes push 2 h antes",
@@ -1465,6 +1473,10 @@
   }
  ],
  "log": [
+  {
+   "date": "2026-12-25",
+   "text": "EX-29: o plantão não aceita mais pessoas do que os lugares definidos, na tela e no banco. A guardia de 24 horas ocupa o dia e a noite. Dias que já passavam do limite são sinalizados ao administrador. O contorno do dia de hoje saiu do calendário da equipe."
+  },
   {
    "date": "2026-12-25",
    "text": "EX-28: cor da equipe no calendário pessoal e aviso repetido de choque de horário, com o calendário pessoal e com outras equipes. O choque pessoal avisa e deixa seguir, e o administrador não fica sabendo dele. Percorrido no app com duas equipes de teste e banco local; no Android chega com a próxima versão."
