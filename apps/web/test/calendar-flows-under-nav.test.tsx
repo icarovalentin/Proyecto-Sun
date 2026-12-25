@@ -93,6 +93,17 @@ async function expectFlowsWithPage(bannerHeight: number) {
     const body = layout.querySelector<HTMLElement>('.sol-cal-body');
     expect(body).not.toBeNull();
     expect(body!.getAttribute('style')).toBeNull();
+    // EX-31: Sun, month and next guardia stay pinned together; the legend comes after the month.
+    const top = layout.querySelector('.sol-cal-top')!;
+    expect(top.querySelector('h1')).not.toBeNull();
+    expect(top.querySelector('.sol-hero-card')).not.toBeNull();
+    expect(top.contains(body)).toBe(false);
+    expect(
+      body!
+        .querySelector('[role="grid"]')!
+        .compareDocumentPosition(body!.querySelector('.sol-cal-legend')!) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   } finally {
     await db.delete();
   }

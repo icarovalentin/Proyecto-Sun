@@ -175,6 +175,11 @@ button {
   margin-inline: auto;
 }
 
+/* The month ends just above the round Calendario button, to leave the days all the height. */
+.sol-main--calendar {
+  padding-bottom: calc(116px + env(safe-area-inset-bottom, 0px));
+}
+
 /* Mobile floating dark pill nav (Main.dc.html) */
 .sol-bottom-nav {
   position: fixed;
@@ -953,6 +958,39 @@ button {
   animation: sol-view-enter 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+/* Sun, the month and the next guardia stay in place; what is under them slides beneath. */
+.sol-cal-top {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 5;
+  background: var(--bg);
+}
+
+/* Keeps the days from showing behind the phone's status bar while they slide. */
+.sol-cal-top::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: env(safe-area-inset-top, 0px);
+  background: var(--bg);
+}
+
+.sol-cal-desktop-top {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  margin-top: -28px;
+  padding: 28px 0 6px;
+  background: var(--bg);
+}
+
+/* Very short screens (or a lot of zoom): a pinned top would leave no room for the month. */
+[data-cal-unpinned] > :is(.sol-cal-top, .sol-cal-desktop-top) {
+  position: static;
+}
+
 .sol-cal-mobile-top {
   display: flex;
   align-items: center;
@@ -1476,6 +1514,71 @@ button {
   color: #d9d3e6;
 }
 
+/* Short phones: a tighter top leaves the height to the days. */
+@media (max-width: 959px) and (max-height: 700px) {
+  .sol-cal-title-wrap {
+    padding-top: 6px;
+  }
+  .sol-cal-title-row .sol-cal-month-picker {
+    min-height: 36px;
+  }
+  .sol-cal-summary {
+    margin-top: 0;
+  }
+  .sol-cal-rail {
+    margin-top: 8px;
+  }
+  .sol-hero-card {
+    padding-block: 8px;
+    border-radius: 20px;
+  }
+  .sol-hero-dial {
+    width: 50px;
+    height: 50px;
+  }
+  .sol-hero-dial .sol-dial-core {
+    inset: 6px;
+  }
+  .sol-hero-body {
+    gap: 1px;
+  }
+}
+
+/* Narrow phones: the day, night and holiday legend stays on one line. */
+@media (max-width: 400px) {
+  .sol-cal-body .sol-cal-legend {
+    gap: 6px 10px;
+    padding-inline: 10px;
+    font-size: 11px;
+  }
+  .sol-cal-body .sol-cal-legend-item {
+    gap: 4px;
+  }
+}
+
+@media (max-width: 345px) {
+  .sol-cal-body .sol-cal-legend-item > svg {
+    display: none;
+  }
+}
+
+/* Tablets: the month uses the width as well. */
+@media (min-width: 600px) and (max-width: 959px) {
+  .sol-cal-layout {
+    max-width: 720px;
+  }
+}
+
+/* Phone on its side: the top moves beside the month. */
+@media (min-width: 600px) and (max-width: 959px) and (max-height: 500px) {
+  .sol-cal-layout[data-cal-layout] {
+    max-width: none;
+    display: grid;
+    grid-template-columns: minmax(230px, 1fr) minmax(0, 2fr);
+    align-items: start;
+  }
+}
+
 /* Primary calendar body (below Hero on mobile; col 1 row 2 on desktop) */
 .sol-cal-body {
   display: flex;
@@ -1489,7 +1592,7 @@ button {
   flex-wrap: wrap;
   align-items: center;
   gap: 14px;
-  padding: 12px 20px 0;
+  padding: 10px 20px 0;
   font-size: 11.5px;
   font-weight: 700;
   color: var(--muted);
@@ -1573,6 +1676,7 @@ button {
   text-align: left;
   display: block;
   width: 100%;
+  scroll-margin-top: calc(var(--cal-top-h, 0px) + 8px);
   transition: transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -1652,8 +1756,26 @@ button {
 .sol-cal-filters {
   display: flex;
   gap: 8px;
-  padding: 8px 6px 0;
-  flex-wrap: wrap;
+  padding: 8px 6px 4px;
+  /* One line whatever the number of institutions, so the days keep their height. */
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.sol-cal-filters::-webkit-scrollbar {
+  display: none;
+}
+
+.sol-cal-filters .sol-filter-chip {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* "Marcar días" stays reachable while the institutions slide beside it. */
+.sol-cal-filters > .sol-filter-chip:last-child {
+  position: sticky;
+  right: 0;
+  box-shadow: 0 0 0 6px var(--bg);
 }
 
 .sol-filter-chip {
@@ -6264,8 +6386,11 @@ button {
 .sol-reg-rest-alert {
   margin: 14px 16px 0;
 }
-.sol-cal-rest-alert {
-  margin: 10px 16px 0;
+.sol-cal-notices {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 10px 10px 0;
 }
 
 .sol-csv-sheet .sol-csv-heading {

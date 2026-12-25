@@ -161,7 +161,7 @@ export function AppShell({
       )}
 
       <div
-        className={`sol-main ${fullscreen ? 'sol-main--fullscreen' : ''} ${bareMain ? 'sol-main--bare' : ''} ${detail ? 'sol-main--detail' : ''}`}
+        className={`sol-main ${fullscreen ? 'sol-main--fullscreen' : ''} ${bareMain ? 'sol-main--bare' : ''} ${route === 'calendario' ? 'sol-main--calendar' : ''} ${detail ? 'sol-main--detail' : ''}`}
       >
         <ScreenSwipeRegion
           disabled={desktop}
