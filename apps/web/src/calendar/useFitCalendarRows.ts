@@ -1,37 +1,50 @@
 import { useLayoutEffect, type RefObject } from 'react';
 
-/** Day squares never grow past their usual mobile size, nor shrink below a comfortable tap target. */
-export const CAL_CELL_MAX_PX = 80;
-export const CAL_CELL_MIN_PX = 44;
+export type CellLimits = { min: number; max: number };
+
+/**
+ * The phone squares take whatever height the screen leaves, small enough for a six-week month on a
+ * short phone and tall enough to fill a tablet.
+ */
+export const CAL_CELL_LIMITS: CellLimits = { min: 24, max: 160 };
+/** The computer squares carry the institution name in each half, so they need more height. */
+export const CAL_DESKTOP_CELL_LIMITS: CellLimits = { min: 56, max: 170 };
+/** Usual size, for when the screen cannot be measured. */
+export const CAL_CELL_DEFAULT_PX = 80;
 /** Space kept between the last week and the floating bottom bar. */
 export const CAL_NAV_CLEARANCE_PX = 8;
+/** With a warning under the calendar, this much of it shows, so people know to scroll to it. */
+export const CAL_NOTICE_PEEK_PX = 24;
+/** A pinned top taller than this share of the screen would leave no room for the month. */
+const PINNED_TOP_MAX_SHARE = 0.6;
 
 export type FitInput = {
   /** Height of the visible screen. */
   viewportHeight: number;
   /** Where the grid starts, measured from the top of the page (not the scrolled view). */
   gridTop: number;
-  /** Space taken at the bottom of the screen (floating bar, safe area, clearance). */
+  /** Space taken under the grid (legend, filters, floating bar, safe area, clearance). */
   bottomReserve: number;
   weeks: number;
   rowGap: number;
   paddingTop: number;
+  limits?: CellLimits;
 };
 
 /**
  * Height of each day square so the whole month fits between where the grid starts and the bottom
- * bar, without scrolling. Clamped to the design size on tall screens and to a minimum tap target on
- * very short ones (there the page still scrolls, as before).
+ * bar, without scrolling. On screens too short even for the smallest squares, the page scrolls.
  */
 export function fitCalendarCellHeight(input: FitInput): number {
   const { viewportHeight, gridTop, bottomReserve, weeks, rowGap, paddingTop } = input;
+  const { min, max } = input.limits ?? CAL_CELL_LIMITS;
   if (weeks <= 0 || !Number.isFinite(viewportHeight) || viewportHeight <= 0) {
-    return CAL_CELL_MAX_PX;
+    return CAL_CELL_DEFAULT_PX;
   }
   const rowsArea =
     viewportHeight - bottomReserve - gridTop - paddingTop - rowGap * Math.max(0, weeks - 1);
   const height = Math.floor(rowsArea / weeks);
-  return Math.min(CAL_CELL_MAX_PX, Math.max(CAL_CELL_MIN_PX, height));
+  return Math.min(max, Math.max(min, height));
 }
 
 function px(value: string): number {
@@ -39,11 +52,23 @@ function px(value: string): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-/** The row of institution chips under the month, so it is not left behind the bar; one line of it. */
-function filtersReserve(grid: HTMLElement): number {
-  const filters = grid.closest('.sol-cal-layout')?.querySelector<HTMLElement>('.sol-cal-filters');
-  // The round Calendario button stands a little above the bar.
-  return filters ? Math.min(filters.offsetHeight, 40) + 14 : 0;
+/** What sits under the month and must stay in view with it: legend, filters, start of a warning. */
+function belowGridReserve(grid: HTMLElement, layout: Element | null): number {
+  const below = layout?.querySelector<HTMLElement>('[data-cal-below]');
+  if (!below) return 0;
+  const height = below.getBoundingClientRect().bottom - grid.getBoundingClientRect().bottom;
+  const notice = layout?.querySelector('[data-cal-notices]') ? CAL_NOTICE_PEEK_PX : 0;
+  return Math.max(0, height) + notice;
+}
+
+/** Bottom padding of the page around the calendar; going past it would make the page scroll. */
+function pagePaddingBottom(grid: HTMLElement): number {
+  let total = 0;
+  for (let el = grid.parentElement; el; el = el.parentElement) {
+    total += px(getComputedStyle(el).paddingBottom);
+    if (el.classList.contains('sol-main')) break;
+  }
+  return total;
 }
 
 /** Space the floating bottom bar takes from the bottom of the screen; little when it is not floating. */
@@ -56,14 +81,16 @@ function bottomReserveFor(viewportHeight: number): number {
 }
 
 /**
- * Mobile calendar: sizes the day squares (through the `--cal-cell-h` variable on the grid's wrapper)
- * so the whole month is visible above the bottom bar on any screen height.
+ * Sizes the day squares (through the `--cal-cell-h` variable on the grid's wrapper) so the whole
+ * month, its legend and the filters are visible on any screen height, without scrolling.
  */
 export function useFitCalendarRows(
   gridRef: RefObject<HTMLElement | null>,
   enabled: boolean,
   rebindKey: string,
+  limits: CellLimits = CAL_CELL_LIMITS,
 ): void {
+  const { min, max } = limits;
   useLayoutEffect(() => {
     const grid = gridRef.current;
     const wrap = grid?.parentElement;
@@ -73,6 +100,7 @@ export function useFitCalendarRows(
       return;
     }
 
+    const layout = grid.closest<HTMLElement>('[data-cal-layout]');
     let frame = 0;
     let last = '';
     const measure = () => {
@@ -83,16 +111,24 @@ export function useFitCalendarRows(
       const height = fitCalendarCellHeight({
         viewportHeight,
         gridTop: grid.getBoundingClientRect().top + window.scrollY,
-        bottomReserve: bottomReserveFor(viewportHeight) + filtersReserve(grid),
+        bottomReserve:
+          Math.max(bottomReserveFor(viewportHeight), pagePaddingBottom(grid)) +
+          belowGridReserve(grid, layout),
         weeks: grid.querySelectorAll('[role="row"]').length,
         rowGap: px(styles.rowGap),
         paddingTop: px(styles.paddingTop),
+        limits: { min, max },
       });
       const next = `${height}px`;
       if (next !== last) {
         last = next;
         wrap.style.setProperty('--cal-cell-h', next);
       }
+      const topHeight = layout?.querySelector<HTMLElement>('[data-cal-top]')?.offsetHeight ?? 0;
+      const pinned = topHeight <= viewportHeight * PINNED_TOP_MAX_SHARE;
+      layout?.toggleAttribute('data-cal-unpinned', !pinned);
+      // Keyboard focus on a day scrolls it clear of the pinned top.
+      wrap.style.setProperty('--cal-top-h', `${pinned ? topHeight : 0}px`);
     };
     const schedule = () => {
       if (frame) return;
@@ -104,7 +140,6 @@ export function useFitCalendarRows(
     window.addEventListener('orientationchange', schedule);
     window.visualViewport?.addEventListener('resize', schedule);
     // Content above the grid (summary, next-guardia card, a warning, fonts loading) moves its top.
-    const layout = grid.closest('.sol-cal-layout');
     const observer =
       typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => schedule());
     if (observer && layout) observer.observe(layout);
@@ -116,5 +151,5 @@ export function useFitCalendarRows(
       window.visualViewport?.removeEventListener('resize', schedule);
       observer?.disconnect();
     };
-  }, [gridRef, enabled, rebindKey]);
+  }, [gridRef, enabled, rebindKey, min, max]);
 }

@@ -13,8 +13,13 @@ import { IconMoon, IconSun } from '../components/Icons';
 /**
  * Desktop calendar, ported 1:1 from docs/visual-reference/html/15-escritorio.html
  * (AEscritorio.dc.html): same markup, inline styles and measures; colors use the theme tokens.
+ * Since EX-31 the legend sits under the month and the day squares take the height of the window.
  */
 const DISPLAY = "'Bricolage Grotesque', sans-serif";
+
+/** On short windows the day number rises to stay in its half, and the pill leaves it room. */
+const NUMBER_TOP = 'clamp(2px, calc(var(--cal-cell-h, 128px) / 4 - 13px), 7px)';
+const NUMBER_GAP = 'clamp(0px, calc((118px - var(--cal-cell-h, 128px)) * 99), 36px)';
 
 const pill = {
   height: 20,
@@ -101,6 +106,7 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
       }}
     >
       <section
+        data-cal-layout=""
         style={{
           flex: '999 1 560px',
           minWidth: 0,
@@ -110,6 +116,8 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
         }}
       >
         <div
+          className="sol-cal-desktop-top"
+          data-cal-top=""
           style={{
             display: 'flex',
             flexWrap: 'wrap',
@@ -144,48 +152,6 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
               <b style={{ color: 'var(--ink)' }}>{t.money(p.summary.total)}</b>{' '}
               {t.t('cal.projected')}
             </span>
-            {p.summary.rateWarning && p.summary.rateWarning.hasWarning && (
-              <div
-                role="alert"
-                aria-live="polite"
-                style={{
-                  marginTop: 8,
-                  padding: '10px 12px',
-                  borderRadius: 12,
-                  background: 'var(--warn-bg)',
-                  border: '1.5px solid var(--warn-line)',
-                  color: 'var(--warn-ink)',
-                  fontSize: 12.5,
-                  fontWeight: 700,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                }}
-              >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <circle cx="12" cy="12" r="10" />
-                  <path d="M12 8v4M12 16h.01" />
-                </svg>
-                <span>
-                  {t.t('cal.rateWarning', {
-                    tipoDia: t.t(`tipoDia.${p.summary.rateWarning.tipoDia}`),
-                    rate: t.money(p.summary.rateWarning.rate),
-                    baseRate: t.money(p.summary.rateWarning.baseRate),
-                    ratio: p.summary.rateWarning.maxRatio.toFixed(1),
-                  })}
-                </span>
-              </div>
-            )}
           </div>
           <div
             className="sol-cal-desktop-nav"
@@ -249,75 +215,6 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
         </div>
 
         <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: 16,
-            fontSize: 12,
-            fontWeight: 700,
-            color: 'var(--muted)',
-          }}
-        >
-          {[true, false].map((top) => (
-            <span key={String(top)} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              {top ? <IconSun size={13} /> : <IconMoon size={13} />}
-              <span
-                style={{
-                  width: 14,
-                  height: 16,
-                  borderRadius: 4,
-                  overflow: 'hidden',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 1.5,
-                  border: '1.5px solid var(--muted)',
-                  boxSizing: 'border-box',
-                }}
-              >
-                <span style={{ flex: 1, background: top ? 'var(--muted)' : undefined }} />
-                <span style={{ flex: 1, background: top ? undefined : 'var(--muted)' }} />
-              </span>
-              {top
-                ? t.t('cal.legendDay', { times: '07–19' })
-                : t.t('cal.legendNight', { times: '19–07' })}
-            </span>
-          ))}
-          {p.institutions.map((inst) => {
-            const active = p.filterInstitutionId === inst.id;
-            const dimmed = p.filterInstitutionId !== null && !active;
-            return (
-              <button
-                key={inst.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => p.onFilter(active ? null : inst.id)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  padding: 0,
-                  border: 'none',
-                  background: 'transparent',
-                  font: 'inherit',
-                  color: active ? 'var(--ink)' : 'inherit',
-                  opacity: dimmed ? 0.45 : 1,
-                }}
-              >
-                <span
-                  style={{ width: 9, height: 9, borderRadius: '50%', background: inst.color }}
-                />
-                {inst.name}
-              </button>
-            );
-          })}
-          <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-            <b style={{ color: 'var(--sol-ink)' }}>8</b>
-            {t.t('cal.legendHoliday')}
-          </span>
-          {p.paintToggle}
-        </div>
-
-        <div
           aria-hidden="true"
           style={{
             display: 'grid',
@@ -368,7 +265,7 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
                       role="gridcell"
                       aria-hidden="true"
                       data-blank-day=""
-                      style={{ height: 128 }}
+                      style={{ height: 'var(--cal-cell-h, 128px)' }}
                     />
                   );
                 }
@@ -387,7 +284,7 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
                     aria-pressed={p.paintMode ? isPainted : extraCellProps['aria-pressed']}
                     style={{
                       position: 'relative',
-                      height: 128,
+                      height: 'var(--cal-cell-h, 128px)',
                       borderRadius: 16,
                       overflow: 'hidden',
                       display: 'flex',
@@ -414,7 +311,7 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
                         display: 'flex',
                         alignItems: 'flex-end',
                         justifyContent: 'flex-end',
-                        padding: '0px 8px 6px 0px',
+                        padding: `0px 8px 6px ${NUMBER_GAP}`,
                         boxSizing: 'border-box',
                       }}
                     >
@@ -502,7 +399,7 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
                     <span
                       style={{
                         position: 'absolute',
-                        top: 7,
+                        top: NUMBER_TOP,
                         left: 7,
                         minWidth: 26,
                         height: 26,
@@ -558,6 +455,117 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
             </div>
           ))}
         </div>
+        <div
+          data-cal-below=""
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: 16,
+            fontSize: 12,
+            fontWeight: 700,
+            color: 'var(--muted)',
+          }}
+        >
+          {[true, false].map((top) => (
+            <span key={String(top)} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              {top ? <IconSun size={13} /> : <IconMoon size={13} />}
+              <span
+                style={{
+                  width: 14,
+                  height: 16,
+                  borderRadius: 4,
+                  overflow: 'hidden',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 1.5,
+                  border: '1.5px solid var(--muted)',
+                  boxSizing: 'border-box',
+                }}
+              >
+                <span style={{ flex: 1, background: top ? 'var(--muted)' : undefined }} />
+                <span style={{ flex: 1, background: top ? undefined : 'var(--muted)' }} />
+              </span>
+              {top
+                ? t.t('cal.legendDay', { times: '07–19' })
+                : t.t('cal.legendNight', { times: '19–07' })}
+            </span>
+          ))}
+          {p.institutions.map((inst) => {
+            const active = p.filterInstitutionId === inst.id;
+            const dimmed = p.filterInstitutionId !== null && !active;
+            return (
+              <button
+                key={inst.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => p.onFilter(active ? null : inst.id)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: 0,
+                  border: 'none',
+                  background: 'transparent',
+                  font: 'inherit',
+                  color: active ? 'var(--ink)' : 'inherit',
+                  opacity: dimmed ? 0.45 : 1,
+                }}
+              >
+                <span
+                  style={{ width: 9, height: 9, borderRadius: '50%', background: inst.color }}
+                />
+                {inst.name}
+              </button>
+            );
+          })}
+          <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+            <b style={{ color: 'var(--sol-ink)' }}>8</b>
+            {t.t('cal.legendHoliday')}
+          </span>
+          {p.paintToggle}
+        </div>
+        {p.summary.rateWarning && p.summary.rateWarning.hasWarning && (
+          <div
+            data-cal-notices=""
+            role="alert"
+            aria-live="polite"
+            style={{
+              padding: '10px 12px',
+              borderRadius: 12,
+              background: 'var(--warn-bg)',
+              border: '1.5px solid var(--warn-line)',
+              color: 'var(--warn-ink)',
+              fontSize: 12.5,
+              fontWeight: 700,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+            }}
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 8v4M12 16h.01" />
+            </svg>
+            <span>
+              {t.t('cal.rateWarning', {
+                tipoDia: t.t(`tipoDia.${p.summary.rateWarning.tipoDia}`),
+                rate: t.money(p.summary.rateWarning.rate),
+                baseRate: t.money(p.summary.rateWarning.baseRate),
+                ratio: p.summary.rateWarning.maxRatio.toFixed(1),
+              })}
+            </span>
+          </div>
+        )}
         {p.children}
       </section>
 
