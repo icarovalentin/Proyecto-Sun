@@ -1408,6 +1408,10 @@
  "log": [
   {
    "date": "2026-12-24",
+   "text": "Android em modo avião mostrava \"No se pudo sincronizar\" em vez de \"Sin internet\" (Questão, no S21). Causa: faltava ao app Android a permissão de ver o estado da rede, e sem ela o app sempre achava que tinha internet. A permissão foi adicionada; é uma permissão comum, que não pede nada à pessoa. Vale a partir do próximo build do Android, fora da versão 6."
+  },
+  {
+   "date": "2026-12-24",
    "text": "Notas da revisão do PR #259 (Robin e Batman): no cadastro das boas-vindas, quando a conta é criada mas a sessão não pode ser guardada no aparelho, agora aparece o mesmo aviso da tela de Entrar (\"Tu cuenta está bien, pero no pudimos guardar la sesión en este dispositivo\"), em vez de \"No pudimos crear tu cuenta\". E o registro do #259 no painel foi corrigido para dizer isso. Não entra na versão 6."
   },
   {
