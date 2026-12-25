@@ -1409,8 +1409,8 @@
    "title": "Endereço #/entrar depois de sair da conta",
    "status": "pausado",
    "since": "2026-12-24",
-   "reason": "Depois de Cerrar sesión a tela de entrada aparece, mas o endereço continua #/calendario (Questão). Corrigir mexe no fluxo de entrar e sair, que o PR #259 está mudando agora.",
-   "unblock": "Mesclar o PR #259; depois, um PR pequeno faz o endereço ir para #/entrar ao sair.",
+   "reason": "Depois de Cerrar sesión a tela de entrada aparece, mas o endereço continua #/calendario (Questão). Corrigir mexe no fluxo de entrar e sair, que o PR #259 acabou de mudar.",
+   "unblock": "Um PR pequeno depois do #259 (já mesclado) faz o endereço ir para #/entrar ao sair, com revisão do Robin.",
    "items": []
   },
   {
