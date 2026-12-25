@@ -79,6 +79,7 @@ import {
   LocalRepository,
   pruneCobroConflicts,
   LockedError,
+  sameContent,
   sameStoredValue,
   SunDatabase,
   syncOnce,
@@ -2149,6 +2150,8 @@ export class SunStore {
           for (const record of records) {
             const id = entity === 'profiles' && this.db.accountId ? this.db.accountId : record.id;
             const previous = await table.get(id);
+            // Importing one's own backup must not fill the trash with versions to choose between.
+            if (previous && sameContent(previous, record)) continue;
             let next = record;
             if (previous && JSON.stringify(previous) !== JSON.stringify(record)) {
               const now = this.clock.now();

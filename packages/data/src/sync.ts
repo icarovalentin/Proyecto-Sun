@@ -70,6 +70,11 @@ function content(record: object) {
   );
 }
 
+/** Two versions of a record that say the same: what changed is only when they were written. */
+export function sameContent(a: object, b: object): boolean {
+  return sameRecord(content(a), content(b));
+}
+
 /**
  * Sends the rows and, when the server refuses the data, halves the batch until only the rows to
  * blame are left out. Without this, one bad row would stop every later change and every download.
@@ -135,7 +140,7 @@ async function runSync(
   const pushesWithoutConfirmation = new Map<Entity, Set<string>>();
 
   async function archive<E extends Entity>(entity: E, local: EntityMap[E], row: EntityMap[E]) {
-    if (sameRecord(content(local), content(row))) return;
+    if (sameContent(local, row)) return;
     // A payment already removed here lost nothing when the server settled its removal differently.
     if (entity === 'cobros' && local.deletedAt) return;
     await db.trash.add({ entity, record: local, lostAt: clock.now(), source: 'sync' });
