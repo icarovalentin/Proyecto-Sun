@@ -6,9 +6,11 @@ import {
   USER_ENTITIES,
   type Entity,
   type EntityMap,
+  type OutboxItem,
   type SunDatabase,
+  type UserEntity,
 } from './db';
-import type { PullPage, RemoteStore } from './remote';
+import { PushRejectedError, type PullPage, type RemoteStore } from './remote';
 import { pruneCobroConflicts } from './cobroConflicts';
 
 export interface SyncReport {
@@ -16,6 +18,25 @@ export interface SyncReport {
   pulled: number;
   /** Local versions that lost to a newer remote edit; kept in the trash. */
   lost: number;
+  /** Rows the server refused in this round; they stay on the device and in the queue. */
+  rejected: number;
+}
+
+/** A refused row is sent again after this long, in case the server's rule or its parent changed. */
+export const REJECTED_RETRY_MS = 6 * 60 * 60 * 1000;
+
+/** Queued changes that wait after a refusal; an edit queues the row again without the mark. */
+export function waitingRejected(items: readonly OutboxItem[], now: string): Set<string> {
+  const key = (item: OutboxItem) => `${item.entity}:${item.id}`;
+  const due = Date.parse(now) - REJECTED_RETRY_MS;
+  const waiting = new Set<string>();
+  for (const item of items) {
+    const at = item.rejectedAt ? Date.parse(item.rejectedAt) : Number.NaN;
+    // A mark in the future comes from a clock that was corrected since: send the row again.
+    if (at > due && at <= Date.parse(now)) waiting.add(key(item));
+  }
+  for (const item of items) if (!item.rejectedAt) waiting.delete(key(item));
+  return waiting;
 }
 
 const PAGE = 500;
@@ -26,13 +47,52 @@ function pendingRecord(db: SunDatabase, entity: Entity, id: string) {
   return db.outbox.where('[entity+id]').equals([entity, id]);
 }
 
-/** Compare record contents, ignoring timestamps used only for versioning and nullable defaults. */
+/**
+ * Compare record contents, ignoring timestamps used only for versioning and nullable defaults. The
+ * server stores hours with two decimals and fills the defaults of fields older records lack.
+ */
 function content(record: object) {
   return Object.fromEntries(
-    Object.entries(record).filter(
-      ([key, value]) => key !== 'updatedAt' && key !== 'createdAt' && value != null,
-    ),
+    Object.entries(record)
+      .filter(
+        ([key, value]) =>
+          key !== 'updatedAt' &&
+          key !== 'createdAt' &&
+          value != null &&
+          !(key === 'bonificacion' && value === 0) &&
+          !(key === 'tipo' && value === 'regular'),
+      )
+      .map(([key, value]) => {
+        if (key === 'deletedAt') return [key, true];
+        if (key === 'hours') return [key, Math.round(Number(value) * 100) / 100];
+        return [key, value];
+      }),
   );
+}
+
+/**
+ * Sends the rows and, when the server refuses the data, halves the batch until only the rows to
+ * blame are left out. Without this, one bad row would stop every later change and every download.
+ */
+async function pushAccepted<E extends UserEntity>(
+  remote: RemoteStore,
+  entity: E,
+  rows: EntityMap[E][],
+): Promise<{ canonical: EntityMap[E][] | null; rejected: string[] }> {
+  try {
+    return { canonical: (await remote.push(entity, rows)) ?? null, rejected: [] };
+  } catch (error) {
+    if (!(error instanceof PushRejectedError)) throw error;
+    if (rows.length === 1) return { canonical: [], rejected: [rows[0]!.id] };
+    const middle = Math.ceil(rows.length / 2);
+    const first = await pushAccepted(remote, entity, rows.slice(0, middle));
+    const second = await pushAccepted(remote, entity, rows.slice(middle));
+    return {
+      canonical:
+        first.canonical && second.canonical ? [...first.canonical, ...second.canonical] : null,
+      rejected: [...first.rejected, ...second.rejected],
+    };
+  }
 }
 
 /** Serializes sync and local account erasure, across tabs when Web Locks is available. */
@@ -71,7 +131,7 @@ async function runSync(
   skip: ReadonlySet<Entity>,
 ): Promise<SyncReport> {
   if (await db.meta.get(ACCOUNT_DELETION_KEY)) throw new Error('account_deleted');
-  const report: SyncReport = { pushed: 0, pulled: 0, lost: 0 };
+  const report: SyncReport = { pushed: 0, pulled: 0, lost: 0, rejected: 0 };
   const pushesWithoutConfirmation = new Map<Entity, Set<string>>();
 
   async function archive<E extends Entity>(entity: E, local: EntityMap[E], row: EntityMap[E]) {
@@ -86,33 +146,43 @@ async function runSync(
     if (skip.has(entity)) continue;
     const table = db.entityTable(entity);
     const { items, ids, rows } = await db.transaction('r', [table, db.outbox], async () => {
-      const items = await db.outbox
+      const queued = await db.outbox
         .where('[entity+id]')
         .between([entity, ''], [entity, '\uffff'])
         .toArray();
+      const waiting = waitingRejected(queued, clock.now());
+      const items = queued.filter((item) => !waiting.has(`${item.entity}:${item.id}`));
       const ids = [...new Set(items.map((item) => item.id))];
       return { items, ids, rows: await table.bulkGet(ids) };
     });
     if (!items.length) continue;
     if (!rows.every((row) => row !== undefined))
       throw new Error(`push ${entity}: missing queued row`);
-    const canonical = await remote.push(entity, rows);
+    const { canonical, rejected } = await pushAccepted(remote, entity, rows);
+    const refused = new Set(rejected);
     if (canonical) {
       const confirmed = new Set(canonical.map((row) => row.id));
+      const accepted = ids.filter((id) => !refused.has(id));
       if (
-        canonical.length !== ids.length ||
-        confirmed.size !== ids.length ||
-        ids.some((id) => !confirmed.has(id))
+        canonical.length !== accepted.length ||
+        confirmed.size !== accepted.length ||
+        accepted.some((id) => !confirmed.has(id))
       ) {
         throw new Error(`push ${entity}: incomplete server confirmation`);
       }
     } else if (db.accountId) {
       throw new Error(`push ${entity}: missing server confirmation`);
     } else {
-      pushesWithoutConfirmation.set(entity, new Set(ids));
+      pushesWithoutConfirmation.set(entity, new Set(ids.filter((id) => !refused.has(id))));
     }
     await db.transaction('rw', [table, db.outbox, db.trash], async () => {
-      await db.outbox.bulkDelete(items.map((item) => item.seq!));
+      const rejectedAt = clock.now();
+      await db.outbox.bulkDelete(
+        items.filter((item) => !refused.has(item.id)).map((item) => item.seq!),
+      );
+      for (const item of items) {
+        if (refused.has(item.id)) await db.outbox.update(item.seq!, { rejectedAt });
+      }
       for (const row of canonical ?? []) {
         if (await pendingRecord(db, entity, row.id).count()) continue;
         const local = await table.get(row.id);
@@ -120,7 +190,8 @@ async function runSync(
         await table.put(row);
       }
     });
-    report.pushed += rows.length;
+    report.pushed += rows.length - refused.size;
+    report.rejected += refused.size;
   }
 
   for (const entity of ALL_ENTITIES) {

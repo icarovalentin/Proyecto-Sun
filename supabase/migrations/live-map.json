@@ -11,7 +11,8 @@
     "20261208000000_guardia_cobertura": "20261208153103_guardia_cobertura",
     "20261223000000_pagos_parciales": "20261223092622_pagos_parciales",
     "20261223010000_pagos_within_total": "20261224021207_pagos_within_total",
-    "20261225000000_teams_completion_plan": "20261225061413_teams_completion_plan"
+    "20261225000000_teams_completion_plan": "20261225061413_teams_completion_plan",
+    "20261225120000_security_review": "20261225074752_security_review"
   },
   "allowMissingLive": ["20261202000000_init", "20261202010000_grants"]
 }

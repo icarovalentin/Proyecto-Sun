@@ -19,6 +19,7 @@ import {
   type SunDatabase,
   type UserEntity,
 } from './db';
+import { waitingRejected } from './sync';
 
 /** R12: a guardia of a paid batch cannot be changed until the cobro is removed. */
 export class LockedError extends Error {
@@ -454,5 +455,12 @@ export class LocalRepository {
 
   async pendingChanges(): Promise<number> {
     return this.db.outbox.count();
+  }
+
+  /** Queued changes the server refused and that the next round will not send again yet. */
+  async rejectedChanges(): Promise<number> {
+    const items = await this.db.outbox.toArray();
+    const waiting = waitingRejected(items, this.clock.now());
+    return items.filter((item) => waiting.has(`${item.entity}:${item.id}`)).length;
   }
 }

@@ -144,6 +144,8 @@ export interface TeamActionPayloads {
   leave_team: { requestId: string; teamId: string };
   archive_team: { requestId: string; teamId: string };
   cancel_shift: { requestId: string; teamId: string; shiftId: string };
+  /** Withdraws a swap nobody answered: whoever asked for it, or the admin. */
+  cancel_swap: { requestId: string; teamId: string; swapId: string };
 }
 
 export interface TeamActionResults {
@@ -160,14 +162,16 @@ export interface TeamActionResults {
   leave_team: { teamId: string; left: true };
   archive_team: { teamId: string; archived: true };
   cancel_shift: { shiftId: string; cancelled: true };
+  cancel_swap: { swapId: string; status: 'cancelled' };
 }
 
-/** Actions served by `sun_team_manage` (migration teams_completion_plan); the rest go to `sun_team_action`. */
+/** Actions served by `sun_team_manage` (teams_completion_plan, security_review); the rest go to `sun_team_action`. */
 export const MANAGE_ACTIONS: ReadonlySet<TeamActionName> = new Set<TeamActionName>([
   'remove_member',
   'leave_team',
   'archive_team',
   'cancel_shift',
+  'cancel_swap',
 ]);
 
 export type TeamActionName = keyof TeamActionPayloads;

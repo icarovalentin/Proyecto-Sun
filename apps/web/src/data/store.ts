@@ -19,6 +19,7 @@ import {
   findCobro,
   holidayLookupContract,
   isGuardiaLocked,
+  isTariffBlocked,
   preview,
   periodOf,
   randomIds,
@@ -92,6 +93,7 @@ import {
 import { clearRegistroSubmission } from '../guardias/registroRecovery';
 import { PARTIAL_PAYMENTS_ENABLED } from '../features';
 import type { ThemeMode } from '../theme';
+import { InvalidBackupError, readBackup } from './backupImport';
 import {
   getNativeSqliteBridge,
   persistToNative,
@@ -344,6 +346,8 @@ export interface SunState {
   validatedCalendars: ValidatedCalendar[];
   batches: Batch[];
   pendingChanges: number;
+  /** Of those, the ones the server refused; they wait and do not start a sync by themselves. */
+  rejectedChanges: number;
   conflicts: TrashItem[];
   /** F3-4: payments set aside because the batch was marked on two devices (see liveCobroConflicts). */
   cobroConflicts: CobroConflict[];
@@ -384,6 +388,7 @@ function buildInitialState(nowDate: () => Date): SunState {
     validatedCalendars: [],
     batches: [],
     pendingChanges: 0,
+    rejectedChanges: 0,
     conflicts: [],
     cobroConflicts: [],
   };
@@ -522,6 +527,7 @@ export class SunStore {
       pagos,
       holidays,
       pendingChanges,
+      rejectedChanges,
       prefsItem,
       signupProgress,
       conflicts,
@@ -535,6 +541,7 @@ export class SunStore {
       this.repo.list('pagos'),
       this.repo.list('holidays', { includeDeleted: true }),
       this.repo.pendingChanges(),
+      this.repo.rejectedChanges(),
       this.db.meta.get(PREFS_KEY),
       this.db.meta.get(SIGNUP_PROGRESS_KEY),
       this.db.trash.toArray(),
@@ -631,6 +638,7 @@ export class SunStore {
       validatedCalendars: userCalendars,
       batches,
       pendingChanges,
+      rejectedChanges,
       conflicts,
       cobroConflicts: liveCobroConflicts(conflicts, allCobros),
     };
@@ -779,9 +787,31 @@ export class SunStore {
 
   /** Deletes the institution and its guardias (ref 30). Refuses if any guardia is in a paid batch. */
   async removeInstitution(id: string): Promise<void> {
-    const own = this.state.guardias.filter((g) => g.institutionId === id);
-    for (const g of own) await this.repo.removeGuardia(g.id);
-    await this.repo.remove('institutions', id);
+    // All or nothing: a paid batch found halfway must not leave part of the guardias removed.
+    await this.db.transaction(
+      'rw',
+      [
+        this.db.guardias,
+        this.db.cobros,
+        this.db.pagos,
+        this.db.institutions,
+        this.db.outbox,
+        this.db.meta,
+      ],
+      async () => {
+        const own = (await this.db.guardias.where('institutionId').equals(id).toArray()).filter(
+          (g) => !g.deletedAt,
+        );
+        const cobros = await this.repo.list('cobros');
+        const locked = own.find((g) => isGuardiaLocked(g, cobros));
+        if (locked) throw new LockedError(locked.id);
+        for (const g of own) await this.repo.remove('guardias', g.id);
+        for (const pago of await this.repo.list('pagos')) {
+          if (pago.institutionId === id) await this.repo.remove('pagos', pago.id);
+        }
+        await this.repo.remove('institutions', id);
+      },
+    );
     await this.refreshAndPersist();
   }
 
@@ -1580,7 +1610,6 @@ export class SunStore {
     );
 
     // Check if blocked using V5 contract
-    const { isTariffBlocked } = await import('@sun/core');
     const blocked = isTariffBlocked(country, year, holidayTable, date, validatedCalendar);
 
     if (!blocked) return null;
@@ -2037,66 +2066,21 @@ export class SunStore {
     rawText: string,
     opts?: { replace?: boolean },
   ): Promise<{ institutions: number; guardias: number; cobros: number }> {
-    let parsed: unknown;
+    let backup: SunBackup;
     try {
-      parsed = JSON.parse(rawText);
-    } catch {
-      throw new ValidationException(['ajustes.importError']);
-    }
-    if (
-      typeof parsed !== 'object' ||
-      parsed === null ||
-      (parsed as SunBackup).version !== 1 ||
-      !Array.isArray((parsed as SunBackup).institutions) ||
-      !Array.isArray((parsed as SunBackup).guardias) ||
-      !Array.isArray((parsed as SunBackup).cobros)
-    ) {
-      throw new ValidationException(['ajustes.importError']);
-    }
-    const backup = parsed as SunBackup;
-    try {
-      for (const inst of backup.institutions) {
-        if (!inst || typeof inst !== 'object' || validateInstitution(inst).length) {
-          throw new ValidationException(['ajustes.importError']);
-        }
-      }
-      for (const g of backup.guardias) {
-        if (!g || typeof g !== 'object' || validateGuardia(g).length) {
-          throw new ValidationException(['ajustes.importError']);
-        }
-      }
-      for (const c of backup.cobros) {
-        if (!c || typeof c !== 'object' || validateCobro(c).length) {
-          throw new ValidationException(['ajustes.importError']);
-        }
-      }
-      if (backup.pagos !== undefined && !Array.isArray(backup.pagos)) {
-        throw new ValidationException(['ajustes.importError']);
-      }
-      for (const p of backup.pagos ?? []) {
-        if (!p || typeof p !== 'object' || validatePago(p).length) {
-          throw new ValidationException(['ajustes.importError']);
-        }
-      }
-      if (backup.cobroPhotos !== undefined) {
-        const cobroIds = new Set(backup.cobros.map((c) => c.id));
-        if (
-          !Array.isArray(backup.cobroPhotos) ||
-          backup.cobroPhotos.some((p) => !isValidCobroPhoto(p) || !cobroIds.has(p.cobroId))
-        ) {
-          throw new ValidationException(['ajustes.importError']);
-        }
+      backup = await readBackup(rawText, {
+        accountId: this.db.accountId,
+        now: this.clock.now(),
+        storedIds: async (entity) =>
+          new Set(await this.db.entityTable(entity).toCollection().primaryKeys()),
+      });
+      if (backup.cobroPhotos?.some((photo) => !isValidCobroPhoto(photo))) {
+        throw new InvalidBackupError('invalid_photo');
       }
     } catch (err) {
-      if (err instanceof ValidationException) throw err;
+      if (!(err instanceof InvalidBackupError)) throw err;
       throw new ValidationException(['ajustes.importError']);
     }
-
-    const validRecord = (record: { id: string; createdAt: string; updatedAt: string }) =>
-      typeof record?.id === 'string' &&
-      record.id.length > 0 &&
-      Number.isFinite(Date.parse(record.createdAt)) &&
-      Number.isFinite(Date.parse(record.updatedAt));
     const groups = [
       ['profiles', backup.profile ? [backup.profile] : []],
       ['institutions', backup.institutions],
@@ -2104,14 +2088,6 @@ export class SunStore {
       ['cobros', backup.cobros],
       ['pagos', backup.pagos ?? []],
     ] as const;
-    for (const [, records] of groups) {
-      if (records.some((record) => !validRecord(record))) {
-        throw new ValidationException(['ajustes.importError']);
-      }
-      if (new Set(records.map((record) => record.id)).size !== records.length) {
-        throw new ValidationException(['ajustes.importError']);
-      }
-    }
 
     await withSyncLock(this.db, () =>
       this.db.transaction('rw', this.db.tables, async () => {
@@ -2273,11 +2249,6 @@ export class SunStore {
       country,
       periodYear,
     );
-    const ratingContext: RatingContext = {
-      holidays: holidayLookupContract(country, holidays, validatedCalendar),
-      weekendDays: COUNTRIES[country].weekendDays,
-    };
-
     // Build preview from in-memory state - filter for recalculable guardias only
     const recalculableGuardias = this.state.guardias.filter(
       (g) =>
@@ -2288,31 +2259,17 @@ export class SunStore {
         !isGuardiaLocked(g, cobros),
     );
 
-    const previewChanges = recalculableGuardias
-      .map((g) => {
-        const p = preview(
-          inst.rates,
-          {
-            date: g.date,
-            start: g.start,
-            end: g.end,
-            bonificacion: g.bonificacion ?? 0,
-            holidayOverride: g.holidayOverride ?? null,
-          },
-          ratingContext,
-        );
-        return {
-          guardiaId: g.id,
-          date: g.date,
-          oldAmount: g.amount,
-          newAmount: p.suggestedAmount,
-          oldRate: g.rate,
-          newRate: p.rate,
-          tipoDia: p.tipoDia,
-          jornada: p.jornada,
-        };
-      })
-      .filter((p) => p.oldAmount !== p.newAmount);
+    const previewChanges = recalculableGuardias.flatMap((g) => {
+      const next = repriceGuardia(
+        g,
+        inst,
+        this.state.institutions,
+        holidays,
+        validatedCalendar,
+        country,
+      );
+      return next && next.suggestedAmount !== g.amount ? [recalculatedChange(g, next)] : [];
+    });
 
     // Build preview snapshot with ALL guardia versions and IDs in the period (including manual, locked)
     // This allows detecting: pre-existing manual guardias (not "new"), physical deletions, and edits
@@ -2335,6 +2292,7 @@ export class SunStore {
       guardiaVersions,
       guardiaIds,
       institutionRates: inst.rates,
+      pricingRates: pricingRates(allGuardiasInPeriod, this.state.institutions),
       countryCode: country,
       holidaysSnapshot,
       weekendDays,
@@ -2392,6 +2350,7 @@ export class SunStore {
           const currentCobros = await this.repo.list('cobros');
           const allGuardias = await this.repo.list('guardias', { includeDeleted: true });
           const currentInstitution = await this.repo.get('institutions', institutionId);
+          const currentInstitutions = await this.repo.list('institutions');
           const currentProfiles = await this.repo.list('profiles');
           const currentHolidays = await this.repo.list('holidays', { includeDeleted: true });
           if (!currentInstitution) {
@@ -2420,7 +2379,17 @@ export class SunStore {
               snapshotRates.diurna.finde !== currentRates.diurna.finde ||
               snapshotRates.diurna.feriado !== currentRates.diurna.feriado ||
               JSON.stringify(snapshotRates.nocturna) !== JSON.stringify(currentRates.nocturna);
-            if (ratesChanged) {
+            const shownRates = previewSnapshot.pricingRates;
+            const originalRatesChanged =
+              shownRates !== undefined &&
+              !sameStoredValue(
+                shownRates,
+                pricingRates(
+                  allGuardias.filter((g) => expectedGuardiaIds.includes(g.id) && !g.deletedAt),
+                  currentInstitutions,
+                ),
+              );
+            if (ratesChanged || originalRatesChanged) {
               throw new ValidationException(['error.recalculate.ratesChanged']);
             }
           }
@@ -2500,65 +2469,26 @@ export class SunStore {
 
           // Re-generate preview from FRESH data to ensure we apply to current state
           // Use currentInstitution.rates (from DB inside transaction) not stale inst.rates
-          const freshPreviewChanges = currentGuardias
-            .map((g) => {
-              const p = preview(
-                currentInstitution.rates,
-                {
-                  date: g.date,
-                  start: g.start,
-                  end: g.end,
-                  bonificacion: g.bonificacion ?? 0,
-                  holidayOverride: g.holidayOverride ?? null,
-                },
-                ratingContext,
-              );
-              return {
-                guardiaId: g.id,
-                date: g.date,
-                oldAmount: g.amount,
-                newAmount: p.suggestedAmount,
-                oldRate: g.rate,
-                newRate: p.rate,
-                tipoDia: p.tipoDia,
-                jornada: p.jornada,
-              };
-            })
-            .filter((p) => p.oldAmount !== p.newAmount);
+          const repriced = currentGuardias.flatMap((g) => {
+            const next = repriceGuardia(
+              g,
+              currentInstitution,
+              currentInstitutions,
+              currentHolidays,
+              validatedCalendar,
+              currentProfiles[0]?.countryCode ?? DEFAULT_COUNTRY,
+            );
+            return next && next.suggestedAmount !== g.amount ? [touch(g, next, this.clock)] : [];
+          });
 
           // If fresh preview is empty but original preview had items, it means a concurrent edit
           // (e.g., someone made a guardia manual) - this should have been caught by the version check above,
           // but as a safety net, throw concurrent edit error
-          if (freshPreviewChanges.length === 0 && previewChanges.length > 0) {
+          if (repriced.length === 0 && previewChanges.length > 0) {
             throw new ValidationException(['error.recalculate.concurrentEdit']);
           }
 
-          updatedGuardias = currentGuardias
-            .map((g) => {
-              const p = preview(
-                currentInstitution.rates,
-                {
-                  date: g.date,
-                  start: g.start,
-                  end: g.end,
-                  bonificacion: g.bonificacion ?? 0,
-                  holidayOverride: g.holidayOverride ?? null,
-                },
-                ratingContext,
-              );
-              if (g.amount === p.suggestedAmount) return g; // No change
-              return touch(
-                g,
-                {
-                  amount: p.suggestedAmount,
-                  rate: p.rate,
-                  suggestedAmount: p.suggestedAmount,
-                  amountIsManual: false,
-                },
-                this.clock,
-              );
-            })
-            .filter((g) => g.amount !== currentGuardias.find((og) => og.id === g.id)?.amount);
+          updatedGuardias = repriced;
 
           // Build history entries for audit trail
           const historyEntries = updatedGuardias.map((g) => {
@@ -2636,7 +2566,72 @@ export interface RecalculatePreviewSnapshot {
   guardiaVersions: Record<string, string>; // guardiaId -> updatedAt at preview time
   guardiaIds: string[]; // Exact set of guardia IDs that were in the preview
   institutionRates: Rates; // Institution rates at preview time to detect changes
+  pricingRates?: Record<string, Rates>; // Rates of the original institutions that price coverages
   countryCode: CountryCode; // Profile country code at preview time
   holidaysSnapshot: readonly HolidaySnapshotRow[]; // Canonical snapshot of holidays table at preview time
   weekendDays: readonly number[]; // Weekend days at preview time
+}
+
+/**
+ * What a guardia is worth with today's rates, priced like when it is saved: a coverage uses its
+ * original institution's table. Null when it cannot be priced (unknown original institution or an
+ * uncertain holiday date), so it is left as it is.
+ */
+function repriceGuardia(
+  g: Guardia,
+  institution: Institution,
+  institutions: readonly Institution[],
+  holidays: readonly Holiday[],
+  validatedCalendar: ValidatedCalendar | null,
+  country: CountryCode,
+) {
+  const pricingInstitution = findPricingInstitution(
+    institution,
+    institutions,
+    g.institucionOriginalId,
+  );
+  const holidayTable = holidays as readonly HolidayRow[];
+  const year = Number(g.date.slice(0, 4));
+  if (
+    !pricingInstitution ||
+    isTariffBlocked(country, year, holidayTable, g.date, validatedCalendar)
+  ) {
+    return null;
+  }
+  return snapshotV5({
+    institution,
+    shift: {
+      date: g.date,
+      start: g.start,
+      end: g.end,
+      bonificacion: g.bonificacion ?? 0,
+      holidayOverride: g.holidayOverride ?? null,
+    },
+    holidayTable,
+    validatedCalendar,
+    country,
+    pricingInstitution,
+  });
+}
+
+function recalculatedChange(g: Guardia, next: NonNullable<ReturnType<typeof repriceGuardia>>) {
+  return {
+    guardiaId: g.id,
+    date: g.date,
+    oldAmount: g.amount,
+    newAmount: next.suggestedAmount,
+    oldRate: g.rate,
+    newRate: next.rate,
+    tipoDia: next.tipoDia,
+    jornada: next.jornada,
+  };
+}
+
+/** The rate tables of the other institutions that price some of these guardias. */
+function pricingRates(
+  guardias: readonly Guardia[],
+  institutions: readonly Institution[],
+): Record<string, Rates> {
+  const ids = new Set(guardias.map((g) => g.institucionOriginalId).filter(Boolean));
+  return Object.fromEntries(institutions.filter((i) => ids.has(i.id)).map((i) => [i.id, i.rates]));
 }
