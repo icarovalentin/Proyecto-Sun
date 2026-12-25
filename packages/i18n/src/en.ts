@@ -995,6 +995,8 @@ export const en: Catalog = {
   'logout.pending':
     'There {count, plural, one {is <b># unsynced change</b>} other {are <b># unsynced changes</b>}}. Wait for a connection or they will be lost.',
   'logout.confirm': 'Sign out',
+  'logout.busy': 'Signing out…',
+  'logout.busyNote': 'One moment, keep Sun open.',
   'empty.calSub': 'No shifts this month',
   'empty.calTitle': 'Your month is free',
   'empty.calBody': 'Tap a calendar day to log your first shift. Sun calculates what you will earn.',

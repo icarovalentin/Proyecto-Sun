@@ -914,6 +914,16 @@ button {
   }
 }
 
+/* "Cerrando sesión…" on the sign-out sheet. */
+.sol-busy-spin {
+  animation: spin 0.9s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sol-busy-spin {
+    animation: none;
+  }
+}
+
 .sol-cal-layout {
   max-width: 480px;
   margin-inline: auto;

@@ -495,13 +495,13 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
           pendingText={t.t('logout.pending', { count: pendingChanges })}
           confirmLabel={t.t('logout.confirm')}
           cancelLabel={t.t('common.cancel')}
-          onConfirm={() => {
+          busyLabel={t.t('logout.busy')}
+          busyNote={t.t('logout.busyNote')}
+          onConfirm={async () => {
+            await auth.signOut();
+            await store.wipeLocalData();
             setLogoutOpen(false);
-            void (async () => {
-              await auth.signOut();
-              await store.wipeLocalData();
-              onNavigate('calendario');
-            })();
+            onNavigate('calendario');
           }}
           onClose={() => setLogoutOpen(false)}
         />

@@ -21,7 +21,8 @@ export interface PerfilDesktopProps {
   onNavigate: (route: AppRoute, opts?: { institutionId?: string }) => void;
   onOpenGestureDemo?: () => void;
   onSelectTheme: (theme: ThemeMode) => void;
-  onConfirmLogout: () => void;
+  /** Signs out; the sheet shows "Cerrando sesión…" until it is done. */
+  onConfirmLogout: () => Promise<unknown>;
   /** The AVISOS controls (V11-1), shown between Apariencia and Tus datos. */
   alertsSlot?: ReactNode;
 }
@@ -534,9 +535,11 @@ export function PerfilDesktop({
           pendingText={t.t('logout.pending', { count: pendingChanges })}
           confirmLabel={t.t('logout.confirm')}
           cancelLabel={t.t('common.cancel')}
-          onConfirm={() => {
+          busyLabel={t.t('logout.busy')}
+          busyNote={t.t('logout.busyNote')}
+          onConfirm={async () => {
+            await onConfirmLogout();
             setLogoutOpen(false);
-            onConfirmLogout();
           }}
           onClose={() => setLogoutOpen(false)}
         />

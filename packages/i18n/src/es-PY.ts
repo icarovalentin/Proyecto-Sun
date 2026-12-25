@@ -1010,6 +1010,8 @@ export const esPY = {
   'logout.pending':
     'Hay <b>{count, plural, one {# cambio} other {# cambios}}</b> sin subir. Esperá a tener conexión o se pierden.',
   'logout.confirm': 'Cerrar sesión',
+  'logout.busy': 'Cerrando sesión…',
+  'logout.busyNote': 'Un momento, no cierres Sun.',
   'empty.calSub': 'Sin guardias este mes',
   'empty.calTitle': 'Tu mes está libre',
   'empty.calBody':

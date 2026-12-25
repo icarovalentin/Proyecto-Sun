@@ -182,7 +182,7 @@ describe('Solsticio desktop layouts 47–51', () => {
         minRate={() => 75_000}
         onNavigate={() => {}}
         onSelectTheme={() => {}}
-        onConfirmLogout={() => {}}
+        onConfirmLogout={async () => {}}
       />,
     );
 
@@ -212,7 +212,7 @@ describe('Solsticio desktop layouts 47–51', () => {
         minRate={() => 0}
         onNavigate={() => {}}
         onSelectTheme={() => {}}
-        onConfirmLogout={() => {}}
+        onConfirmLogout={async () => {}}
       />,
     );
 
