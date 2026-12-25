@@ -15,7 +15,6 @@ import {
   type Institution,
   type IsoDate,
   type Period,
-  checkMonthRateWarning,
 } from '@sun/core';
 
 export interface CalendarInstitution {
@@ -105,7 +104,6 @@ export interface MonthSummary {
   count: number;
   hours: number;
   total: Amount;
-  rateWarning?: MonthRateWarning;
 }
 
 export interface NextGuardiaInfo {
@@ -237,7 +235,6 @@ export function monthSummary(
   period: Period,
   guardias: readonly Guardia[],
   filterInstitutionId: string | null,
-  institutions?: readonly Institution[],
 ): MonthSummary {
   const filtered = guardias.filter(
     (g) =>
@@ -249,22 +246,10 @@ export function monthSummary(
   const hours = filtered.reduce((h, g) => h + g.hours, 0);
   const count = filtered.length;
 
-  let rateWarning: MonthRateWarning | undefined;
-  if (filterInstitutionId && institutions) {
-    const inst = institutions.find((i) => i.id === filterInstitutionId);
-    if (inst) {
-      const warning = checkMonthRateWarning(inst.rates, guardias, filterInstitutionId, period);
-      if (warning) {
-        rateWarning = warning;
-      }
-    }
-  }
-
   return {
     count,
     hours,
     total,
-    rateWarning,
   };
 }
 

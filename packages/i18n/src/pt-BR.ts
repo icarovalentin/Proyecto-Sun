@@ -726,7 +726,9 @@ export const ptBR: Catalog = {
   'equipos.noticesTitle': 'Avisos',
   'equipos.noticesUnread': 'Avisos: {count, plural, one {# novo} other {# novos}}',
   'equipos.noticesEmpty':
-    'Aqui fica o que muda nas suas equipes: plantões atribuídos, trocas, pedidos e dias especiais.',
+    'Aqui ficam os avisos do seu calendário, como jornadas seguidas sem descanso, e o que muda nas suas equipes.',
+  'notice.mine': 'Seu calendário',
+  'notice.rateTitle': 'Confira a tarifa de {inst}',
   'equipos.someone': 'Alguém da equipe',
   'equipos.noticesToday': 'Hoje',
   'equipos.noticeNew': 'Novo',
@@ -1644,7 +1646,6 @@ export const ptBR: Catalog = {
   'rest.moreStreaks':
     '+ {count, plural, one {# sequência a mais} other {# sequências a mais}} neste período',
   'rest.range': 'de {start} a {end}',
-  'rest.viewDay': 'Ver dia',
   'exportCsv.openAction': 'Exportar CSV / Excel',
   'exportCsv.ajustesRow': 'Exportar planilha (CSV / Excel)',
   'exportCsv.sheetTitle': 'Exportar planilha',

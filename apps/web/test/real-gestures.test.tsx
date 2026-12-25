@@ -626,14 +626,8 @@ it.each(['mobile', 'desktop'])(
         <CalendarioScreen initialPeriod="2027-01" onNavigate={vi.fn()} />
       </SunProvider>,
     );
-    const title = screen.getByText('Jornadas seguidas sin descanso');
-    expect(title.closest('[role="status"]')).toBeTruthy();
-    expect(
-      screen.getByRole('grid').compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Ver día' }));
-    expect(
-      screen.getByRole('grid').querySelector('[data-date="2026-12-31"][aria-selected="true"]'),
-    ).toBeTruthy();
+    // EX-32: once saved, the bell tells it; nothing is left under the month.
+    expect(screen.getByRole('grid')).toBeTruthy();
+    expect(screen.queryByText('Jornadas seguidas sin descanso')).toBeNull();
   },
 );

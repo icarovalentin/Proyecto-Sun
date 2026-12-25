@@ -7,7 +7,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   CAL_CELL_DEFAULT_PX,
   CAL_CELL_LIMITS,
-  CAL_NOTICE_PEEK_PX,
   fitCalendarCellHeight,
   useFitCalendarRows,
 } from '../src/calendar/useFitCalendarRows';
@@ -58,7 +57,6 @@ function Grid({ enabled, weeks, notice }: { enabled: boolean; weeks: number; not
         </div>
       </div>
       <div data-cal-below="" />
-      {notice && <div data-cal-notices="" />}
     </div>
   );
 }
@@ -114,7 +112,7 @@ describe('useFitCalendarRows', () => {
     else delete (window as { innerHeight?: number }).innerHeight;
   });
 
-  it('leaves room for the legend, and for the start of a warning when there is one', () => {
+  it('leaves room for the legend and the filters', () => {
     vi.stubGlobal('visualViewport', {
       height: 700,
       addEventListener: vi.fn(),
@@ -125,15 +123,11 @@ describe('useFitCalendarRows', () => {
     ) {
       return { top: 300, bottom: this.hasAttribute('data-cal-below') ? 460 : 400 } as DOMRect;
     });
-    const height = (notice: boolean) => {
-      const view = render(<Grid enabled weeks={6} notice={notice} />);
-      const value = view.getByTestId('wrap').style.getPropertyValue('--cal-cell-h');
-      view.unmount();
-      return value;
-    };
+    const { getByTestId } = render(<Grid enabled weeks={6} />);
     // No floating bar: 16. The legend and filters take 60 under the grid.
-    expect(height(false)).toBe(`${Math.floor((700 - 16 - 60 - 300) / 6)}px`);
-    expect(height(true)).toBe(`${Math.floor((700 - 16 - 60 - CAL_NOTICE_PEEK_PX - 300) / 6)}px`);
+    expect(getByTestId('wrap').style.getPropertyValue('--cal-cell-h')).toBe(
+      `${Math.floor((700 - 16 - 60 - 300) / 6)}px`,
+    );
     vi.unstubAllGlobals();
   });
 

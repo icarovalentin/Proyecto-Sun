@@ -11,7 +11,10 @@ import {
 import type { IsoDate } from '@sun/core';
 import type { Translator } from '@sun/i18n';
 import { SolBanner, SolBtn, SolIcon } from '../components/Overlays';
+import { restAlertText } from '../components/RestAlertBanner';
 import { useSun } from '../data/SunContext';
+import type { PersonalNotice } from '../notices/personalNotices';
+import { usePersonalNotices } from '../notices/usePersonalNotices';
 import { circleBtn, eyebrow, Svg } from '../ui/sol';
 import { ClashBanner } from './ClashNotice';
 import { clashesWith, personalSlots, rangeOfShift, teamSlots } from './clashes';
@@ -102,6 +105,27 @@ export function noticeTarget({ teamId, kind, data }: MyNotice): NoticeTarget {
   };
 }
 
+export function personalNoticeText(
+  t: Translator,
+  notice: PersonalNotice,
+): { title: string; body: string } {
+  if (notice.kind === 'rest') {
+    return {
+      title: t.t(notice.severity === 'high' ? 'rest.alertTitleHigh' : 'rest.alertTitle'),
+      body: t.t('rest.calBody', { count: notice.count, ...restAlertText(t, notice) }),
+    };
+  }
+  return {
+    title: t.t('notice.rateTitle', { inst: notice.institution }),
+    body: t.t('cal.rateWarning', {
+      tipoDia: t.t(`tipoDia.${notice.tipoDia}`),
+      rate: t.money(notice.rate),
+      baseRate: t.money(notice.baseRate),
+      ratio: notice.ratio.toFixed(1),
+    }),
+  };
+}
+
 /** Notices about a guardia that is, or would be, mine. */
 const CLASH_NOTICES: ReadonlySet<string> = new Set([
   'shift_assigned',
@@ -115,25 +139,31 @@ const NoticesContext = createContext<{ t: Translator; unread: number; open: () =
 );
 
 /**
- * The notices of all my teams, one tap away from any main screen. The last answer stays in the
- * account's own database, so the history can be read offline.
+ * My own notices and those of all my teams, one tap away from any main screen. The last answer about
+ * the teams stays in the account's own database, so the history can be read offline.
  */
 export function NoticesProvider({
   enabled,
   route,
   onOpenTarget,
+  onOpenDay,
   children,
 }: {
+  /** Whether there are teams to ask about. The person's own notices do not depend on it. */
   enabled: boolean;
   /** Changing screen is a good moment to ask again. */
   route: string;
   onOpenTarget: (target: NoticeTarget) => void;
+  /** Shows a day of the personal calendar. */
+  onOpenDay: (date: IsoDate) => void;
   children: ReactNode;
 }) {
   const { store, state, auth } = useSun();
   const client = auth.client;
   const userId = auth.user?.id ?? null;
-  const ready = enabled && client && userId && state.ready && store.db.accountId === userId;
+  const signedIn = Boolean(userId) && state.ready && store.db.accountId === userId;
+  const ready = enabled && client && userId && signedIn;
+  const { notices: personal, markRead } = usePersonalNotices(signedIn);
   const [loaded, setLoaded] = useState<{ userId: string; data: MyNotices } | null>(null);
   const [isOpen, setOpen] = useState(false);
   const mine = ready && loaded?.userId === userId ? loaded.data : null;
@@ -201,25 +231,28 @@ export function NoticesProvider({
     };
   }, [ready, refresh]);
 
-  const unread = mine?.unread ?? 0;
+  const unread = (mine?.unread ?? 0) + personal.filter((n) => !n.read).length;
   const context = useMemo(
-    () => (ready ? { t: state.t, unread, open: () => setOpen(true) } : null),
-    [ready, state.t, unread],
+    () => (signedIn ? { t: state.t, unread, open: () => setOpen(true) } : null),
+    [signedIn, state.t, unread],
   );
 
   return (
     <NoticesContext.Provider value={context}>
       {children}
-      {isOpen && ready && (
+      {isOpen && signedIn && (
         <NoticesSheet
           t={state.t}
           data={mine}
+          personal={personal}
+          onReadPersonal={markRead}
           onRead={async (until) => {
-            if (navigator.onLine === false) return;
+            if (!client || navigator.onLine === false) return;
             const { error } = await client.rpc('sun_read_my_notices', { p_until: until });
             if (!error) await refresh();
           }}
           onEmail={async (teamId, email) => {
+            if (!client) return;
             await createSupabaseEquiposApi(client).action('set_email', {
               requestId: newRequestId(),
               teamId,
@@ -230,6 +263,10 @@ export function NoticesProvider({
           onOpenTarget={(target) => {
             setOpen(false);
             onOpenTarget(target);
+          }}
+          onOpenDay={(date) => {
+            setOpen(false);
+            onOpenDay(date);
           }}
           onClose={() => setOpen(false)}
         />
@@ -287,19 +324,88 @@ export function NoticeBell({ onDark = false }: { onDark?: boolean }) {
   );
 }
 
+function NoticeCard({
+  t,
+  mark,
+  from,
+  isNew,
+  at,
+  title,
+  body,
+  onClick,
+  children,
+}: {
+  t: Translator;
+  mark: ReactNode;
+  from: string | undefined;
+  isNew: boolean;
+  at: string;
+  title: string;
+  body: string;
+  onClick: () => void;
+  children?: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      style={{
+        ...eqControlBtn,
+        padding: '12px 14px',
+        borderRadius: 18,
+        border: 'none',
+        borderLeft: `4px solid ${isNew ? 'var(--sol)' : 'var(--line)'}`,
+        background: 'var(--cell)',
+        color: 'var(--ink)',
+        fontFamily: 'inherit',
+        textAlign: 'left',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 4,
+      }}
+    >
+      <span style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12 }}>
+        {mark}
+        <span
+          style={{
+            flex: 1,
+            minWidth: 0,
+            fontWeight: 700,
+            color: 'var(--muted)',
+            overflowWrap: 'anywhere',
+          }}
+        >
+          {from}
+        </span>
+        {isNew && <b style={{ color: 'var(--sol-ink)' }}>{t.t('equipos.noticeNew')}</b>}
+        <span style={{ fontWeight: 700, color: 'var(--muted)' }}>{asuncionTimeOf(at)}</span>
+      </span>
+      <strong style={{ fontSize: 14.5, fontWeight: 800 }}>{title}</strong>
+      <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>{body}</span>
+      {children}
+    </button>
+  );
+}
+
 function NoticesSheet({
   t,
   data,
+  personal,
   onRead,
+  onReadPersonal,
   onEmail,
   onOpenTarget,
+  onOpenDay,
   onClose,
 }: {
   t: Translator;
   data: MyNotices | null;
+  personal: readonly PersonalNotice[];
   onRead: (until: string) => Promise<void>;
+  onReadPersonal: () => Promise<void>;
   onEmail: (teamId: string, enabled: boolean) => Promise<void>;
   onOpenTarget: (target: NoticeTarget) => void;
+  onOpenDay: (date: IsoDate) => void;
   onClose: () => void;
 }) {
   const { state } = useSun();
@@ -320,78 +426,71 @@ function NoticesSheet({
     // Once per new notice, not on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [newestId]);
+  const unreadPersonal = personal.filter((n) => !n.read).map((n) => n.key);
+  useEffect(() => {
+    if (unreadPersonal.length === 0) return;
+    setFresh((old) => new Set([...old, ...unreadPersonal]));
+    void onReadPersonal().catch(() => undefined);
+    // Once per new notice, not on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unreadPersonal.join()]);
 
-  const personal = personalSlots(state.guardias, state.institutions);
-  const days = new Map<IsoDate, MyNotice[]>();
-  for (const n of notices) {
-    const day = asuncionDateOf(n.createdAt);
+  const busySlots = personalSlots(state.guardias, state.institutions);
+  const all = [
+    ...personal.map((own) => ({ at: own.createdAt, own, team: null })),
+    ...notices.map((n) => ({ at: n.createdAt, own: null, team: n })),
+  ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  const days = new Map<IsoDate, typeof all>();
+  for (const n of all) {
+    const day = asuncionDateOf(n.at);
     days.set(day, [...(days.get(day) ?? []), n]);
   }
 
   return (
     <TeamSheet t={t} title={t.t('equipos.noticesTitle')} busy={false} onClose={onClose}>
-      {notices.length === 0 && <p style={hint}>{t.t('equipos.noticesEmpty')}</p>}
+      {all.length === 0 && <p style={hint}>{t.t('equipos.noticesEmpty')}</p>}
       {[...days].map(([day, items]) => (
         <section key={day} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <h3 style={{ ...eyebrow, margin: 0 }}>
             {(day === state.today ? t.t('equipos.noticesToday') : dayTitle(t, day)).toUpperCase()}
           </h3>
-          {items.map((n) => {
-            const { title, body } = noticeText(t, n);
+          {items.map(({ own, team: n }) => {
+            if (own) {
+              return (
+                <NoticeCard
+                  key={own.key}
+                  t={t}
+                  mark={<SolIcon name="cal" size={14} sw={2.4} color="var(--sol-ink)" />}
+                  from={t.t('notice.mine')}
+                  isNew={!own.read || fresh.has(own.key)}
+                  at={own.createdAt}
+                  {...personalNoticeText(t, own)}
+                  onClick={() => onOpenDay(own.date)}
+                />
+              );
+            }
             const team = teams.find((x) => x.id === n.teamId);
             const { startsAt, endsAt } = n.data;
             const clashes =
               startsAt && endsAt && CLASH_NOTICES.has(n.kind)
                 ? clashesWith(
                     [rangeOfShift({ startsAt, endsAt })],
-                    [...personal, ...teamSlots(myTeamShifts.filter((s) => s.teamId !== n.teamId))],
+                    [...busySlots, ...teamSlots(myTeamShifts.filter((s) => s.teamId !== n.teamId))],
                   )
                 : [];
-            const isNew = !n.read || fresh.has(n.id);
             return (
-              <button
+              <NoticeCard
                 key={n.id}
-                type="button"
+                t={t}
+                mark={<TeamDot color={team?.color} />}
+                from={team?.name}
+                isNew={!n.read || fresh.has(n.id)}
+                at={n.createdAt}
+                {...noticeText(t, n)}
                 onClick={() => onOpenTarget(noticeTarget(n))}
-                style={{
-                  ...eqControlBtn,
-                  padding: '12px 14px',
-                  borderRadius: 18,
-                  border: 'none',
-                  borderLeft: `4px solid ${isNew ? 'var(--sol)' : 'var(--line)'}`,
-                  background: 'var(--cell)',
-                  color: 'var(--ink)',
-                  fontFamily: 'inherit',
-                  textAlign: 'left',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 4,
-                }}
               >
-                <span style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12 }}>
-                  <TeamDot color={team?.color} />
-                  <span
-                    style={{
-                      flex: 1,
-                      minWidth: 0,
-                      fontWeight: 700,
-                      color: 'var(--muted)',
-                      overflowWrap: 'anywhere',
-                    }}
-                  >
-                    {team?.name}
-                  </span>
-                  {isNew && <b style={{ color: 'var(--sol-ink)' }}>{t.t('equipos.noticeNew')}</b>}
-                  <span style={{ fontWeight: 700, color: 'var(--muted)' }}>
-                    {asuncionTimeOf(n.createdAt)}
-                  </span>
-                </span>
-                <strong style={{ fontSize: 14.5, fontWeight: 800 }}>{title}</strong>
-                <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
-                  {body}
-                </span>
                 <ClashBanner t={t} slots={clashes} margin="6px 0px 0px" />
-              </button>
+              </NoticeCard>
             );
           })}
         </section>
