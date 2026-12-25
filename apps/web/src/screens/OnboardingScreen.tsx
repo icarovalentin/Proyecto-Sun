@@ -17,7 +17,7 @@ import { SESSION_NOT_SAVED } from '../data/auth';
 import { useSun } from '../data/SunContext';
 import { ValidationException } from '../data/store';
 import { weekStripFor } from '../guardias/registroModel';
-import { INSTITUTION_COLORS } from '../theme';
+import { INSTITUTION_COLORS, syncStatusBarWithTheme } from '../theme';
 import { DISPLAY, PATH, Svg, circleBtn, eyebrow } from '../ui/sol';
 
 /** Colours offered in 14-onboarding-3-institucion.html (Verde and Grafito stay for Perfil). */
@@ -59,9 +59,7 @@ export function OnboardingScreen({
     const bar = SystemBarType.StatusBar;
     // The welcome background stays dark even when the device is in light mode.
     void SystemBars.setStyle({ bar, style: SystemBarsStyle.Dark }).catch(() => {});
-    return () => {
-      void SystemBars.setStyle({ bar, style: SystemBarsStyle.Default }).catch(() => {});
-    };
+    return syncStatusBarWithTheme;
   }, [step]);
   const [showCountries, setShowCountries] = useState(false);
   const [email, setEmail] = useState('');

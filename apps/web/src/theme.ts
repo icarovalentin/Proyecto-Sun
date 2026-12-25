@@ -1,3 +1,5 @@
+import { Capacitor, SystemBars, SystemBarsStyle, SystemBarType } from '@capacitor/core';
+
 /** Official 8 institution colors from Solsticio (AEstilo.dc.html & AInstitucion.dc.html). */
 export const INSTITUTION_COLORS = [
   { hex: '#0F9D8A', label: 'Verde agua' },
@@ -17,11 +19,27 @@ export const THEME_BAR_COLORS = { light: '#F6F1E7', dark: '#12111B' } as const;
 
 const DARK_QUERY = '(prefers-color-scheme: dark)';
 
+/**
+ * In the Android app, makes the status bar's clock and icons follow Sun's theme rather than the
+ * phone's: dark on Sun's light background, light on its dark one. Following the phone left them
+ * white on cream when the phone was dark and Sun light (Questão, S21, 24/12).
+ */
+export function syncStatusBarWithTheme() {
+  if (Capacitor.getPlatform() !== 'android') return;
+  // SystemBarsStyle.Dark means light content, for a dark background.
+  const style =
+    document.documentElement.dataset.theme === 'dark'
+      ? SystemBarsStyle.Dark
+      : SystemBarsStyle.Light;
+  void SystemBars.setStyle({ bar: SystemBarType.StatusBar, style }).catch(() => {});
+}
+
 function setTheme(theme: 'light' | 'dark') {
   const root = document.documentElement;
   if (root.dataset.theme !== theme) root.dataset.theme = theme;
   const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
   if (meta) meta.content = THEME_BAR_COLORS[theme];
+  syncStatusBarWithTheme();
 }
 
 /**

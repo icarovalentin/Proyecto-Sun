@@ -1408,6 +1408,10 @@
  "log": [
   {
    "date": "2026-12-24",
+   "text": "Android: com o Sun no tema claro e o celular no modo escuro, a hora e os ícones do topo ficavam brancos sobre o creme (Questão, no S21). Agora a barra de status segue o tema do Sun, não o do celular: escura sobre o tema claro e clara sobre o escuro. Só contraste, o desenho não mudou. Vale a partir do próximo build do Android, fora da versão 6."
+  },
+  {
+   "date": "2026-12-24",
    "text": "Notas da revisão do PR #259 (Robin e Batman): no cadastro das boas-vindas, quando a conta é criada mas a sessão não pode ser guardada no aparelho, agora aparece o mesmo aviso da tela de Entrar (\"Tu cuenta está bien, pero no pudimos guardar la sesión en este dispositivo\"), em vez de \"No pudimos crear tu cuenta\". E o registro do #259 no painel foi corrigido para dizer isso. Não entra na versão 6."
   },
   {
