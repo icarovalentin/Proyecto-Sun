@@ -6,6 +6,7 @@ import { LogoutSheet, SolIcon, sheetDragLabels } from '../components/Overlays';
 import type { DevicePrefs } from '../data/store';
 import type { AppRoute } from '../routes';
 import type { ThemeMode } from '../theme';
+import { institutionMeta } from '../ui/institutionMeta';
 import { initialsFrom } from '../ui/names';
 import { DISPLAY, eyebrow, PATH, Svg } from '../ui/sol';
 import { PRIVACY_POLICY_URL } from '../legal';
@@ -17,7 +18,6 @@ export interface PerfilDesktopProps {
   authEmail?: string | null;
   institutions: Institution[];
   pendingChanges: number;
-  minRate: (inst: Institution) => number;
   onNavigate: (route: AppRoute, opts?: { institutionId?: string }) => void;
   onOpenGestureDemo?: () => void;
   onSelectTheme: (theme: ThemeMode) => void;
@@ -35,7 +35,6 @@ export function PerfilDesktop({
   authEmail = null,
   institutions,
   pendingChanges,
-  minRate,
   onNavigate,
   onOpenGestureDemo,
   onSelectTheme,
@@ -279,7 +278,7 @@ export function PerfilDesktop({
               >
                 <span style={{ fontSize: 15.5, fontWeight: 800 }}>{inst.name}</span>
                 <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--muted)' }}>
-                  {t.t('perfil.instMeta', { day: inst.diaPago, rate: t.money(minRate(inst)) })}
+                  {institutionMeta(t, inst)}
                 </span>
               </div>
               {chevron}

@@ -319,6 +319,7 @@ export function SolField({
   inputMode,
   autoComplete,
   inputRef,
+  readOnly = false,
 }: {
   label: string;
   value: string;
@@ -333,6 +334,7 @@ export function SolField({
   inputMode?: 'text' | 'numeric' | 'email' | 'tel';
   autoComplete?: string;
   inputRef?: Ref<HTMLInputElement>;
+  readOnly?: boolean;
 }) {
   const descriptionId = useId();
   const [isFocused, setIsFocused] = useState(false);
@@ -366,6 +368,7 @@ export function SolField({
           aria-invalid={error ? true : undefined}
           aria-describedby={error || hint ? descriptionId : undefined}
           value={value}
+          readOnly={readOnly}
           placeholder={placeholder}
           inputMode={inputMode}
           autoComplete={autoComplete}
@@ -380,7 +383,7 @@ export function SolField({
             outline: 'none',
             background: 'transparent',
             font: 'inherit',
-            color: 'var(--ink)',
+            color: readOnly ? 'var(--muted)' : 'var(--ink)',
             padding: 0,
           }}
         />

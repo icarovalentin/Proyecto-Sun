@@ -171,7 +171,7 @@ export function PapeleraScreen({
   const versionTitle = (g: Guardia, changed: ConflictField[]): ReactNode => (
     <>
       {mark(
-        shortName(instById.get(g.institutionId)?.name ?? g.institutionId),
+        shortName(instById.get(g.institutionId)?.name ?? t.t('inst.deletedName')),
         changed.includes('institution'),
       )}{' '}
       · {mark(cleanDate(t.date(g.date)), changed.includes('date'))}
@@ -264,22 +264,26 @@ export function PapeleraScreen({
     }
   };
 
-  const handleUseLost = async () => {
-    if (!conflict) return;
-    if (storedConflict && !manualConflict) {
-      await store.resolveConflict(storedConflict.seq, true);
-      return;
+  const resolveConflict = async (useLost: boolean) => {
+    if (!conflict || restoreBusy.current) return;
+    restoreBusy.current = true;
+    setRestoring(true);
+    setRestoreError('');
+    try {
+      if (storedConflict && !manualConflict) {
+        await store.resolveConflict(storedConflict.seq, useLost);
+        return;
+      }
+      if (useLost) await store.restoreGuardia(conflict.lost);
+      setManualConflict(null);
+    } catch (error) {
+      setRestoreError(
+        t.t(error instanceof LockedError ? 'trash.restoreLocked' : 'trash.restoreFailed'),
+      );
+    } finally {
+      restoreBusy.current = false;
+      setRestoring(false);
     }
-    await store.restoreGuardia(conflict.lost);
-    setManualConflict(null);
-  };
-
-  const handleDiscardConflict = async () => {
-    if (storedConflict && !manualConflict) {
-      await store.resolveConflict(storedConflict.seq, false);
-      return;
-    }
-    setManualConflict(null);
   };
 
   return (
@@ -371,7 +375,8 @@ export function PapeleraScreen({
             <div style={{ padding: '10px 14px', display: 'flex', gap: 8 }}>
               <button
                 type="button"
-                onClick={() => void handleUseLost()}
+                disabled={restoring}
+                onClick={() => void resolveConflict(true)}
                 style={{
                   flex: 1,
                   height: 42,
@@ -386,7 +391,8 @@ export function PapeleraScreen({
               </button>
               <button
                 type="button"
-                onClick={() => void handleDiscardConflict()}
+                disabled={restoring}
+                onClick={() => void resolveConflict(false)}
                 style={{
                   flex: 1,
                   height: 42,
@@ -421,7 +427,16 @@ export function PapeleraScreen({
           ref={restoreAlertRef}
           role="alert"
           tabIndex={-1}
-          style={{ margin: '16px 20px 0', color: 'var(--ink)', fontSize: 14 }}
+          style={{
+            margin: '16px 16px 0',
+            padding: '12px 14px',
+            borderRadius: 18,
+            background: 'var(--bad-bg)',
+            color: 'var(--bad-dark)',
+            fontSize: 12.5,
+            fontWeight: 700,
+            lineHeight: 1.4,
+          }}
         >
           {restoreError || t.t('trash.refreshFailed')}
         </div>
@@ -472,7 +487,7 @@ export function PapeleraScreen({
                 <SplitBadge jornada={g.jornada} color={inst?.color ?? '#3E3A4D'} />
                 <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3 }}>
                   <span style={{ fontSize: 14.5, fontWeight: 800 }}>
-                    {shortName(inst?.name ?? g.institutionId)} · {cleanDate(t.date(g.date))}
+                    {shortName(inst?.name ?? t.t('inst.deletedName'))} · {cleanDate(t.date(g.date))}
                   </span>
                   <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
                     {daysAgo === null

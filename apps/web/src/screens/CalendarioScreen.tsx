@@ -797,7 +797,7 @@ export function CalendarioScreen({
             <span>
               {t.t('cal.movePickTargetBanner', {
                 jornada: t.t(`jornada.${movingGuardia.jornada}`).toLowerCase(),
-                inst: shortName(movingInst?.name ?? movingGuardia.institutionId),
+                inst: shortName(movingInst?.name ?? t.t('inst.deletedName')),
               })}
             </span>
             <button
@@ -1137,7 +1137,7 @@ export function CalendarioScreen({
                           }}
                         >
                           <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-                            {inst?.name ?? g.institutionId}
+                            {inst?.name ?? t.t('inst.deletedName')}
                           </span>
                           {locked && (
                             <span className="sol-pill sol-pill--cobrado">
@@ -1166,7 +1166,7 @@ export function CalendarioScreen({
                         type="button"
                         className="sol-day-move-btn"
                         title={t.t('cal.move')}
-                        aria-label={`${t.t('cal.move')} ${inst?.name ?? g.institutionId}`}
+                        aria-label={`${t.t('cal.move')} ${inst?.name ?? t.t('inst.deletedName')}`}
                         onClick={() => {
                           setSelectedDate(null);
                           setMovingGuardiaId(g.id);
@@ -1400,7 +1400,7 @@ export function CalendarioScreen({
             <Rich
               text={t.t('cal.movedToastRich', {
                 jornada: t.t(`jornada.${undoState.after.jornada}`),
-                inst: shortName(movedInst?.name ?? undoState.after.institutionId),
+                inst: shortName(movedInst?.name ?? t.t('inst.deletedName')),
                 date: t.date(undoState.after.date).replace(/\./g, ''),
                 amount: t.money(undoState.after.amount),
               })}
@@ -1454,7 +1454,7 @@ export function CalendarioScreen({
           title={t.t('cal.moveConfirmTitle')}
           text={t.t('cal.moveConfirmText', {
             jornada: t.t(`jornada.${pendingMove.guardia.jornada}`).toLowerCase(),
-            inst: shortName(pendingMoveInst?.name ?? pendingMove.guardia.institutionId),
+            inst: shortName(pendingMoveInst?.name ?? t.t('inst.deletedName')),
             fromDate: t.date(pendingMove.guardia.date).replace(/\./g, ''),
             toDate: t.date(pendingMove.targetDate).replace(/\./g, ''),
             amount: t.money(pendingMovePreviewAmount),
@@ -1487,7 +1487,7 @@ export function CalendarioScreen({
       return {
         batch: b,
         color: inst?.color ?? '#3E3A4D',
-        label: `${abbrevName(inst?.name ?? b.institutionId)} · ${t
+        label: `${abbrevName(inst?.name ?? t.t('inst.deletedName'))} · ${t
           .date(`${b.period}-01`, { month: 'short' })
           .replace('.', '')}`,
         overdue: b.status === 'atrasado',

@@ -521,7 +521,7 @@ describe('CuentaConfirmarScreen (ref 18)', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Ya lo confirmé' }));
     expect(
-      await screen.findByText('Todavía no recibimos la confirmación. Abrí el enlace en tu correo.'),
+      await screen.findByText(/Todavía no vemos la confirmación en este dispositivo/),
     ).toBeInTheDocument();
     expect(onBack).not.toHaveBeenCalled();
   });

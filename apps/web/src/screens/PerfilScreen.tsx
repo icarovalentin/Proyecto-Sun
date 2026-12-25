@@ -1,8 +1,9 @@
 import type { CSSProperties } from 'react';
-import { COUNTRIES, type Institution } from '@sun/core';
+import { COUNTRIES } from '@sun/core';
 import { SolEmptyState, SolIcon } from '../components/Overlays';
 import { useSun } from '../data/SunContext';
 import type { AppRoute } from '../routes';
+import { institutionMeta } from '../ui/institutionMeta';
 import { initialsFrom } from '../ui/names';
 import { DISPLAY, PATH, Svg, circleBtn } from '../ui/sol';
 import { useDesktop } from '../ui/useDesktop';
@@ -12,15 +13,6 @@ import { ReminderSwitches } from '../reminders/RemindersSettings';
 export interface PerfilScreenProps {
   onNavigate: (route: AppRoute, opts?: { institutionId?: string }) => void;
   onOpenGestureDemo?: () => void;
-}
-
-/** Lowest hourly rate the institution pays ("desde ₲ 75.000/h"). */
-function minRate(inst: Institution): number {
-  const values = [
-    ...Object.values(inst.rates.diurna),
-    ...Object.values(inst.rates.nocturna),
-  ].filter((v): v is number => typeof v === 'number' && v > 0);
-  return values.length ? Math.min(...values) : 0;
 }
 
 const SOFT_INK = 'rgb(217, 211, 230)';
@@ -64,7 +56,6 @@ export function PerfilScreen({ onNavigate, onOpenGestureDemo }: PerfilScreenProp
         authEmail={auth.user?.email ?? null}
         institutions={institutions}
         pendingChanges={pendingChanges}
-        minRate={minRate}
         onNavigate={onNavigate}
         onOpenGestureDemo={onOpenGestureDemo}
         onSelectTheme={(theme) => void store.savePrefs({ theme })}
@@ -239,11 +230,15 @@ export function PerfilScreen({ onNavigate, onOpenGestureDemo }: PerfilScreenProp
         >
           <div style={stat}>
             <span style={statVal}>{yearGuardiasCount}</span>
-            <span style={statLabel}>{t.t('perfil.guardiasYear', { year: currentYear })}</span>
+            <span style={statLabel}>
+              {t.t('perfil.guardiasYear', { count: yearGuardiasCount, year: currentYear })}
+            </span>
           </div>
           <div style={stat}>
             <span style={statVal}>{institutions.length}</span>
-            <span style={statLabel}>{t.t('perfil.institutionsCount')}</span>
+            <span style={statLabel}>
+              {t.t('perfil.institutionsCount', { count: institutions.length })}
+            </span>
           </div>
         </div>
       </section>
@@ -320,7 +315,7 @@ export function PerfilScreen({ onNavigate, onOpenGestureDemo }: PerfilScreenProp
                 borderRadius: 18,
                 border: 'none',
                 background: 'rgb(255, 122, 26)',
-                color: 'var(--ink)',
+                color: '#1D1B2C',
                 display: 'flex',
                 alignItems: 'center',
                 gap: 5,
@@ -382,7 +377,7 @@ export function PerfilScreen({ onNavigate, onOpenGestureDemo }: PerfilScreenProp
                 >
                   <b style={{ fontSize: 15 }}>{inst.name}</b>
                   <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)' }}>
-                    {t.t('perfil.instMeta', { day: inst.diaPago, rate: t.money(minRate(inst)) })}
+                    {institutionMeta(t, inst)}
                   </span>
                 </span>
                 {chevron}

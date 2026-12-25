@@ -16,7 +16,7 @@ import {
   SwUpdateBanner,
   SyncErrorCard,
 } from './components/SyncStates';
-import { swUpdater, useDirtyForm } from './pwa/swUpdate';
+import { isPageFormDirty, swUpdater, useDirtyForm } from './pwa/swUpdate';
 import { hasMigratableGuestData, requiresAccountEntry } from './data/accessGate';
 import type { AuthController } from './data/auth';
 import { readGuestMigrationBackup } from './data/guestMigration';
@@ -30,6 +30,7 @@ import {
 } from './equipos/inviteSession';
 import { isValidInviteToken } from './equipos/equiposClient';
 import { initialsFrom } from './ui/names';
+import { useLeaveGuard } from './ui/useLeaveGuard';
 import { useDesktop } from './ui/useDesktop';
 import { useOnline } from './ui/useOnline';
 import { useRouteScroll } from './ui/useRouteScroll';
@@ -46,6 +47,7 @@ import type { SunStore } from './data/store';
 import { useDayRollover } from './data/useDayRollover';
 import {
   equiposV2Enabled,
+  isAccountRoute,
   parseHashRoute,
   routeHref,
   takeEquiposInviteFromUrl,
@@ -105,6 +107,29 @@ interface NavOpts {
   returnTo?: AppRoute | 'onboarding';
   period?: string;
 }
+
+const LEAVE_GUARDED_ROUTES: ReadonlySet<AppRoute> = new Set<AppRoute>([
+  'institucion',
+  'institucion-informe',
+  'editar-perfil',
+  'feriados',
+]);
+
+/** Screens built from the stored data. The shift form keeps its own drafts and waits by itself. */
+const DATA_ROUTES: ReadonlySet<AppRoute> = new Set<AppRoute>([
+  'calendario',
+  'resumen',
+  'finanzas',
+  'guardias',
+  'lote',
+  'guardia',
+  'perfil',
+  'institucion',
+  'institucion-informe',
+  'editar-perfil',
+  'feriados',
+  'recalculacao',
+]);
 
 /** F3-4: main screens where the notice of a payment set aside by a sync can show. */
 const COBRO_NOTICE_ROUTES: ReadonlySet<string> = new Set([
@@ -466,7 +491,13 @@ function SunShellRouter({
           ? t.t('sync.cloudSynced')
           : t.t('sync.localOnly');
 
-  const isAccountRoute = route === 'entrar' || route === 'recuperar' || route === 'confirmar';
+  const onAccountRoute = isAccountRoute(route);
+  // On a computer the sidebar stays beside the forms: one click must not lose what was typed.
+  // The shift form is left out because it keeps its own draft.
+  const { guard: guardLeave, leaveDialog } = useLeaveGuard(
+    t,
+    () => LEAVE_GUARDED_ROUTES.has(route) && isPageFormDirty(null, true),
+  );
   const showingInvite = route === 'equipos' && invite !== null;
   const accountBack = navOpts.returnTo === 'equipos' ? 'equipos' : 'calendario';
 
@@ -517,7 +548,7 @@ function SunShellRouter({
     (!currentGuestLookup || currentGuestLookup.loading),
   );
   const showGuestMigrationScreen =
-    (hasLocalGuestMigration && !isAccountRoute) ||
+    (hasLocalGuestMigration && !onAccountRoute) ||
     Boolean(
       auth.user &&
       guestLookupKey &&
@@ -584,7 +615,7 @@ function SunShellRouter({
       <CuentaErrorEnlaceScreen
         onBack={() => {
           auth.dismissCallbackError();
-          if (!isAccountRoute) navigate(showingInvite ? 'equipos' : 'entrar');
+          if (!onAccountRoute) navigate(showingInvite ? 'equipos' : 'entrar');
         }}
         onRecover={() => {
           auth.dismissCallbackError();
@@ -615,7 +646,7 @@ function SunShellRouter({
           if (guestLookupKey) {
             setGuestLookup({ key: guestLookupKey, backup: null, error: false, loading: false });
           }
-          if (guestLookupKey || isAccountRoute) navigate('calendario');
+          if (guestLookupKey || onAccountRoute) navigate('calendario');
           onGuestMigrationDone(message);
         }}
       />
@@ -667,7 +698,7 @@ function SunShellRouter({
     !auth.user &&
     !auth.loading &&
     (needsOnboarding || onboardingFlow) &&
-    !isAccountRoute &&
+    !onAccountRoute &&
     !showingInvite
   ) {
     return (
@@ -695,8 +726,16 @@ function SunShellRouter({
     !state.prefs.gestureDemoDone &&
     !demoSessionDismissed &&
     !showingInvite &&
-    !isAccountRoute;
+    !onAccountRoute;
   const demoOpen = demoReplayOpen || shouldAutostartDemo;
+
+  // Screens that fill themselves from the saved data wait for it: opened from a link or a reload,
+  // they would show an empty state, or a form without what is stored, for a moment.
+  const loadingData =
+    typeof window !== 'undefined' && !state.ready && DATA_ROUTES.has(route) && !demoOpen;
+  // An institution opened from the shift form goes back to it, with what was typed.
+  const previousRoute = backStack.current[backStack.current.length - 2];
+  const institutionBack: AppRoute = previousRoute === 'registro' ? 'registro' : 'perfil';
 
   const closeGestureDemo = () => {
     setDemoReplayOpen(false);
@@ -710,14 +749,16 @@ function SunShellRouter({
     <AppShell
       route={route}
       onNavigate={(next) =>
-        navigate(
-          next,
-          next === 'registro' && route === 'calendario'
-            ? {
-                date: defaultDateForPeriod(visibleCalendarPeriod, state.today),
-                automaticDate: true,
-              }
-            : undefined,
+        guardLeave(() =>
+          navigate(
+            next,
+            next === 'registro' && route === 'calendario'
+              ? {
+                  date: defaultDateForPeriod(visibleCalendarPeriod, state.today),
+                  automaticDate: true,
+                }
+              : undefined,
+          ),
         )
       }
       t={t}
@@ -736,6 +777,7 @@ function SunShellRouter({
             }
       }
     >
+      {leaveDialog}
       {!online && <OfflineBanner pendingChanges={state.pendingChanges} t={t} />}
       {online && sync.error && !syncErrorOpen && (
         <div
@@ -856,30 +898,27 @@ function SunShellRouter({
             }
           />
         )}
-      {typeof window !== 'undefined' && !state.ready && route === 'calendario' ? (
-        <LoadingScreen t={t} />
-      ) : (
-        route === 'calendario' && (
-          <CalendarioScreen
-            onNavigate={navigate}
-            viewPeriod={visibleCalendarPeriod}
-            onPeriodChange={setCalendarPeriod}
-            institutionFilter={calendarInstitutionFilter}
-            onInstitutionFilterChange={setCalendarInstitutionFilter}
-            isSessionCurrent={isSessionCurrent}
-            undoSession={{
-              moved: activeMoved,
-              deleted: activeDeleted,
-              setMoved: setSessionMoved,
-              clearMoved: clearSessionMoved,
-              setDeleted: setSessionDeleted,
-              clearDeleted: clearSessionDeleted,
-            }}
-          />
-        )
+      {loadingData && <LoadingScreen t={t} />}
+      {!loadingData && route === 'calendario' && (
+        <CalendarioScreen
+          onNavigate={navigate}
+          viewPeriod={visibleCalendarPeriod}
+          onPeriodChange={setCalendarPeriod}
+          institutionFilter={calendarInstitutionFilter}
+          onInstitutionFilterChange={setCalendarInstitutionFilter}
+          isSessionCurrent={isSessionCurrent}
+          undoSession={{
+            moved: activeMoved,
+            deleted: activeDeleted,
+            setMoved: setSessionMoved,
+            clearMoved: clearSessionMoved,
+            setDeleted: setSessionDeleted,
+            clearDeleted: clearSessionDeleted,
+          }}
+        />
       )}
-      {route === 'resumen' && <ResumenScreen onNavigate={navigate} />}
-      {(route === 'finanzas' || route === 'guardias') && (
+      {!loadingData && route === 'resumen' && <ResumenScreen onNavigate={navigate} />}
+      {!loadingData && (route === 'finanzas' || route === 'guardias') && (
         <FinanzasScreen
           key={route}
           activeLens={route}
@@ -887,7 +926,9 @@ function SunShellRouter({
           onNavigate={navigate}
         />
       )}
-      {route === 'lote' && <LoteScreen batchKey={navOpts.batchKey} onNavigate={navigate} />}
+      {!loadingData && route === 'lote' && (
+        <LoteScreen batchKey={navOpts.batchKey} onNavigate={navigate} />
+      )}
       {route === 'equipos' && (
         <EquiposScreen
           key={auth.user?.id ?? 'guest'}
@@ -908,22 +949,24 @@ function SunShellRouter({
           }}
         />
       )}
-      {route === 'perfil' && (
+      {!loadingData && route === 'perfil' && (
         <PerfilScreen onNavigate={navigate} onOpenGestureDemo={() => setDemoReplayOpen(true)} />
       )}
-      {route === 'institucion' && (
+      {!loadingData && route === 'institucion' && (
         <InstitucionScreen
           institutionId={navOpts.institutionId}
-          onNavigate={(next, opts) => navigate(next, opts)}
+          onNavigate={(next, opts) => navigate(next === 'perfil' ? institutionBack : next, opts)}
         />
       )}
-      {route === 'institucion-informe' && (
+      {!loadingData && route === 'institucion-informe' && (
         <InstitucionInformeScreen
           institutionId={navOpts.institutionId}
           onBack={() => navigate('institucion', { institutionId: navOpts.institutionId })}
         />
       )}
-      {route === 'editar-perfil' && <EditarPerfilScreen onBack={() => navigate('perfil')} />}
+      {!loadingData && route === 'editar-perfil' && (
+        <EditarPerfilScreen onBack={() => navigate('perfil')} />
+      )}
       {route === 'copia' && <CopiaSeguridadScreen onBack={() => navigate('ajustes')} />}
       {route === 'borrar-cuenta' && (
         <BorrarCuentaScreen
@@ -933,7 +976,9 @@ function SunShellRouter({
       )}
       {route === 'ajustes' && <AjustesScreen onNavigate={(next) => navigate(next)} />}
       {route === 'sobre' && <SobreScreen onBack={() => navigate('ajustes')} />}
-      {route === 'feriados' && <FeriadosScreen onBack={() => navigate('ajustes')} />}
+      {!loadingData && route === 'feriados' && (
+        <FeriadosScreen onBack={() => navigate('ajustes')} />
+      )}
       {route === 'papelera' && (
         <PapeleraScreen
           onBack={() =>
@@ -956,7 +1001,7 @@ function SunShellRouter({
           }
         />
       )}
-      {route === 'recalculacao' && (
+      {!loadingData && route === 'recalculacao' && (
         <RecalculacaoScreen
           institutionId={navOpts.institutionId as string}
           period={navOpts.period as Period}
@@ -1076,7 +1121,7 @@ function SunShellRouter({
           />
         </div>
       ))}
-      {route === 'guardia' && (
+      {!loadingData && route === 'guardia' && (
         <GuardiaDetalleScreen
           isSessionCurrent={isSessionCurrent}
           guardiaId={navOpts.guardiaId}

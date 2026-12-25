@@ -69,7 +69,7 @@ export function FinanzasDesktop({
       : t.t('fin.heroMonth', { month: monthOnlyLabel(periodFilter).toUpperCase() });
   const pdfTarget = visibleBatches[0] ?? batches[0] ?? null;
   const pdfInstName = pdfTarget
-    ? abbrevName(institutionsById.get(pdfTarget.institutionId)?.name ?? pdfTarget.institutionId)
+    ? abbrevName(institutionsById.get(pdfTarget.institutionId)?.name ?? t.t('inst.deletedName'))
     : '';
 
   return (
@@ -464,7 +464,7 @@ export function FinanzasDesktop({
                                 flexShrink: 0,
                               }}
                             />
-                            {abbrevName(inst?.name ?? b.institutionId)}
+                            {abbrevName(inst?.name ?? t.t('inst.deletedName'))}
                             <span
                               style={{
                                 fontWeight: 600,
@@ -679,7 +679,7 @@ export function FinanzasDesktop({
                           background: inst?.color ?? '#3E3A4D',
                         }}
                       />
-                      {abbrevName(inst?.name ?? b.institutionId)}
+                      {abbrevName(inst?.name ?? t.t('inst.deletedName'))}
                     </span>
                     <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)' }}>
                       {subText}

@@ -155,7 +155,6 @@ button {
 
 .sol-shell {
   min-height: 100dvh;
-  container-type: inline-size;
   background: var(--bg);
   color: var(--ink);
   display: flex;
@@ -449,6 +448,16 @@ button {
   /* Calendario desktop brings its own <main> padding (15-escritorio.html) */
   .sol-main.sol-main--bare {
     padding: 0;
+  }
+
+  .sol-main.sol-main--detail {
+    padding: 12px 24px 24px;
+  }
+
+  .sol-main.sol-main--detail > * {
+    width: 100%;
+    max-width: 640px;
+    margin-inline: auto;
   }
 
   .sol-bottom-nav {
@@ -1037,8 +1046,10 @@ button {
     font-size: clamp(22px, 7vw, 32px);
   }
 }
-/* When zoom or a narrow viewport leaves too little inline space, keep navigation in the document flow. */
-@container (max-width: 300px) {
+/* When zoom or a narrow viewport leaves too little inline space, keep navigation in the document
+   flow. A media query, not a container on .sol-shell: up to Safari 17 and Chrome 128 a container
+   holds its fixed descendants, so the bottom bar and the sheets would scroll away with the page. */
+@media (max-width: 300px) {
   .sol-main {
     padding-bottom: 16px;
   }
@@ -1089,7 +1100,7 @@ button {
 }
 
 /* Stack month and year only on extreme narrow widths or high zoom, keeping 320px+ on one row. */
-@container (max-width: 260px) {
+@media (max-width: 260px) {
   .sol-cal-title-row {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -5011,7 +5022,7 @@ button {
   }
 }
 
-@container (max-width: 300px) {
+@media (max-width: 300px) {
   .sol-hero-card {
     flex-direction: column;
     align-items: flex-start;

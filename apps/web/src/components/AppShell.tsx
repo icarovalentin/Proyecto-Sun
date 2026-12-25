@@ -5,6 +5,7 @@ import type { Translator } from '@sun/i18n';
 import {
   activeTabFor,
   BOTTOM_TABS,
+  isAccountRoute,
   isFullscreenRoute,
   routeHref,
   SIDEBAR_TABS,
@@ -81,8 +82,8 @@ export function AppShell({
   const desktop = useDesktop();
   const barRef = useRef<HTMLElement>(null);
   const activeTab = activeTabFor(route);
-  const fullscreen =
-    isFullscreenRoute(route) && !(desktop && (route === 'lote' || route === 'registro'));
+  // On a computer only the sign-in screens take the whole window: the rest keeps the sidebar.
+  const fullscreen = isFullscreenRoute(route) && !(desktop && !isAccountRoute(route));
   const bareMain =
     route === 'calendario' ||
     route === 'finanzas' ||
@@ -91,6 +92,8 @@ export function AppShell({
     route === 'perfil' ||
     route === 'lote' ||
     (desktop && route === 'registro');
+  // Screens drawn for the phone, in a centred column beside the sidebar.
+  const detail = desktop && !fullscreen && !bareMain && isFullscreenRoute(route);
 
   return (
     <div className={`sol-shell ${fullscreen ? 'sol-shell--fullscreen' : ''}`}>
@@ -154,7 +157,7 @@ export function AppShell({
       )}
 
       <div
-        className={`sol-main ${fullscreen ? 'sol-main--fullscreen' : ''} ${bareMain ? 'sol-main--bare' : ''}`}
+        className={`sol-main ${fullscreen ? 'sol-main--fullscreen' : ''} ${bareMain ? 'sol-main--bare' : ''} ${detail ? 'sol-main--detail' : ''}`}
       >
         <ScreenSwipeRegion
           disabled={desktop}

@@ -47,7 +47,7 @@ export function CobroConflictCard({ conflict }: { conflict: CobroConflict }) {
   const batch = batches.find(
     (b) => b.institutionId === conflict.lost.institutionId && b.period === conflict.lost.period,
   );
-  const title = `${shortName(inst?.name ?? conflict.lost.institutionId)} · ${capitalize(
+  const title = `${shortName(inst?.name ?? t.t('inst.deletedName'))} · ${capitalize(
     t.date(`${conflict.lost.period}-01`, { month: 'long' }),
   )}`;
 

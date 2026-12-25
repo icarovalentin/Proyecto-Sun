@@ -162,6 +162,6 @@ describe('Perfil, Instituciones & Ajustes (F1-6)', () => {
     expect(ajustesHtml).toContain('Ajustes');
     expect(ajustesHtml).toContain('Paraguay');
     expect(ajustesHtml).toContain('Más países pronto');
-    expect(ajustesHtml).toContain('Exportar copia de seguridad (JSON)');
+    expect(ajustesHtml).toContain('Copia de seguridad');
   });
 });

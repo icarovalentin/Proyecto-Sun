@@ -28,6 +28,7 @@ import {
 } from '../finanzas/finanzasModel';
 import { BillingAlertBanner } from '../finanzas/BillingAlertBanner';
 import { FinanzasDesktop } from '../finanzas/FinanzasDesktop';
+import { monthName } from '../ui/names';
 import { presentationTipo } from '../finanzas/presentationTipo';
 import { useInforme } from '../pdf/useInforme';
 import type { AppRoute } from '../routes';
@@ -223,7 +224,7 @@ export function FinanzasScreen({
     return capitalize(t.date(`${pf}-01`, opts));
   };
 
-  const monthOnlyLabel = (period: string) => capitalize(t.date(`${period}-01`, { month: 'long' }));
+  const monthOnlyLabel = (period: string) => monthName(t, period, today);
 
   const formatBatchMeta = (b: Batch) => {
     if (b.status === 'cobrado' && b.cobro) {
@@ -594,7 +595,7 @@ export function FinanzasScreen({
           : `${t.t('cal.summaryCounts', { count: guardiasSummary.count, hours: guardiasSummary.hours })} ${t.money(guardiasSummary.total)} ${t.t('cal.projected')}`}
       </p>
 
-      {tipoSummary && (
+      {tipoSummary && (tipoCounts.esporadica > 0 || tipoCounts.cobertura > 0) && (
         <p className="sol-gf-type-summary" style={{ margin: desktop ? '2px 0 0' : '6px 20px 0px' }}>
           <span aria-hidden="true">{tipoSummary}</span>
           <span className="sol-visually-hidden">{tipoSummaryAria}</span>
@@ -650,7 +651,7 @@ export function FinanzasScreen({
                   aria-label={[
                     shortWeekday2(g.date, t.locale),
                     Number(g.date.slice(8, 10)),
-                    inst?.name ?? g.institutionId,
+                    inst?.name ?? t.t('inst.deletedName'),
                     hasCoverageBadge ? t.t('guardia.tipo.cobertura') : '',
                     `${t.t(`jornada.${g.jornada}`)} ${g.start.slice(0, 2)}–${g.end.slice(0, 2)}`,
                     dayTypeLabel,
@@ -719,8 +720,8 @@ export function FinanzasScreen({
                       minWidth: 0,
                     }}
                   >
-                    <b className="sol-fin-shift-name" title={inst?.name ?? g.institutionId}>
-                      {inst?.name ?? g.institutionId}
+                    <b className="sol-fin-shift-name" title={inst?.name ?? t.t('inst.deletedName')}>
+                      {inst?.name ?? t.t('inst.deletedName')}
                     </b>
                     <span
                       className={
@@ -1153,7 +1154,7 @@ export function FinanzasScreen({
                             flexShrink: 0,
                           }}
                         />
-                        {abbrevName(inst?.name ?? b.institutionId)}
+                        {abbrevName(inst?.name ?? t.t('inst.deletedName'))}
                         <span
                           style={{ fontWeight: 600, color: 'var(--muted)', whiteSpace: 'nowrap' }}
                         >

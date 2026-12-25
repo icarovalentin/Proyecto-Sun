@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   COUNTRIES,
   DEFAULT_TIMES,
@@ -18,6 +18,7 @@ import { DISPLAY, PATH, Svg, circleBtn, eyebrow } from '../ui/sol';
 import { LockedError } from '@sun/data';
 import { Rich, SolBtn, SolDialog, SolIcon } from '../components/Overlays';
 import { useDirtyForm } from '../pwa/swUpdate';
+import { useLeaveGuard } from '../ui/useLeaveGuard';
 
 export interface InstitucionScreenProps {
   institutionId?: string | null;
@@ -111,22 +112,31 @@ export function InstitucionScreen({ institutionId, onNavigate }: InstitucionScre
   const [nocturnaEnd, setNocturnaEnd] = useState(initialSnapshot.nocturnaEnd);
   const [diaPago, setDiaPago] = useState(initialSnapshot.diaPago);
   const [errors, setErrors] = useState<string[]>([]);
+  const errorsRef = useRef<HTMLElement>(null);
+  const savingRef = useRef(false);
+  const [saving, setSaving] = useState(false);
 
-  useDirtyForm(
+  // The save button stays at the bottom and the reasons show at the top: go to them.
+  useEffect(() => {
+    if (errors.length > 0) errorsRef.current?.focus();
+  }, [errors]);
+
+  const dirty =
     name !== initialSnapshot.name ||
-      color !== initialSnapshot.color ||
-      diurnaStart !== initialSnapshot.diurnaStart ||
-      diurnaEnd !== initialSnapshot.diurnaEnd ||
-      nocturnaStart !== initialSnapshot.nocturnaStart ||
-      nocturnaEnd !== initialSnapshot.nocturnaEnd ||
-      diaPago !== initialSnapshot.diaPago ||
-      rateText.diurna.semana !== initialSnapshot.rateText.diurna.semana ||
-      rateText.diurna.finde !== initialSnapshot.rateText.diurna.finde ||
-      rateText.diurna.feriado !== initialSnapshot.rateText.diurna.feriado ||
-      rateText.nocturna.semana !== initialSnapshot.rateText.nocturna.semana ||
-      rateText.nocturna.finde !== initialSnapshot.rateText.nocturna.finde ||
-      rateText.nocturna.feriado !== initialSnapshot.rateText.nocturna.feriado,
-  );
+    color !== initialSnapshot.color ||
+    diurnaStart !== initialSnapshot.diurnaStart ||
+    diurnaEnd !== initialSnapshot.diurnaEnd ||
+    nocturnaStart !== initialSnapshot.nocturnaStart ||
+    nocturnaEnd !== initialSnapshot.nocturnaEnd ||
+    diaPago !== initialSnapshot.diaPago ||
+    rateText.diurna.semana !== initialSnapshot.rateText.diurna.semana ||
+    rateText.diurna.finde !== initialSnapshot.rateText.diurna.finde ||
+    rateText.diurna.feriado !== initialSnapshot.rateText.diurna.feriado ||
+    rateText.nocturna.semana !== initialSnapshot.rateText.nocturna.semana ||
+    rateText.nocturna.finde !== initialSnapshot.rateText.nocturna.finde ||
+    rateText.nocturna.feriado !== initialSnapshot.rateText.nocturna.feriado;
+  useDirtyForm(dirty);
+  const { guard, leaveDialog } = useLeaveGuard(t, dirty);
 
   const parseField = (raw: string): Amount | null => {
     const trimmed = raw.trim();
@@ -195,6 +205,10 @@ export function InstitucionScreen({ institutionId, onNavigate }: InstitucionScre
   };
 
   const doSave = async () => {
+    // A second tap while the first is being saved would create the institution twice.
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setSaving(true);
     try {
       await store.saveInstitution(
         {
@@ -211,11 +225,10 @@ export function InstitucionScreen({ institutionId, onNavigate }: InstitucionScre
       );
       onNavigate('perfil');
     } catch (err) {
-      if (err instanceof ValidationException) {
-        setErrors(err.errors);
-      } else {
-        throw err;
-      }
+      setErrors(err instanceof ValidationException ? err.errors : ['onb.saveError']);
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
     }
   };
 
@@ -225,8 +238,12 @@ export function InstitucionScreen({ institutionId, onNavigate }: InstitucionScre
       await store.removeInstitution(existing.id);
       onNavigate('perfil');
     } catch (err) {
-      if (err instanceof LockedError) setDeleteLocked(true);
-      else throw err;
+      if (err instanceof LockedError) {
+        setDeleteLocked(true);
+        return;
+      }
+      setConfirmDelete(false);
+      setErrors(['inst.deleteFailed']);
     }
   };
 
@@ -365,7 +382,7 @@ export function InstitucionScreen({ institutionId, onNavigate }: InstitucionScre
         <button
           type="button"
           aria-label={t.t('nav.back')}
-          onClick={() => onNavigate('perfil')}
+          onClick={() => guard(() => onNavigate('perfil'))}
           style={circleBtn}
         >
           <Svg size={20} sw={2.2}>
@@ -388,7 +405,9 @@ export function InstitucionScreen({ institutionId, onNavigate }: InstitucionScre
 
       {errors.length > 0 && (
         <section
+          ref={errorsRef}
           role="alert"
+          tabIndex={-1}
           style={{
             margin: '14px 16px 0px',
             padding: '12px 14px',
@@ -640,7 +659,9 @@ export function InstitucionScreen({ institutionId, onNavigate }: InstitucionScre
       {existing && (
         <button
           type="button"
-          onClick={() => onNavigate('institucion-informe', { institutionId: existing.id })}
+          onClick={() =>
+            guard(() => onNavigate('institucion-informe', { institutionId: existing.id }))
+          }
           style={{
             margin: '12px 16px 0px',
             minHeight: 56,
@@ -698,6 +719,7 @@ export function InstitucionScreen({ institutionId, onNavigate }: InstitucionScre
       >
         <button
           type="submit"
+          disabled={saving}
           style={{
             height: 56,
             borderRadius: 22,
@@ -715,6 +737,7 @@ export function InstitucionScreen({ institutionId, onNavigate }: InstitucionScre
           {t.t('inst.save')}
         </button>
       </div>
+      {leaveDialog}
       {confirmDelete && existing && (
         <SolDialog
           icon="trash"
@@ -734,7 +757,7 @@ export function InstitucionScreen({ institutionId, onNavigate }: InstitucionScre
             ownCount > 0 && !deleteLocked ? (
               <button
                 type="button"
-                onClick={() => onNavigate('ajustes')}
+                onClick={() => onNavigate('copia')}
                 style={{
                   margin: 0,
                   padding: '12px 14px',
@@ -794,7 +817,7 @@ export function InstitucionScreen({ institutionId, onNavigate }: InstitucionScre
                 h={54}
                 onClick={() => {
                   setShowRateConfirm(false);
-                  doSave();
+                  void doSave();
                 }}
               >
                 {t.t('inst.rateWarningConfirm')}

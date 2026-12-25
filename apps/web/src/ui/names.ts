@@ -49,3 +49,10 @@ export function compactMoney(t: Translator, amount: number, decimals = 1): strin
   }).format(amount / 1_000_000);
   return `${sym ? `${sym} ` : ''}${num} M`.replace(/ /g, '\u00a0');
 }
+
+/** "Noviembre", with the year when it is not the current one: "Noviembre 2025". */
+export function monthName(t: Translator, period: string, today: string): string {
+  const month = t.date(`${period}-01`, { month: 'long' });
+  const label = month.charAt(0).toLocaleUpperCase() + month.slice(1);
+  return period.slice(0, 4) === today.slice(0, 4) ? label : `${label} ${period.slice(0, 4)}`;
+}

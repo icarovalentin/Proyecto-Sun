@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   COUNTRIES,
   resolveHolidaysWithTransferContract,
@@ -21,6 +21,7 @@ import { useSun } from '../data/SunContext';
 import { useDirtyForm } from '../pwa/swUpdate';
 import { pickerDateLabel, SolDateField } from '../ui/pickerFields';
 import { circleBtn, DISPLAY, eyebrow, PATH, Svg } from '../ui/sol';
+import { useLeaveGuard } from '../ui/useLeaveGuard';
 
 const MIN_YEAR = 1900;
 const MAX_YEAR = 2200;
@@ -53,10 +54,18 @@ export function FeriadosScreen({ onBack }: { onBack: () => void }) {
   const [entries, setEntries] = useState<HolidayEntry[]>([]);
   const [saved, setSaved] = useState<HolidayEntry[]>([]);
   const [calendar, setCalendar] = useState<ValidatedCalendar | null>(null);
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState<{ text: string; bad?: boolean } | null>(null);
+  const [calendarYear, setCalendarYear] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [draftErrors, setDraftErrors] = useState<DraftErrors>({});
+
+  const dirty = JSON.stringify(entries) !== JSON.stringify(saved);
+  // What the list on screen was edited from: a sync in the background must not undo the edits.
+  const editing = useRef<{ year: number; dirty: boolean } | null>(null);
+  editing.current = calendarYear === null ? null : { year: calendarYear, dirty };
+  useDirtyForm(dirty);
+  const { guard, leaveDialog } = useLeaveGuard(t, dirty);
 
   useEffect(() => {
     let active = true;
@@ -65,6 +74,10 @@ export function FeriadosScreen({ onBack }: { onBack: () => void }) {
       .getCalendarForYear(year)
       .then((existing) => {
         if (!active) return;
+        if (editing.current?.year === year && editing.current.dirty) {
+          setBusy(false);
+          return;
+        }
         const list = (
           existing?.entries.map((entry) => ({ ...entry })) ??
           resolveHolidaysWithTransferContract(country, year, holidays).entries
@@ -72,11 +85,12 @@ export function FeriadosScreen({ onBack }: { onBack: () => void }) {
         setCalendar(existing);
         setEntries(list);
         setSaved(list);
+        setCalendarYear(year);
         setBusy(false);
       })
       .catch(() => {
         if (active) {
-          setMessage(t.t('holidays.failed'));
+          setMessage({ text: t.t('holidays.failed'), bad: true });
           setBusy(false);
         }
       });
@@ -85,9 +99,6 @@ export function FeriadosScreen({ onBack }: { onBack: () => void }) {
     };
   }, [store, country, year, holidays, t]);
 
-  const dirty = JSON.stringify(entries) !== JSON.stringify(saved);
-  useDirtyForm(dirty);
-
   const nextDate = useMemo(
     () => entries.find((entry) => entry.date >= today)?.date ?? null,
     [entries, today],
@@ -95,7 +106,7 @@ export function FeriadosScreen({ onBack }: { onBack: () => void }) {
 
   // Saving refreshes the store, which reloads this list; only a new year clears the message.
   const stepYear = (delta: number) => {
-    setMessage('');
+    setMessage(null);
     setYear((current) => Math.min(MAX_YEAR, Math.max(MIN_YEAR, current + delta)));
   };
 
@@ -127,7 +138,7 @@ export function FeriadosScreen({ onBack }: { onBack: () => void }) {
         : items.map((item, i) => (i === draft.index ? entry : item))
       ).sort(byDate),
     );
-    setMessage('');
+    setMessage(null);
     setDraft(null);
   };
 
@@ -135,7 +146,7 @@ export function FeriadosScreen({ onBack }: { onBack: () => void }) {
     if (!draft || draft.index === null) return;
     const index = draft.index;
     setEntries((items) => items.filter((_, i) => i !== index));
-    setMessage('');
+    setMessage(null);
     setDraft(null);
   };
 
@@ -148,7 +159,7 @@ export function FeriadosScreen({ onBack }: { onBack: () => void }) {
         Number(entry.date.slice(0, 4)) !== year ||
         dates.has(entry.date)
       ) {
-        setMessage(t.t('holidays.invalid'));
+        setMessage({ text: t.t('holidays.invalid'), bad: true });
         return;
       }
       dates.add(entry.date);
@@ -172,9 +183,9 @@ export function FeriadosScreen({ onBack }: { onBack: () => void }) {
       await store.setValidatedCalendar(next);
       setCalendar(next);
       setSaved(entries);
-      setMessage(t.t('holidays.saved'));
+      setMessage({ text: t.t('holidays.saved') });
     } catch {
-      setMessage(t.t('holidays.failed'));
+      setMessage({ text: t.t('holidays.failed'), bad: true });
     } finally {
       setBusy(false);
     }
@@ -208,7 +219,12 @@ export function FeriadosScreen({ onBack }: { onBack: () => void }) {
           padding: '16px 16px 0px',
         }}
       >
-        <button type="button" aria-label={t.t('nav.back')} onClick={onBack} style={circleBtn}>
+        <button
+          type="button"
+          aria-label={t.t('nav.back')}
+          onClick={() => guard(onBack)}
+          style={circleBtn}
+        >
           <Svg size={20}>{PATH.back}</Svg>
         </button>
         <h1 style={{ margin: 0, fontFamily: DISPLAY, fontSize: 20, fontWeight: 800 }}>
@@ -233,7 +249,7 @@ export function FeriadosScreen({ onBack }: { onBack: () => void }) {
           type="button"
           aria-label={t.t('holidays.prevYear')}
           disabled={busy || year <= MIN_YEAR}
-          onClick={() => stepYear(-1)}
+          onClick={() => guard(() => stepYear(-1))}
           style={circleBtn}
         >
           <SolIcon name="back" size={20} />
@@ -267,7 +283,7 @@ export function FeriadosScreen({ onBack }: { onBack: () => void }) {
           type="button"
           aria-label={t.t('holidays.nextYear')}
           disabled={busy || year >= MAX_YEAR}
-          onClick={() => stepYear(1)}
+          onClick={() => guard(() => stepYear(1))}
           style={circleBtn}
         >
           <SolIcon name="fwd" size={20} />
@@ -401,10 +417,10 @@ export function FeriadosScreen({ onBack }: { onBack: () => void }) {
             textAlign: 'center',
             fontSize: 12.5,
             fontWeight: 700,
-            color: 'var(--muted)',
+            color: message?.bad ? 'var(--bad-ink)' : 'var(--muted)',
           }}
         >
-          {message}
+          {message?.text}
         </p>
         <SolBtn
           kind="ink"
@@ -417,6 +433,7 @@ export function FeriadosScreen({ onBack }: { onBack: () => void }) {
         </SolBtn>
       </div>
 
+      {leaveDialog}
       {draft && (
         <SolSheet
           draggableLabels={sheetDragLabels(t)}

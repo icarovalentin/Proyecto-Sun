@@ -1,12 +1,23 @@
-import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { LegacyRecovery } from '../components/LegacyRecovery';
-import { EMPTY_REPORT_INFO, ValidationException } from '../data/store';
+import { EMPTY_REPORT_INFO } from '../data/store';
 import { useSun } from '../data/SunContext';
-import { downloadFile } from '../data/fileDownload';
-import { DISPLAY, Rich, SolBtn, SolField, SolIcon } from '../components/Overlays';
+import {
+  DISPLAY,
+  Rich,
+  SolBtn,
+  SolDialog,
+  SolField,
+  SolIcon,
+  SolNote,
+} from '../components/Overlays';
+import { DELETE_ACCOUNT_URL } from '../legal';
 import { useDirtyForm } from '../pwa/swUpdate';
+import { backupFileName, downloadBackup } from '../ui/backupFile';
 import { initialsFrom } from '../ui/names';
 import { circleBtn, eyebrow } from '../ui/sol';
+import { useLeaveGuard } from '../ui/useLeaveGuard';
+import { useOnline } from '../ui/useOnline';
 
 const pageStyle: CSSProperties = {
   position: 'relative',
@@ -53,6 +64,22 @@ function DatosHeader({ title, onBack }: { title: string; onBack: () => void }) {
   );
 }
 
+function FormError({ children }: { children: ReactNode }) {
+  return (
+    <div role="alert" style={{ marginBottom: 10 }}>
+      <SolNote
+        icon="alert"
+        margin="0px"
+        bg="var(--bad-bg)"
+        color="var(--bad-dark)"
+        icol="var(--bad-ink)"
+      >
+        {children}
+      </SolNote>
+    </div>
+  );
+}
+
 /** Ref 40 (`40-editar-perfil.html`): full profile editor for PDF headers. */
 export function EditarPerfilScreen({
   onBack,
@@ -82,14 +109,15 @@ export function EditarPerfilScreen({
   const [saveError, setSaveError] = useState(false);
   const saveInFlight = useRef(false);
 
-  useDirtyForm(
+  const dirty =
     displayName !== initial.displayName ||
-      profession !== initial.profession ||
-      city !== initial.city ||
-      regProf !== initial.regProf ||
-      ci !== initial.ci ||
-      phone !== initial.phone,
-  );
+    profession !== initial.profession ||
+    city !== initial.city ||
+    regProf !== initial.regProf ||
+    ci !== initial.ci ||
+    phone !== initial.phone;
+  useDirtyForm(dirty);
+  const { guard, leaveDialog } = useLeaveGuard(t, dirty);
 
   const handleSave = async () => {
     if (saveInFlight.current) return;
@@ -125,7 +153,7 @@ export function EditarPerfilScreen({
       <DatosHeader
         title={t.t('editPerfil.title')}
         onBack={() => {
-          if (!saveInFlight.current) onBack();
+          if (!saveInFlight.current) guard(onBack);
         }}
       />
 
@@ -162,6 +190,7 @@ export function EditarPerfilScreen({
           value={displayName}
           onChange={setDisplayName}
           placeholder={t.t('perfil.defaultName')}
+          autoComplete="name"
         />
         <div style={{ display: 'flex', gap: 10 }}>
           <div style={{ flex: 1.3, minWidth: 0 }}>
@@ -192,24 +221,27 @@ export function EditarPerfilScreen({
           label={t.t('editPerfil.phoneLabel')}
           value={phone}
           onChange={setPhone}
-          prefix="+595"
+          placeholder="0981 123 456"
           inputMode="tel"
+          autoComplete="tel"
         />
         <SolField
           label={t.t('onb.email')}
           value={auth.user?.email || prefs.email || t.t('onb.emailPh')}
           onChange={() => {}}
+          readOnly
           hint={t.t('editPerfil.emailHint')}
           suffix={<SolIcon name="lock" size={16} sw={2.2} />}
         />
       </section>
 
       <div style={bottomFooterStyle}>
-        {saveError && <p role="alert">{t.t('onb.saveError')}</p>}
+        {saveError && <FormError>{t.t('onb.saveError')}</FormError>}
         <SolBtn type="submit" kind="ink" disabled={saving}>
           {t.t('editPerfil.save')}
         </SolBtn>
       </div>
+      {leaveDialog}
     </form>
   );
 }
@@ -238,36 +270,52 @@ export function InstitucionInformeScreen({
   const [address, setAddress] = useState(initial.address);
   const [ruc, setRuc] = useState(initial.ruc);
 
-  useDirtyForm(
+  const dirty =
     legalName !== initial.legalName ||
-      sector !== initial.sector ||
-      contactName !== initial.contactName ||
-      contactRole !== initial.contactRole ||
-      contact !== initial.contact ||
-      address !== initial.address ||
-      ruc !== initial.ruc,
-  );
+    sector !== initial.sector ||
+    contactName !== initial.contactName ||
+    contactRole !== initial.contactRole ||
+    contact !== initial.contact ||
+    address !== initial.address ||
+    ruc !== initial.ruc;
+  useDirtyForm(dirty);
+  const { guard, leaveDialog } = useLeaveGuard(t, dirty);
+
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+
+  // An old link, or an institution deleted meanwhile: there is nothing to fill in.
+  const missing = state.ready && !inst;
+  const leave = useRef(onBack);
+  leave.current = onBack;
+  useEffect(() => {
+    if (missing) leave.current();
+  }, [missing]);
 
   const handleSave = async () => {
-    if (!inst) {
-      onBack();
-      return;
-    }
-    await store.savePrefs({
-      institutionInfo: {
-        ...prefs.institutionInfo,
-        [inst.id]: {
-          legalName: legalName.trim(),
-          sector: sector.trim(),
-          contactName: contactName.trim(),
-          contactRole: contactRole.trim(),
-          contact: contact.trim(),
-          address: address.trim(),
-          ruc: ruc.trim(),
+    if (!inst || saving) return;
+    setSaving(true);
+    setSaveError(false);
+    try {
+      await store.savePrefs({
+        institutionInfo: {
+          ...prefs.institutionInfo,
+          [inst.id]: {
+            legalName: legalName.trim(),
+            sector: sector.trim(),
+            contactName: contactName.trim(),
+            contactRole: contactRole.trim(),
+            contact: contact.trim(),
+            address: address.trim(),
+            ruc: ruc.trim(),
+          },
         },
-      },
-    });
-    onBack();
+      });
+      onBack();
+    } catch {
+      setSaveError(true);
+      setSaving(false);
+    }
   };
 
   return (
@@ -278,7 +326,7 @@ export function InstitucionInformeScreen({
         void handleSave();
       }}
     >
-      <DatosHeader title={t.t('instInfo.title')} onBack={onBack} />
+      <DatosHeader title={t.t('instInfo.title')} onBack={() => guard(onBack)} />
       <p
         style={{
           margin: '10px 20px 0',
@@ -323,10 +371,12 @@ export function InstitucionInformeScreen({
       </section>
 
       <div style={bottomFooterStyle}>
-        <SolBtn type="submit" kind="ink">
+        {saveError && <FormError>{t.t('onb.saveError')}</FormError>}
+        <SolBtn type="submit" kind="ink" disabled={saving}>
           {t.t('instInfo.save')}
         </SolBtn>
       </div>
+      {leaveDialog}
     </form>
   );
 }
@@ -349,11 +399,18 @@ export function CopiaSeguridadScreen({ onBack }: { onBack: () => void }) {
   const [legacyOpen, setLegacyOpen] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
-  const fileName = `sun-copia-${today}.json`;
+  const [confirmReplace, setConfirmReplace] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const fileName = backupFileName(today);
 
   const handleDownload = async () => {
-    const json = await store.exportBackupJson();
-    await downloadFile(json, fileName, 'application/json');
+    setFeedback(null);
+    try {
+      const file = await downloadBackup(store, today);
+      setFeedback({ kind: 'ok', text: t.t('backup.downloaded', { file }) });
+    } catch {
+      setFeedback({ kind: 'err', text: t.t('backup.downloadError') });
+    }
   };
 
   const handlePick = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -390,8 +447,10 @@ export function CopiaSeguridadScreen({ onBack }: { onBack: () => void }) {
   };
 
   const handleImport = async () => {
-    if (!previewFile) return;
+    if (!previewFile || busy) return;
+    setConfirmReplace(false);
     setFeedback(null);
+    setBusy(true);
     try {
       const imported = await store.importBackupJson(previewFile.rawText, { replace: replaceMode });
       setPreviewFile(null);
@@ -403,14 +462,10 @@ export function CopiaSeguridadScreen({ onBack }: { onBack: () => void }) {
           cobros: imported.cobros,
         }),
       });
-    } catch (err) {
-      setFeedback({
-        kind: 'err',
-        text:
-          err instanceof ValidationException
-            ? t.t('ajustes.importError')
-            : t.t('ajustes.importError'),
-      });
+    } catch {
+      setFeedback({ kind: 'err', text: t.t('ajustes.importError') });
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -511,7 +566,7 @@ export function CopiaSeguridadScreen({ onBack }: { onBack: () => void }) {
           <input
             ref={fileRef}
             type="file"
-            accept="application/json"
+            accept="application/json,.json"
             style={{ display: 'none' }}
             onChange={(e) => void handlePick(e)}
           />
@@ -531,14 +586,19 @@ export function CopiaSeguridadScreen({ onBack }: { onBack: () => void }) {
               }}
             >
               <SolIcon name="check" size={18} sw={2.6} />
-              <span style={{ flex: 1 }}>
-                {`${previewFile.fileName} · ${previewFile.institutions} · ${previewFile.guardias}`}
+              <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
+                {t.t('backup.preview', {
+                  file: previewFile.fileName,
+                  insts: previewFile.institutions,
+                  guardias: previewFile.guardias,
+                })}
               </span>
             </div>
           )}
 
           <div
             role="radiogroup"
+            aria-label={t.t('backup.importHeading')}
             style={{ display: 'flex', padding: 4, borderRadius: 18, background: 'var(--soft)' }}
           >
             {[
@@ -569,7 +629,7 @@ export function CopiaSeguridadScreen({ onBack }: { onBack: () => void }) {
             })}
           </div>
           <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)' }}>
-            {t.t('backup.mergeHint')}
+            {t.t(replaceMode ? 'backup.replaceHint' : 'backup.mergeHint')}
           </span>
         </div>
       </div>
@@ -593,10 +653,41 @@ export function CopiaSeguridadScreen({ onBack }: { onBack: () => void }) {
 
       {previewFile && (
         <div style={bottomFooterStyle}>
-          <SolBtn kind="outline" h={56} icon="upload" onClick={() => void handleImport()}>
-            {t.t('backup.importCta', { count: previewFile.guardias })}
+          <SolBtn
+            kind={replaceMode ? 'bad' : 'ink'}
+            h={56}
+            icon="upload"
+            disabled={busy}
+            onClick={() => (replaceMode ? setConfirmReplace(true) : void handleImport())}
+          >
+            {t.t(replaceMode ? 'backup.replaceCta' : 'backup.importCta', {
+              count: previewFile.guardias,
+            })}
           </SolBtn>
         </div>
+      )}
+
+      {confirmReplace && previewFile && (
+        <SolDialog
+          icon="alert"
+          kind="bad"
+          title={t.t('backup.replaceTitle')}
+          text={t.t('backup.replaceText', {
+            now: guardias.length,
+            next: previewFile.guardias,
+          })}
+          onClose={() => setConfirmReplace(false)}
+          actions={
+            <>
+              <SolBtn kind="bad" onClick={() => void handleImport()}>
+                {t.t('backup.replaceConfirm')}
+              </SolBtn>
+              <SolBtn kind="ghost" onClick={() => setConfirmReplace(false)}>
+                {t.t('common.cancel')}
+              </SolBtn>
+            </>
+          }
+        />
       )}
     </div>
   );
@@ -644,27 +735,42 @@ export function BorrarCuentaScreen({
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const online = useOnline();
 
   useDirtyForm(confirm.length > 0);
 
+  // The technical message helps nobody here: say what to do instead.
+  const deleteError = (message: string) =>
+    !online || /failed to fetch|load failed|network/i.test(message)
+      ? t.t('cuenta.errorOffline')
+      : t.t('deleteAcc.error');
+
   const canDelete = confirm.trim().toUpperCase() === 'BORRAR' && !busy;
 
+  const [backupNote, setBackupNote] = useState<string | null>(null);
+
   const handleDownloadBackup = async () => {
-    const json = await store.exportBackupJson();
-    await downloadFile(json, `sun-backup-${today}.json`, 'application/json');
+    try {
+      const file = await downloadBackup(store, today);
+      setBackupNote(t.t('backup.downloaded', { file }));
+    } catch {
+      setBackupNote(t.t('backup.downloadError'));
+    }
   };
 
   const handleDelete = async () => {
     if (!canDelete) return;
     setErrorMsg(null);
     setBusy(true);
-    const result = await auth.deleteAccount();
-    setBusy(false);
-    if (!result.ok) {
-      setErrorMsg(result.message);
-      return;
+    try {
+      const result = await auth.deleteAccount();
+      if (result.ok) onWiped();
+      else setErrorMsg(deleteError(result.message));
+    } catch {
+      setErrorMsg(deleteError(''));
+    } finally {
+      setBusy(false);
     }
-    onWiped();
   };
 
   return (
@@ -765,7 +871,7 @@ export function BorrarCuentaScreen({
           <div style={{ flex: '1 1 0%', display: 'flex', flexDirection: 'column', gap: 2 }}>
             <span style={{ fontSize: 15, fontWeight: 700 }}>{t.t('deleteAcc.backupFirst')}</span>
             <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
-              {t.t('deleteAcc.backupSub')}
+              {backupNote ?? t.t('deleteAcc.backupSub')}
             </span>
           </div>
           <SolIcon name="fwd" size={18} sw={2} color="var(--muted)" />
@@ -792,7 +898,7 @@ export function BorrarCuentaScreen({
         }}
       >
         <SolBtn kind="bad" h={56} disabled={!canDelete} onClick={() => void handleDelete()}>
-          {t.t('deleteAcc.confirmCta')}
+          {t.t(busy ? 'deleteAcc.busy' : 'deleteAcc.confirmCta')}
         </SolBtn>
         {errorMsg && (
           <span
@@ -807,10 +913,13 @@ export function BorrarCuentaScreen({
             {errorMsg}
           </span>
         )}
-        <span
+        <a
+          href={DELETE_ACCOUNT_URL}
+          target="_blank"
+          rel="noopener noreferrer"
           style={{
             alignSelf: 'center',
-            minHeight: 36,
+            minHeight: 44,
             display: 'flex',
             alignItems: 'center',
             fontSize: 13.5,
@@ -820,7 +929,7 @@ export function BorrarCuentaScreen({
           }}
         >
           {t.t('deleteAcc.webLink')}
-        </span>
+        </a>
       </div>
     </div>
   );

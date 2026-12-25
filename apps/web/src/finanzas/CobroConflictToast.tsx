@@ -86,7 +86,7 @@ export function CobroConflictToast({
       <span style={{ flex: '1 1 0%', fontSize: 13, fontWeight: 700, lineHeight: 1.35 }}>
         <Rich
           text={t.t('cobroConflict.toastRich', {
-            inst: shortName(inst?.name ?? notice.lost.institutionId),
+            inst: shortName(inst?.name ?? t.t('inst.deletedName')),
             month: t.date(`${notice.lost.period}-01`, { month: 'long' }),
           })}
         />
