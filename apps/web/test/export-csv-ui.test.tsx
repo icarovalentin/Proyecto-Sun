@@ -6,9 +6,17 @@ import { DEFAULT_TIMES } from '@sun/core';
 import { SunDatabase } from '@sun/data';
 import { SunProvider } from '../src/data/SunContext';
 import { SunStore } from '../src/data/store';
+import { renderInformeBlob, renderReportBlob } from '../src/pdf/generate';
 import { AjustesScreen } from '../src/screens/AjustesScreen';
 import { FinanzasScreen } from '../src/screens/FinanzasScreen';
 import { PerfilScreen } from '../src/screens/PerfilScreen';
+
+vi.mock('../src/pdf/generate', () => ({
+  renderInformeBlob: vi.fn(async () => new Blob(['%PDF-'])),
+  renderReportBlob: vi.fn(async () => new Blob(['%PDF-'])),
+  deliverInforme: vi.fn(async () => 'downloaded'),
+  deliverPdf: vi.fn(async () => 'downloaded'),
+}));
 
 const dbs: SunDatabase[] = [];
 afterEach(async () => {
@@ -64,8 +72,9 @@ it('offers all dates for an empty month and downloads a single BOM-prefixed file
       <AjustesScreen onNavigate={vi.fn()} />
     </SunProvider>,
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Exportar planilla (CSV / Excel)' }));
-  const sheet = within(screen.getByRole('dialog', { name: 'Exportar planilla' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Descargar informe (PDF o Excel)' }));
+  const sheet = within(screen.getByRole('dialog', { name: 'Descargar informe' }));
+  fireEvent.click(sheet.getByRole('radio', { name: 'Planilla (Excel)' }));
   const action = sheet.getByRole<HTMLButtonElement>('button', { name: 'Descargar CSV' });
   expect(action.disabled).toBe(true);
   fireEvent.click(sheet.getByRole('button', { name: 'Cambiar a Todo' }));
@@ -109,8 +118,9 @@ it.each(['mobile', 'desktop'])(
         />
       </SunProvider>,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Exportar CSV / Excel' }));
-    const sheet = within(screen.getByRole('dialog', { name: 'Exportar planilla' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Descargar PDF o planilla' }));
+    const sheet = within(screen.getByRole('dialog', { name: 'Descargar informe' }));
+    fireEvent.click(sheet.getByRole('radio', { name: 'Planilla (Excel)' }));
     expect(sheet.getByRole<HTMLInputElement>('radio', { name: 'Cobros' }).checked).toBe(true);
     expect(sheet.getByRole<HTMLInputElement>('radio', { name: /noviembre.*2026/i }).checked).toBe(
       true,
@@ -145,14 +155,43 @@ it('opens the shared export sheet from the desktop profile and restores focus on
       <PerfilScreen onNavigate={vi.fn()} />
     </SunProvider>,
   );
-  const trigger = screen.getByRole('button', { name: 'Exportar planilla (CSV / Excel)' });
+  const trigger = screen.getByRole('button', { name: 'Descargar informe (PDF o Excel)' });
   trigger.focus();
   fireEvent.click(trigger);
-  const sheet = screen.getByRole('dialog', { name: 'Exportar planilla' });
-  expect(within(sheet).getByRole<HTMLInputElement>('radio', { name: 'Guardias' }).checked).toBe(
-    true,
-  );
+  const sheet = screen.getByRole('dialog', { name: 'Descargar informe' });
+  expect(within(sheet).getByRole<HTMLInputElement>('radio', { name: 'PDF' }).checked).toBe(true);
   fireEvent.keyDown(sheet, { key: 'Escape' });
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(document.activeElement).toBe(trigger);
+});
+
+it('offers the PDF first, for guardias and cobros and for month, year and everything', async () => {
+  const { store, institution } = await makeStore();
+  render(
+    <SunProvider store={store} remote={null}>
+      <FinanzasScreen activeLens="guardias" initialPeriodFilter="2026-11" onNavigate={vi.fn()} />
+    </SunProvider>,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Descargar PDF o planilla' }));
+  const sheet = within(screen.getByRole('dialog', { name: 'Descargar informe' }));
+  for (const [dataset, range, file, title] of [
+    ['Guardias', /noviembre/, 'sun-guardias-2026-11.pdf', 'Noviembre 2026'],
+    ['Cobros', 'Año 2026', 'sun-cobros-2026.pdf', 'Año 2026'],
+    ['Cobros', 'Todo', 'sun-cobros-todo.pdf', 'Todo el historial'],
+  ] as const) {
+    fireEvent.click(sheet.getByRole('radio', { name: dataset }));
+    fireEvent.click(sheet.getByRole('radio', { name: range }));
+    fireEvent.click(await sheet.findByRole('button', { name: 'Descargar PDF' }));
+    expect(await sheet.findByText(`Informe listo: ${file}`)).toBeTruthy();
+    const data = vi.mocked(renderReportBlob).mock.lastCall![0];
+    expect(data).toMatchObject({ filename: file, title, total: 600_000 });
+    expect(data.groups).toMatchObject([{ name: 'Clínica Ñandutí', total: 600_000 }]);
+    for (const row of data.groups[0]!.rows) expect(row.cells).toHaveLength(data.columns.length);
+  }
+  fireEvent.click(sheet.getByRole('radio', { name: /noviembre/ }));
+  fireEvent.click(sheet.getByRole('button', { name: /Clínica Ñandutí.*1 guardia/ }));
+  expect(await sheet.findByText(/sun-informe-clinica-nanduti-2026-11.pdf/)).toBeTruthy();
+  expect(vi.mocked(renderInformeBlob).mock.lastCall![0]).toMatchObject({
+    institution: { id: institution.id },
+  });
 });

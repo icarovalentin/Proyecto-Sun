@@ -73,6 +73,7 @@ import {
   TeamsSheet,
   TeamTodo,
 } from '../equipos/TeamBoard';
+import { teamColor } from '../equipos/calendarTeamShifts';
 import { ClashDialog } from '../equipos/ClashNotice';
 import {
   clashesWith,
@@ -1789,6 +1790,7 @@ export function EquiposScreen({
                     roles={rules.roles}
                     myMember={myMember}
                     isAdmin={isAdmin}
+                    team={{ name: activeTeam?.name ?? '', color: teamColor(activeTeam?.color) }}
                   />
                 </ClosingOrdersPanel>
               )}
