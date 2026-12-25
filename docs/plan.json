@@ -350,7 +350,7 @@
    "id": "F2-1b",
    "phase": "F2",
    "title": "Alfa no teste fechado (começa os 14 dias)",
-   "what": "Prioridade nº 1 (Icaro, 15/12/2026): ficha es-PY concluída (setup 12/12 + ID de publicidade = Não) e AAB assinado v3 (605c1c6, versionCode 3 / 1.0) na trilha Teste fechado - Alpha, com a lista \"Testadores internos Sun\" (12 e-mails) vinculada. Produção inativa e teste aberto bloqueado. Segundo a equipe do OpenBot, que leu o Play Console em 23/12 às 05:25 (Brasília), o Google aprovou a trilha: a versão 3 está ativa desde 16/12, com 0 testadores participando. O Icaro confirmou em 23/12 que a lista tem 9 pessoas diferentes mais 3 contas dele e do Sun. Falta enviar a versão nova ao Alpha, mandar os convites e os 12 aceitarem; os 14 dias só contam a partir daí. Em 24/12, a versão 5 já está disponível na faixa Alfa e 8 dos 12 testadores tinham entrado às 09:30 (Brasília); os 14 dias começam quando os 12 entrarem. Em 25/12 a versão 6 está disponível aos testadores e a versão 7 (com Equipos) foi enviada à revisão do Google; a versão 8, com a revisão profunda (EX-25 e EX-26), é a próxima a ir para a Alfa. Não há contagem de inscritos mais nova que a de 24/12 (8 de 12); o número atual se vê no Play Console.",
+   "what": "Prioridade nº 1 (Icaro, 15/12/2026): ficha es-PY concluída (setup 12/12 + ID de publicidade = Não) e AAB assinado v3 (605c1c6, versionCode 3 / 1.0) na trilha Teste fechado - Alpha, com a lista \"Testadores internos Sun\" (12 e-mails) vinculada. Produção inativa e teste aberto bloqueado. Segundo a equipe do OpenBot, que leu o Play Console em 23/12 às 05:25 (Brasília), o Google aprovou a trilha: a versão 3 está ativa desde 16/12, com 0 testadores participando. O Icaro confirmou em 23/12 que a lista tem 9 pessoas diferentes mais 3 contas dele e do Sun. Falta enviar a versão nova ao Alpha, mandar os convites e os 12 aceitarem; os 14 dias só contam a partir daí. Em 24/12, a versão 5 já está disponível na faixa Alfa e 8 dos 12 testadores tinham entrado às 09:30 (Brasília); os 14 dias começam quando os 12 entrarem. Em 25/12 a versão 7 (com Equipos) está disponível aos testadores e a versão 8, com a revisão profunda (EX-25 e EX-26), foi enviada ao Google na faixa Alfa e aparece como alteração em análise. Não há contagem de inscritos mais nova que a de 24/12 (8 de 12); o número atual se vê no Play Console.",
    "doneWhen": "12 testadores inscritos e o prazo de 14 dias correndo.",
    "status": "andamento"
   },
@@ -1449,6 +1449,10 @@
   }
  ],
  "log": [
+  {
+   "date": "2026-12-25",
+   "text": "F2-1b: versão 8 (1.0) enviada em 25/12 ao teste fechado (Alfa), para todos os testadores da faixa. O Play Console mostra a alteração em análise; aprovada, sai sozinha. O pacote foi gerado do commit 2ee6749 e assinado com o mesmo certificado da versão 7. No emulador só foi conferido que o app abre na tela de entrada; login e as outras telas não foram testados nesta versão. A versão 7 foi aprovada e está disponível aos testadores. O Icaro recebeu o APK da versão 8. Faltam a aprovação do Google e os testes no celular."
+  },
   {
    "date": "2026-12-25",
    "text": "F2-1b: versionCode 8 no Android (versionName 1.0), para levar ao teste fechado (Alfa) a revisão profunda (EX-25 e EX-26) e o que ficou fora da versão 7, com o ok do Icaro em 25/12. Reúne os PRs #269 (versão 7) e #270 (painel), que conflitavam com a main. Os testes no celular (aviso sem internet, lembretes, widget, foto do comprovante, apagar conta, salvar arquivos) ficam para depois do envio, com o Icaro."
