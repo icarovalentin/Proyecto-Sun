@@ -19,7 +19,6 @@ import {
   preview,
   sumAmounts,
   TariffBlockedError,
-  type Batch,
   type Guardia,
   type IsoDate,
   type Period,

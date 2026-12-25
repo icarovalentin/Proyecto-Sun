@@ -65,7 +65,8 @@ it('keeps the last day sheet within a 200% scaled viewport and returns focus fro
     day.focus();
     fireEvent.click(day);
     const dialog = screen.getByRole('dialog');
-    expect(Number.parseFloat(dialog.style.height)).toBeCloseTo(198.8);
+    // As tall as what it shows, never more than the visible half-size screen.
+    expect(dialog.style.height).toBe('');
     expect(dialog.style.maxHeight).toContain('284px');
     expect(dialog).toHaveFocus();
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));

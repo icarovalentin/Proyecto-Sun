@@ -675,6 +675,14 @@
    "status": "concluido"
   },
   {
+   "id": "EX-26",
+   "phase": "EX",
+   "title": "Revisão profunda de telas e funções",
+   "what": "Pedido do Icaro em 25/12: abrir o app de verdade em cada tela e fluxo, no celular e no computador, claro e escuro, com e sem internet, com um banco de teste completo e duas contas em Equipos, e corrigir ou refazer o que for preciso.",
+   "doneWhen": "todas as telas e fluxos foram percorridos, os testes passam, o PR está na main e o app no ar abre. As mudanças do Android entram na próxima versão enviada ao teste.",
+   "status": "concluido"
+  },
+  {
    "id": "V11-1",
    "phase": "V11",
    "title": "Lembretes push 2 h antes",
@@ -1441,6 +1449,10 @@
   }
  ],
  "log": [
+  {
+   "date": "2026-12-25",
+   "text": "EX-26 Revisão profunda de telas e funções (pedido do Icaro, 25/12). Instituições: abrir uma instituição depois de passar por outra podia mostrar os dados dela no formulário de nova e gravar uma duplicada; corrigido. Formulários: sair com algo digitado agora pergunta antes, em instituição, perfil e feriados. Entrada: mensagens dizem o que houve (sem internet, senha errada, muitas tentativas, correo sem confirmar), botão para abrir o correo e \"Ya tengo cuenta\" já na primeira tela. Registro, calendário e finanzas: correções de datas, valores em guaranis que quebravam de linha, plurais, duplicar, mover e avisos de erro que não apareciam. Papelera: nome da instituição apagada e botão para restaurar tudo de uma vez. Cópia de segurança: a tela única em Ajustes, prévia do arquivo com a contagem certa e confirmação antes de substituir tudo. Equipos: retirar um pedido de troca, tela que se atualiza ao voltar ao app, aviso de que fechar o mês não se desfaz, sugestão de função e valor pela última guardia. Sincronização: mostra quando a nuvem recusou alguma mudança. Computador: as telas internas mantêm o menu lateral. Letras: servidas pelo próprio app, funcionam sem internet e nada vai ao Google. Sem internet: o aviso grande sai depois de 8 segundos e fica só o rótulo. Inclui as três correções do Android dos PRs 265, 266 e 267 (sem internet, barra de status e fechar sessão), ainda não testadas em aparelho nesta versão."
+  },
   {
    "date": "2026-12-25",
    "text": "EX-25, complemento: recuperar da Papelera uma guardia cuja instituição também foi apagada agora traz a instituição junto, tudo ou nada; antes a guardia voltava ao calendário sem dono, com um código no lugar do nome. O estado do app passa a guardar nome e cor das instituições apagadas, para a Papelera mostrar."

@@ -595,7 +595,7 @@ export function FinanzasScreen({
           : `${t.t('cal.summaryCounts', { count: guardiasSummary.count, hours: guardiasSummary.hours })} ${t.money(guardiasSummary.total)} ${t.t('cal.projected')}`}
       </p>
 
-      {tipoSummary && (tipoCounts.esporadica > 0 || tipoCounts.cobertura > 0) && (
+      {tipoSummary && hasAtipicas && (
         <p className="sol-gf-type-summary" style={{ margin: desktop ? '2px 0 0' : '6px 20px 0px' }}>
           <span aria-hidden="true">{tipoSummary}</span>
           <span className="sol-visually-hidden">{tipoSummaryAria}</span>
@@ -982,6 +982,9 @@ export function FinanzasScreen({
                 borderRadius: 28,
                 background: 'var(--cell)',
                 display: 'flex',
+                // On the narrowest phones long amounts go below the circle instead of out of the card.
+                flexWrap: 'wrap',
+                justifyContent: 'safe center',
                 gap: 18,
                 alignItems: 'center',
                 boxShadow: '0 1px 0 var(--track)',
@@ -1021,7 +1024,7 @@ export function FinanzasScreen({
                   </span>
                 </div>
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, flex: '1 0 auto' }}>
                 <div style={{ display: 'flex', flexDirection: 'column' }}>
                   <span style={eyebrow}>{t.t('fin.generado')}</span>
                   <span

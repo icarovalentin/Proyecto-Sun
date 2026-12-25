@@ -438,7 +438,10 @@ export function CopiaSeguridadScreen({ onBack }: { onBack: () => void }) {
         fileName: file.name,
         rawText,
         institutions: parsed.institutions.length,
-        guardias: parsed.guardias.length,
+        // The file also carries the trash; it is not counted as guardias.
+        guardias: parsed.guardias.filter(
+          (g) => !(g as { deletedAt?: string | null } | null)?.deletedAt,
+        ).length,
       });
     } catch {
       setPreviewFile(null);
