@@ -20,7 +20,6 @@ import {
   defaultFinancePeriod,
   filterGuardias,
   groupGuardiasByWeek,
-  periodGuardiaStats,
   shortWeekday2,
   summarizeFinancePeriod,
   visibleBatchesForPeriod,
@@ -131,11 +130,12 @@ export function FinanzasScreen({
 
   const periodStats = useMemo(
     () => ({
-      ...periodGuardiaStats(batches, periodFilter),
+      count: visibleBatches.reduce((acc, b) => acc + b.count, 0),
+      hours: visibleBatches.reduce((acc, b) => acc + b.hours, 0),
       lotesCount: visibleBatches.length,
       overdueCount: visibleBatches.filter((b) => b.status === 'atrasado').length,
     }),
-    [batches, periodFilter, visibleBatches],
+    [visibleBatches],
   );
 
   const upcomingBatches = useMemo(

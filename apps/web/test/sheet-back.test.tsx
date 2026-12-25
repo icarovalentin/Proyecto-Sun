@@ -4,7 +4,7 @@ import 'fake-indexeddb/auto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { useState } from 'react';
+import { StrictMode, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_TIMES } from '@sun/core';
 import { SunDatabase } from '@sun/data';
@@ -15,7 +15,7 @@ import { SolSheet } from '../src/components/Overlays';
 import { createAuthController, type AuthController } from '../src/data/auth';
 import { SunProvider } from '../src/data/SunContext';
 import { SunStore } from '../src/data/store';
-import { installBackHandler } from '../src/navigation/sheetBack';
+import { changePageAfterSheets, installBackHandler } from '../src/navigation/sheetBack';
 import { RevenueGoalCard } from '../src/resumen/RevenueGoalCard';
 import { LoteScreen } from '../src/screens/LoteScreen';
 
@@ -221,7 +221,7 @@ describe('Android back with a sheet open', () => {
     expect(pressBack()).toBe(false);
 
     // On the web, the browser's back button closes the sheet too, and stays on the page.
-    await waitFor(() => expect(window.history.state?.sunSheet ?? 0).toBe(0));
+    await waitFor(() => expect(guarded()).toBe(false));
     fireEvent.click(screen.getByRole('button', { name: 'Repetir' }));
     expect(sheet()).toBeInTheDocument();
     window.history.back();
@@ -233,39 +233,155 @@ describe('Android back with a sheet open', () => {
     window.history.back();
     await waitFor(() => expect(screen.getByText('Abrir registro')).toBeInTheDocument());
   });
+});
 
-  it('on the web, back closes Exportar planilla and stays on the page', async () => {
-    window.history.replaceState({}, '', '#/ajustes');
-    function Page() {
-      const [open, setOpen] = useState(false);
+/** The extra history entry an open sheet keeps on the web. */
+const guarded = () => typeof window.history.state?.sunSheetGuard === 'number';
+const settle = () => act(() => new Promise((done) => setTimeout(done, 30)));
+
+function OneSheet({ closable = true, saving = false }: { closable?: boolean; saving?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const close = closable && !saving ? () => setOpen(false) : undefined;
+  return (
+    <>
+      <button onClick={() => setOpen(true)}>Exportar</button>
+      {open && (
+        <SolSheet
+          label="Exportar planilla"
+          draggableLabels={labels}
+          onClose={closable ? close : undefined}
+        >
+          <p>contenido</p>
+        </SolSheet>
+      )}
+    </>
+  );
+}
+
+describe('web back button with a sheet open', () => {
+  beforeEach(() => {
+    window.history.pushState({}, '', '#/antes');
+    window.history.pushState({}, '', '#/ajustes');
+  });
+  const dialog = () => screen.queryByRole('dialog', { name: /Exportar planilla|Hoja B/ });
+
+  it('closes Exportar planilla and stays on the page; its own button drops the entry', async () => {
+    render(<OneSheet />);
+    fireEvent.click(screen.getByText('Exportar'));
+    expect(dialog()).toBeInTheDocument();
+    expect(guarded()).toBe(true);
+    window.history.back();
+    await waitFor(() => expect(dialog()).not.toBeInTheDocument());
+    expect(window.location.hash).toBe('#/ajustes');
+    expect(guarded()).toBe(false);
+
+    fireEvent.click(screen.getByText('Exportar'));
+    expect(guarded()).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    await waitFor(() => expect(guarded()).toBe(false));
+    expect(window.location.hash).toBe('#/ajustes');
+    // Nothing left over: the next back press leaves the page.
+    window.history.back();
+    await waitFor(() => expect(window.location.hash).toBe('#/antes'));
+  });
+
+  it('keeps its entry when back comes while it is saving', async () => {
+    const { rerender } = render(<OneSheet />);
+    fireEvent.click(screen.getByText('Exportar'));
+    rerender(<OneSheet saving />);
+    window.history.back();
+    await settle();
+    expect(dialog()).toBeInTheDocument();
+    await waitFor(() => expect(guarded()).toBe(true));
+    rerender(<OneSheet />);
+    window.history.back();
+    await waitFor(() => expect(dialog()).not.toBeInTheDocument());
+    expect(window.location.hash).toBe('#/ajustes');
+  });
+
+  it('a sheet that never closes adds no entry and leaves back to the page', async () => {
+    render(<OneSheet closable={false} />);
+    fireEvent.click(screen.getByText('Exportar'));
+    expect(dialog()).toBeInTheDocument();
+    expect(guarded()).toBe(false);
+    window.history.back();
+    await waitFor(() => expect(window.location.hash).toBe('#/antes'));
+  });
+
+  it('one sheet closing as another opens keeps one entry, and back closes the new one', async () => {
+    const length = window.history.length;
+    function Switch() {
+      const [which, setWhich] = useState<'a' | 'b' | null>(null);
       return (
         <>
-          <button onClick={() => setOpen(true)}>Exportar</button>
-          {open && (
+          <button onClick={() => setWhich('a')}>Abrir A</button>
+          {which === 'a' && (
             <SolSheet
               label="Exportar planilla"
               draggableLabels={labels}
-              onClose={() => setOpen(false)}
+              onClose={() => setWhich(null)}
             >
-              <p>contenido</p>
+              <button onClick={() => setWhich('b')}>Cambiar</button>
+            </SolSheet>
+          )}
+          {which === 'b' && (
+            <SolSheet label="Hoja B" draggableLabels={labels} onClose={() => setWhich(null)}>
+              <p>b</p>
             </SolSheet>
           )}
         </>
       );
     }
-    render(<Page />);
-    fireEvent.click(screen.getByText('Exportar'));
-    expect(screen.getByRole('dialog', { name: 'Exportar planilla' })).toBeInTheDocument();
+    render(<Switch />);
+    fireEvent.click(screen.getByText('Abrir A'));
+    fireEvent.click(screen.getByText('Cambiar'));
+    await settle();
+    expect(screen.getByRole('dialog', { name: 'Hoja B' })).toBeInTheDocument();
+    expect(guarded()).toBe(true);
+    expect(window.history.length).toBe(length + 1);
     window.history.back();
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(dialog()).not.toBeInTheDocument());
     expect(window.location.hash).toBe('#/ajustes');
-    // Closing with its own button drops the sheet's entry, so back is not wasted later.
+  });
+
+  it('works the same when React mounts the sheet twice (StrictMode)', async () => {
+    render(
+      <StrictMode>
+        <OneSheet />
+      </StrictMode>,
+    );
     fireEvent.click(screen.getByText('Exportar'));
-    const depthOpen = window.history.state?.sunSheet;
-    expect(depthOpen).toBe(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
-    await waitFor(() => expect(window.history.state?.sunSheet ?? 0).toBe(0));
+    await settle();
+    expect(dialog()).toBeInTheDocument();
+    expect(guarded()).toBe(true);
+    window.history.back();
+    await waitFor(() => expect(dialog()).not.toBeInTheDocument());
     expect(window.location.hash).toBe('#/ajustes');
+  });
+
+  it('opening another page from a sheet: one back returns to the page', async () => {
+    const { unmount } = render(<OneSheet />);
+    fireEvent.click(screen.getByText('Exportar'));
+    act(() => changePageAfterSheets(() => window.history.pushState({}, '', '#/registro')));
+    unmount();
+    await waitFor(() => expect(window.location.hash).toBe('#/registro'));
+    await settle();
+    window.history.back();
+    await waitFor(() => expect(window.location.hash).toBe('#/ajustes'));
+    expect(guarded()).toBe(false);
+  });
+
+  it('switching tab with a sheet open keeps the new tab', async () => {
+    const { unmount } = render(<OneSheet />);
+    fireEvent.click(screen.getByText('Exportar'));
+    act(() => changePageAfterSheets(() => window.history.replaceState({}, '', '#/finanzas')));
+    unmount();
+    await waitFor(() => expect(window.location.hash).toBe('#/finanzas'));
+    await settle();
+    expect(window.location.hash).toBe('#/finanzas');
+    expect(guarded()).toBe(false);
+    window.history.back();
+    await waitFor(() => expect(window.location.hash).toBe('#/antes'));
   });
 });
 

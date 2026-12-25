@@ -35,7 +35,7 @@ import { useOnline } from './ui/useOnline';
 import { useRouteScroll } from './ui/useRouteScroll';
 import { advanceSessionEpoch, isCurrentEpoch } from './ui/sessionEpoch';
 import { applyNavigationPlan, planNavigation, syncBackStack } from './navigation/backStack';
-import { takeSheetEntries } from './navigation/sheetBack';
+import { changePageAfterSheets, sheetStepOnly } from './navigation/sheetBack';
 import {
   discardOtherOwnersUndo,
   sameDeletedGuardia,
@@ -303,20 +303,16 @@ function SunShellRouter({
   }, [state.ready, state.institutions, calendarInstitutionFilter]);
 
   useEffect(() => {
-    const onHash = () => {
+    const onHash = (event?: Event) => {
+      // Opening or closing a sheet's history entry on the web does not change the page.
+      if (event?.type === 'popstate' && sheetStepOnly(event)) return;
       const nextInvite = takeEquiposInviteFromUrl();
       if (nextInvite !== null) setInviteIntent(rememberIncomingInvite(nextInvite));
       const next = window.location.hash
         ? parseHashRoute(window.location.hash)
         : (initialRoute ?? 'calendario');
-      const saved = window.history.state?.sunNavigation;
-      // Back over an open sheet's entry stays on the same page: nothing to change here.
-      if (
-        saved?.route === next &&
-        saved.key === historyKeys.current[historyKeys.current.length - 1]
-      )
-        return;
       captureRouteScroll(next);
+      const saved = window.history.state?.sunNavigation;
       if (saved?.route === next && typeof saved.key === 'string') {
         setNavOpts(saved.opts ?? {});
         const index = historyKeys.current.lastIndexOf(saved.key);
@@ -421,40 +417,42 @@ function SunShellRouter({
     if (plan.action === 'back') historyKeys.current = historyKeys.current.slice(0, -plan.steps);
     if (typeof window === 'undefined') return;
     const href = routeHref(next);
-    if (plan.action === 'replace') {
-      window.history.replaceState(
-        {
-          ...window.history.state,
-          sunNavigation: {
-            route: next,
-            opts,
-            key: historyKeys.current[historyKeys.current.length - 1],
+    const key = historyKeys.current[historyKeys.current.length - 1];
+    // With a sheet open on the web, its history entry goes first, so the new page replaces or
+    // follows the page itself.
+    changePageAfterSheets(() => {
+      if (plan.action === 'replace') {
+        window.history.replaceState(
+          {
+            ...window.history.state,
+            sunNavigation: {
+              route: next,
+              opts,
+              key,
+            },
           },
-        },
-        '',
-        href,
-      );
-      return;
-    }
-    if (plan.action === 'push') {
-      // A new page starts with no sheet open, so it does not carry a sheet's history mark.
-      const pageState = { ...window.history.state };
-      delete pageState.sunSheet;
-      window.history.pushState(
-        {
-          ...pageState,
-          sunNavigation: {
-            route: next,
-            opts,
-            key: historyKeys.current[historyKeys.current.length - 1],
+          '',
+          href,
+        );
+        return;
+      }
+      if (plan.action === 'push') {
+        window.history.pushState(
+          {
+            ...window.history.state,
+            sunNavigation: {
+              route: next,
+              opts,
+              key,
+            },
           },
-        },
-        '',
-        href,
-      );
-      return;
-    }
-    window.history.go(-plan.steps - takeSheetEntries());
+          '',
+          href,
+        );
+        return;
+      }
+      window.history.go(-plan.steps);
+    });
   };
 
   const syncStatus =

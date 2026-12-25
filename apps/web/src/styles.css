@@ -6427,7 +6427,4 @@ html.sun-offline .sol-main.sol-main--bare {
     var(--sun-offline-room, 180px),
     calc(128px + env(safe-area-inset-bottom, 0px))
   );
-  /* The "Sin conexión" label sits 22 px from the top and is 28 px tall: the page starts below it,
-     so it no longer covers the name in Perfil or a screen's title (Questão, 24/12). */
-  padding-top: calc(env(safe-area-inset-top, 0px) + 56px);
 }

@@ -31,7 +31,5 @@ describe('espaço no fim da página com o aviso "Sin internet"', () => {
     expect(rule).toContain('html.sun-offline .sol-main.sol-main--fullscreen');
     expect(rule).toContain('html.sun-offline .sol-main.sol-main--bare');
     expect(rule).toMatch(/padding-bottom:\s*max\(\s*var\(--sun-offline-room/);
-    // The top label (22 px down, 28 px tall) no longer covers the start of the page.
-    expect(rule).toMatch(/padding-top:\s*calc\(env\(safe-area-inset-top, 0px\) \+ 56px\)/);
   });
 });
