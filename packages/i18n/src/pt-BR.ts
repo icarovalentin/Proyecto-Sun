@@ -725,7 +725,11 @@ export const ptBR: Catalog = {
   'equipos.colorOrange': 'Laranja',
   'equipos.noticesTitle': 'Avisos',
   'equipos.noticesUnread': 'Avisos: {count, plural, one {# novo} other {# novos}}',
-  'equipos.noticesEmpty': 'Quando algo mudar nos seus plantões, você vê aqui.',
+  'equipos.noticesEmpty':
+    'Aqui fica o que muda nas suas equipes: plantões atribuídos, trocas, pedidos e dias especiais.',
+  'equipos.someone': 'Alguém da equipe',
+  'equipos.noticesToday': 'Hoje',
+  'equipos.noticeNew': 'Novo',
   'equipos.noticeBefore': 'antes: {value}',
   'equipos.emailToggle': 'Avisar também por e-mail',
   'equipos.notice.shift_assigned': 'Você recebeu um plantão',

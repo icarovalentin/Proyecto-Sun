@@ -82,6 +82,7 @@ import type { CalendarCell } from '../calendar/calendarModel';
 import { calendarTeamShifts, withTeamShifts } from '../equipos/calendarTeamShifts';
 import { personalSlots } from '../equipos/clashes';
 import { TeamShiftCards } from '../equipos/TeamShiftCards';
+import { NoticeBell } from '../equipos/Notices';
 import { useMyTeamShifts } from '../equipos/useMyTeamShifts';
 
 /** "07:00", "19:00" → "07–19"; minutes stay when they matter ("07:30–19:00"). */
@@ -1608,6 +1609,9 @@ export function CalendarioScreen({
       <div className="sol-brand-inline">
         <SunMark size={30} label={t.t('app.name')} />
         <span className="sol-brand-wordmark">{t.t('app.name')}</span>
+        <span className="sol-brand-bell">
+          <NoticeBell />
+        </span>
       </div>
       <h1 className="sol-h1 sol-h1-lg">
         <MonthPicker

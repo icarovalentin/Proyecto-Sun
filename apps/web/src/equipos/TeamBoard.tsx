@@ -8,7 +8,6 @@ import type {
   TeamApplication,
   TeamClosing,
   TeamMember,
-  TeamNotice,
   TeamProfession,
   TeamShift,
   TeamSummary,
@@ -35,7 +34,7 @@ import {
   type TeamRules,
 } from './teamPlanning';
 
-function shiftWhen(t: Translator, s: Pick<TeamShift, 'startsAt' | 'endsAt'>): string {
+export function shiftWhen(t: Translator, s: Pick<TeamShift, 'startsAt' | 'endsAt'>): string {
   return `${dayTitle(t, asuncionDateOf(s.startsAt))} · ${asuncionTimeOf(s.startsAt)} → ${asuncionTimeOf(s.endsAt)}`;
 }
 
@@ -43,7 +42,7 @@ function turnName(t: Translator, turn: TeamTurn): string {
   return t.t(turn === 'day' ? 'jornada.diurna' : 'jornada.nocturna');
 }
 
-function turnWhen(t: Translator, date: IsoDate, turn: TeamTurn): string {
+export function turnWhen(t: Translator, date: IsoDate, turn: TeamTurn): string {
   return `${dayTitle(t, date)} · ${turnName(t, turn)} ${TURN_HOURS[turn].start} → ${TURN_HOURS[turn].end}`;
 }
 
@@ -764,134 +763,7 @@ export function MonthPeople({
   );
 }
 
-// ------------------------------------------------------------------ notices and teams
-
-export function noticeText(
-  t: Translator,
-  notice: TeamNotice,
-  members: readonly TeamMember[],
-  currentUserId: string | null,
-): { title: string; body: string } {
-  const { kind, data } = notice;
-  const name = (id?: string) => (id ? memberLabel(id, members, currentUserId, t) : '');
-  const when =
-    data.startsAt && data.endsAt
-      ? shiftWhen(t, { startsAt: data.startsAt, endsAt: data.endsAt })
-      : data.date
-        ? data.turn
-          ? turnWhen(t, data.date, data.turn)
-          : dayTitle(t, data.date)
-        : '';
-  const title = t.t(`equipos.notice.${kind}`, {
-    from: name(data.fromId),
-    to: name(data.toId),
-    label: data.label ?? '',
-  });
-  const extra: string[] = [];
-  if (data.role) extra.push(data.role);
-  if (kind === 'shift_changed' && data.before) {
-    const { before } = data;
-    if (before.startsAt !== data.startsAt || before.endsAt !== data.endsAt) {
-      extra.push(t.t('equipos.noticeBefore', { value: shiftWhen(t, before) }));
-    }
-    if (before.amount !== data.amount && data.amount !== undefined) {
-      extra.push(`${t.money(before.amount)} → ${t.money(data.amount)}`);
-    }
-  }
-  if (kind === 'special_day') {
-    if (data.label) extra.push(data.label);
-    if (data.bonus) extra.push(t.t('equipos.dayBonus', { amount: t.money(data.bonus) }));
-  }
-  return { title, body: [when, ...extra].filter(Boolean).join(' · ') };
-}
-
-/** Notices about a guardia that is, or would be, mine. */
-const CLASH_NOTICES: ReadonlySet<string> = new Set([
-  'shift_assigned',
-  'shift_changed',
-  'application_accepted',
-  'swap_requested',
-]);
-
-export function NoticesSheet({
-  t,
-  notices,
-  members,
-  currentUserId,
-  taken,
-  emailOn,
-  busy,
-  onEmail,
-  onClose,
-}: {
-  t: Translator;
-  notices: readonly TeamNotice[];
-  members: readonly TeamMember[];
-  currentUserId: string | null;
-  taken: readonly BusySlot[];
-  emailOn: boolean;
-  busy: boolean;
-  onEmail: (enabled: boolean) => void;
-  onClose: () => void;
-}) {
-  return (
-    <TeamSheet t={t} title={t.t('equipos.noticesTitle')} busy={false} onClose={onClose}>
-      <label
-        style={{
-          padding: '12px 14px',
-          borderRadius: 18,
-          background: 'var(--cell)',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 12,
-          fontSize: 14,
-          fontWeight: 700,
-        }}
-      >
-        <SolIcon name="mail" size={20} />
-        <span style={{ flex: 1 }}>{t.t('equipos.emailToggle')}</span>
-        <input
-          type="checkbox"
-          role="switch"
-          checked={emailOn}
-          disabled={busy}
-          onChange={(e) => onEmail(e.target.checked)}
-          style={{ width: 24, height: 24, accentColor: 'var(--sol)' }}
-        />
-      </label>
-      {notices.length === 0 && <p style={hint}>{t.t('equipos.noticesEmpty')}</p>}
-      {notices.map((n) => {
-        const { title, body } = noticeText(t, n, members, currentUserId);
-        const { startsAt, endsAt } = n.data;
-        const clashes =
-          startsAt && endsAt && CLASH_NOTICES.has(n.kind)
-            ? clashesWith([rangeOfShift({ startsAt, endsAt })], taken)
-            : [];
-        return (
-          <div
-            key={n.id}
-            style={{
-              padding: '12px 14px',
-              borderRadius: 18,
-              background: 'var(--cell)',
-              borderLeft: `4px solid ${n.read ? 'var(--line)' : 'var(--sol)'}`,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 3,
-            }}
-          >
-            <strong style={{ fontSize: 14, fontWeight: 800 }}>{title}</strong>
-            <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>{body}</span>
-            <ClashBanner t={t} slots={clashes} margin="6px 0px 0px" />
-          </div>
-        );
-      })}
-      <SolBtn kind="ghost" h={48} onClick={onClose}>
-        {t.t('nav.close')}
-      </SolBtn>
-    </TeamSheet>
-  );
-}
+// ------------------------------------------------------------------ teams
 
 export function TeamDot({ color }: { color: string | null | undefined }) {
   return (
