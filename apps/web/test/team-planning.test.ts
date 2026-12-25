@@ -11,6 +11,8 @@ import {
   needFor,
   overfullDates,
   payFor,
+  roleMarks,
+  turnFill,
   turnsOfShift,
   type TeamRules,
 } from '../src/equipos/teamPlanning';
@@ -62,6 +64,32 @@ describe('team planning', () => {
   it('counts the places still free', () => {
     expect(freePlaces(coverageOf(rules, '2026-12-25'))).toBe(3);
     expect(freePlaces(coverageOf(rules, '2026-12-25'), 'another')).toBe(0);
+  });
+
+  it('tells an empty turn, one with people missing and a complete one apart', () => {
+    const at = (n: number) => Array.from({ length: n }, (_, i) => ({ ...shift, id: `s${i}` }));
+    const day = (shifts: TeamShift[]) =>
+      turnFill(coverageOf({ ...rules, shifts }, '2026-12-25')[0]!);
+    expect(day([])).toMatchObject({ state: 'empty', ratio: 0 });
+    expect(day(at(2))).toMatchObject({ state: 'partial', ratio: 2 / 3 });
+    expect(day(at(3))).toMatchObject({ state: 'complete', extra: 0, over: 0 });
+    expect(day(at(4))).toMatchObject({ state: 'complete', extra: 0, over: 1 });
+    const withExtra = at(4).map((s, i) => ({ ...s, extra: i === 3 }));
+    expect(day(withExtra)).toMatchObject({ state: 'complete', extra: 1, over: 0 });
+    expect(overfullDates({ ...rules, shifts: withExtra }, '2026-12-25')).toEqual([]);
+    // Somebody leaves: the extra covers the place.
+    expect(day(withExtra.slice(1))).toMatchObject({ state: 'complete', extra: 0, over: 0 });
+  });
+
+  it('gives each profession its own short mark', () => {
+    const named = (id: string, name: string) => ({ ...doctor, id, name });
+    expect([
+      ...roleMarks([named('a', 'Médico/a'), named('b', 'Matrona'), named('c', 'enfermero/a')]),
+    ]).toEqual([
+      ['a', 'Mé'],
+      ['b', 'Ma'],
+      ['c', 'E'],
+    ]);
   });
 
   it('refuses one person more than the turn asks for', () => {

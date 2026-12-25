@@ -6734,6 +6734,390 @@ button {
   }
 }
 
+/* ------------------------------------------------ Equipos: coverage of each day, admin cards */
+
+.sol-cover-grid {
+  display: grid;
+  gap: 3px;
+  /* Wider than the cards around it: every point counts for the marks. */
+  margin: 0 -10px;
+}
+
+.sol-cover {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5px;
+  height: 80px;
+  overflow: hidden;
+  border: 1.5px solid var(--line);
+  border-radius: 13px;
+  background: var(--line);
+}
+
+.sol-cover.is-out {
+  opacity: 0.35;
+}
+
+.sol-cover-half {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 2px 2px 3px;
+  background: var(--cell);
+  color: var(--ink);
+}
+
+.sol-cover-half.is-partial,
+.sol-cover-key.is-partial {
+  --fill: 50%;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--cover) 42%, var(--cell)) var(--fill),
+    var(--cell) var(--fill)
+  );
+}
+
+.sol-cover-half.is-complete,
+.sol-cover-half.is-people,
+.sol-cover-key.is-complete {
+  background: var(--cover);
+  color: var(--on-cover);
+}
+
+/* The bar on the side says "you work in this turn", whatever the paint says. */
+.sol-cover-half.is-mine::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--ink);
+}
+
+.sol-cover-half.is-mine .sol-cover-marks {
+  padding-left: 3px;
+}
+
+.sol-cover-top {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  min-height: 15px;
+}
+
+.sol-cover-marks {
+  display: flex;
+  gap: 1px;
+}
+
+.sol-cover-mark {
+  flex: 0 1 auto;
+  min-width: 13px;
+  height: 14px;
+  padding: 0 1px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--bg);
+  font:
+    800 8.5px/1 Manrope,
+    sans-serif;
+  letter-spacing: -0.2px;
+  white-space: pre;
+}
+
+.is-complete .sol-cover-mark,
+.is-people .sol-cover-mark {
+  background: #ffffff;
+  color: #1d1b2c;
+}
+
+.sol-cover-mark.is-missing {
+  border: 1px dashed var(--muted);
+  background: var(--cell);
+  color: var(--ink);
+}
+
+/* What was not covered in time can no longer be acted on. */
+.is-past .sol-cover-mark.is-missing {
+  opacity: 0.55;
+}
+
+.sol-cover-long {
+  display: none;
+}
+
+.sol-cover-tag {
+  height: 15px;
+  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--bg);
+  font:
+    800 9.5px/1 Manrope,
+    sans-serif;
+}
+
+.sol-cover-tag.is-over {
+  background: var(--bad-dark);
+  color: var(--on-bad);
+}
+
+.sol-cover-num {
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 3px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: 9px;
+  background: var(--cell);
+  color: var(--ink);
+  font:
+    800 12px/1 Manrope,
+    sans-serif;
+}
+
+.sol-cover.is-holiday .sol-cover-num {
+  color: var(--sol-ink);
+}
+
+.sol-cover.is-today .sol-cover-num {
+  background: var(--today-bg);
+  color: var(--today-ink);
+}
+
+.sol-cover-legend {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.sol-cover-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sol-cover-key {
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--line);
+  border-radius: 6px;
+}
+
+.sol-cover-key.is-mine {
+  border-left: 4px solid var(--ink);
+  background: var(--cell);
+}
+
+.sol-team-people {
+  margin: 0;
+  padding: 0 12px;
+  list-style: none;
+  border-radius: 18px;
+  background: var(--soft);
+}
+
+.sol-team-person {
+  min-height: 54px;
+  padding: 5px 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.sol-team-person + .sol-team-person {
+  border-top: 1px solid var(--line);
+}
+
+.sol-team-extra {
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 9px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.sol-admin-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.sol-admin-card {
+  min-height: 148px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: none;
+  border-radius: 24px;
+  background: var(--cell);
+  color: var(--ink);
+  font-family: inherit;
+  text-align: left;
+  transition: transform 120ms ease;
+}
+
+.sol-admin-card:active {
+  transform: scale(0.98);
+}
+
+.sol-admin-card.is-wide {
+  grid-column: 1 / -1;
+  min-height: 0;
+  background: var(--hero-bg);
+  color: #f4efe6;
+}
+
+.sol-admin-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sol-admin-card-icon {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: var(--sol-bg);
+  color: var(--sol-ink);
+}
+
+.is-wide .sol-admin-card-icon {
+  background: rgba(244, 239, 230, 0.12);
+  color: #ffb27a;
+}
+
+.sol-admin-card-figure {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.sol-admin-card-text {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sol-admin-card-text strong {
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.sol-admin-card-text span {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.is-wide .sol-admin-card-text span {
+  color: #cfc9dc;
+}
+
+.sol-admin-card-bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgba(244, 239, 230, 0.16);
+}
+
+.sol-admin-card-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: #ff7a1a;
+}
+
+@media (min-width: 960px) {
+  .sol-cover-grid {
+    gap: 6px;
+    margin: 0;
+  }
+
+  .sol-cover {
+    height: 108px;
+    border-radius: 16px;
+  }
+
+  .sol-cover-half {
+    padding: 4px 6px 5px;
+  }
+
+  .sol-cover-num {
+    top: 3px;
+    left: 3px;
+    min-width: 24px;
+    height: 24px;
+    border-radius: 12px;
+    font-size: 13px;
+  }
+
+  .sol-cover-mark {
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 8px;
+    font-size: 10.5px;
+  }
+
+  /* With one profession there is room to count; with more, the letters are enough. */
+  .is-solo .sol-cover-long {
+    display: inline;
+  }
+
+  .is-solo .sol-cover-short {
+    display: none;
+  }
+}
+
+/* Painted places carry the meaning, so they stay visible when the system picks the colors. */
+@media (forced-colors: active) {
+  .sol-cover-half,
+  .sol-cover-key {
+    forced-color-adjust: none;
+  }
+}
+
 /* While the "Sin internet" toast is up, every page can scroll its last item above it. The room is
    the toast's own height plus its distance from the bottom (OfflineBanner), never less than the
    usual room for the bottom bar. */
