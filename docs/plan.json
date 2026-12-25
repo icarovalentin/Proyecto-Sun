@@ -731,6 +731,14 @@
       "status": "andamento"
     },
     {
+      "id": "EX-33",
+      "phase": "EX",
+      "title": "Avisos do calendário no sino",
+      "what": "Pedido do Icaro em 25/12: o aviso de jornadas seguidas sem descanso sai de baixo do calendário e vai para o sino, para o calendário não ficar comprimido. Conta como novo até ser lido e depois fica só no histórico; o mesmo caso não volta, um caso novo avisa de novo. O aviso de valor muito acima do comum, que ficava no mesmo lugar, foi junto. Funciona sem Equipos.",
+      "doneWhen": "no ar na web e na próxima versão do Android.",
+      "status": "andamento"
+    },
+    {
       "id": "V11-1",
       "phase": "V11",
       "title": "Lembretes push 2 h antes",
@@ -2711,6 +2719,10 @@
     {
       "date": "2026-12-25",
       "text": "EX-31: o topo do calendário (Sun, mês e próxima guardia) fica fixo e os quadrados dos dias crescem ou encolhem para o mês e a legenda caberem na tela, no celular, no tablet e no computador. A legenda foi para baixo do calendário. A rolagem só aparece quando há um aviso embaixo, e tudo passa por baixo do card."
+    },
+    {
+      "date": "2026-12-25",
+      "text": "EX-33: os avisos do calendário (jornadas seguidas sem descanso e valor muito acima do comum) passaram para o sino. O calendário fica só com o mês e a legenda e usa todo o espaço da tela."
     }
   ]
 }

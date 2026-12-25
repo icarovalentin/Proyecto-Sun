@@ -193,6 +193,7 @@ function SunShellRouter({
   const [calendarPeriod, setCalendarPeriod] = useState<Period | null>(null);
   const [calendarInstitutionFilter, setCalendarInstitutionFilter] = useState<string | null>(null);
   const owner = `${store.db.name}:${auth.user?.id ?? 'guest'}`;
+  const [noticeDay, setNoticeDay] = useState<{ owner: string; date: IsoDate } | null>(null);
   const [registroEntries, setRegistroEntries] = useState<
     { owner: string; key: string; historyKey: string; opts: NavOpts; dirty: boolean }[]
   >([]);
@@ -767,6 +768,12 @@ function SunShellRouter({
       enabled={equiposV2Enabled && auth.configured}
       route={route}
       onOpenTarget={(notice) => guardLeave(() => navigate('equipos', { notice }))}
+      onOpenDay={(date) =>
+        guardLeave(() => {
+          setNoticeDay({ owner, date });
+          navigate('calendario');
+        })
+      }
     >
       <AppShell
         route={route}
@@ -928,6 +935,8 @@ function SunShellRouter({
             onPeriodChange={setCalendarPeriod}
             institutionFilter={calendarInstitutionFilter}
             onInstitutionFilterChange={setCalendarInstitutionFilter}
+            openDay={noticeDay?.owner === owner ? noticeDay.date : null}
+            onDayOpened={() => setNoticeDay(null)}
             isSessionCurrent={isSessionCurrent}
             undoSession={{
               moved: activeMoved,

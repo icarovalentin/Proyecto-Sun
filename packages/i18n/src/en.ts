@@ -722,7 +722,9 @@ export const en: Catalog = {
   'equipos.noticesTitle': 'Notices',
   'equipos.noticesUnread': 'Notices: {count, plural, one {# new} other {# new}}',
   'equipos.noticesEmpty':
-    'What changes in your teams stays here: assigned shifts, swaps, requests and special days.',
+    'Notices about your calendar, such as back-to-back shifts without rest, and changes in your teams stay here.',
+  'notice.mine': 'Your calendar',
+  'notice.rateTitle': 'Check the rate of {inst}',
   'equipos.someone': 'Somebody on the team',
   'equipos.noticesToday': 'Today',
   'equipos.noticeNew': 'New',
@@ -1632,7 +1634,6 @@ export const en: Catalog = {
   'rest.moreStreaks':
     '+ {count, plural, one {# more streak} other {# more streaks}} in this period',
   'rest.range': 'from {start} to {end}',
-  'rest.viewDay': 'View day',
   'exportCsv.openAction': 'Download PDF or spreadsheet',
   'exportCsv.ajustesRow': 'Download report (PDF or Excel)',
   'exportCsv.sheetTitle': 'Download report',

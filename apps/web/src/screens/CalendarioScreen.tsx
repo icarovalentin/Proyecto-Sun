@@ -13,7 +13,6 @@ import {
 import {
   canMoveGuardia,
   crossesMidnight,
-  detectRestStreaks,
   isGuardiaLocked,
   periodOf,
   preview,
@@ -73,7 +72,6 @@ import { abbrevName, shortName } from '../ui/names';
 import { useDesktop } from '../ui/useDesktop';
 import { takeUndoDelete, type UndoDeleteOffer } from '../ui/undo';
 import { markConflictSeen, unseenGuardiaConflict, type ConflictNotice } from '../ui/conflictNotice';
-import { RestAlertBanner } from '../components/RestAlertBanner';
 import { CalendarioDesktop } from '../calendar/CalendarioDesktop';
 import { useMonthSwipe } from '../calendar/useMonthSwipe';
 import { useDayHoldDrag, type DayHalf } from '../calendar/useDayHoldDrag';
@@ -126,6 +124,9 @@ export interface CalendarioScreenProps {
   viewPeriod?: Period;
   onPeriodChange?: (period: Period) => void;
   initialSelectedDate?: IsoDate;
+  /** A day that a notice asks to open, even with the calendar already on screen. */
+  openDay?: IsoDate | null;
+  onDayOpened?: () => void;
   institutionFilter?: string | null;
   onInstitutionFilterChange?: (id: string | null) => void;
   gestureThresholds?: Partial<GestureThresholds>;
@@ -150,6 +151,8 @@ export function CalendarioScreen({
   viewPeriod,
   onPeriodChange,
   initialSelectedDate,
+  openDay = null,
+  onDayOpened,
   institutionFilter,
   onInstitutionFilterChange,
   gestureThresholds,
@@ -234,6 +237,16 @@ export function CalendarioScreen({
   } | null>(null);
   const suppressGuardiaClickRef = useRef<string | null>(null);
   const [lockAlert, setLockAlert] = useState<string | null>(null);
+  useEffect(() => {
+    if (!openDay) return;
+    setFilterInstitutionId(null);
+    setPeriod(periodOf(openDay));
+    setSelectedDate(openDay);
+    setLockAlert(null);
+    onDayOpened?.();
+    // Once per request; the setters change on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openDay]);
   const undoBusyRef = useRef(false);
   const [undoBusy, setUndoBusy] = useState(false);
   const [localUndoState, setLocalUndoState] = useState<{ before: Guardia; after: Guardia } | null>(
@@ -368,8 +381,8 @@ export function CalendarioScreen({
   };
 
   const summary = useMemo(
-    () => monthSummary(period, guardias, filterInstitutionId, institutions),
-    [period, guardias, filterInstitutionId, institutions],
+    () => monthSummary(period, guardias, filterInstitutionId),
+    [period, guardias, filterInstitutionId],
   );
 
   const nextShift = useMemo(
@@ -1510,23 +1523,6 @@ export function CalendarioScreen({
       };
     });
 
-  const restStreaks = useMemo(() => detectRestStreaks(guardias), [guardias]);
-  const monthRestStreaks = restStreaks.filter(
-    ({ startDate, endDate }) => periodOf(startDate) <= period && periodOf(endDate) >= period,
-  );
-  const restAlert = (
-    <RestAlertBanner
-      t={t}
-      streaks={monthRestStreaks}
-      onViewDay={(date) => {
-        setPeriod(periodOf(date));
-        setFilterInstitutionId(null);
-        setSelectedDate(date);
-        setLockAlert(null);
-      }}
-    />
-  );
-
   // The whole month fits on the screen with its legend, whatever the screen height.
   const showEmptyMonth =
     guardias.length === 0 && teamShifts.length === 0 && period === periodOf(today);
@@ -1581,7 +1577,6 @@ export function CalendarioScreen({
             setSelectedDate(nextShift.guardia.date);
             setLockAlert(null);
           }}
-          restAlert={restAlert}
           finance={financeOverview}
           openBatches={openBatches}
           onBatch={(b) => onNavigate('lote', { batchKey: b.key })}
@@ -1774,8 +1769,8 @@ export function CalendarioScreen({
 
   return (
     // The top (Sun, month, next guardia) stays pinned. The month, its legend and the filters fill
-    // the rest of the screen (useFitCalendarRows), so the page only scrolls when a warning follows
-    // them; then all of it slides under the next guardia card. No clipped inner box.
+    // the rest of the screen (useFitCalendarRows), so the page does not scroll. Warnings go to the
+    // bell, never here. On a screen too short for the month, it slides under the next guardia.
     <div className="sol-cal-layout" data-cal-layout="">
       <div className="sol-cal-top" data-cal-top="">
         <section className="sol-cal-title-wrap">
@@ -1867,7 +1862,7 @@ export function CalendarioScreen({
         </aside>
       </div>
 
-      {/* Calendar body: 7-col grid, legend, institution pills and warnings */}
+      {/* Calendar body: 7-col grid, legend and institution pills */}
       <div className="sol-cal-body">
         {/* Full-width 7-column split-cell grid */}
         <div className="sol-cal-grid-wrap">
@@ -2022,40 +2017,6 @@ export function CalendarioScreen({
             </button>
           </div>
         </div>
-
-        {(summary.rateWarning || monthRestStreaks.length > 0) && (
-          <div className="sol-cal-notices" data-cal-notices="">
-            {summary.rateWarning && (
-              <div
-                role="alert"
-                aria-live="polite"
-                style={{
-                  padding: '10px 12px',
-                  borderRadius: 12,
-                  background: 'var(--warn-bg)',
-                  border: '1.5px solid var(--warn-line)',
-                  color: 'var(--warn-ink)',
-                  fontSize: 12.5,
-                  fontWeight: 700,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                }}
-              >
-                <SolIcon name="alert" size={16} sw={2.4} color="var(--warn-ink)" />
-                <span>
-                  {t.t('cal.rateWarning', {
-                    tipoDia: t.t(`tipoDia.${summary.rateWarning.tipoDia}`),
-                    rate: t.money(summary.rateWarning.rate),
-                    baseRate: t.money(summary.rateWarning.baseRate),
-                    ratio: summary.rateWarning.maxRatio.toFixed(1),
-                  })}
-                </span>
-              </div>
-            )}
-            {restAlert}
-          </div>
-        )}
       </div>
 
       {alertBar && <div className="sol-cal-dock">{alertBar}</div>}

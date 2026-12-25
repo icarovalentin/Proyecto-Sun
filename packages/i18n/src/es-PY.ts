@@ -732,7 +732,9 @@ export const esPY = {
   'equipos.noticesTitle': 'Avisos',
   'equipos.noticesUnread': 'Avisos: {count, plural, one {# nuevo} other {# nuevos}}',
   'equipos.noticesEmpty':
-    'Acá queda lo que cambia en tus equipos: guardias asignadas, cambios, pedidos y días especiales.',
+    'Acá quedan los avisos de tu calendario, como jornadas seguidas sin descanso, y lo que cambia en tus equipos.',
+  'notice.mine': 'Tu calendario',
+  'notice.rateTitle': 'Revisá la tarifa de {inst}',
   'equipos.someone': 'Alguien del equipo',
   'equipos.noticesToday': 'Hoy',
   'equipos.noticeNew': 'Nuevo',
@@ -1661,7 +1663,6 @@ export const esPY = {
   'rest.moreStreaks':
     '+ {count, plural, one {# secuencia más} other {# secuencias más}} en este período',
   'rest.range': 'del {start} al {end}',
-  'rest.viewDay': 'Ver día',
   'exportCsv.openAction': 'Descargar PDF o planilla',
   'exportCsv.ajustesRow': 'Descargar informe (PDF o Excel)',
   'exportCsv.sheetTitle': 'Descargar informe',

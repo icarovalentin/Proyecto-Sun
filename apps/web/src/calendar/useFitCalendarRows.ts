@@ -13,8 +13,6 @@ export const CAL_DESKTOP_CELL_LIMITS: CellLimits = { min: 56, max: 170 };
 export const CAL_CELL_DEFAULT_PX = 80;
 /** Space kept between the last week and the floating bottom bar. */
 export const CAL_NAV_CLEARANCE_PX = 8;
-/** With a warning under the calendar, this much of it shows, so people know to scroll to it. */
-export const CAL_NOTICE_PEEK_PX = 24;
 /** A pinned top taller than this share of the screen would leave no room for the month. */
 const PINNED_TOP_MAX_SHARE = 0.6;
 
@@ -52,13 +50,12 @@ function px(value: string): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-/** What sits under the month and must stay in view with it: legend, filters, start of a warning. */
+/** What sits under the month and must stay in view with it: legend and filters. */
 function belowGridReserve(grid: HTMLElement, layout: Element | null): number {
   const below = layout?.querySelector<HTMLElement>('[data-cal-below]');
   if (!below) return 0;
   const height = below.getBoundingClientRect().bottom - grid.getBoundingClientRect().bottom;
-  const notice = layout?.querySelector('[data-cal-notices]') ? CAL_NOTICE_PEEK_PX : 0;
-  return Math.max(0, height) + notice;
+  return Math.max(0, height);
 }
 
 /** Bottom padding of the page around the calendar; going past it would make the page scroll. */
@@ -139,7 +136,7 @@ export function useFitCalendarRows(
     window.addEventListener('resize', schedule);
     window.addEventListener('orientationchange', schedule);
     window.visualViewport?.addEventListener('resize', schedule);
-    // Content above the grid (summary, next-guardia card, a warning, fonts loading) moves its top.
+    // Content above the grid (summary, next-guardia card, fonts loading) moves its top.
     const observer =
       typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => schedule());
     if (observer && layout) observer.observe(layout);

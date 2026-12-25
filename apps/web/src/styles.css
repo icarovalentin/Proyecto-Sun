@@ -6368,31 +6368,9 @@ button {
   line-height: 1.4;
 }
 
-.sol-rest-alert button {
-  min-height: 36px;
-  margin-inline-start: auto;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  padding-inline: 10px;
-  background: var(--amb-ink);
-  color: var(--on-tone);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 800;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
 .sol-reg-rest-alert {
   margin: 14px 16px 0;
 }
-.sol-cal-notices {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin: 10px 10px 0;
-}
-
 .sol-csv-sheet .sol-csv-heading {
   display: flex;
   align-items: flex-start;
