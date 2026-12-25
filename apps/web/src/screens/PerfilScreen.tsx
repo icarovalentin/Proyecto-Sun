@@ -26,18 +26,30 @@ const GEAR =
  */
 export function PerfilScreen({ onNavigate, onOpenGestureDemo }: PerfilScreenProps) {
   const { state, store, auth, sync } = useSun();
-  const { t, country, profile, prefs, institutions, guardias, today, pendingChanges } = state;
+  const {
+    t,
+    country,
+    profile,
+    prefs,
+    institutions,
+    guardias,
+    today,
+    pendingChanges,
+    rejectedChanges,
+  } = state;
   const desktop = useDesktop();
   const cfg = COUNTRIES[country];
   // Ref 08 shows "Sincronizado" for a synced account; without an account the data lives only here.
   const syncLabel =
     sync.status === 'syncing'
       ? t.t('sync.syncing')
-      : pendingChanges > 0
+      : pendingChanges > rejectedChanges
         ? t.t('sync.pending', { count: pendingChanges })
-        : auth.user && sync.status === 'synced'
-          ? t.t('perfil.syncCloud')
-          : t.t('perfil.syncLocal');
+        : rejectedChanges > 0
+          ? t.t('sync.rejected', { count: rejectedChanges })
+          : auth.user && sync.status === 'synced'
+            ? t.t('perfil.syncCloud')
+            : t.t('perfil.syncLocal');
 
   const currentYear = today.slice(0, 4);
   const yearGuardiasCount = guardias.filter((g) => g.date.startsWith(currentYear)).length;

@@ -1044,7 +1044,7 @@ export const esPY = {
     'Cargá cada institución con su color, sus tarifas y su día de pago. Así Sun sabe cuánto vale cada guardia.',
   'state.offlinePill': 'Sin conexión',
   'state.offlineToast':
-    'Sin internet. Seguís trabajando: <b>{count, plural, one {# cambio} other {# cambios}}</b> se suben solos cuando vuelva la conexión.',
+    'Sin internet. Seguís trabajando: <b>{count, plural, one {# cambio} other {# cambios}}</b> {count, plural, one {se sube solo} other {se suben solos}} cuando vuelva la conexión.',
   'state.offlineToastZero':
     'Sin internet. Seguís trabajando: tus cambios se guardan en este dispositivo.',
   'state.loading': 'Cargando tus guardias…',
@@ -1126,6 +1126,9 @@ export const esPY = {
   'localRefresh.retry': 'Actualizar pantalla',
   'localRefresh.retrying': 'Actualizando…',
   'trash.restore': 'Restaurar',
+  'trash.restoreAll': 'Restaurar las {count}',
+  'trash.restoreAllFailed':
+    'No pudimos restaurar {count, plural, one {# guardia} other {# guardias}}: cambió en otro dispositivo o su lote ya está cobrado.',
   'trash.empty':
     'La papelera está vacía. Las guardias eliminadas quedan acá por si querés recuperarlas.',
   'editPerfil.title': 'Tu perfil',
@@ -1269,6 +1272,9 @@ export const esPY = {
   'cuenta.signedIn': 'Cuenta conectada',
   'cuenta.signedInSub': 'Tus guardias se sincronizan con {email}.',
   'sync.syncing': 'Sincronizando…',
+  'sync.rejected': '{count, plural, one {# cambio sin subir} other {# cambios sin subir}}',
+  'sync.rejectedHelp':
+    '{count, plural, one {La nube no aceptó # cambio. Sigue guardado} other {La nube no aceptó # cambios. Siguen guardados}} en este dispositivo.',
   'sync.cloudSynced': 'En la nube',
   'sync.serverSource': 'En la nube',
   'sync.deviceSource': 'Tu versión anterior',

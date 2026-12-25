@@ -1036,7 +1036,7 @@ export const ptBR: Catalog = {
     'Cadastre cada instituição com sua cor, suas tarifas e seu dia de pagamento. Assim o Sun sabe quanto vale cada plantão.',
   'state.offlinePill': 'Sem conexão',
   'state.offlineToast':
-    'Sem internet. Você segue trabalhando: <b>{count, plural, one {# alteração} other {# alterações}}</b> sobem sozinhas quando a conexão voltar.',
+    'Sem internet. Você segue trabalhando: <b>{count, plural, one {# alteração} other {# alterações}}</b> {count, plural, one {sobe sozinha} other {sobem sozinhas}} quando a conexão voltar.',
   'state.offlineToastZero':
     'Sem internet. Você segue trabalhando: suas alterações ficam salvas neste dispositivo.',
   'state.loading': 'Carregando seus plantões…',
@@ -1118,6 +1118,9 @@ export const ptBR: Catalog = {
   'localRefresh.retry': 'Atualizar tela',
   'localRefresh.retrying': 'Atualizando…',
   'trash.restore': 'Restaurar',
+  'trash.restoreAll': 'Restaurar as {count}',
+  'trash.restoreAllFailed':
+    'Não conseguimos restaurar {count, plural, one {# plantão} other {# plantões}}: mudou em outro aparelho ou o lote já foi recebido.',
   'trash.empty': 'A lixeira está vazia. Os plantões excluídos ficam aqui caso queira recuperá-los.',
   'editPerfil.title': 'Seu perfil',
   'editPerfil.pdfHint':
@@ -1260,6 +1263,10 @@ export const ptBR: Catalog = {
   'cuenta.signedIn': 'Conta conectada',
   'cuenta.signedInSub': 'Seus plantões sincronizam com {email}.',
   'sync.syncing': 'Sincronizando…',
+  'sync.rejected':
+    '{count, plural, one {# alteração não enviada} other {# alterações não enviadas}}',
+  'sync.rejectedHelp':
+    '{count, plural, one {A nuvem não aceitou # alteração. Ela continua salva} other {A nuvem não aceitou # alterações. Elas continuam salvas}} neste aparelho.',
   'sync.cloudSynced': 'Na nuvem',
   'sync.serverSource': 'Na nuvem',
   'sync.deviceSource': 'Sua versão anterior',

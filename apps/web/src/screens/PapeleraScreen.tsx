@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { GuardiaConflictError, LockedError } from '@sun/data';
 import { COUNTRIES, todayIn, type Guardia, type IsoDate } from '@sun/core';
-import { DISPLAY, SolBanner, SolIcon } from '../components/Overlays';
+import { DISPLAY, SolBanner, SolBtn, SolIcon } from '../components/Overlays';
 import { useSun } from '../data/SunContext';
 import { shortName } from '../ui/names';
 import { circleBtn, eyebrow } from '../ui/sol';
@@ -110,6 +110,7 @@ export function PapeleraScreen({
   const {
     t,
     institutions,
+    deletedInstitutions,
     guardias,
     deletedGuardias,
     conflicts,
@@ -145,7 +146,10 @@ export function PapeleraScreen({
     if (restoreError || refreshFailed) restoreAlertRef.current?.focus();
   }, [restoreError, refreshFailed]);
 
-  const instById = useMemo(() => new Map(institutions.map((i) => [i.id, i])), [institutions]);
+  const instById = useMemo(
+    () => new Map([...deletedInstitutions, ...institutions].map((i) => [i.id, i])),
+    [institutions, deletedInstitutions],
+  );
   const timeZone = COUNTRIES[t.country].timeZone;
 
   /** Ref 53: the field that differs between the two versions, on a soft amber background. */
@@ -262,6 +266,27 @@ export function PapeleraScreen({
       restoreBusy.current = false;
       setRestoring(false);
     }
+  };
+
+  /** Deleting an institution sends all its guardias here; one by one they would take forever. */
+  const handleRestoreAll = async () => {
+    if (restoreBusy.current || refreshing) return;
+    restoreBusy.current = true;
+    setRestoring(true);
+    setRestoreError('');
+    setRefreshFailed(false);
+    let failed = 0;
+    for (const shown of deletedGuardias) {
+      try {
+        await store.restoreGuardia(shown, shown);
+      } catch {
+        failed += 1;
+      }
+    }
+    if (failed > 0) setRestoreError(t.t('trash.restoreAllFailed', { count: failed }));
+    else deletedHeadingRef.current?.focus();
+    restoreBusy.current = false;
+    setRestoring(false);
   };
 
   const resolveConflict = async (useLost: boolean) => {
@@ -523,6 +548,18 @@ export function PapeleraScreen({
           })
         )}
       </div>
+      {deletedGuardias.length > 1 && (
+        <div style={{ margin: '12px 16px 0px' }}>
+          <SolBtn
+            kind="ghost"
+            h={48}
+            disabled={restoring || refreshing}
+            onClick={() => void handleRestoreAll()}
+          >
+            {t.t('trash.restoreAll', { count: deletedGuardias.length })}
+          </SolBtn>
+        </div>
+      )}
     </div>
   );
 }

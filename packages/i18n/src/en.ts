@@ -1103,6 +1103,9 @@ export const en: Catalog = {
   'localRefresh.retry': 'Refresh screen',
   'localRefresh.retrying': 'Refreshing…',
   'trash.restore': 'Restore',
+  'trash.restoreAll': 'Restore all {count}',
+  'trash.restoreAllFailed':
+    'We could not restore {count, plural, one {# shift} other {# shifts}}: it changed on another device or its batch is already paid.',
   'trash.empty': 'Trash is empty. Deleted shifts stay here in case you want to restore them.',
   'editPerfil.title': 'Your profile',
   'editPerfil.pdfHint':
@@ -1245,6 +1248,9 @@ export const en: Catalog = {
   'cuenta.signedIn': 'Account connected',
   'cuenta.signedInSub': 'Your shifts sync with {email}.',
   'sync.syncing': 'Syncing…',
+  'sync.rejected': '{count, plural, one {# change not uploaded} other {# changes not uploaded}}',
+  'sync.rejectedHelp':
+    '{count, plural, one {The cloud refused # change. It is still saved} other {The cloud refused # changes. They are still saved}} on this device.',
   'sync.cloudSynced': 'In the cloud',
   'sync.serverSource': 'In the cloud',
   'sync.deviceSource': 'Your previous version',

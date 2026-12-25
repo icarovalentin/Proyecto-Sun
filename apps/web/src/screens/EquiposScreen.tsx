@@ -973,7 +973,7 @@ export function EquiposScreen({
           </SolBanner>
         )}
 
-        {errorCode && (
+        {errorCode && (online || errorCode !== 'OFFLINE') && (
           <SolBanner
             kind="bad"
             icon="alert"

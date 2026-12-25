@@ -21,7 +21,7 @@ export interface AjustesScreenProps {
  */
 export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
   const { store, state, auth, sync } = useSun();
-  const { t, prefs, pendingChanges } = state;
+  const { t, prefs, pendingChanges, rejectedChanges } = state;
   const online = useOnline();
   // The row says where the data is right now, and offers to send it when something waits.
   const cloud: 'syncing' | 'synced' | 'waiting' | 'local' = !auth.user
@@ -32,17 +32,19 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
         ? 'waiting'
         : 'synced';
   const cloudStatus =
-    cloud === 'waiting' && pendingChanges > 0
-      ? t.t('ajustes.cloudPending', { count: pendingChanges })
-      : cloud === 'waiting'
-        ? t.t('syncErr.title')
-        : t.t(
-            {
-              syncing: 'sync.syncing',
-              synced: 'ajustes.cloudSynced',
-              local: 'sync.localOnly',
-            }[cloud],
-          );
+    cloud === 'waiting' && rejectedChanges > 0 && pendingChanges <= rejectedChanges
+      ? t.t('sync.rejectedHelp', { count: rejectedChanges })
+      : cloud === 'waiting' && pendingChanges > 0
+        ? t.t('ajustes.cloudPending', { count: pendingChanges })
+        : cloud === 'waiting'
+          ? t.t('syncErr.title')
+          : t.t(
+              {
+                syncing: 'sync.syncing',
+                synced: 'ajustes.cloudSynced',
+                local: 'sync.localOnly',
+              }[cloud],
+            );
   const { openCsv, csvFeedback, csvSheet } = useCsvExport();
   const [logoutOpen, setLogoutOpen] = useState(false);
 

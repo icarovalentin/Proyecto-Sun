@@ -176,6 +176,7 @@ function SunShellRouter({
       ? { returnTo: 'equipos' }
       : {},
   );
+  const backOpts = useRef<{ route: AppRoute; opts: NavOpts } | null>(null);
   const initialNavigation = useRef({ route, navOpts });
   const [inviteIntent, setInviteIntent] = useState(initialEquiposInvite ?? null);
   const inviteOwner = inviteIntent?.userId;
@@ -339,6 +340,15 @@ function SunShellRouter({
         ? parseHashRoute(window.location.hash)
         : (initialRoute ?? 'calendario');
       captureRouteScroll(next);
+      const asked = backOpts.current;
+      backOpts.current = null;
+      if (asked?.route === next && window.history.state?.sunNavigation?.route === next) {
+        const { sunNavigation } = window.history.state;
+        window.history.replaceState(
+          { ...window.history.state, sunNavigation: { ...sunNavigation, opts: asked.opts } },
+          '',
+        );
+      }
       const saved = window.history.state?.sunNavigation;
       if (saved?.route === next && typeof saved.key === 'string') {
         setNavOpts(saved.opts ?? {});
@@ -478,6 +488,8 @@ function SunShellRouter({
         );
         return;
       }
+      // The entry reached by going back remembers what it showed before, maybe another institution.
+      backOpts.current = Object.keys(opts).length > 0 ? { route: next, opts } : null;
       window.history.go(-plan.steps);
     });
   };
@@ -485,11 +497,13 @@ function SunShellRouter({
   const syncStatus =
     sync.status === 'syncing'
       ? t.t('sync.syncing')
-      : state.pendingChanges > 0
+      : state.pendingChanges > state.rejectedChanges
         ? t.t('sync.pending', { count: state.pendingChanges })
-        : auth.user && sync.status === 'synced'
-          ? t.t('sync.cloudSynced')
-          : t.t('sync.localOnly');
+        : state.rejectedChanges > 0
+          ? t.t('sync.rejected', { count: state.rejectedChanges })
+          : auth.user && sync.status === 'synced'
+            ? t.t('sync.cloudSynced')
+            : t.t('sync.localOnly');
 
   const onAccountRoute = isAccountRoute(route);
   // On a computer the sidebar stays beside the forms: one click must not lose what was typed.
