@@ -1435,6 +1435,10 @@
  "log": [
   {
    "date": "2026-12-25",
+   "text": "F2-1b: versionCode 7 no Android (versionName 1.0), para levar ao teste fechado o que entrou na main depois da versão 6, como a aba Equipos. A versão 6 está disponível aos testadores na faixa Alfa, conferido no Play Console em 25/12. O pacote da versão 7 ainda não foi gerado nem enviado."
+  },
+  {
+   "date": "2026-12-25",
    "text": "V2-1 Equipos (pedido do Icaro, 25/12): aba liberada para todos, paga só por quem mantém a equipe. O servidor recusa criar equipe, convidar, atribuir guardia e fechar o mês sem plano ativo, e limita os convites às pessoas pagas; ver, trocar guardias e sair seguem funcionando se o plano vence. Folha do plano com o total e pedido de pagamento por transferência com código (no Android, só avisa que o plano se contrata pela web, por regra do Google Play). As guardias da equipe aparecem no calendário pessoal, sem somar em Finanzas. Migração teams_completion_plan (troca a do PR #198) testada em Postgres 16 local, ida e volta, e aplicada no Supabase em 25/12 com o ok do Icaro. O pagamento por cartão/QR pelo site e o Google Play vêm depois (I-14)."
   },
   {
