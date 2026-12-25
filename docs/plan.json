@@ -707,6 +707,14 @@
    "status": "andamento"
   },
   {
+   "id": "EX-30",
+   "phase": "EX",
+   "title": "Botão de avisos no topo do app",
+   "what": "Pedido do Icaro em 25/12: um sino no topo das telas principais, com o número de avisos novos e o histórico do que mudou nas equipes da pessoa, os mesmos avisos que saem por e-mail. Tocar em um aviso abre a equipe no dia certo.",
+   "doneWhen": "migração my_notices aplicada, sino no ar na web e a versão nova do Android enviada ao teste.",
+   "status": "andamento"
+  },
+  {
    "id": "V11-1",
    "phase": "V11",
    "title": "Lembretes push 2 h antes",
@@ -1473,6 +1481,10 @@
   }
  ],
  "log": [
+  {
+   "date": "2026-12-25",
+   "text": "EX-30: sino de avisos no topo das telas principais, com contador e histórico de todas as equipes da pessoa. O sino que existia só dentro do Equipos virou este."
+  },
   {
    "date": "2026-12-25",
    "text": "EX-29: o plantão não aceita mais pessoas do que os lugares definidos, na tela e no banco. A guardia de 24 horas ocupa o dia e a noite. Dias que já passavam do limite são sinalizados ao administrador. O contorno do dia de hoje saiu do calendário da equipe."

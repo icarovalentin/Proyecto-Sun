@@ -730,7 +730,11 @@ export const esPY = {
   'equipos.colorOrange': 'Naranja',
   'equipos.noticesTitle': 'Avisos',
   'equipos.noticesUnread': 'Avisos: {count, plural, one {# nuevo} other {# nuevos}}',
-  'equipos.noticesEmpty': 'Cuando cambie algo de tus guardias, lo ves acá.',
+  'equipos.noticesEmpty':
+    'Acá queda lo que cambia en tus equipos: guardias asignadas, cambios, pedidos y días especiales.',
+  'equipos.someone': 'Alguien del equipo',
+  'equipos.noticesToday': 'Hoy',
+  'equipos.noticeNew': 'Nuevo',
   'equipos.noticeBefore': 'antes: {value}',
   'equipos.emailToggle': 'Avisarme también por correo',
   'equipos.notice.shift_assigned': 'Te asignaron una guardia',

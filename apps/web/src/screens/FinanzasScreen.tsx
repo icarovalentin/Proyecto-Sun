@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SolEmptyState, SolIcon } from '../components/Overlays';
+import { NoticeBell } from '../equipos/Notices';
 import {
   countByTipo,
   filterGuardiasByTipo,
@@ -885,17 +886,22 @@ export function FinanzasScreen({
       <header
         style={{ padding: '20px 20px 0px', display: 'flex', flexDirection: 'column', gap: 12 }}
       >
-        <h1
-          style={{
-            margin: 0,
-            fontFamily: DISPLAY,
-            fontSize: 28,
-            fontWeight: 800,
-            letterSpacing: -0.8,
-          }}
+        <div
+          style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}
         >
-          {t.t('fin.title')}
-        </h1>
+          <h1
+            style={{
+              margin: 0,
+              fontFamily: DISPLAY,
+              fontSize: 28,
+              fontWeight: 800,
+              letterSpacing: -0.8,
+            }}
+          >
+            {t.t('fin.title')}
+          </h1>
+          <NoticeBell />
+        </div>
         <div
           style={{
             display: 'flex',
