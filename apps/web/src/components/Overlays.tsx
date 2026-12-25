@@ -827,9 +827,10 @@ export function SolSheet({
   // is not left halfway; a sheet that never closes leaves the press to the page.
   useSheetBack(() => {
     if (!hasClose) return false;
+    const blocked = !onClose;
     closeRef.current();
-    return true;
-  });
+    return blocked ? 'stay' : true;
+  }, hasClose);
   useEffect(
     () => () => {
       if (timeout.current) clearTimeout(timeout.current);
