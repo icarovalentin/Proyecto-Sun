@@ -76,6 +76,10 @@ import {
   type PendingRegistroSubmission,
 } from '../guardias/registroRecovery';
 import type { AppRoute } from '../routes';
+import { calendarTeamShifts } from '../equipos/calendarTeamShifts';
+import { ClashBanner, ClashDialog } from '../equipos/ClashNotice';
+import { clashesWith, personalSlots, rangeOfTimes, teamSlots } from '../equipos/clashes';
+import { useMyTeamShifts } from '../equipos/useMyTeamShifts';
 import { shortName } from '../ui/names';
 import { circleBtn, DISPLAY, eyebrow, field, PATH, Svg } from '../ui/sol';
 import { offerUndoDelete } from '../ui/undo';
@@ -437,6 +441,9 @@ function RegistroForm({
       : selectedDates.length !== 1 || manualHolidayNeedsSeparateEntry
         ? null
         : (holidayOverride ?? 'no_feriado');
+  const myTeamShifts = useMyTeamShifts();
+  // The second warning, before saving over another guardia.
+  const [clashOpen, setClashOpen] = useState(false);
   const evaluation = useMemo(() => {
     if (!institution) return null;
     return evaluateRegistro({
@@ -475,6 +482,12 @@ function RegistroForm({
   ]);
 
   // Check every actual shift date, including the second half of a 24-hour shift.
+  const shiftRanges = (evaluation?.shifts ?? []).map((s) => rangeOfTimes(s.date, s.start, s.end));
+  const teamClashes = clashesWith(shiftRanges, teamSlots(myTeamShifts));
+  const allClashes = [
+    ...clashesWith(shiftRanges, personalSlots(guardias, state.institutions), editingGuardia?.id),
+    ...teamClashes,
+  ];
   const tariffDates = [...new Set(evaluation?.shifts.map((shift) => shift.date) ?? [])].sort();
   const blockedTariffDates = tariffDates.filter((date) => {
     const year = Number(date.slice(0, 4));
@@ -854,7 +867,7 @@ function RegistroForm({
     }
   };
 
-  const handleSave = async () => {
+  const handleSave = async (clashAccepted = false) => {
     if (savingRef.current || (!pendingSubmission && !institution)) return;
     if (!pendingSubmission && !tariffReady) return;
     if (!pendingSubmission && editGuardiaId && !editingGuardia) {
@@ -885,6 +898,11 @@ function RegistroForm({
 
     if (!pendingSubmission && manualAmountStatus === 'invalid') {
       setErrorMsg(t.t('error.guardia.amountInvalid'));
+      return;
+    }
+
+    if (!pendingSubmission && !clashAccepted && allClashes.length > 0) {
+      setClashOpen(true);
       return;
     }
 
@@ -1187,7 +1205,7 @@ function RegistroForm({
       ];
   const secondPreview = evaluation.previews[1];
   const formattedAmount = tariffReady ? t.money(effectiveAmount) : '—';
-  const isOverlap = evaluation.conflicts.level === 'overlap';
+  const isOverlap = allClashes.length > 0;
   const isSameDay = evaluation.conflicts.level === 'sameDay';
   const overlapFirst: Guardia | undefined = evaluation.conflicts.overlaps[0];
   const sameDayFirst: Guardia | undefined = evaluation.conflicts.sameDay[0];
@@ -1217,7 +1235,16 @@ function RegistroForm({
       startWith24,
       times: institution.times,
     });
-    const conflicts = detectRecurringConflicts(ranges, guardias);
+    const conflicts = detectRecurringConflicts(ranges, [
+      ...guardias,
+      ...calendarTeamShifts(myTeamShifts).map((s) => ({
+        id: s.id,
+        date: s.date,
+        start: s.start as HHMM,
+        end: s.end as HHMM,
+        deletedAt: null,
+      })),
+    ]);
     const occupied = new Set(
       conflicts.filter((item) => item.level === 'overlap').map((item) => item.occurrenceDate),
     );
@@ -1520,6 +1547,8 @@ function RegistroForm({
           </>,
           'alert',
         )}
+
+      <ClashBanner t={t} slots={teamClashes} margin="14px 16px 0px" />
 
       {isSameDay &&
         sameDayFirst &&
@@ -2551,6 +2580,17 @@ function RegistroForm({
             </span>
           </button>
         </div>
+      )}
+      {active && clashOpen && allClashes.length > 0 && (
+        <ClashDialog
+          t={t}
+          slots={allClashes}
+          onConfirm={() => {
+            setClashOpen(false);
+            void handleSave(true);
+          }}
+          onClose={() => setClashOpen(false)}
+        />
       )}
       {active && confirmDelete && editingGuardia && (
         <SolDialog

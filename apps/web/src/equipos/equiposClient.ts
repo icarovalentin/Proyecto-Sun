@@ -8,11 +8,14 @@ export interface TeamSummary {
   id: string;
   name: string;
   role: TeamRole;
+  /** Absent before the team_color migration; null while the admin has not chosen one. */
+  color?: string | null;
 }
 
 export interface TeamDetail {
   id: string;
   name: string;
+  color?: string | null;
   createdAt: string;
 }
 
@@ -188,6 +191,7 @@ export interface MyTeamShift {
   id: string;
   teamId: string;
   teamName: string;
+  teamColor?: string | null;
   role: string;
   startsAt: string;
   endsAt: string;
@@ -390,6 +394,7 @@ export interface EquiposApi {
     action: A,
     payload: TeamActionPayloads[A],
   ): Promise<TeamActionResults[A]>;
+  setColor?(teamId: string, color: string): Promise<void>;
   /** Asks to pay the plan; the server sets the amount. */
   orderPlan?(seats: number, method: PlanPaymentMethod): Promise<TeamPlanOrder>;
 }
@@ -520,6 +525,16 @@ export function createSupabaseEquiposApi(client: SupabaseClient): EquiposApi {
       });
       if (error) throw classifyEquiposError(error);
       return data as TeamPlanOrder;
+    },
+    async setColor(teamId, color) {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        throw new EquiposError('OFFLINE', 'offline');
+      }
+      const { error } = await client.rpc('sun_team_set_color', {
+        p_team_id: teamId,
+        p_color: color,
+      });
+      if (error) throw classifyEquiposError(error);
     },
     async action(action, payload) {
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {

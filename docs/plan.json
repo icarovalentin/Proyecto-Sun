@@ -691,6 +691,14 @@
    "status": "andamento"
   },
   {
+   "id": "EX-28",
+   "phase": "EX",
+   "title": "Cor da equipe e aviso de choque de horário",
+   "what": "Pedido do Icaro em 25/12: o administrador escolhe a cor da equipe e as guardias dela aparecem com essa cor no calendário pessoal de cada um. Quem já tem guardia no mesmo horário, no calendário pessoal ou em outra equipe, é avisado mais de uma vez: ao escolher, ao confirmar, nos avisos, no calendário e no e-mail.",
+   "doneWhen": "migração team_color aplicada, telas no ar na web, função team-mail atualizada e a versão nova do Android enviada ao teste.",
+   "status": "andamento"
+  },
+  {
    "id": "V11-1",
    "phase": "V11",
    "title": "Lembretes push 2 h antes",
@@ -1457,6 +1465,10 @@
   }
  ],
  "log": [
+  {
+   "date": "2026-12-25",
+   "text": "EX-28: cor da equipe no calendário pessoal e aviso repetido de choque de horário, com o calendário pessoal e com outras equipes. O choque pessoal avisa e deixa seguir, e o administrador não fica sabendo dele. Percorrido no app com duas equipes de teste e banco local; no Android chega com a próxima versão."
+  },
   {
    "date": "2026-12-25",
    "text": "EX-27: painel do administrador do Equipos. Profissões com lugares e valores, dias especiais com bônus, pedido de guardia com aceite, avisos no app e por e-mail, e a aba Mes com horas, valores e planilha. A tela inicial ganhou um cartão compacto com quem está de guardia no lugar do sol grande. Percorrido no app com contas de teste e banco local. O e-mail só começa a sair quando o Icaro puser a senha de app do Gmail nos segredos do Supabase (docs/email-smtp.md); no Android chega com a próxima versão."

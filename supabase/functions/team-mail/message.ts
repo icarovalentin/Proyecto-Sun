@@ -8,6 +8,8 @@ interface Turn {
 export interface MailNotice {
   id: string;
   kind: string;
+  /** The person already has a personal guardia at that time; only they get to read it. */
+  clash?: boolean | null;
   data: Turn & {
     role?: string;
     date?: string;
@@ -26,6 +28,7 @@ export interface MailBatch {
 }
 
 const APP_URL = 'https://sunguardias.vercel.app/#/equipos';
+const CLASH = 'Ojo: ya tenés otra guardia en ese horario en tu calendario.';
 const SOMEONE = 'Alguien del equipo';
 const SANS = "font-family:Manrope,'Segoe UI',Arial,sans-serif;";
 const DISPLAY = "font-family:'Bricolage Grotesque','Trebuchet MS',Arial,sans-serif;";
@@ -95,6 +98,7 @@ export function buildMail({ team, notices }: MailBatch): {
   const items = notices.map((n) => ({
     title: TITLES[n.kind]?.(n.data) ?? 'Hay un cambio en tu equipo',
     body: detail(n),
+    clash: n.clash ? CLASH : '',
   }));
   const heading = items.length === 1 ? items[0]!.title : `Tenés ${items.length} avisos`;
   const footer =
@@ -102,14 +106,16 @@ export function buildMail({ team, notices }: MailBatch): {
   const rows = items
     .map(
       (i) =>
-        `<tr><td style="padding:12px 0;border-bottom:1px solid #ece4d4;${SANS}font-size:15px;line-height:22px;color:#3e3a4d"><b style="color:#1d1b2c">${escapeHtml(i.title)}</b><br>${escapeHtml(i.body)}</td></tr>`,
+        `<tr><td style="padding:12px 0;border-bottom:1px solid #ece4d4;${SANS}font-size:15px;line-height:22px;color:#3e3a4d"><b style="color:#1d1b2c">${escapeHtml(i.title)}</b><br>${escapeHtml(i.body)}${i.clash && `<br><b style="color:#b42318">${i.clash}</b>`}</td></tr>`,
     )
     .join('');
   return {
     subject: `${team}: ${heading}`,
-    text: [...items.map((i) => `${i.title}\n${i.body}`), `Ver en Sun: ${APP_URL}`, footer].join(
-      '\n\n',
-    ),
+    text: [
+      ...items.map((i) => [i.title, i.body, i.clash].filter(Boolean).join('\n')),
+      `Ver en Sun: ${APP_URL}`,
+      footer,
+    ].join('\n\n'),
     html: `<!doctype html>
 <html lang="es-PY"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light only"></head>
 <body style="margin:0;padding:0;background:#f6f1e7">

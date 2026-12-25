@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 DB=sun_test
 psql -v ON_ERROR_STOP=1 -q -d postgres -c "drop database if exists $DB" -c "create database $DB"
-for f in tests/00_stub_supabase.sql migrations/*.sql seed/*.sql tests/10_rls_test.sql tests/20_teams_test.sql tests/30_security_review_test.sql tests/40_team_admin_test.sql; do
+for f in tests/00_stub_supabase.sql migrations/*.sql seed/*.sql tests/10_rls_test.sql tests/20_teams_test.sql tests/30_security_review_test.sql tests/40_team_admin_test.sql tests/50_team_color_test.sql; do
   case "$f" in
     *.rollback.sql) continue ;;
   esac

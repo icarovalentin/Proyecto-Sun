@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { isHHMM, isIsoDate, periodOf, type IsoDate, type Period } from '@sun/core';
 import type { Translator } from '@sun/i18n';
+import { ClashBanner } from './ClashNotice';
+import { clashesWith, rangeOfShift, rangeOfTimes, type BusySlot } from './clashes';
 import {
   Rich,
   SolBanner,
@@ -173,6 +175,7 @@ export function TeamCalendarPanel({
   onCancelShift,
   onEditShift,
   onEditDay,
+  taken,
   onApply,
   onWithdraw,
   onOpenRequests,
@@ -197,6 +200,7 @@ export function TeamCalendarPanel({
   onCancelShift: (s: TeamShift) => void;
   onEditShift: (s: TeamShift) => void;
   onEditDay: (d: IsoDate) => void;
+  taken: readonly BusySlot[];
   onApply: (d: IsoDate, turn: TeamTurn, roleId: string) => void;
   onWithdraw: (applicationId: string) => void;
   onOpenRequests: () => void;
@@ -447,6 +451,7 @@ export function TeamCalendarPanel({
           canAct={!closings.some((c) => c.month === periodOf(selectedDate))}
           busy={busy}
           today={today}
+          taken={taken}
           onAssign={(turn, roleId) => onOpenAssign(selectedDate, turn, roleId)}
           onEdit={onEditShift}
           onRemove={setCancelCandidate}
@@ -560,6 +565,7 @@ export function SwapsPanel({
   myMember,
   isAdmin = false,
   busy,
+  taken = [],
   onResolve,
   onCancel,
 }: {
@@ -571,6 +577,8 @@ export function SwapsPanel({
   myMember: TeamMember | null;
   isAdmin?: boolean;
   busy: boolean;
+  /** My own guardias outside this team. */
+  taken?: readonly BusySlot[];
   onResolve: (swapId: string, accept: boolean) => void;
   /** Withdraws a request nobody answered: the server allows it to whoever asked and to the admin. */
   onCancel?: (swapId: string) => void;
@@ -659,6 +667,7 @@ export function SwapsPanel({
             {`${t.date(shiftDate).replace(/[.,]/g, '')} · ${asuncionTimeOf(sh.startsAt)} → ${asuncionTimeOf(sh.endsAt)} · ${sh.role}`}
           </span>
         )}
+        {actionable && sh && <ClashBanner t={t} slots={clashesWith([rangeOfShift(sh)], taken)} />}
         {actionable && !isClosed && (
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button
@@ -1853,11 +1862,14 @@ export function ShiftSheet({
   currentUserId,
   busy,
   error,
+  taken,
   onSubmit,
   onClose,
 }: {
   t: Translator;
   start: ShiftSheetStart;
+  /** The admin's own guardias outside this team; other people's are never known here. */
+  taken: readonly BusySlot[];
   members: readonly TeamMember[];
   rules: TeamRules;
   currentUserId: string | null;
@@ -1922,6 +1934,11 @@ export function ShiftSheet({
     .filter((m) => m.userId !== null)
     .sort((a, b) => Number(b.roleId === draft.roleId) - Number(a.roleId === draft.roleId));
   const memberId = draft.memberId ?? people[0]?.id ?? '';
+  const forMe = members.some((m) => m.id === memberId && m.userId === currentUserId);
+  const clashes =
+    forMe && isIsoDate(draft.date) && isHHMM(start) && isHHMM(end)
+      ? clashesWith([rangeOfTimes(draft.date, start, end)], taken)
+      : [];
   const title = t.t(
     application ? 'equipos.acceptRequest' : shift ? 'equipos.editShift' : 'equipos.assignShift',
   );
@@ -2089,6 +2106,7 @@ export function ShiftSheet({
             {t.t('equipos.totalToPay', { amount: t.money(base + bonus) })}
           </strong>
         )}
+        <ClashBanner t={t} slots={clashes} />
         {(localError || error) && (
           <SolBanner kind="bad" icon="alert" margin="0px">
             {localError ?? error}

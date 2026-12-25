@@ -1313,6 +1313,7 @@ describe('RegistroScreen coberturas', () => {
     expect(screen.getByLabelText('A QUIÉN CUBRÍS')).toHaveValue('Dra. Vera');
     expect(screen.getByLabelText('INSTITUCIÓN DE LA TARIFA')).toHaveValue(original.id);
     fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar igual' }));
     await waitFor(() => expect(duplicateNavigate).toHaveBeenCalledWith('calendario'));
     expect(await store.db.guardias.count()).toBe(2);
     cleanup();
@@ -1328,6 +1329,7 @@ describe('RegistroScreen coberturas', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Regular' }));
     expect(screen.queryByLabelText('A QUIÉN CUBRÍS')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar igual' }));
     await waitFor(() => expect(editNavigate).toHaveBeenCalledWith('calendario'));
 
     expect(await store.db.guardias.get(coverage.id)).toMatchObject({
@@ -1382,6 +1384,7 @@ describe('RegistroScreen coberturas', () => {
     const duplicateSave = screen.getByRole('button', { name: /^Guardar/ });
     expect(duplicateSave).toHaveTextContent('₲ 840.000');
     fireEvent.click(duplicateSave);
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar igual' }));
     await waitFor(() => expect(duplicateNavigate).toHaveBeenCalledWith('calendario'));
     const duplicate = (await store.db.guardias.toArray()).find(
       (guardia) => guardia.id !== legacy.id,
@@ -1408,6 +1411,7 @@ describe('RegistroScreen coberturas', () => {
     const editSave = screen.getByRole('button', { name: /^Guardar/ });
     expect(editSave).toHaveTextContent('₲ 840.000');
     fireEvent.click(editSave);
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar igual' }));
     await waitFor(() => expect(editNavigate).toHaveBeenCalledWith('calendario'));
     expect(await store.db.guardias.get(legacy.id)).toMatchObject({
       tipo: 'cobertura',
@@ -1453,6 +1457,8 @@ describe('RegistroScreen coberturas', () => {
       const save = screen.getByRole('button', { name: /^Guardar/ });
       expect(save).toHaveTextContent('₲ 840.000');
       fireEvent.click(save);
+      if (mode === 'duplicate')
+        fireEvent.click(screen.getByRole('button', { name: 'Continuar igual' }));
       await waitFor(() => expect(onNavigate).toHaveBeenCalledWith('calendario'));
       const saved =
         mode === 'edit'

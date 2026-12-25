@@ -19,6 +19,9 @@ import { asuncionDateOf, asuncionTimeOf, memberColor, memberLabel } from './equi
 import { dayTitle } from './TeamAdmin';
 import { TeamAvatar } from './TeamAvatar';
 import { eqCard, eqControlBtn, hint, smallBtn, smallGhostBtn, TeamSheet } from './TeamControls';
+import { ClashBanner } from './ClashNotice';
+import { clashesWith, rangeOfShift, rangeOfTimes, type BusySlot } from './clashes';
+import { teamColor } from './calendarTeamShifts';
 import {
   coverageOf,
   monthReport,
@@ -209,6 +212,7 @@ export function DayCoverage({
   canAct,
   busy,
   today,
+  taken,
   onAssign,
   onEdit,
   onRemove,
@@ -229,6 +233,8 @@ export function DayCoverage({
   canAct: boolean;
   busy: boolean;
   today: IsoDate;
+  /** My own guardias outside this team. */
+  taken: readonly BusySlot[];
   onAssign: (turn: TeamTurn, roleId: string) => void;
   onEdit: (shift: TeamShift) => void;
   onRemove: (shift: TeamShift) => void;
@@ -243,6 +249,7 @@ export function DayCoverage({
 
   const person = (s: TeamShift, showRole: boolean) => {
     const mine = s.memberId === myMember?.id;
+    const clashes = mine ? clashesWith([rangeOfShift(s)], taken) : [];
     return (
       <div
         key={s.id}
@@ -317,6 +324,7 @@ export function DayCoverage({
             ))}
           </span>
         )}
+        <ClashBanner t={t} slots={clashes} />
       </div>
     );
   };
@@ -328,6 +336,12 @@ export function DayCoverage({
     const mine = asked.find((a) => a.memberId === myMember?.id);
     const mayAsk =
       !isAdmin && canAct && date >= today && (!myMember?.roleId || myMember.roleId === c.role.id);
+    const clashes =
+      mine || mayAsk
+        ? clashesWith([rangeOfTimes(date, TURN_HOURS[turn].start, TURN_HOURS[turn].end)], taken)
+        : [];
+    // Nobody can be in two teams at once: the server refuses it, so it is not offered.
+    const inOtherTeam = clashes.some((c) => c.kind === 'team');
     return (
       <div
         style={{
@@ -376,7 +390,8 @@ export function DayCoverage({
             {t.t('equipos.withdrawRequest')}
           </button>
         ) : (
-          mayAsk && (
+          mayAsk &&
+          !inOtherTeam && (
             <button
               type="button"
               disabled={busy}
@@ -387,6 +402,7 @@ export function DayCoverage({
             </button>
           )
         )}
+        <ClashBanner t={t} slots={clashes} />
       </div>
     );
   };
@@ -775,11 +791,20 @@ export function noticeText(
   return { title, body: [when, ...extra].filter(Boolean).join(' · ') };
 }
 
+/** Notices about a guardia that is, or would be, mine. */
+const CLASH_NOTICES: ReadonlySet<string> = new Set([
+  'shift_assigned',
+  'shift_changed',
+  'application_accepted',
+  'swap_requested',
+]);
+
 export function NoticesSheet({
   t,
   notices,
   members,
   currentUserId,
+  taken,
   emailOn,
   busy,
   onEmail,
@@ -789,6 +814,7 @@ export function NoticesSheet({
   notices: readonly TeamNotice[];
   members: readonly TeamMember[];
   currentUserId: string | null;
+  taken: readonly BusySlot[];
   emailOn: boolean;
   busy: boolean;
   onEmail: (enabled: boolean) => void;
@@ -822,6 +848,11 @@ export function NoticesSheet({
       {notices.length === 0 && <p style={hint}>{t.t('equipos.noticesEmpty')}</p>}
       {notices.map((n) => {
         const { title, body } = noticeText(t, n, members, currentUserId);
+        const { startsAt, endsAt } = n.data;
+        const clashes =
+          startsAt && endsAt && CLASH_NOTICES.has(n.kind)
+            ? clashesWith([rangeOfShift({ startsAt, endsAt })], taken)
+            : [];
         return (
           <div
             key={n.id}
@@ -837,6 +868,7 @@ export function NoticesSheet({
           >
             <strong style={{ fontSize: 14, fontWeight: 800 }}>{title}</strong>
             <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>{body}</span>
+            <ClashBanner t={t} slots={clashes} margin="6px 0px 0px" />
           </div>
         );
       })}
@@ -844,6 +876,22 @@ export function NoticesSheet({
         {t.t('nav.close')}
       </SolBtn>
     </TeamSheet>
+  );
+}
+
+export function TeamDot({ color }: { color: string | null | undefined }) {
+  return (
+    <span
+      aria-hidden="true"
+      style={{
+        display: 'inline-block',
+        width: 12,
+        height: 12,
+        borderRadius: '50%',
+        background: teamColor(color),
+        flexShrink: 0,
+      }}
+    />
   );
 }
 
@@ -887,6 +935,7 @@ export function TeamsSheet({
             textAlign: 'left',
           }}
         >
+          <TeamDot color={team.color} />
           <span style={{ flex: 1, overflowWrap: 'anywhere' }}>{team.name}</span>
           <span
             className={`sol-pill ${team.role === 'admin' ? 'sol-pill--pendiente' : 'sol-pill--neutro'}`}

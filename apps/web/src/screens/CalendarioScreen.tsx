@@ -76,6 +76,7 @@ import { useDayHoldDrag, type DayHalf } from '../calendar/useDayHoldDrag';
 import { MonthPicker } from '../calendar/MonthPicker';
 import type { CalendarCell } from '../calendar/calendarModel';
 import { calendarTeamShifts, withTeamShifts } from '../equipos/calendarTeamShifts';
+import { personalSlots } from '../equipos/clashes';
 import { TeamShiftCards } from '../equipos/TeamShiftCards';
 import { useMyTeamShifts } from '../equipos/useMyTeamShifts';
 
@@ -417,7 +418,12 @@ export function CalendarioScreen({
 
   const selectedTeamShifts = teamShifts.filter((s) => s.date === selectedDate);
   const teamShiftCards = selectedTeamShifts.length > 0 && (
-    <TeamShiftCards t={t} shifts={selectedTeamShifts} onOpen={() => onNavigate('equipos')} />
+    <TeamShiftCards
+      t={t}
+      shifts={selectedTeamShifts}
+      taken={personalSlots(state.guardias, state.institutions)}
+      onOpen={() => onNavigate('equipos')}
+    />
   );
 
   const selectedHoliday = selectedDate

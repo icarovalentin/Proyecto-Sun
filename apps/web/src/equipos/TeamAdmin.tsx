@@ -8,6 +8,8 @@ import { useDirtyForm } from '../pwa/swUpdate';
 import { DISPLAY, eyebrow } from '../ui/sol';
 import type { TeamClosing, TeamDay, TeamDayRole, TeamProfession, TeamRates } from './equiposClient';
 import { activeRoles, needFor, rateFor, TURNS, usualNeed, withNeed } from './teamPlanning';
+import { INSTITUTION_COLORS } from '../theme';
+import { TEAM_SHIFT_COLOR, teamColor } from './calendarTeamShifts';
 import {
   eqCard,
   eqControlBtn,
@@ -141,14 +143,20 @@ export function SectionPage({
 export function TeamNameForm({
   t,
   name,
+  color,
   busy,
   onSave,
+  onColor,
 }: {
   t: Translator;
   name: string;
+  color: string | null | undefined;
   busy: boolean;
   onSave: (name: string) => void;
+  /** Saved as soon as it is chosen. */
+  onColor: (color: string) => void;
 }) {
+  const current = teamColor(color).toUpperCase();
   const [value, setValue] = useState(name);
   const clean = value.trim();
   const changed = clean !== name;
@@ -174,6 +182,41 @@ export function TeamNameForm({
       <SolBtn type="submit" kind="ink" h={48} disabled={busy || !clean || !changed}>
         {t.t('equipos.saveChanges')}
       </SolBtn>
+      <span style={eyebrow}>{t.t('equipos.colorLabel')}</span>
+      <div
+        role="radiogroup"
+        aria-label={t.t('equipos.colorLabel')}
+        style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 44px)', gap: 10 }}
+      >
+        {[{ hex: TEAM_SHIFT_COLOR, label: t.t('equipos.colorOrange') }, ...INSTITUTION_COLORS].map(
+          (c) => {
+            const on = c.hex.toUpperCase() === current;
+            const bg = c.hex === '#3E3A4D' ? 'var(--ink-2)' : c.hex;
+            return (
+              <button
+                key={c.hex}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                aria-label={c.label}
+                disabled={busy}
+                onClick={() => !on && onColor(c.hex)}
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: '50%',
+                  border: '4px solid var(--cell)',
+                  padding: 0,
+                  background: bg,
+                  backgroundClip: 'padding-box',
+                  boxShadow: on ? `0 0 0 2.5px ${bg}` : 'none',
+                }}
+              />
+            );
+          },
+        )}
+      </div>
+      <p style={hint}>{t.t('equipos.colorHint')}</p>
     </form>
   );
 }
