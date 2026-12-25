@@ -1439,6 +1439,10 @@
   },
   {
    "date": "2026-12-24",
+   "text": "Android em modo avião mostrava \"No se pudo sincronizar\" em vez de \"Sin internet\" (Questão, no S21). Causa: faltava ao app Android a permissão de ver o estado da rede, e sem ela o app sempre achava que tinha internet. A permissão foi adicionada; é uma permissão comum, que não pede nada à pessoa. Vale a partir do próximo build do Android, fora da versão 6."
+  },
+  {
+   "date": "2026-12-24",
    "text": "Na web (Chrome no Android ou no computador), o botão Voltar com uma folha aberta, como \"Exportar planilla\" em Ajustes, agora fecha só a folha e fica na página; antes levava ao calendário. Vale igual para todas as folhas, como no app Android. Enquanto uma folha que fecha está aberta, há uma entrada a mais no histórico para a mesma página; ela sai quando a última folha fecha, e abrir outra página ou trocar de aba a partir da folha não deixa entrada sobrando. Uma folha salvando continua aberta e o Voltar seguinte ainda é dela; uma folha que não fecha deixa o Voltar para a página."
   },
   {
