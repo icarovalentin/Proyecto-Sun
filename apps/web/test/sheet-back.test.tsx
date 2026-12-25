@@ -4,6 +4,7 @@ import 'fake-indexeddb/auto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_TIMES } from '@sun/core';
 import { SunDatabase } from '@sun/data';
@@ -217,20 +218,52 @@ describe('Android back with a sheet open', () => {
     expect(note()).toHaveValue('nota ficticia');
     expect(pressBack()).toBe(false);
 
-    // The screen can still change under an open sheet, for example with the browser back button.
+    // On the web, the browser's back button closes the sheet too, and stays on the page.
+    await waitFor(() => expect(window.history.state?.sunSheet ?? 0).toBe(0));
     fireEvent.click(screen.getByRole('button', { name: 'Repetir' }));
+    expect(sheet()).toBeInTheDocument();
+    window.history.back();
+    await waitFor(() => expect(sheet()).not.toBeInTheDocument());
+    expect(window.location.hash).toBe('#/registro');
+    expect(note()).toHaveValue('nota ficticia');
+    expect(apply()).not.toBeInTheDocument();
+    // The next back press leaves the page, as always.
     window.history.back();
     await waitFor(() => expect(screen.getByText('Abrir registro')).toBeInTheDocument());
-    expect(sheet()).not.toBeInTheDocument();
-    expect(apply()).not.toBeInTheDocument();
-    expect(pressBack()).toBe(false);
+  });
 
-    window.history.forward();
-    await waitFor(() => expect(sheet()).toBeInTheDocument());
-    expect(note()).toHaveValue('nota ficticia');
-    expect(pressBack()).toBe(true);
-    expect(sheet()).not.toBeInTheDocument();
-    expect(window.location.hash).toBe('#/registro');
+  it('on the web, back closes Exportar planilla and stays on the page', async () => {
+    window.history.replaceState({}, '', '#/ajustes');
+    function Page() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>Exportar</button>
+          {open && (
+            <SolSheet
+              label="Exportar planilla"
+              draggableLabels={labels}
+              onClose={() => setOpen(false)}
+            >
+              <p>contenido</p>
+            </SolSheet>
+          )}
+        </>
+      );
+    }
+    render(<Page />);
+    fireEvent.click(screen.getByText('Exportar'));
+    expect(screen.getByRole('dialog', { name: 'Exportar planilla' })).toBeInTheDocument();
+    window.history.back();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(window.location.hash).toBe('#/ajustes');
+    // Closing with its own button drops the sheet's entry, so back is not wasted later.
+    fireEvent.click(screen.getByText('Exportar'));
+    const depthOpen = window.history.state?.sunSheet;
+    expect(depthOpen).toBe(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    await waitFor(() => expect(window.history.state?.sunSheet ?? 0).toBe(0));
+    expect(window.location.hash).toBe('#/ajustes');
   });
 });
 

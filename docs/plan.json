@@ -1403,12 +1403,30 @@
     "F3-7",
     "F0-9"
    ]
+  },
+  {
+   "id": "P-22",
+   "title": "Endereço #/entrar depois de sair da conta",
+   "status": "pausado",
+   "since": "2026-12-24",
+   "reason": "Depois de Cerrar sesión a tela de entrada aparece, mas o endereço continua #/calendario (Questão). Corrigir mexe no fluxo de entrar e sair, que o PR #259 está mudando agora.",
+   "unblock": "Mesclar o PR #259; depois, um PR pequeno faz o endereço ir para #/entrar ao sair.",
+   "items": []
+  },
+  {
+   "id": "P-23",
+   "title": "Botão \"Pintar días\" com 28 px de altura",
+   "status": "pausado",
+   "since": "2026-12-24",
+   "reason": "O botão tem 28 px de altura, abaixo do tamanho de toque que o resto do app usa (Questão). Mudar o tamanho é mudança visual, e o desenho precisa ser aprovado antes.",
+   "unblock": "Desenho do botão maior aprovado pelo Icaro.",
+   "items": []
   }
  ],
  "log": [
   {
    "date": "2026-12-24",
-   "text": "Finanzas conta as guardias só do mês escolhido (pergunta aberta desde 11:09, decidida em 24/12 porque o número tem de bater com o período da tela): novembro mostrava 13 em vez de 11, porque o lote vencido de outro mês, que continua na lista para nunca ficar escondido, entrava na conta. Vale a data de início: a noturna que começa no último dia do mês conta nesse mês. E, sem internet, a página começa abaixo da etiqueta \"Sin conexión\" do topo, que cobria parte do nome no Perfil; só espaço, o desenho não mudou."
+   "text": "Finanzas conta as guardias só do mês escolhido (pergunta aberta desde 11:09, decidida em 24/12 porque o número tem de bater com o período da tela): novembro mostrava 13 em vez de 11, porque o lote vencido de outro mês, que continua na lista para nunca ficar escondido, entrava na conta. Vale a data de início: a noturna que começa no último dia do mês conta nesse mês. E, sem internet, a página começa abaixo da etiqueta \"Sin conexión\" do topo, que cobria parte do nome no Perfil; só espaço, o desenho não mudou. Na web (Chrome no Android ou no computador), o botão Voltar com uma folha aberta, como \"Exportar planilla\" em Ajustes, agora fecha só a folha e fica na página; antes levava ao calendário. Vale igual para todas as folhas, como no app Android."
   },
   {
    "date": "2026-12-24",

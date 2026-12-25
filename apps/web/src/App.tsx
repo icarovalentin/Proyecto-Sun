@@ -34,6 +34,7 @@ import { useOnline } from './ui/useOnline';
 import { useRouteScroll } from './ui/useRouteScroll';
 import { advanceSessionEpoch, isCurrentEpoch } from './ui/sessionEpoch';
 import { applyNavigationPlan, planNavigation, syncBackStack } from './navigation/backStack';
+import { takeSheetEntries } from './navigation/sheetBack';
 import {
   discardOtherOwnersUndo,
   sameDeletedGuardia,
@@ -307,8 +308,14 @@ function SunShellRouter({
       const next = window.location.hash
         ? parseHashRoute(window.location.hash)
         : (initialRoute ?? 'calendario');
-      captureRouteScroll(next);
       const saved = window.history.state?.sunNavigation;
+      // Back over an open sheet's entry stays on the same page: nothing to change here.
+      if (
+        saved?.route === next &&
+        saved.key === historyKeys.current[historyKeys.current.length - 1]
+      )
+        return;
+      captureRouteScroll(next);
       if (saved?.route === next && typeof saved.key === 'string') {
         setNavOpts(saved.opts ?? {});
         const index = historyKeys.current.lastIndexOf(saved.key);
@@ -429,9 +436,12 @@ function SunShellRouter({
       return;
     }
     if (plan.action === 'push') {
+      // A new page starts with no sheet open, so it does not carry a sheet's history mark.
+      const pageState = { ...window.history.state };
+      delete pageState.sunSheet;
       window.history.pushState(
         {
-          ...window.history.state,
+          ...pageState,
           sunNavigation: {
             route: next,
             opts,
@@ -443,7 +453,7 @@ function SunShellRouter({
       );
       return;
     }
-    window.history.go(-plan.steps);
+    window.history.go(-plan.steps - takeSheetEntries());
   };
 
   const syncStatus =
