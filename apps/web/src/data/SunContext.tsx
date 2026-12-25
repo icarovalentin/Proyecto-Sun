@@ -13,6 +13,7 @@ import { SupabaseRemote, type RemoteStore } from '@sun/data';
 import {
   createAuthController,
   createBrowserSupabaseClient,
+  SIGN_OUT_NOT_SAVED,
   type AuthController,
   type AuthResult,
   type AuthUser,
@@ -27,6 +28,9 @@ export interface SunAuthContext {
   recovering: boolean;
   callbackError: boolean;
   dismissCallbackError: () => void;
+  /** The last sign-out ended the session here but could not be saved; it is retried on opening. */
+  signOutNotSaved?: boolean;
+  dismissSignOutNotSaved?: () => void;
   updatePassword: (password: string) => Promise<AuthResult>;
   cancelRecovery: () => Promise<AuthResult>;
   client: AuthController['client'];
@@ -96,6 +100,7 @@ export function SunProvider({
   const [sessionUser, setUser] = useState<AuthUser | null>(null);
   const [recovering, setRecovering] = useState(false);
   const [callbackError, setCallbackError] = useState(false);
+  const [signOutNotSaved, setSignOutNotSaved] = useState(false);
   const user = recovering ? null : sessionUser;
   const accountId = user?.id ?? null;
   const activeUser = useRef<string | null>(null);
@@ -194,6 +199,11 @@ export function SunProvider({
       applySession(u);
     });
     const stopCallbacks = authCtrl.watchCallbacks(() => setCallbackError(true));
+    // Signing out, deleting the account or a session that ended on the server, when removing it
+    // from this device could not be saved: the notice tells the person.
+    const stopNotSaved = authCtrl.onSignOutNotSaved?.(() => {
+      if (active) setSignOutNotSaved(true);
+    });
     void authCtrl.getUser().then(
       (u) => {
         if (!sessionChanged) applySession(u);
@@ -205,6 +215,7 @@ export function SunProvider({
     return () => {
       active = false;
       stopCallbacks();
+      stopNotSaved?.();
       unsub();
     };
   }, [authCtrl, applyUser]);
@@ -279,7 +290,11 @@ export function SunProvider({
     const deletion = (async () => {
       await syncInFlight.current.get(store);
       const result = await eraseAccount(store, client);
-      if (result.ok) hideDeletedAccount(accountId);
+      if (result.ok) {
+        hideDeletedAccount(accountId);
+        // The account no longer exists: take its session off this device too.
+        await authCtrl.forgetDeletedAccount?.();
+      }
       return result;
     })();
     deletionsInFlight.current.set(accountId, deletion);
@@ -288,7 +303,7 @@ export function SunProvider({
     } finally {
       deletionsInFlight.current.delete(accountId);
     }
-  }, [accountId, authCtrl.client, hideDeletedAccount, store]);
+  }, [accountId, authCtrl, hideDeletedAccount, store]);
 
   // Initial sync on open / sign-in
   useEffect(() => {
@@ -366,6 +381,8 @@ export function SunProvider({
       recovering,
       callbackError,
       dismissCallbackError: () => setCallbackError(false),
+      signOutNotSaved,
+      dismissSignOutNotSaved: () => setSignOutNotSaved(false),
       updatePassword: async (value) => {
         const res = await authCtrl.updatePassword(value);
         if (res.ok) {
@@ -392,12 +409,26 @@ export function SunProvider({
       },
       signOut: async () => {
         const res = await authCtrl.signOut();
-        if (res.ok && activeUser.current === accountId) applyUser(null);
+        // A sign-out that could not be saved still ends the session in this run: the account's
+        // data stops showing, and the removal is tried again when the app opens.
+        const notSaved = !res.ok && res.message === SIGN_OUT_NOT_SAVED;
+        if (!notSaved) setSignOutNotSaved(false);
+        if ((res.ok || notSaved) && activeUser.current === accountId) applyUser(null);
         return res;
       },
       deleteAccount,
     }),
-    [authCtrl, authLoading, user, recovering, callbackError, accountId, applyUser, deleteAccount],
+    [
+      authCtrl,
+      authLoading,
+      user,
+      recovering,
+      callbackError,
+      signOutNotSaved,
+      accountId,
+      applyUser,
+      deleteAccount,
+    ],
   );
 
   const sync = useMemo<SunSyncContext>(

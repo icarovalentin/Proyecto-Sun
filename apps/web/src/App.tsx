@@ -6,6 +6,7 @@ import type { Translator } from '@sun/i18n';
 import { defaultDateForPeriod } from './calendar/calendarModel';
 import { AppShell } from './components/AppShell';
 import { GuestMigrationScreen } from './components/GuestMigrationScreen';
+import { SignOutNotSavedNotice } from './components/SignOutNotSavedNotice';
 import { LegacyRecovery } from './components/LegacyRecovery';
 import { InstalarIphoneSheet, isIosSafariNotStandalone } from './components/InstalarIphoneSheet';
 import { SolBtn, SolSheet, sheetDragLabels } from './components/Overlays';
@@ -1192,6 +1193,7 @@ export function SunApp({
 
   return (
     <SunProvider store={store} auth={auth} remote={remote}>
+      <SignOutNotSavedNotice t={t} />
       <SunShellRouter
         initialRoute={initialRoute}
         initialEquiposInvite={initialEquiposInvite}

@@ -794,7 +794,8 @@ export const esPY = {
   'pdf.payDay': 'Día de pago',
   'pdf.payDayValue': '{day} del mes siguiente',
   'pdf.kGuardias': 'GUARDIAS',
-  'pdf.kGuardiasSub': '{d} diurnas · {n} nocturnas',
+  'pdf.kGuardiasSub':
+    '{d, plural, one {# diurna} other {# diurnas}} · {n, plural, one {# nocturna} other {# nocturnas}}',
   'pdf.kHours': 'HORAS',
   'pdf.kHoursSub': '12 h por guardia',
   'pdf.kAvg': 'PROMEDIO',
@@ -1009,6 +1010,9 @@ export const esPY = {
     'La nueva versión ya está lista; recargá cuando termines este formulario.',
   'sw.updateOfflineDeferred':
     'Sin conexión: seguimos usando la versión guardada para que no pierdas nada.',
+  'logout.notSaved':
+    'No pudimos guardar el cierre de sesión en este dispositivo. Si al abrir Sun seguís con la cuenta abierta, cerrá sesión de nuevo.',
+  'logout.notSavedOk': 'Entendido',
   'syncErr.title': 'No se pudo sincronizar',
   'syncErr.sub':
     'Último intento {when} · {count, plural, one {# cambio} other {# cambios}} sin subir',
@@ -1185,6 +1189,8 @@ export const esPY = {
   'lote.lessThanPrev': '{diff} menos que en {month} ({prev})',
   'lote.equalPrev': 'Igual que en {month} ({prev})',
   'cuenta.passwordShort': 'La contraseña debe tener al menos 8 caracteres.',
+  'cuenta.sessionNotSaved':
+    'Tu cuenta está bien, pero no pudimos guardar la sesión en este dispositivo. Probá de nuevo.',
   'cuenta.errorAuth': 'No pudimos iniciar sesión. Revisá tu correo y contraseña.',
   'cuenta.errorSignUp': 'No pudimos crear tu cuenta. Probá de nuevo.',
   'cuenta.notConfirmedYet': 'Todavía no recibimos la confirmación. Abrí el enlace en tu correo.',

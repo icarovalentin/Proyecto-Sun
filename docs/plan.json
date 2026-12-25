@@ -390,9 +390,9 @@
    "id": "F3-2",
    "phase": "F3",
    "title": "Criar conta e entrar",
-   "what": "Cadastro no app, entrada e recuperação por e-mail e senha. Após confirmar o cadastro, editar perfil e registrar a primeira guardia. A conta é obrigatória (decisão do Icaro, 15/12): sem conta, só dá para ver, exportar e migrar os dados locais. Confirmação, recuperação e sincronização validadas no Supabase local. Icaro confirmou receber o e-mail de produção. Em 23/12 o e-mail de trocar senha chegou a uma caixa Gmail pelo SMTP próprio do Sun, com o modelo novo. Falta testar no Android e no iPhone pelo Safari, e entregar a endereços fora da equipe. Login com Google adiado.",
+   "what": "Cadastro no app, entrada e recuperação por e-mail e senha. Após confirmar o cadastro, editar perfil e registrar a primeira guardia. A conta é obrigatória (decisão do Icaro, 15/12): sem conta, só dá para ver, exportar e migrar os dados locais. Confirmação, recuperação e sincronização validadas no Supabase local. Icaro confirmou receber o e-mail de produção. Em 23/12 o e-mail de trocar senha chegou a uma caixa Gmail pelo SMTP próprio do Sun, com o modelo novo. Em 24/12 (18:31, Brasília) o Icaro confirmou que chegou o e-mail de recuperar senha pedido na web móvel. Aceito pelo Icaro em 23/12 com teste na web móvel; não testado em iPhone. Login com Google adiado.",
    "doneWhen": "cadastro, confirmação, entrada por e-mail e recuperação funcionam na web, no Android e no iPhone pelo Safari.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "F3-3",
@@ -1430,7 +1430,15 @@
   },
   {
    "date": "2026-12-24",
-   "text": "Sem internet, o aviso \"Sin internet\" fica fixo embaixo e cobria quase todo o botão \"Cerrar sesión\" com Ajustes rolado até o fim (Questão). Agora, enquanto o aviso aparece, todas as telas que rolam ganham espaço no fim para o último item subir acima dele. O visual não mudou. F4-1: a web está completa (PDF, CSV e JSON); faltam as conferências no Android do #251 (.csv) e do #253 (link da política). F1-12 fechada, MVP 33 de 40."
+   "text": "F3-2 concluída: o Icaro confirmou às 18:31 (Brasília) que chegou o e-mail de recuperar senha pedido na web móvel. Aceito pelo Icaro em 23/12 com teste na web móvel; não testado em iPhone. Também: versionCode 6 no Android, para a versão 6 sair da main depois da correção de sair da conta. MVP: 34 de 40."
+  },
+  {
+   "date": "2026-12-24",
+   "text": "Sair e entrar na conta resistem a fechar o Chrome logo depois (achados da Questão em 24/12, no app instalado pelo Chrome): fechar o Chrome logo após \"Cerrar sesión\" trazia a conta antiga de volta, e fechar logo após outra pessoa entrar podia perder a sessão nova. Causa: a sessão ficava no localStorage, que o Chrome grava no disco com atraso. Agora a sessão fica no IndexedDB, gravada no disco antes de entrar, renovar ou sair aparecerem como concluídos; quem já estava conectado continua, com a sessão copiada do localStorage uma única vez. Cada entrada e saída sobe uma geração gravada junto com a sessão, e uma renovação atrasada (desta aba ou de outra) não grava por cima de uma saída ou de outra conta. Se a gravação falha depois de novas tentativas, entrar mostra o erro de sempre em vez de entrar; se a saída não pode ser gravada, os dados somem, aparece um aviso (também nas boas-vindas, ao apagar a conta e quando o servidor encerra a sessão) e a exclusão é tentada de novo ao abrir, por uma nota guardada num banco à parte com gravação confirmada; renovações ficam recusadas enquanto a nota existir. Entrar só conta como entrada nova quando a tela de Entrar (ou a volta de um link de entrada) avisa, e espera uma saída em andamento terminar. O pedido de encerramento chega ao servidor uma vez (todas as sessões da conta); quem entra logo depois mantém a sessão nova, e entrar espera a resposta desse pedido por até 15 s. Ao abrir com internet, se o servidor diz que a sessão acabou, o aparelho sai também. Vale para Cerrar sesión, apagar a conta, o app do Android e a versão de teste do emulador. Limites: fechar o app à força uma fração de segundo depois de uma renovação do token pode pedir para entrar de novo; saindo sem internet, a sessão no servidor só acaba sozinha, até uma hora depois do login; sem IndexedDB, dá para usar o app sem conta, mas não entrar. Também: o PDF agora diz \"1 diurna\" no singular."
+  },
+  {
+   "date": "2026-12-24",
+   "text": "Sem internet, o aviso \"Sin internet\" fica fixo embaixo e cobria quase todo o botão \"Cerrar sesión\" com Ajustes rolado até o fim (Questão). Agora, enquanto o aviso aparece, todas as telas que rolam ganham espaço no fim para o último item subir acima dele. O visual não mudou. Medido no emulador 5554 em 24/12: o botão sai de baixo do aviso. Detalhe para depois, sem correção ainda: sem internet, a etiqueta \"Sin conexión\" do topo cobre parte do nome no Perfil (na main anterior ela já cobria conteúdo). F4-1: a web está completa (PDF, CSV e JSON); faltam as conferências no Android do #251 (.csv) e do #253 (link da política). F1-12 fechada, MVP 33 de 40."
   },
   {
    "date": "2026-12-24",
