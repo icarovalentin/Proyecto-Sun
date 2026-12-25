@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { capitalize } from '../calendar/calendarModel';
 import { useSun } from '../data/SunContext';
 import { ValidationException, type RecalculatePreviewSnapshot } from '../data/store';
@@ -25,14 +25,6 @@ interface PreviewChange {
   jornada: string;
 }
 
-function formatNumber(n: number): string {
-  return n.toLocaleString('es-PY', { useGrouping: true });
-}
-
-function money(n: Amount): string {
-  return `${formatNumber(n)} ₲`;
-}
-
 function total(values: readonly Amount[]): Amount {
   return values.reduce((s, value) => s + value, 0) as Amount;
 }
@@ -43,7 +35,10 @@ function errorText(t: Translator, err: unknown): string {
     .map((key) => {
       // Pre-formatted error with the period: "error.recalculate.cobroExists: 2026-12".
       if (key.startsWith('error.recalculate.cobroExists:')) {
-        return t.t('error.recalculate.cobroExists', { period: key.split(': ')[1] ?? '' });
+        const period = key.split(': ')[1];
+        return t.t('error.recalculate.cobroExists', {
+          period: period ? t.date(`${period}-01`, { month: 'long', year: 'numeric' }) : '',
+        });
       }
       return t.t(key);
     })
@@ -57,6 +52,7 @@ function errorText(t: Translator, err: unknown): string {
 export function RecalculacaoScreen({ institutionId, period, onNavigate }: RecalculacaoScreenProps) {
   const { store, state } = useSun();
   const { t } = state;
+  const money = t.money;
 
   const [preview, setPreview] = useState<PreviewChange[] | null>(null);
   const [previewSnapshot, setPreviewSnapshot] = useState<RecalculatePreviewSnapshot | null>(null);
@@ -95,10 +91,21 @@ export function RecalculacaoScreen({ institutionId, period, onNavigate }: Recalc
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store, institutionId, period, hasInst]);
 
-  if (!inst) {
-    onNavigate('finanzas');
-    return null;
-  }
+  // A deleted institution, or an old link: there is nothing to work out here.
+  const missing = state.ready && !hasInst;
+  const leave = useRef(onNavigate);
+  leave.current = onNavigate;
+  useEffect(() => {
+    if (missing) leave.current('finanzas');
+  }, [missing]);
+  // The result stays a moment on screen before going back, unless the person leaves first.
+  useEffect(() => {
+    if (!success) return;
+    const id = setTimeout(() => leave.current('finanzas'), 1800);
+    return () => clearTimeout(id);
+  }, [success]);
+
+  if (!inst) return null;
 
   const changes = preview ?? [];
   const totalOld = total(changes.map((p) => p.oldAmount));
@@ -127,7 +134,6 @@ export function RecalculacaoScreen({ institutionId, period, onNavigate }: Recalc
       );
       setPreview([]);
       setPreviewSnapshot(null);
-      setTimeout(() => onNavigate('finanzas'), 1500);
     } catch (err) {
       setError(errorText(t, err));
     } finally {

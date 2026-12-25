@@ -164,7 +164,7 @@ describe('CopiaSeguridadScreen (ref 42)', () => {
     const { container } = renderGuest(<CopiaSeguridadScreen onBack={vi.fn()} />);
     pickFile(container, backup);
     fireEvent.click(await screen.findByRole('button', { name: /^Importar \d/ }));
-    expect(await screen.findByText(/^Se importaron 1 instituciones/)).toBeInTheDocument();
+    expect(await screen.findByText(/^Listo, se importaron 1 institución/)).toBeInTheDocument();
     expect(await guestInstitutionNames()).toEqual(['Clínica Vieja', 'Sanatorio Nuevo']);
   });
 
@@ -176,8 +176,12 @@ describe('CopiaSeguridadScreen (ref 42)', () => {
     const replace = await screen.findByRole('radio', { name: 'Reemplazar todo' });
     fireEvent.click(replace);
     expect(replace).toHaveAttribute('aria-checked', 'true');
-    fireEvent.click(screen.getByRole('button', { name: /^Importar \d/ }));
-    expect(await screen.findByText(/^Se importaron 1 instituciones/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Reemplazar por \d/ }));
+    // Nothing is deleted until the person says yes once more.
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent('¿Reemplazar todo?');
+    expect(await guestInstitutionNames()).toEqual(['Clínica Vieja']);
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, reemplazar' }));
+    expect(await screen.findByText(/^Listo, se importaron 1 institución/)).toBeInTheDocument();
     expect(await guestInstitutionNames()).toEqual(['Sanatorio Nuevo']);
   });
 });
@@ -217,7 +221,7 @@ describe('BorrarCuentaScreen (ref 43)', () => {
     renderGuest(<BorrarCuentaScreen onBack={vi.fn()} onWiped={onWiped} />);
     fireEvent.click(screen.getByRole('button', { name: /Descargar mi copia antes/ }));
     await waitFor(() => expect(downloads.names).toHaveLength(1));
-    expect(downloads.names[0]).toMatch(/^sun-backup-\d{4}-\d{2}-\d{2}\.json$/);
+    expect(downloads.names[0]).toMatch(/^sun-copia-\d{4}-\d{2}-\d{2}\.json$/);
     const parsed = JSON.parse(await downloads.blobs[0]!.text()) as {
       institutions: { name: string }[];
     };

@@ -51,6 +51,20 @@ async function filled(store: SunStore) {
 }
 
 describe('importing a backup', () => {
+  it('leaves nothing to choose between when the file is what the app already has', async () => {
+    const a = await openStore(ACCOUNT_A);
+    const { guardia } = await filled(a);
+    const same = await a.exportBackupJson();
+    await a.importBackupJson(same);
+    expect(await a.db.trash.count()).toBe(0);
+    expect(await a.db.guardias.get(guardia.id)).toEqual(guardia);
+
+    const edited = JSON.parse(same);
+    edited.guardias[0].note = 'Otra nota';
+    await a.importBackupJson(JSON.stringify(edited));
+    expect((await a.db.trash.toArray()).map((item) => item.entity)).toEqual(['guardias']);
+  });
+
   it('gives the records of another account ids of their own, always the same ones', async () => {
     const a = await openStore(ACCOUNT_A);
     const { home, other, guardia, cobro } = await filled(a);

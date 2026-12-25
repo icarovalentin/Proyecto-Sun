@@ -44,7 +44,8 @@ describe('Cuenta screens (refs 16–18)', () => {
     const html = renderToStaticMarkup(<SunApp initialRoute="confirmar" />);
     expect(html).not.toContain('class="sol-bottom-nav"');
     expect(html).toContain('Revisá tu correo');
-    expect(html).toContain('Abrir mi correo');
+    // Without an address there is no mailbox to open.
+    expect(html).not.toContain('Abrir mi correo');
     expect(html).toContain('Reenviar el enlace');
     expect(html).toContain('Ya lo confirmé');
     expect(html).toContain('Cambiar el correo');

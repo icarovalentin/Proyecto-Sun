@@ -1,4 +1,4 @@
-import { Capacitor, SystemBars, SystemBarsStyle, SystemBarType } from '@capacitor/core';
+import { Capacitor } from '@capacitor/core';
 import {
   useEffect,
   useRef,
@@ -8,12 +8,13 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { SESSION_NOT_SAVED } from '../data/auth';
 import { useSun } from '../data/SunContext';
 import { DISPLAY, Rich, SolBtn, SolField, SolIcon, SolLink, SolNote } from '../components/Overlays';
 import { useDirtyForm } from '../pwa/swUpdate';
+import { authFailureText, isEmailNotConfirmed, webmailFor } from '../ui/authMessages';
 import { circleBtn } from '../ui/sol';
 import { KEYBOARD_STEP, keyboardScrollDelta, VISIBLE_MARGIN } from '../ui/keyboardScroll';
+import { syncStatusBarWithTheme } from '../theme';
 
 const pageStyle: CSSProperties = {
   position: 'relative',
@@ -183,19 +184,14 @@ function CuentaHeader({ backLabel, onBack }: { backLabel: string; onBack: () => 
   useEffect(() => {
     if (Capacitor.getPlatform() !== 'android') return;
 
-    const root = document.documentElement;
-    const bar = SystemBarType.StatusBar;
-    const updateStyle = () => {
-      const style = root.dataset.theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light;
-      void SystemBars.setStyle({ bar, style }).catch(() => {});
-    };
-    const themeObserver = new MutationObserver(updateStyle);
-    themeObserver.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-    updateStyle();
-    return () => {
-      themeObserver.disconnect();
-      void SystemBars.setStyle({ bar, style: SystemBarsStyle.Default }).catch(() => {});
-    };
+    const themeObserver = new MutationObserver(syncStatusBarWithTheme);
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+    syncStatusBarWithTheme();
+    // No reset on the way out: the status bar keeps following Sun's theme, not the phone's.
+    return () => themeObserver.disconnect();
   }, []);
 
   return (
@@ -210,7 +206,6 @@ function CuentaHeader({ backLabel, onBack }: { backLabel: string; onBack: () => 
       <button type="button" aria-label={backLabel} onClick={onBack} style={circleBtn}>
         <SolIcon name="back" size={20} sw={2.2} />
       </button>
-      <h1 style={{ margin: 0, ...DISPLAY, fontSize: 20, fontWeight: 800 }}>{''}</h1>
       <span style={{ width: 44 }} />
     </header>
   );
@@ -286,17 +281,54 @@ function TitleBlock({
   );
 }
 
+const eyeButtonStyle: CSSProperties = {
+  border: 'none',
+  background: 'transparent',
+  padding: 10,
+  margin: -10,
+  display: 'inline-flex',
+  color: 'var(--muted)',
+};
+
+function ShowPasswordButton({
+  shown,
+  onToggle,
+  labels,
+}: {
+  shown: boolean;
+  onToggle: () => void;
+  labels: { show: string; hide: string };
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={shown ? labels.hide : labels.show}
+      onClick={onToggle}
+      // Pressing it must not take the focus from the password field: in Chrome on Android
+      // that closes the keyboard in the middle of typing.
+      onPointerDown={(event) => event.preventDefault()}
+      onMouseDown={(event) => event.preventDefault()}
+      style={{ ...eyeButtonStyle, color: shown ? 'var(--ink)' : 'var(--muted)' }}
+    >
+      <SolIcon name={shown ? 'eyeOff' : 'eye'} size={20} sw={2} />
+    </button>
+  );
+}
+
 /** Ref 16 (`16-cuenta-entrar.html`): sign-in screen with email and password. */
 export function CuentaEntrarScreen({
   initialEmail = '',
   initialCreateAccount = false,
   onBack,
+  onSignedIn = onBack,
   onForgot,
   onConfirmationRequired,
 }: {
   initialEmail?: string;
   initialCreateAccount?: boolean;
   onBack: () => void;
+  /** Where to go once the account is open; the back button by default. */
+  onSignedIn?: () => void;
   onForgot: (email: string) => void;
   onConfirmationRequired: (email: string) => void;
 }) {
@@ -324,8 +356,8 @@ export function CuentaEntrarScreen({
   useDirtyForm(email !== initialEmailState || password.length > 0);
 
   useEffect(() => {
-    if (auth.user) onBack();
-  }, [auth.user, onBack]);
+    if (auth.user) onSignedIn();
+  }, [auth.user, onSignedIn]);
 
   useEffect(() => {
     if (focusAfterSwitch.current) {
@@ -355,24 +387,27 @@ export function CuentaEntrarScreen({
       return;
     }
     if (!password || (creatingAccount && password.length < 8)) {
-      setAuthError(t.t('cuenta.passwordShort'));
+      setAuthError(t.t(creatingAccount ? 'cuenta.passwordShort' : 'cuenta.passwordEmpty'));
       return;
     }
     setAuthError(null);
     setBusy(true);
-    const failure = t.t(creatingAccount ? 'cuenta.errorSignUp' : 'cuenta.errorAuth');
+    const attempt = creatingAccount ? 'signUp' : 'signIn';
     try {
       const res = await (creatingAccount
         ? auth.signUpWithEmail(clean, password)
         : auth.signInWithEmail(clean, password));
-      if (!res.ok) {
-        // The server accepted the email and password, but the session could not be saved here.
-        setAuthError(res.message === SESSION_NOT_SAVED ? t.t('cuenta.sessionNotSaved') : failure);
+      if (!res.ok && isEmailNotConfirmed(res.message)) {
+        // The password is right and only the link is missing: send a new one and show that step.
+        void auth.resendConfirmation(clean).catch(() => {});
+        onConfirmationRequired(clean);
+      } else if (!res.ok) {
+        setAuthError(authFailureText(t, attempt, res.message));
       } else if (creatingAccount && res.needsConfirmation) {
         onConfirmationRequired(clean);
       }
-    } catch {
-      setAuthError(failure);
+    } catch (err) {
+      setAuthError(authFailureText(t, attempt, err instanceof Error ? err.message : ''));
     } finally {
       setBusy(false);
     }
@@ -419,24 +454,11 @@ export function CuentaEntrarScreen({
           autoComplete={creatingAccount ? 'new-password' : 'current-password'}
           placeholder={t.t(creatingAccount ? 'onb.passwordPh' : 'cuenta.passwordPh')}
           suffix={
-            <button
-              type="button"
-              aria-label={showPwd ? t.t('cuenta.hidePassword') : t.t('cuenta.showPassword')}
-              onClick={() => setShowPwd((v) => !v)}
-              // Pressing it must not take the focus from the password field: in Chrome on Android
-              // that closes the keyboard in the middle of typing.
-              onPointerDown={(event) => event.preventDefault()}
-              onMouseDown={(event) => event.preventDefault()}
-              style={{
-                border: 'none',
-                background: 'transparent',
-                padding: 0,
-                display: 'inline-flex',
-                color: 'var(--muted)',
-              }}
-            >
-              <SolIcon name="eye" size={20} sw={2} />
-            </button>
+            <ShowPasswordButton
+              shown={showPwd}
+              onToggle={() => setShowPwd((v) => !v)}
+              labels={{ show: t.t('cuenta.showPassword'), hide: t.t('cuenta.hidePassword') }}
+            />
           }
         />
 
@@ -526,9 +548,9 @@ export function CuentaRecuperarScreen({
     try {
       const res = await auth.resetPassword(clean);
       if (res.ok) onSent(clean);
-      else setError(t.t('cuenta.linkSendError'));
-    } catch {
-      setError(t.t('cuenta.linkSendError'));
+      else setError(authFailureText(t, 'link', res.message));
+    } catch (err) {
+      setError(authFailureText(t, 'link', err instanceof Error ? err.message : ''));
     } finally {
       setBusy(false);
     }
@@ -598,22 +620,28 @@ export function CuentaRecuperarScreen({
   );
 }
 
+/** The server takes one e-mail per minute for the same address. */
+const RESEND_WAIT_SECONDS = 60;
+
 /** Ref 18 (`18-cuenta-confirmar-correo.html`): check-your-email confirmation screen. */
 export function CuentaConfirmarScreen({
   email = '',
   recovery = false,
   onBack,
   onChangeEmail,
+  onSignIn,
 }: {
   email?: string;
   recovery?: boolean;
   onBack: () => void;
   onChangeEmail: () => void;
+  /** The link was opened on another device, or the account already existed. */
+  onSignIn?: () => void;
 }) {
   const { state, auth } = useSun();
   const { t } = state;
 
-  const [seconds, setSeconds] = useState(42);
+  const [seconds, setSeconds] = useState(RESEND_WAIT_SECONDS);
   const [soon, setSoon] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
@@ -631,10 +659,11 @@ export function CuentaConfirmarScreen({
     if (auth.user && !recovery) onBack();
   }, [auth.user, recovery, onBack]);
   const canResend = seconds === 0;
-  const timeText = `0:${String(seconds).padStart(2, '0')}`;
+  const timeText = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  const webmail = webmailFor(targetEmail);
 
   const handleResend = async () => {
-    setSeconds(42);
+    setSeconds(RESEND_WAIT_SECONDS);
     setStatusMsg(null);
     if (!auth.configured) {
       setSoon(true);
@@ -648,9 +677,9 @@ export function CuentaConfirmarScreen({
       const res = await (recovery
         ? auth.resetPassword(targetEmail)
         : auth.resendConfirmation(targetEmail));
-      if (!res.ok) setStatusMsg(t.t('cuenta.linkSendError'));
-    } catch {
-      setStatusMsg(t.t('cuenta.linkSendError'));
+      setStatusMsg(res.ok ? t.t('cuenta.resendDone') : authFailureText(t, 'link', res.message));
+    } catch (err) {
+      setStatusMsg(authFailureText(t, 'link', err instanceof Error ? err.message : ''));
     }
   };
 
@@ -733,39 +762,43 @@ export function CuentaConfirmarScreen({
           overflow: 'hidden',
         }}
       >
-        <a
-          href="mailto:"
-          style={{
-            minHeight: 56,
-            padding: '10px 16px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 14,
-            borderBottom: '1px solid var(--line-soft)',
-            boxSizing: 'border-box',
-            textDecoration: 'none',
-            color: 'var(--ink)',
-          }}
-        >
-          <SolIcon name="mail" size={20} sw={2} color="var(--ink)" style={{ flexShrink: 0 }} />
-          <div
+        {webmail && (
+          <a
+            href={webmail.url}
+            target="_blank"
+            rel="noopener noreferrer"
             style={{
-              flex: '1 1 0%',
+              minHeight: 56,
+              padding: '10px 16px',
               display: 'flex',
-              flexDirection: 'column',
-              gap: 2,
-              minWidth: 0,
+              alignItems: 'center',
+              gap: 14,
+              borderBottom: '1px solid var(--line-soft)',
+              boxSizing: 'border-box',
+              textDecoration: 'none',
+              color: 'var(--ink)',
             }}
           >
-            <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink)' }}>
-              {t.t('cuenta.openMail')}
-            </span>
-            <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
-              {t.t('cuenta.openMailSub')}
-            </span>
-          </div>
-          <SolIcon name="fwd" size={18} sw={2} color="var(--muted)" style={{ flexShrink: 0 }} />
-        </a>
+            <SolIcon name="mail" size={20} sw={2} color="var(--ink)" style={{ flexShrink: 0 }} />
+            <div
+              style={{
+                flex: '1 1 0%',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 2,
+                minWidth: 0,
+              }}
+            >
+              <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink)' }}>
+                {t.t('cuenta.openMail')}
+              </span>
+              <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
+                {webmail.name}
+              </span>
+            </div>
+            <SolIcon name="fwd" size={18} sw={2} color="var(--muted)" style={{ flexShrink: 0 }} />
+          </a>
+        )}
 
         <button
           type="button"
@@ -820,12 +853,38 @@ export function CuentaConfirmarScreen({
 
       {soon && <CuentaSoonNote text={t.t('onb.accountSoon')} />}
       {statusMsg && <CuentaSoonNote text={statusMsg} />}
+      {!recovery && !statusMsg && (
+        <p
+          style={{
+            margin: '14px 22px 0px',
+            textAlign: 'center',
+            fontSize: 12.5,
+            fontWeight: 600,
+            lineHeight: 1.45,
+            color: 'var(--muted)',
+          }}
+        >
+          {t.t('cuenta.confirmHelp')}
+        </p>
+      )}
 
       <div style={footerStyle}>
         <SolBtn kind="ink" onClick={() => void handleConfirmCheck()}>
           {t.t(recovery ? 'cuenta.recoveryOpenedCta' : 'cuenta.confirmedCta')}
         </SolBtn>
-        <SolLink onClick={onChangeEmail}>{t.t('cuenta.changeEmail')}</SolLink>
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'center',
+            gap: '0 22px',
+          }}
+        >
+          <SolLink onClick={onChangeEmail}>{t.t('cuenta.changeEmail')}</SolLink>
+          {!recovery && onSignIn && (
+            <SolLink onClick={onSignIn}>{t.t('cuenta.signInInstead')}</SolLink>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -844,6 +903,7 @@ export function CuentaNuevaClaveScreen({
   } = useSun();
   const [password, setPassword] = useState('');
   const [repeat, setRepeat] = useState('');
+  const [showPwd, setShowPwd] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -900,20 +960,35 @@ export function CuentaNuevaClaveScreen({
           label={t.t('cuenta.newPasswordLabel')}
           value={password}
           onChange={setPassword}
-          type="password"
+          type={showPwd ? 'text' : 'password'}
           autoComplete="new-password"
           hint={t.t('onb.passwordPh')}
+          suffix={
+            <ShowPasswordButton
+              shown={showPwd}
+              onToggle={() => setShowPwd((v) => !v)}
+              labels={{ show: t.t('cuenta.showPassword'), hide: t.t('cuenta.hidePassword') }}
+            />
+          }
         />
         <SolField
           label={t.t('cuenta.repeatPassword')}
           value={repeat}
           onChange={setRepeat}
-          type="password"
+          type={showPwd ? 'text' : 'password'}
           autoComplete="new-password"
         />
         {error && (
           <div role="alert">
-            <SolNote icon="info">{error}</SolNote>
+            <SolNote
+              icon="alert"
+              margin="0px"
+              bg="var(--bad-bg)"
+              color="var(--bad-dark)"
+              icol="var(--bad-ink)"
+            >
+              {error}
+            </SolNote>
           </div>
         )}
       </section>

@@ -1,6 +1,5 @@
 import { COUNTRIES, formatNumber, parseMoney, type Cobro } from '@sun/core';
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
-import { capitalize } from '../calendar/calendarModel';
 import { useSun } from '../data/SunContext';
 import { ValidationException } from '../data/store';
 import {
@@ -20,6 +19,7 @@ import { PARTIAL_PAYMENTS_ENABLED } from '../features';
 import { LoteDesktop, summarizeBatchRates, type BatchComparison } from '../finanzas/LoteDesktop';
 import { useInforme } from '../pdf/useInforme';
 import type { AppRoute } from '../routes';
+import { monthName } from '../ui/names';
 import { MiniSplit } from '../ui/parts';
 import { pickerDateLabel, SolDateField } from '../ui/pickerFields';
 import { circleBtn, DISPLAY, eyebrow, PATH, Svg } from '../ui/sol';
@@ -92,7 +92,8 @@ export function LoteScreen({
   useDirtyForm(paySheet !== null);
 
   const batch = useMemo(
-    () => batches.find((b) => b.key === batchKey) ?? batches[0] ?? null,
+    // A lote that is gone (its last guardia moved, say) must not open somebody else's.
+    () => (batchKey ? batches.find((b) => b.key === batchKey) : batches[0]) ?? null,
     [batches, batchKey],
   );
 
@@ -162,9 +163,9 @@ export function LoteScreen({
     );
   }
 
-  const instName = inst?.name ?? batch.institutionId;
+  const instName = inst?.name ?? t.t('inst.deletedName');
   const instColor = inst?.color ?? '#0F9D8A';
-  const monthLabel = capitalize(t.date(`${batch.period}-01`, { month: 'long' }));
+  const monthLabel = monthName(t, batch.period, today);
   const isPaid = batch.status === 'cobrado';
   const isPartial = partialPayments && !isPaid && batch.paidSoFar > 0;
   const left = Math.max(0, batch.total - batch.paidSoFar);
@@ -307,7 +308,7 @@ export function LoteScreen({
   const handleShare = async () => {
     const lines = [
       `${instName} · ${monthLabel} — ${t.money(batch.total)} (${statusLabel})`,
-      `${batch.count} guardias · ${batch.hours} h`,
+      t.t('lote.shareCounts', { count: batch.count, hours: batch.hours }),
       ...batch.guardias.map(
         (g) =>
           `- ${shortDayLower(g.date, t.locale)} · ${t.t(`jornada.${g.jornada}`)} · ${t.money(g.amount)}`,
@@ -321,12 +322,12 @@ export function LoteScreen({
       }
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(lines);
+        setShareToast(true);
+        setTimeout(() => setShareToast(false), 2600);
       }
     } catch {
-      // Clipboard or share cancellation is non-fatal
+      // The person closed the share menu, or the browser refused: nothing was copied.
     }
-    setShareToast(true);
-    setTimeout(() => setShareToast(false), 2600);
   };
 
   const handlePdf = () => {

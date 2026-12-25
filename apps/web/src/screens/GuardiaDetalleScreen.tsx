@@ -124,7 +124,7 @@ export function GuardiaDetalleScreen({
 
   const locked = guardia ? isGuardiaLocked(guardia, cobros) : false;
 
-  const header = (right?: ReactNode) => (
+  const header = (
     <header
       style={{
         display: 'flex',
@@ -139,14 +139,14 @@ export function GuardiaDetalleScreen({
       <h1 style={{ margin: 0, ...DISPLAY, fontSize: 20, fontWeight: 800 }}>
         {t.t('guardia.detailTitle')}
       </h1>
-      {right ?? <span style={{ width: 44 }} />}
+      <span style={{ width: 44 }} />
     </header>
   );
 
   if (!guardia) {
     return (
       <div style={pageStyle}>
-        {header()}
+        {header}
         <section
           style={{
             margin: '14px 16px 0px',
@@ -164,13 +164,13 @@ export function GuardiaDetalleScreen({
     );
   }
 
-  const instName = inst?.name ?? guardia.institutionId;
+  const instName = inst?.name ?? t.t('inst.deletedName');
   const instColor = inst?.color ?? '#3E3A4D';
   const tipo = guardia.tipo == null && guardia.coberturaDe ? 'cobertura' : guardiaTipo(guardia);
   const rateSourceName =
     guardia.institucionOriginalId && guardia.institucionOriginalId !== guardia.institutionId
       ? (institutions.find((item) => item.id === guardia.institucionOriginalId)?.name ??
-        guardia.institucionOriginalId)
+        t.t('inst.deletedName'))
       : null;
   const crosses = crossesMidnight(guardia.start, guardia.end);
   const shortDate = cleanDate(t.date(guardia.date));
@@ -236,18 +236,7 @@ export function GuardiaDetalleScreen({
 
   return (
     <div style={pageStyle}>
-      {header(
-        !locked ? (
-          <button
-            type="button"
-            aria-label={t.t('guardia.moreOptions')}
-            onClick={() => onNavigate('registro', { editId: guardia.id })}
-            style={circleBtn}
-          >
-            <SolIcon name="dots" size={20} sw={2.2} />
-          </button>
-        ) : undefined,
-      )}
+      {header}
 
       <section
         style={{

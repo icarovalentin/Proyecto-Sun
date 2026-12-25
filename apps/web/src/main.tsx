@@ -8,6 +8,7 @@ import { swUpdater } from './pwa/swUpdate';
 import { sentryOptions } from './sentryPrivacy';
 import { takeEquiposInviteFromUrl } from './routes';
 import { readPendingInvite, rememberIncomingInvite } from './equipos/inviteSession';
+import './fonts/fonts.css';
 import './styles.css';
 
 const sentryDsn = (import.meta.env.VITE_SENTRY_DSN as string | undefined)?.trim();

@@ -52,7 +52,7 @@ describe('BillingAlertBanner', () => {
     const { onOpenBatch } = renderBanner({ notices: [day] });
     expect(screen.getByRole('status')).toHaveAttribute('aria-live', 'polite');
     expect(screen.getByRole('status')).toHaveTextContent('1 lote vence hoy');
-    expect(screen.getByRole('status')).toHaveTextContent(t.money(day.total));
+    expect(screen.getByRole('status').textContent).toContain(t.money(day.total));
     fireEvent.click(screen.getByRole('button', { name: 'Ver lote' }));
     expect(onOpenBatch).toHaveBeenCalledWith(day.batchKey);
   });

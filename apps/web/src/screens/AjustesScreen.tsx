@@ -1,14 +1,13 @@
-import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { COUNTRIES } from '@sun/core';
-import { LogoutSheet, sheetDragLabels } from '../components/Overlays';
+import { LogoutSheet, SolIcon, sheetDragLabels } from '../components/Overlays';
 import { useCsvExport } from '../components/ExportCsvSheet';
 import { useSun } from '../data/SunContext';
-import { downloadFile } from '../data/fileDownload';
-import { ValidationException } from '../data/store';
 import type { AppRoute } from '../routes';
 import type { ThemeMode } from '../theme';
 import { DISPLAY, PATH, Svg, circleBtn, eyebrow } from '../ui/sol';
 import { PRIVACY_POLICY_URL } from '../legal';
+import { useOnline } from '../ui/useOnline';
 import { ReminderSwitches } from '../reminders/RemindersSettings';
 
 export interface AjustesScreenProps {
@@ -22,18 +21,30 @@ export interface AjustesScreenProps {
  */
 export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
   const { store, state, auth, sync } = useSun();
-  const { t, prefs, today, pendingChanges } = state;
-  // Same wording as the sidebar: the cloud row only says "on this device" when it really is.
+  const { t, prefs, pendingChanges, rejectedChanges } = state;
+  const online = useOnline();
+  // The row says where the data is right now, and offers to send it when something waits.
+  const cloud: 'syncing' | 'synced' | 'waiting' | 'local' = !auth.user
+    ? 'local'
+    : sync.status === 'syncing'
+      ? 'syncing'
+      : pendingChanges > 0 || sync.status === 'error'
+        ? 'waiting'
+        : 'synced';
   const cloudStatus =
-    sync.status === 'syncing'
-      ? t.t('sync.syncing')
-      : pendingChanges > 0
-        ? t.t('sync.pending', { count: pendingChanges })
-        : auth.user && sync.status === 'synced'
-          ? t.t('sync.cloudSynced')
-          : t.t('sync.localOnly');
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+    cloud === 'waiting' && rejectedChanges > 0 && pendingChanges <= rejectedChanges
+      ? t.t('sync.rejectedHelp', { count: rejectedChanges })
+      : cloud === 'waiting' && pendingChanges > 0
+        ? t.t('ajustes.cloudPending', { count: pendingChanges })
+        : cloud === 'waiting'
+          ? t.t('syncErr.title')
+          : t.t(
+              {
+                syncing: 'sync.syncing',
+                synced: 'ajustes.cloudSynced',
+                local: 'sync.localOnly',
+              }[cloud],
+            );
   const { openCsv, csvFeedback, csvSheet } = useCsvExport();
   const [logoutOpen, setLogoutOpen] = useState(false);
 
@@ -42,36 +53,6 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
     { id: 'oscuro', label: t.t('ajustes.themeOscuro') },
     { id: 'auto', label: t.t('ajustes.themeAuto') },
   ];
-
-  const handleExportJson = async () => {
-    const json = await store.exportBackupJson();
-    await downloadFile(json, `sun-backup-${today}.json`, 'application/json');
-  };
-
-  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    setFeedback(null);
-    try {
-      const text = await file.text();
-      const imported = await store.importBackupJson(text);
-      setFeedback({
-        kind: 'ok',
-        text: t.t('ajustes.importSuccess', {
-          insts: imported.institutions,
-          guardias: imported.guardias,
-          cobros: imported.cobros,
-        }),
-      });
-    } catch (err) {
-      if (err instanceof ValidationException) {
-        setFeedback({ kind: 'err', text: t.t('ajustes.importError') });
-      } else {
-        setFeedback({ kind: 'err', text: t.t('ajustes.importError') });
-      }
-    }
-  };
 
   const sec: CSSProperties = {
     padding: '14px 16px 0px',
@@ -320,27 +301,45 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
                 width: 34,
                 height: 34,
                 borderRadius: '50%',
-                background: 'var(--ok-bg)',
-                color: 'var(--ok-ink)',
+                background: cloud === 'waiting' ? 'var(--amb-bg)' : 'var(--ok-bg)',
+                color: cloud === 'waiting' ? 'var(--amb-ink)' : 'var(--ok-ink)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 flexShrink: 0,
               }}
             >
-              <Svg size={17} sw={2.4}>
-                {PATH.check}
-              </Svg>
+              <SolIcon name={cloud === 'synced' ? 'check' : 'cloud'} size={17} sw={2.4} />
             </span>
             <span style={rowBody}>
               <b style={{ fontSize: 14.5 }}>{t.t('ajustes.cloudTitle')}</b>
-              <span style={sub}>{cloudStatus}</span>
+              <span style={sub} role="status">
+                {cloudStatus}
+              </span>
             </span>
+            {cloud === 'waiting' && online && (
+              <button
+                type="button"
+                onClick={() => void sync.syncNow()}
+                style={{
+                  height: 40,
+                  padding: '0px 14px',
+                  borderRadius: 20,
+                  border: 'none',
+                  background: 'var(--soft)',
+                  color: 'var(--ink)',
+                  font: '800 12.5px Manrope, sans-serif',
+                  flexShrink: 0,
+                }}
+              >
+                {t.t('ajustes.syncNow')}
+              </button>
+            )}
           </div>
           {actionRow(
-            <path d="M12 3v12M7 10l5 5 5-5M4 19h16" />,
-            t.t('ajustes.exportJson'),
-            () => void handleExportJson(),
+            <path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10" />,
+            t.t('backup.title'),
+            () => onNavigate('copia'),
             false,
           )}
           {actionRow(
@@ -350,21 +349,9 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
             false,
           )}
           {actionRow(
-            <path d="M12 15V3M7 8l5-5 5 5M4 19h16" />,
-            t.t('ajustes.importJson'),
-            () => fileInputRef.current?.click(),
-            false,
-          )}
-          {actionRow(
             <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
             t.t('trash.rowAjustes'),
             () => onNavigate('papelera'),
-            false,
-          )}
-          {actionRow(
-            <path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10" />,
-            t.t('backup.title'),
-            () => onNavigate('copia'),
             false,
           )}
           {actionRow(
@@ -385,31 +372,8 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
             <span style={{ flex: '1 1 0%' }}>{t.t('sobre.privacy')}</span>
             {rowChevron}
           </a>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="application/json"
-            style={{ display: 'none' }}
-            onChange={(e) => void handleImportFile(e)}
-          />
         </div>
         {csvFeedback}
-        {feedback && (
-          <span
-            role={feedback.kind === 'err' ? 'alert' : 'status'}
-            style={{
-              padding: '12px 14px',
-              borderRadius: 18,
-              background: feedback.kind === 'ok' ? 'var(--ok-bg)' : 'var(--bad-bg)',
-              color: feedback.kind === 'ok' ? 'var(--ok-dark)' : 'var(--bad-dark)',
-              fontSize: 12.5,
-              fontWeight: 700,
-              lineHeight: 1.4,
-            }}
-          >
-            {feedback.text}
-          </span>
-        )}
       </section>
 
       <section style={sec}>
@@ -495,13 +459,13 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
           pendingText={t.t('logout.pending', { count: pendingChanges })}
           confirmLabel={t.t('logout.confirm')}
           cancelLabel={t.t('common.cancel')}
-          onConfirm={() => {
+          busyLabel={t.t('logout.busy')}
+          busyNote={t.t('logout.busyNote')}
+          onConfirm={async () => {
+            await auth.signOut();
+            await store.wipeLocalData();
             setLogoutOpen(false);
-            void (async () => {
-              await auth.signOut();
-              await store.wipeLocalData();
-              onNavigate('calendario');
-            })();
+            onNavigate('calendario');
           }}
           onClose={() => setLogoutOpen(false)}
         />

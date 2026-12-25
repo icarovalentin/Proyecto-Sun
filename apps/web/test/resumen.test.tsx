@@ -164,9 +164,9 @@ describe('ResumenScreen rendering (F1-5)', () => {
     );
     expect(html).toContain('Tu 2026');
     expect(html).toContain('Generaste en el año');
-    expect(html).toContain('₲ 5.640.000');
-    expect(html).toContain('₲ 1.980.000 cobrados');
-    expect(html).toContain('₲ 3.660.000 por cobrar');
+    expect(html).toContain('₲\u00a05.640.000');
+    expect(html).toContain('₲\u00a01.980.000 cobrados');
+    expect(html).toContain('₲\u00a03.660.000 por cobrar');
     expect(html).toContain('60% de día');
     expect(html).toContain('POR INSTITUCIÓN');
     expect(html).toContain('aria-label="ESTADÍSTICAS"');

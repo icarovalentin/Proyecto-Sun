@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { GuardiaConflictError, LockedError } from '@sun/data';
 import { COUNTRIES, todayIn, type Guardia, type IsoDate } from '@sun/core';
-import { DISPLAY, SolBanner, SolIcon } from '../components/Overlays';
+import { DISPLAY, SolBanner, SolBtn, SolIcon } from '../components/Overlays';
 import { useSun } from '../data/SunContext';
 import { shortName } from '../ui/names';
 import { circleBtn, eyebrow } from '../ui/sol';
@@ -110,6 +110,7 @@ export function PapeleraScreen({
   const {
     t,
     institutions,
+    deletedInstitutions,
     guardias,
     deletedGuardias,
     conflicts,
@@ -145,7 +146,10 @@ export function PapeleraScreen({
     if (restoreError || refreshFailed) restoreAlertRef.current?.focus();
   }, [restoreError, refreshFailed]);
 
-  const instById = useMemo(() => new Map(institutions.map((i) => [i.id, i])), [institutions]);
+  const instById = useMemo(
+    () => new Map([...deletedInstitutions, ...institutions].map((i) => [i.id, i])),
+    [institutions, deletedInstitutions],
+  );
   const timeZone = COUNTRIES[t.country].timeZone;
 
   /** Ref 53: the field that differs between the two versions, on a soft amber background. */
@@ -171,7 +175,7 @@ export function PapeleraScreen({
   const versionTitle = (g: Guardia, changed: ConflictField[]): ReactNode => (
     <>
       {mark(
-        shortName(instById.get(g.institutionId)?.name ?? g.institutionId),
+        shortName(instById.get(g.institutionId)?.name ?? t.t('inst.deletedName')),
         changed.includes('institution'),
       )}{' '}
       · {mark(cleanDate(t.date(g.date)), changed.includes('date'))}
@@ -264,22 +268,47 @@ export function PapeleraScreen({
     }
   };
 
-  const handleUseLost = async () => {
-    if (!conflict) return;
-    if (storedConflict && !manualConflict) {
-      await store.resolveConflict(storedConflict.seq, true);
-      return;
+  /** Deleting an institution sends all its guardias here; one by one they would take forever. */
+  const handleRestoreAll = async () => {
+    if (restoreBusy.current || refreshing) return;
+    restoreBusy.current = true;
+    setRestoring(true);
+    setRestoreError('');
+    setRefreshFailed(false);
+    let failed = 0;
+    for (const shown of deletedGuardias) {
+      try {
+        await store.restoreGuardia(shown, shown);
+      } catch {
+        failed += 1;
+      }
     }
-    await store.restoreGuardia(conflict.lost);
-    setManualConflict(null);
+    if (failed > 0) setRestoreError(t.t('trash.restoreAllFailed', { count: failed }));
+    else deletedHeadingRef.current?.focus();
+    restoreBusy.current = false;
+    setRestoring(false);
   };
 
-  const handleDiscardConflict = async () => {
-    if (storedConflict && !manualConflict) {
-      await store.resolveConflict(storedConflict.seq, false);
-      return;
+  const resolveConflict = async (useLost: boolean) => {
+    if (!conflict || restoreBusy.current) return;
+    restoreBusy.current = true;
+    setRestoring(true);
+    setRestoreError('');
+    try {
+      if (storedConflict && !manualConflict) {
+        await store.resolveConflict(storedConflict.seq, useLost);
+        return;
+      }
+      if (useLost) await store.restoreGuardia(conflict.lost);
+      setManualConflict(null);
+    } catch (error) {
+      setRestoreError(
+        t.t(error instanceof LockedError ? 'trash.restoreLocked' : 'trash.restoreFailed'),
+      );
+    } finally {
+      restoreBusy.current = false;
+      setRestoring(false);
     }
-    setManualConflict(null);
   };
 
   return (
@@ -371,7 +400,8 @@ export function PapeleraScreen({
             <div style={{ padding: '10px 14px', display: 'flex', gap: 8 }}>
               <button
                 type="button"
-                onClick={() => void handleUseLost()}
+                disabled={restoring}
+                onClick={() => void resolveConflict(true)}
                 style={{
                   flex: 1,
                   height: 42,
@@ -386,7 +416,8 @@ export function PapeleraScreen({
               </button>
               <button
                 type="button"
-                onClick={() => void handleDiscardConflict()}
+                disabled={restoring}
+                onClick={() => void resolveConflict(false)}
                 style={{
                   flex: 1,
                   height: 42,
@@ -421,7 +452,16 @@ export function PapeleraScreen({
           ref={restoreAlertRef}
           role="alert"
           tabIndex={-1}
-          style={{ margin: '16px 20px 0', color: 'var(--ink)', fontSize: 14 }}
+          style={{
+            margin: '16px 16px 0',
+            padding: '12px 14px',
+            borderRadius: 18,
+            background: 'var(--bad-bg)',
+            color: 'var(--bad-dark)',
+            fontSize: 12.5,
+            fontWeight: 700,
+            lineHeight: 1.4,
+          }}
         >
           {restoreError || t.t('trash.refreshFailed')}
         </div>
@@ -472,7 +512,7 @@ export function PapeleraScreen({
                 <SplitBadge jornada={g.jornada} color={inst?.color ?? '#3E3A4D'} />
                 <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3 }}>
                   <span style={{ fontSize: 14.5, fontWeight: 800 }}>
-                    {shortName(inst?.name ?? g.institutionId)} · {cleanDate(t.date(g.date))}
+                    {shortName(inst?.name ?? t.t('inst.deletedName'))} · {cleanDate(t.date(g.date))}
                   </span>
                   <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
                     {daysAgo === null
@@ -508,6 +548,18 @@ export function PapeleraScreen({
           })
         )}
       </div>
+      {deletedGuardias.length > 1 && (
+        <div style={{ margin: '12px 16px 0px' }}>
+          <SolBtn
+            kind="ghost"
+            h={48}
+            disabled={restoring || refreshing}
+            onClick={() => void handleRestoreAll()}
+          >
+            {t.t('trash.restoreAll', { count: deletedGuardias.length })}
+          </SolBtn>
+        </div>
+      )}
     </div>
   );
 }

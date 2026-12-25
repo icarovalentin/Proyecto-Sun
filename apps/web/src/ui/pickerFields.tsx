@@ -53,9 +53,14 @@ export function pickerDateLabel(t: Translator, iso: string, today: string): stri
   const short = t.date(iso, { day: 'numeric', month: 'short' }).replace(/\./g, '');
   if (iso === today) return t.t('common.todayDate', { date: short });
   return t
-    .date(iso, { weekday: 'short', day: 'numeric', month: 'short' })
-    .replace(/\./g, '')
-    .replace(/,/g, '');
+    .date(iso, {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      // A day of another year says so ("mié 6 ene 2027").
+      ...(iso.slice(0, 4) !== today.slice(0, 4) && { year: 'numeric' }),
+    })
+    .replace(/[.,]/g, '');
 }
 
 function PickerField({

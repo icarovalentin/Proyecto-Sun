@@ -80,7 +80,7 @@ import { shortName } from '../ui/names';
 import { circleBtn, DISPLAY, eyebrow, field, PATH, Svg } from '../ui/sol';
 import { offerUndoDelete } from '../ui/undo';
 import { useDesktop } from '../ui/useDesktop';
-import { Rich, SolBanner, SolBtn, SolDialog } from '../components/Overlays';
+import { Rich, SolBanner, SolBtn, SolDialog, useManagedOverlayFocus } from '../components/Overlays';
 import { useDirtyForm } from '../pwa/swUpdate';
 import {
   pickerDateLabel,
@@ -100,6 +100,8 @@ function initialRegistroTipo(guardia: Guardia | undefined): GuardiaTipo | undefi
 export interface RegistroScreenProps {
   isSessionCurrent?: () => boolean;
   initialDate?: IsoDate;
+  /** The day was suggested by the app, not picked by the person. */
+  automaticDate?: boolean;
   initialDates?: IsoDate[];
   editGuardiaId?: string | null;
   duplicateFromId?: string | null;
@@ -125,6 +127,7 @@ export function RegistroScreen(props: RegistroScreenProps) {
 
 function RegistroForm({
   initialDate,
+  automaticDate = !initialDate,
   initialDates,
   editGuardiaId,
   duplicateFromId,
@@ -142,9 +145,16 @@ function RegistroForm({
   const pageStyle: CSSProperties = desktop
     ? { ...page, minHeight: 'auto', paddingBottom: 16 }
     : page;
+  const { overlayRef: desktopDialog, onKeyDown: desktopDialogKeys } =
+    useManagedOverlayFocus<HTMLDivElement>(desktop && active, 'container', () =>
+      onNavigate('calendario'),
+    );
   const wrapDesktop = (content: ReactNode) =>
     desktop ? (
       <div
+        ref={desktopDialog}
+        tabIndex={-1}
+        onKeyDown={desktopDialogKeys}
         role="dialog"
         aria-modal="true"
         aria-label={editingGuardia ? t.t('reg.titleEdit') : t.t('reg.titleNew')}
@@ -207,14 +217,23 @@ function RegistroForm({
   );
   const [coberturaAttempted, setCoberturaAttempted] = useState(false);
   const coberturaErrorId = useId();
-  const resolvedInitialDates = templateGuardia
-    ? [templateGuardia.date]
-    : initialDates && initialDates.length > 0
-      ? [...new Set(initialDates)].sort()
-      : [initialDate ?? today];
-  const initialSelectedDate = resolvedInitialDates[0] ?? today;
+  // A copy starts with no day chosen: the original's own day would only clash with it.
+  const duplicating = !editingGuardia && Boolean(templateGuardia);
+  const resolvedInitialDates = editingGuardia
+    ? [editingGuardia.date]
+    : duplicating
+      ? initialDate
+        ? [initialDate]
+        : []
+      : initialDates && initialDates.length > 0
+        ? [...new Set(initialDates)].sort()
+        : [initialDate ?? today];
+  const initialSelectedDate =
+    resolvedInitialDates[0] ??
+    (templateGuardia && templateGuardia.date > today ? templateGuardia.date : today);
   const [selectedDates, setSelectedDates] = useState<IsoDate[]>(() => resolvedInitialDates);
   const [anchorDate, setAnchorDate] = useState<IsoDate>(() => initialSelectedDate);
+  const [dateTouched, setDateTouched] = useState(false);
   const [repeatOpen, setRepeatOpen] = useState(false);
   const [repeatDraft, setRepeatDraft] = useState<RecurrenceDraft | null>(null);
   const [appliedRepeat, setAppliedRepeat] = useState<{
@@ -226,9 +245,12 @@ function RegistroForm({
   const [paintMode, setPaintMode] = useState(false);
   const latestSelectedDatesRef = useRef(selectedDates);
   latestSelectedDatesRef.current = selectedDates;
-  const [blockMode, setBlockMode] = useState<BlockMode>(
-    () => templateGuardia?.jornada ?? initialBlockMode ?? 'diurna',
-  );
+  // Copying a whole 24 h day asks for '24h'; any other copy or edit keeps the guardia's own half.
+  const firstBlockMode: BlockMode =
+    duplicating && initialBlockMode === '24h'
+      ? '24h'
+      : (templateGuardia?.jornada ?? initialBlockMode ?? 'diurna');
+  const [blockMode, setBlockMode] = useState<BlockMode>(() => firstBlockMode);
   const [startWith24, setStartWith24] = useState<Jornada>('diurna');
   const [start, setStart] = useState<HHMM>(() => {
     if (templateGuardia) return templateGuardia.start;
@@ -312,7 +334,7 @@ function RegistroForm({
     coberturaDe: templateGuardia?.coberturaDe ?? '',
     institucionOriginalId: templateGuardia?.institucionOriginalId ?? '',
     dates: resolvedInitialDates,
-    blockMode: (templateGuardia?.jornada ?? initialBlockMode ?? 'diurna') as BlockMode,
+    blockMode: firstBlockMode,
     start: templateGuardia
       ? templateGuardia.start
       : initialBlockMode === 'nocturna'
@@ -462,7 +484,9 @@ function RegistroForm({
   const tariffReady = state.ready && blockedTariffDates.length === 0;
   const blockedTariffMessage =
     state.ready && !tariffReady
-      ? t.t('reg.tariffBlocked', { dates: blockedTariffDates.join(', ') })
+      ? t.t('reg.tariffBlocked', {
+          dates: blockedTariffDates.map((date) => pickerDateLabel(t, date, today)).join(', '),
+        })
       : '';
 
   useEffect(() => {
@@ -812,11 +836,13 @@ function RegistroForm({
         setErrorMsg(t.t('cal.lockedHint'));
       } else if (err instanceof TariffBlockedError) {
         await store.refresh();
-        setErrorMsg(t.t('reg.tariffBlocked', { dates: err.date }));
+        setErrorMsg(
+          t.t('reg.tariffBlocked', { dates: pickerDateLabel(t, err.date as IsoDate, today) }),
+        );
       } else if (err instanceof ValidationException) {
         setErrorMsg(err.errors.map((k) => t.t(k)).join(' '));
       } else if (editingGuardia) {
-        throw err;
+        setErrorMsg(t.t('reg.saveFailed'));
       } else if (err instanceof IncompleteGuardiasReceiptError) {
         setErrorMsg(t.t('reg.pendingReceiptInvalid'));
       } else {
@@ -910,7 +936,8 @@ function RegistroForm({
       if (err instanceof LockedError) {
         setErrorMsg(t.t('cal.lockedHint'));
       } else {
-        throw err;
+        setConfirmDelete(false);
+        setErrorMsg(t.t('reg.deleteFailed'));
       }
     }
   };
@@ -1056,7 +1083,11 @@ function RegistroForm({
   };
   const handleDayToggle = (d: IsoDate) => {
     setErrorMsg(null);
-    selectDates(editingGuardia ? [d] : toggleDateSelection(selectedDates, d));
+    // The day the form chose by itself gives way to the first one the person picks.
+    const replaces =
+      editingGuardia || (automaticDate && !dateTouched && !selectedDates.includes(d));
+    setDateTouched(true);
+    selectDates(replaces ? [d] : toggleDateSelection(selectedDates, d));
   };
   const handleDayKeyDown = (
     d: IsoDate,
@@ -1679,85 +1710,15 @@ function RegistroForm({
             gap: 8,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <span style={eyebrow}>{t.t('reg.dateMonth', { month: monthHeading })}</span>
-            {!editingGuardia && selectedDates.length > 0 && (
-              <span
-                data-testid="selected-dates-count"
-                style={{
-                  fontSize: 11,
-                  fontWeight: 800,
-                  color: offWeekCount > 0 || selectedDates.length > 1 ? 'var(--bg)' : 'var(--ink)',
-                  background:
-                    offWeekCount > 0 || selectedDates.length > 1 ? 'var(--ink)' : 'var(--soft)',
-                  borderRadius: 999,
-                  padding: '2px 8px',
-                }}
-              >
-                {t.t('reg.selectedDatesBadge', { count: selectedDates.length })}
-              </span>
-            )}
-            {!editingGuardia && (
-              <button
-                type="button"
-                aria-pressed={paintMode}
-                onClick={() => setPaintMode((on) => !on)}
-                style={{
-                  border: paintMode ? 'none' : '1px solid var(--line)',
-                  background: paintMode ? 'var(--ink)' : 'transparent',
-                  color: paintMode ? 'var(--bg)' : 'var(--ink)',
-                  borderRadius: 999,
-                  font: '800 11px Manrope, sans-serif',
-                  padding: '3px 9px',
-                  cursor: 'pointer',
-                }}
-              >
-                {t.t('reg.paintToggle')}
-              </button>
-            )}
-            {!editingGuardia && (
-              <button
-                type="button"
-                className="sol-repeat-toggle"
-                aria-pressed={Boolean(appliedRepeat)}
-                onClick={openRepeat}
-              >
-                {appliedRepeat
-                  ? t.t('reg.repeatActiveBadge', { count: selectedDates.length })
-                  : t.t('reg.repeatToggle')}
-              </button>
-            )}
-            {!editingGuardia && selectedDates.length > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  selectDates([]);
-                  const previous = lastFocusedDate.current;
-                  setFocusDatePending(
-                    previous && weekSet.has(previous) ? previous : (weekDates[0] ?? anchorDate),
-                  );
-                }}
-                style={{
-                  border: 'none',
-                  background: 'transparent',
-                  color: 'var(--muted)',
-                  font: '800 11px Manrope, sans-serif',
-                  padding: '2px 4px',
-                  cursor: 'pointer',
-                }}
-              >
-                {t.t('reg.clearDates')}
-              </button>
-            )}
-          </div>
+          <span style={eyebrow}>{t.t('reg.dateMonth', { month: monthHeading })}</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
             <button
               type="button"
               aria-label={t.t('reg.prevWeek')}
               onClick={() => moveWeek(-1)}
               style={{
-                width: 30,
-                height: 30,
+                width: 36,
+                height: 36,
                 borderRadius: '50%',
                 border: 'none',
                 background: 'var(--soft)',
@@ -1776,8 +1737,8 @@ function RegistroForm({
               aria-label={t.t('reg.nextWeek')}
               onClick={() => moveWeek(1)}
               style={{
-                width: 30,
-                height: 30,
+                width: 36,
+                height: 36,
                 borderRadius: '50%',
                 border: 'none',
                 background: 'var(--soft)',
@@ -1876,6 +1837,45 @@ function RegistroForm({
             );
           })}
         </div>
+        {!editingGuardia && (
+          <div className="sol-reg-date-tools">
+            <button
+              type="button"
+              aria-pressed={paintMode}
+              onClick={() => setPaintMode((on) => !on)}
+            >
+              {t.t('reg.paintToggle')}
+            </button>
+            <button type="button" aria-pressed={Boolean(appliedRepeat)} onClick={openRepeat}>
+              {appliedRepeat
+                ? t.t('reg.repeatActiveBadge', { count: selectedDates.length })
+                : t.t('reg.repeatToggle')}
+            </button>
+            {selectedDates.length > 0 && (
+              <>
+                <span
+                  data-testid="selected-dates-count"
+                  className={offWeekCount > 0 || selectedDates.length > 1 ? 'is-strong' : undefined}
+                >
+                  {t.t('reg.selectedDatesBadge', { count: selectedDates.length })}
+                </span>
+                <button
+                  type="button"
+                  className="is-plain"
+                  onClick={() => {
+                    selectDates([]);
+                    const previous = lastFocusedDate.current;
+                    setFocusDatePending(
+                      previous && weekSet.has(previous) ? previous : (weekDates[0] ?? anchorDate),
+                    );
+                  }}
+                >
+                  {t.t('reg.clearDates')}
+                </button>
+              </>
+            )}
+          </div>
+        )}
         {appliedRepeat && (
           <div className="sol-repeat-summary">
             <span>{recurrenceSummary(t, appliedRepeat.draft, selectedDates.length)}</span>
@@ -2281,8 +2281,7 @@ function RegistroForm({
                     if (editingGuardia) {
                       selectDates([picked]);
                     } else if (!selectedDates.includes(picked)) {
-                      const next = toggleDateSelection(selectedDates, picked);
-                      selectDates(next);
+                      handleDayToggle(picked);
                     }
                   }}
                 />
@@ -2489,25 +2488,25 @@ function RegistroForm({
                       </span>
                     )}
                   </label>
-                  <label
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 6,
-                      gridColumn: '1 / -1',
-                    }}
-                  >
-                    <span style={eyebrow}>{t.t('reg.noteLabel')}</span>
-                    <input
-                      type="text"
-                      value={note}
-                      placeholder={t.t('reg.notePlaceholder')}
-                      onChange={(e) => setNote(e.target.value)}
-                      style={field}
-                    />
-                  </label>
                 </>
               )}
+              <label
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 6,
+                  gridColumn: '1 / -1',
+                }}
+              >
+                <span style={eyebrow}>{t.t('reg.noteLabel')}</span>
+                <input
+                  type="text"
+                  value={note}
+                  placeholder={t.t('reg.notePlaceholder')}
+                  onChange={(e) => setNote(e.target.value)}
+                  style={field}
+                />
+              </label>
             </div>
           </>
         )}

@@ -179,10 +179,9 @@ describe('Solsticio desktop layouts 47–51', () => {
         prefs={BASE_PREFS}
         institutions={[inst]}
         pendingChanges={0}
-        minRate={() => 75_000}
         onNavigate={() => {}}
         onSelectTheme={() => {}}
-        onConfirmLogout={() => {}}
+        onConfirmLogout={async () => {}}
       />,
     );
 
@@ -209,10 +208,9 @@ describe('Solsticio desktop layouts 47–51', () => {
         prefs={BASE_PREFS}
         institutions={[]}
         pendingChanges={0}
-        minRate={() => 0}
         onNavigate={() => {}}
         onSelectTheme={() => {}}
-        onConfirmLogout={() => {}}
+        onConfirmLogout={async () => {}}
       />,
     );
 

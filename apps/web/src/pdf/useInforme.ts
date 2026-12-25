@@ -17,7 +17,7 @@ export function informeImportFailureKind(phase: SwUpdatePhase): 'error' | 'updat
 
 /** Builds and delivers the monthly PDF of one institution (docs/visual-reference 44). */
 export function useInforme() {
-  const { state } = useSun();
+  const { state, auth } = useSun();
   const [status, setStatus] = useState<InformeStatus>({ kind: 'idle' });
 
   const generate = useCallback(
@@ -32,7 +32,8 @@ export function useInforme() {
           institution,
           guardias: state.guardias,
           batches: state.batches,
-          prefs: state.prefs,
+          // Same address as in the profile: the one of the account.
+          prefs: { ...state.prefs, email: auth.user?.email || state.prefs.email },
           displayName: state.profile?.displayName ?? null,
           today: state.today,
         });
@@ -51,7 +52,7 @@ export function useInforme() {
       }
       setTimeout(() => setStatus({ kind: 'idle' }), 4000);
     },
-    [state],
+    [state, auth.user?.email],
   );
 
   return { status, generate };

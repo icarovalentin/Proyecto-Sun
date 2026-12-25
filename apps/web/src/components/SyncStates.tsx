@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Translator } from '@sun/i18n';
 import type { SwUpdateState } from '../pwa/swUpdate';
 import { DISPLAY, Rich, SolIcon, SolNote } from './Overlays';
@@ -12,6 +12,8 @@ const OFFLINE_TOAST_BOTTOM = 102;
 /** Gap kept between the last item of a page and the toast. */
 const OFFLINE_TOAST_GAP = 12;
 const OFFLINE_TOAST_MIN_HEIGHT = 52;
+/** After this the label at the top is enough: a long guardia without internet is normal. */
+export const OFFLINE_TOAST_MS = 8000;
 
 /**
  * While the toast is up, every page gets room at its end to scroll its last item above the toast
@@ -45,9 +47,17 @@ function useRoomAboveToast() {
   return ref;
 }
 
-/** Ref 36 (`36-sin-conexion.html`): top offline pill + bottom status toast. */
+/**
+ * Ref 36 (`36-sin-conexion.html`): top offline pill + bottom status toast. The pill stays; the
+ * toast explains and leaves, and comes back when something else is saved without internet.
+ */
 export function OfflineBanner({ pendingChanges, t }: { pendingChanges: number; t: Translator }) {
   const toastRef = useRoomAboveToast();
+  const [hiddenFor, setHiddenFor] = useState<number | null>(null);
+  useEffect(() => {
+    const timer = setTimeout(() => setHiddenFor(pendingChanges), OFFLINE_TOAST_MS);
+    return () => clearTimeout(timer);
+  }, [pendingChanges]);
   return (
     <>
       <span
@@ -89,7 +99,7 @@ export function OfflineBanner({ pendingChanges, t }: { pendingChanges: number; t
           borderRadius: 20,
           background: 'var(--hero-bg)',
           color: '#F6F1E7',
-          display: 'flex',
+          display: hiddenFor === pendingChanges ? 'none' : 'flex',
           alignItems: 'center',
           gap: 10,
           boxSizing: 'border-box',

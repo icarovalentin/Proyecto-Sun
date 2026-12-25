@@ -319,6 +319,7 @@ export function SolField({
   inputMode,
   autoComplete,
   inputRef,
+  readOnly = false,
 }: {
   label: string;
   value: string;
@@ -333,6 +334,7 @@ export function SolField({
   inputMode?: 'text' | 'numeric' | 'email' | 'tel';
   autoComplete?: string;
   inputRef?: Ref<HTMLInputElement>;
+  readOnly?: boolean;
 }) {
   const descriptionId = useId();
   const [isFocused, setIsFocused] = useState(false);
@@ -366,6 +368,7 @@ export function SolField({
           aria-invalid={error ? true : undefined}
           aria-describedby={error || hint ? descriptionId : undefined}
           value={value}
+          readOnly={readOnly}
           placeholder={placeholder}
           inputMode={inputMode}
           autoComplete={autoComplete}
@@ -380,7 +383,7 @@ export function SolField({
             outline: 'none',
             background: 'transparent',
             font: 'inherit',
-            color: 'var(--ink)',
+            color: readOnly ? 'var(--muted)' : 'var(--ink)',
             padding: 0,
           }}
         />
@@ -723,7 +726,7 @@ export function SolSheet({
   onBackdropClick,
   onSheetClickCapture,
   label,
-  manageFocus = false,
+  manageFocus = true,
   draggableLabels,
   compactDrag = false,
   className,
@@ -1144,6 +1147,7 @@ export function SolSheet({
             <span className="sol-sheet-grip" aria-hidden="true" />
             <button
               type="button"
+              className="sol-sheet-expand"
               onClick={() => changeExpanded(!expanded)}
               aria-expanded={expanded}
             >
@@ -1152,12 +1156,14 @@ export function SolSheet({
             {hasClose && (
               <button
                 type="button"
+                className="sol-sheet-close"
                 aria-disabled={onClose ? undefined : true}
                 onClick={() => {
                   if (onClose) closeRef.current();
                 }}
               >
-                {draggableLabels.close}
+                <SolIcon name="close" size={18} sw={2.4} />
+                <span>{draggableLabels.close}</span>
               </button>
             )}
           </div>
@@ -1200,7 +1206,7 @@ export function SolDialog({
   extra,
   describedBy,
   onClose,
-  manageFocus = false,
+  manageFocus = true,
 }: {
   icon: SolIconName;
   kind: DialogKind;
@@ -1388,6 +1394,8 @@ export function LogoutSheet({
   pendingText,
   confirmLabel,
   cancelLabel,
+  busyLabel,
+  busyNote,
   onConfirm,
   onClose,
   dragLabels,
@@ -1398,13 +1406,31 @@ export function LogoutSheet({
   pendingText: string;
   confirmLabel: string;
   cancelLabel: string;
-  onConfirm: () => void;
+  /** Shown on the button while signing out is being saved ("Cerrando sesión…"). */
+  busyLabel: string;
+  /** Shown in place of Cancelar meanwhile ("Un momento, no cierres Sun."). */
+  busyNote: string;
+  /** Signs out; the sheet stays open, and can't be closed, until it is done. */
+  onConfirm: () => Promise<unknown>;
   onClose: () => void;
   /** Same drag row labels as the other sheets (sheetDragLabels). */
   dragLabels?: { expand: string; collapse: string; close: string };
 }) {
+  // Design approved by Icaro on 24/12: closing the app before the sign-out is saved could leave
+  // the account open, so the sheet waits for it and says so.
+  const [busy, setBusy] = useState(false);
+  const confirm = () => {
+    if (busy) return;
+    setBusy(true);
+    void onConfirm().catch(() => setBusy(false));
+  };
   return (
-    <SolSheet gap={12} onClose={onClose} draggableLabels={dragLabels} compactDrag>
+    <SolSheet
+      gap={12}
+      onClose={busy ? undefined : onClose}
+      draggableLabels={dragLabels}
+      compactDrag
+    >
       <h2
         style={{
           margin: '4px 0 0',
@@ -1432,10 +1458,69 @@ export function LogoutSheet({
           <Rich text={pendingText} />
         </SolBanner>
       )}
-      <SolBtn kind="badsoft" icon="logout" onClick={onConfirm}>
-        {confirmLabel}
-      </SolBtn>
-      <SolLink onClick={onClose}>{cancelLabel}</SolLink>
+      {busy ? (
+        <>
+          <button
+            type="button"
+            disabled
+            aria-busy="true"
+            data-sol-btn="badsoft"
+            style={{
+              height: 58,
+              minHeight: 58,
+              borderRadius: 22,
+              ...BTN.badsoft,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 8,
+              fontWeight: 800,
+              fontSize: 16,
+              fontFamily: 'inherit',
+              boxSizing: 'border-box',
+              opacity: 0.7,
+              width: '100%',
+            }}
+          >
+            <svg
+              className="sol-busy-spin"
+              aria-hidden="true"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2.6}
+              strokeLinecap="round"
+            >
+              <path d="M12 3a9 9 0 1 1-9 9" />
+            </svg>
+            {busyLabel}
+          </button>
+          <p
+            role="status"
+            style={{
+              margin: 0,
+              minHeight: 44,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: 14,
+              fontWeight: 700,
+              color: 'var(--muted)',
+            }}
+          >
+            {busyNote}
+          </p>
+        </>
+      ) : (
+        <>
+          <SolBtn kind="badsoft" icon="logout" onClick={confirm}>
+            {confirmLabel}
+          </SolBtn>
+          <SolLink onClick={onClose}>{cancelLabel}</SolLink>
+        </>
+      )}
     </SolSheet>
   );
 }

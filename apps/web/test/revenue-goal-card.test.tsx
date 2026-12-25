@@ -52,10 +52,10 @@ describe('RevenueGoalCard', () => {
     );
 
     expect(html).toContain('META DE DICIEMBRE');
-    expect(html).toContain('₲ 6.400.000');
-    expect(html).toContain('/ ₲ 10.000.000');
+    expect(html).toContain('₲\u00a06.400.000');
+    expect(html).toContain('/ ₲\u00a010.000.000');
     expect(html).toContain('aria-valuenow="64"');
-    expect(html).toContain('Te faltan ₲ 3.600.000');
+    expect(html).toContain('Te faltan ₲\u00a03.600.000');
     expect(html).toContain('transform:scaleX(0.64)');
   });
 
@@ -305,7 +305,7 @@ describe('RevenueGoalCard', () => {
     );
 
     expect(html).toContain('112%');
-    expect(html).toContain('Meta superada por ₲ 1.200.000');
+    expect(html).toContain('Meta superada por ₲\u00a01.200.000');
     expect(html).toContain('aria-valuenow="100"');
     expect(html).toContain('transform:scaleX(1)');
     expect(html).toContain('aria-valuetext="112%"');

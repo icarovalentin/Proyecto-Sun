@@ -148,7 +148,7 @@ describe('Perfil, Instituciones & Ajustes (F1-6)', () => {
     );
     expect(perfilHtml).toContain('Dra. Laura Giménez');
     expect(perfilHtml).toContain('IPS Ingavi');
-    expect(perfilHtml).toContain('Paga el día 10 · desde ₲ 75.000/h');
+    expect(perfilHtml).toContain('Paga el día 10 · desde ₲\u00a075.000/h');
 
     const instHtml = renderToStaticMarkup(
       <SunApp initialRoute="institucion" store={store} auth={createFakeAuthController(authUser)} />,
@@ -162,6 +162,6 @@ describe('Perfil, Instituciones & Ajustes (F1-6)', () => {
     expect(ajustesHtml).toContain('Ajustes');
     expect(ajustesHtml).toContain('Paraguay');
     expect(ajustesHtml).toContain('Más países pronto');
-    expect(ajustesHtml).toContain('Exportar copia de seguridad (JSON)');
+    expect(ajustesHtml).toContain('Copia de seguridad');
   });
 });

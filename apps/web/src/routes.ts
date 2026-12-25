@@ -97,6 +97,17 @@ export function showsFloatingAdd(route: AppRoute): boolean {
 }
 
 /** Detail screens render without the mobile bottom bar (e.g. Nueva guardia, Lote, Editar institución). */
+const ACCOUNT_ROUTES: ReadonlySet<AppRoute> = new Set<AppRoute>([
+  'entrar',
+  'recuperar',
+  'confirmar',
+]);
+
+/** Sign-in, password recovery and e-mail confirmation: shown before there is an open account. */
+export function isAccountRoute(route: AppRoute): boolean {
+  return ACCOUNT_ROUTES.has(route);
+}
+
 export function isFullscreenRoute(route: AppRoute): boolean {
   return FULLSCREEN_ROUTES.has(route);
 }

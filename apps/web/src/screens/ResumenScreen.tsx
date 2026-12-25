@@ -403,6 +403,53 @@ export function ResumenScreen({
     </figure>
   );
 
+  const sunLegendEl = (
+    <div
+      style={{
+        display: 'flex',
+        justifyContent: 'center',
+        gap: 14,
+        fontSize: 11,
+        fontWeight: 700,
+        color: 'var(--muted)',
+        marginTop: -6,
+      }}
+    >
+      <span style={legendItem}>
+        <span style={{ ...swatch, background: 'rgb(255, 122, 26)' }} />
+        {t.t('res.legendCollected')}
+      </span>
+      <span style={legendItem}>
+        <span
+          style={{
+            ...swatch,
+            border: '1.5px solid rgb(255, 122, 26)',
+            boxSizing: 'border-box',
+            background:
+              'repeating-linear-gradient(45deg, rgb(255, 122, 26) 0px, rgb(255, 122, 26) 2px, transparent 2px, transparent 4px)',
+          }}
+        />
+        {t.t('res.legendPending')}
+      </span>
+      <span style={legendItem}>
+        <span style={{ ...swatch, border: '1.5px dashed var(--muted)', boxSizing: 'border-box' }} />
+        {t.t('res.legendProjected')}
+      </span>
+    </div>
+  );
+
+  const rateWarningsEl = snap.monthRateWarnings.map((w, idx) => (
+    <SolAmberNotice key={`${w.institutionId}-${w.period}-${idx}`}>
+      {t.t('res.rateWarning', {
+        institution: w.institutionName,
+        tipoDia: t.t(`tipoDia.${w.tipoDia}`),
+        rate: t.money(w.rate),
+        baseRate: t.money(w.baseRate),
+        ratio: w.maxRatio.toFixed(1),
+      })}
+    </SolAmberNotice>
+  ));
+
   if (desktop) {
     const desktopSub =
       scope.kind === 'year'
@@ -415,7 +462,13 @@ export function ResumenScreen({
         t={t}
         subtitle={desktopSub}
         scopeSelector={scopeMenuEl}
-        sunFigure={sunFigureEl}
+        sunFigure={
+          <div>
+            {sunFigureEl}
+            {sunLegendEl}
+          </div>
+        }
+        rateWarnings={rateWarningsEl}
         emptyArt={emptyArtEl}
         hasGuardias={guardias.length > 0}
         snap={snap}
@@ -487,17 +540,7 @@ export function ResumenScreen({
             <div
               style={{ padding: '8px 20px 0px', display: 'flex', flexDirection: 'column', gap: 6 }}
             >
-              {snap.monthRateWarnings.map((w, idx) => (
-                <SolAmberNotice key={`${w.institutionId}-${w.period}-${idx}`}>
-                  {t.t('res.rateWarning', {
-                    institution: w.institutionName,
-                    tipoDia: t.t(`tipoDia.${w.tipoDia}`),
-                    rate: t.money(w.rate),
-                    baseRate: t.money(w.baseRate),
-                    ratio: w.maxRatio.toFixed(1),
-                  })}
-                </SolAmberNotice>
-              ))}
+              {rateWarningsEl}
             </div>
           )}
           <section
@@ -527,40 +570,7 @@ export function ResumenScreen({
 
           {sunFigureEl}
 
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'center',
-              gap: 14,
-              fontSize: 11,
-              fontWeight: 700,
-              color: 'var(--muted)',
-              marginTop: -6,
-            }}
-          >
-            <span style={legendItem}>
-              <span style={{ ...swatch, background: 'rgb(255, 122, 26)' }} />
-              {t.t('res.legendCollected')}
-            </span>
-            <span style={legendItem}>
-              <span
-                style={{
-                  ...swatch,
-                  border: '1.5px solid rgb(255, 122, 26)',
-                  boxSizing: 'border-box',
-                  background:
-                    'repeating-linear-gradient(45deg, rgb(255, 122, 26) 0px, rgb(255, 122, 26) 2px, transparent 2px, transparent 4px)',
-                }}
-              />
-              {t.t('res.legendPending')}
-            </span>
-            <span style={legendItem}>
-              <span
-                style={{ ...swatch, border: '1.5px dashed var(--muted)', boxSizing: 'border-box' }}
-              />
-              {t.t('res.legendProjected')}
-            </span>
-          </div>
+          {sunLegendEl}
 
           <section
             style={{
@@ -693,7 +703,9 @@ export function ResumenScreen({
                 <div
                   style={{
                     display: 'flex',
+                    flexWrap: 'wrap',
                     justifyContent: 'space-between',
+                    gap: '8px 14px',
                     fontSize: 12,
                     fontWeight: 700,
                   }}

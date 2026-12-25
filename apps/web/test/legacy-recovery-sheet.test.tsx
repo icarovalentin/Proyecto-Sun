@@ -42,7 +42,7 @@ it('lists the old copy, reviews it and imports it (refs 57 and 57b)', async () =
   expect(screen.getByRole('button', { name: 'Descargar copia completa' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: /Revisar esta copia/ }));
 
-  expect(screen.getByText(/1 instituciones · 2 guardias · 0 cobros/)).toBeInTheDocument();
+  expect(screen.getByText(/1 institución · 2 guardias · 0 cobros/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: /Confirmar importación/ }));
   await vi.waitFor(() => expect(onClose).toHaveBeenCalledOnce());
   expect(importSpy).toHaveBeenCalledWith(backupJson);
