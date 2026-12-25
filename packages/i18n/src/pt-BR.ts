@@ -442,12 +442,14 @@ export const ptBR: Catalog = {
   'equipos.monthOpenPill': 'Mês aberto',
   'equipos.dayShiftsTitle': 'Plantões do dia',
   'equipos.dayEmpty': 'Não há plantões atribuídos neste dia.',
+  'equipos.dayCount': '{count, plural, one {# plantão} other {# plantões}}',
   'equipos.assignShift': 'Atribuir plantão',
   'equipos.assignMemberLabel': 'PROFISSIONAL',
   'equipos.assignRoleLabel': 'FUNÇÃO',
   'equipos.assignRolePh': 'Ex.: Plantão clínico, Pediatria…',
   'equipos.assignDateLabel': 'DATA',
   'equipos.assignAmountLabel': 'VALOR (₲)',
+  'equipos.assignAmountPh': 'Ex.: 600.000',
   'equipos.assignSave': 'Salvar atribuição',
   'equipos.assignValidation': 'Preencha profissional, função, horário e valor inteiro válido.',
   'equipos.otherAmountHidden': 'Valor privado',
@@ -460,6 +462,8 @@ export const ptBR: Catalog = {
   'equipos.swapsEmpty': 'Não há solicitações de troca nesta equipe.',
   'equipos.swapAccept': 'Aceitar troca',
   'equipos.swapReject': 'Recusar',
+  'equipos.swapCancel': 'Retirar pedido',
+  'equipos.swapSentBanner': 'Você enviou o pedido. A troca só vale quando a outra pessoa aceitar.',
   'equipos.swapLine': '{from} → {target}',
   'equipos.swapStatus.pending': 'Pendente',
   'equipos.swapStatus.accepted': 'Aceito',
@@ -477,7 +481,7 @@ export const ptBR: Catalog = {
   'equipos.inviteDays': '{days} dias',
   'equipos.inviteDayOne': '1 dia',
   'equipos.inviteCreatedOnce':
-    'Copie este link agora. Por segurança ele não é exibido novamente; se perder, revogue o convite e crie outro.',
+    'Copie este link agora. Por segurança ele não aparece de novo; se perder, anule o convite e crie outro.',
   'equipos.inviteRecoverHint':
     'Se confirmar seu e-mail em outra aba, abra nela o link do convite depois de entrar.',
   'equipos.invitePrivateHint':
@@ -489,7 +493,7 @@ export const ptBR: Catalog = {
   'equipos.inviteCopied': 'Link copiado',
   'equipos.inviteCopyFailed': 'Copie o link manualmente do campo.',
   'equipos.inviteExpiresOn': 'Vence em {date}',
-  'equipos.inviteRevoke': 'Revogar',
+  'equipos.inviteRevoke': 'Anular',
   'equipos.invitesEmpty': 'Não há convites ativos.',
   'equipos.closingHeading': 'FECHAMENTO DE {month}',
   'equipos.closingStats': '{shifts, plural, one {# plantão} other {# plantões}} · {amount}',
@@ -500,6 +504,7 @@ export const ptBR: Catalog = {
   'equipos.closeMonthText':
     'Ao fechar o mês são geradas as ordens internas de pagamento e ficam bloqueadas novas atribuições ou trocas em {month}.',
   'equipos.closeMonthConfirm': 'Confirmar fechamento',
+  'equipos.closeMonthRunning': 'O mês ainda não terminou e o fechamento não pode ser desfeito.',
   'equipos.ordersHeading': 'ORDENS DE PAGAMENTO INTERNAS',
   'equipos.ordersEmpty': 'Ainda não há ordens de pagamento registradas nesta equipe.',
   'equipos.ordersNote': 'Registro interno da equipe · não realiza transferências automáticas.',
@@ -518,7 +523,7 @@ export const ptBR: Catalog = {
   'equipos.inviteUnavailable':
     'As equipes estão indisponíveis nesta instalação. Guarde o link para abri-lo quando estiverem habilitadas.',
   'equipos.amountUnavailable': 'Valor indisponível',
-  'equipos.amountInvalid': 'Informe um valor inteiro em guaranis entre 0 e 9.007.199.254.740.991.',
+  'equipos.amountInvalid': 'Digite um valor inteiro em guaranis.',
   'equipos.closingOwnStats': 'Seus plantões: {shifts} · Seu valor: {amount}',
   'equipos.closingTeamCount': 'Plantões da equipe: {shifts}',
   'equipos.swapNoTargets': 'Não há outro membro ativo para solicitar uma troca.',

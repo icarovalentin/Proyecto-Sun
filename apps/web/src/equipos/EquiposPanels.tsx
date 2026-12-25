@@ -34,6 +34,8 @@ import {
   asuncionDateOf,
   asuncionTimeOf,
   isTeamAmount,
+  lastShiftOf,
+  MAX_TEAM_AMOUNT,
   memberColor,
   memberLabel,
   planQuote,
@@ -108,7 +110,7 @@ export function MonthNavBar({
     <div
       style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 }}>
         <button
           type="button"
           aria-label={t.t('cal.prevMonth')}
@@ -128,7 +130,7 @@ export function MonthNavBar({
         >
           <SolIcon name="back" size={18} sw={2.2} />
         </button>
-        <strong style={{ fontFamily: DISPLAY, fontSize: 18, fontWeight: 800 }}>
+        <strong style={{ fontFamily: DISPLAY, fontSize: 17, fontWeight: 800 }}>
           {`${monthName} ${yearLabel}`}
         </strong>
         <button
@@ -157,6 +159,11 @@ export function MonthNavBar({
       </span>
     </div>
   );
+}
+
+/** 600000 → "600.000", as amounts are written in Paraguay. */
+function groupThousands(amount: number): string {
+  return String(amount).replace(/\B(?=(\d{3})+$)/g, PY_CURRENCY.thousandsSeparator);
 }
 
 const calendarRow: CSSProperties = {
@@ -229,6 +236,11 @@ export function TeamCalendarPanel({
     t.date(selectedDate, { weekday: 'long', day: 'numeric', month: 'short' }).replace(/\./g, ''),
   );
   const currentUserId = myMember?.userId ?? null;
+  const dayLabel = (cell: TeamCalendarCell) => {
+    const count = cell.diurnas.length + cell.nocturnas.length;
+    const day = t.date(cell.date, { weekday: 'long', day: 'numeric', month: 'long' });
+    return count === 0 ? day : `${day}, ${t.t('equipos.dayCount', { count })}`;
+  };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -277,7 +289,7 @@ export function TeamCalendarPanel({
                     type="button"
                     tabIndex={selected ? 0 : -1}
                     aria-current={c.isToday ? 'date' : undefined}
-                    aria-label={t.date(c.date)}
+                    aria-label={dayLabel(c)}
                     onClick={() => chooseDate(c.date)}
                     onKeyDown={(event) => {
                       const date = calendarArrowDate(c.date, event.key);
@@ -562,8 +574,10 @@ export function SwapsPanel({
   members,
   closings,
   myMember,
+  isAdmin = false,
   busy,
   onResolve,
+  onCancel,
 }: {
   t: Translator;
   swaps: readonly TeamSwap[];
@@ -571,8 +585,11 @@ export function SwapsPanel({
   members: readonly TeamMember[];
   closings: readonly TeamClosing[];
   myMember: TeamMember | null;
+  isAdmin?: boolean;
   busy: boolean;
   onResolve: (swapId: string, accept: boolean) => void;
+  /** Withdraws a request nobody answered: the server allows it to whoever asked and to the admin. */
+  onCancel?: (swapId: string) => void;
 }) {
   const shiftMap = new Map(shifts.map((s) => [s.id, s]));
   const closedMonths = new Set(closings.map((c) => c.month));
@@ -581,7 +598,12 @@ export function SwapsPanel({
   const incoming = swaps.filter(
     (sw) => sw.status === 'pending' && myMember && sw.targetMemberId === myMember.id,
   );
-  const others = swaps.filter((sw) => !incoming.includes(sw));
+  const rest = swaps.filter((sw) => !incoming.includes(sw));
+  // What still needs an answer goes first; the rest is the history.
+  const others = [
+    ...rest.filter((sw) => sw.status === 'pending'),
+    ...rest.filter((sw) => sw.status !== 'pending').reverse(),
+  ];
 
   if (swaps.length === 0) {
     return (
@@ -605,7 +627,14 @@ export function SwapsPanel({
         ? 'sol-pill--cobrado'
         : sw.status === 'pending'
           ? 'sol-pill--pendiente'
-          : 'sol-pill--atrasado';
+          : sw.status === 'cancelled'
+            ? 'sol-pill--neutro'
+            : 'sol-pill--atrasado';
+    const canCancel =
+      onCancel !== undefined &&
+      sw.status === 'pending' &&
+      !actionable &&
+      (isAdmin || sw.fromMemberId === myMember?.id);
     return (
       <div
         key={sw.id}
@@ -685,6 +714,11 @@ export function SwapsPanel({
               {t.t('equipos.swapReject')}
             </button>
           </div>
+        )}
+        {canCancel && (
+          <SolBtn kind="ghost" h={44} disabled={busy} onClick={() => onCancel(sw.id)}>
+            {t.t('equipos.swapCancel')}
+          </SolBtn>
         )}
       </div>
     );
@@ -1096,7 +1130,7 @@ export function TeamManagementPanel({
                 >
                   <span style={{ fontSize: 12.5, fontWeight: 700 }}>
                     {t.t('equipos.inviteExpiresOn', {
-                      date: t.date(inv.expiresAt.slice(0, 10)).replace(/[.,]/g, ''),
+                      date: t.date(asuncionDateOf(inv.expiresAt)).replace(/[.,]/g, ''),
                     })}
                   </span>
                   <button
@@ -1252,9 +1286,14 @@ export function TeamManagementPanel({
   );
 }
 
+function monthTitle(t: Translator, period: Period): string {
+  return t.date(`${period}-01`, { month: 'long', year: 'numeric' });
+}
+
 export function ClosingOrdersPanel({
   t,
   period,
+  today,
   shifts,
   swaps,
   closings,
@@ -1268,6 +1307,7 @@ export function ClosingOrdersPanel({
 }: {
   t: Translator;
   period: Period;
+  today?: IsoDate;
   shifts: readonly TeamShift[];
   swaps: readonly TeamSwap[];
   closings: readonly TeamClosing[];
@@ -1291,7 +1331,9 @@ export function ClosingOrdersPanel({
   const total = amounts.every(isTeamAmount)
     ? amounts.reduce((sum, amount) => sum + amount, 0)
     : null;
-  const monthLabel = capitalize(t.date(`${period}-01`, { month: 'long', year: 'numeric' }));
+  const monthLabel = monthTitle(t, period);
+  // Closing cannot be undone, so a month that is still running asks with that said.
+  const monthRunning = today !== undefined && period >= periodOf(today);
   const closingById = new Map(closings.map((c) => [c.id, c]));
 
   return (
@@ -1342,7 +1384,7 @@ export function ClosingOrdersPanel({
             kind="ink"
             h={50}
             icon="lock"
-            disabled={busy || pendingSwaps.length > 0}
+            disabled={busy || pendingSwaps.length > 0 || monthShifts.length === 0}
             onClick={() => setConfirmClose(true)}
           >
             {t.t('equipos.closeMonthBtn')}
@@ -1392,7 +1434,9 @@ export function ClosingOrdersPanel({
                         {memberLabel(o.memberId, members, currentUserId, t)}
                       </strong>
                       <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)' }}>
-                        {t.t('equipos.orderMeta', { month: closing?.month ?? '' })}
+                        {t.t('equipos.orderMeta', {
+                          month: closing ? monthTitle(t, closing.month) : '',
+                        })}
                       </span>
                     </div>
                   </div>
@@ -1413,7 +1457,17 @@ export function ClosingOrdersPanel({
           kind="amb"
           onClose={() => setConfirmClose(false)}
           title={t.t('equipos.closeMonthTitle', { month: monthLabel })}
-          text={t.t('equipos.closeMonthText', { month: monthLabel })}
+          text={
+            <>
+              {t.t('equipos.closeMonthText', { month: monthLabel })}
+              {monthRunning && (
+                <>
+                  <br />
+                  <b>{t.t('equipos.closeMonthRunning')}</b>
+                </>
+              )}
+            </>
+          }
           actions={
             <>
               <SolBtn
@@ -1683,7 +1737,7 @@ export function CreateTeamSheet({
         <SolBtn type="submit" kind="sun" h={54} disabled={busy}>
           {t.t('equipos.createTeamCta')}
         </SolBtn>
-        <SolBtn kind="ghost" h={48} onClick={onClose}>
+        <SolBtn kind="ghost" h={48} disabled={busy} onClick={onClose}>
           {t.t('common.cancel')}
         </SolBtn>
       </form>
@@ -1752,7 +1806,7 @@ export function JoinInviteSheet({
         <SolBtn type="submit" kind="sun" h={54} disabled={busy}>
           {t.t('equipos.inviteAcceptCta')}
         </SolBtn>
-        <SolBtn kind="ghost" h={48} onClick={onClose}>
+        <SolBtn kind="ghost" h={48} disabled={busy} onClick={onClose}>
           {t.t('common.cancel')}
         </SolBtn>
       </form>
@@ -1764,6 +1818,7 @@ export function AssignShiftSheet({
   t,
   initialDate,
   members,
+  shifts = [],
   currentUserId,
   busy,
   error,
@@ -1773,6 +1828,8 @@ export function AssignShiftSheet({
   t: Translator;
   initialDate: IsoDate;
   members: readonly TeamMember[];
+  /** The team's guardias: the last one suggests the function, hours and amount. */
+  shifts?: readonly TeamShift[];
   currentUserId: string | null;
   busy: boolean;
   error: string | null;
@@ -1786,19 +1843,29 @@ export function AssignShiftSheet({
   onClose: () => void;
 }) {
   const activeMembers = members.filter((m) => m.userId !== null);
-  const [memberId, setMemberId] = useState(activeMembers[0]?.id ?? '');
-  const [role, setRole] = useState('');
+  const [initial] = useState(() => {
+    const last = lastShiftOf(shifts);
+    return {
+      memberId: activeMembers[0]?.id ?? '',
+      role: last?.role ?? '',
+      start: last ? asuncionTimeOf(last.startsAt) : '07:00',
+      end: last ? asuncionTimeOf(last.endsAt) : '19:00',
+      amountText: last && isTeamAmount(last.amount) ? groupThousands(last.amount) : '',
+    };
+  });
+  const [memberId, setMemberId] = useState(initial.memberId);
+  const [role, setRole] = useState(initial.role);
   const [date, setDate] = useState<IsoDate>(initialDate);
-  const [start, setStart] = useState<HHMM>('07:00');
-  const [end, setEnd] = useState<HHMM>('19:00');
-  const [amountText, setAmountText] = useState('600000');
+  const [start, setStart] = useState<HHMM>(initial.start);
+  const [end, setEnd] = useState<HHMM>(initial.end);
+  const [amountText, setAmountText] = useState(initial.amountText);
   useDirtyForm(
-    memberId !== (activeMembers[0]?.id ?? '') ||
-      role !== '' ||
+    memberId !== initial.memberId ||
+      role !== initial.role ||
       date !== initialDate ||
-      start !== '07:00' ||
-      end !== '19:00' ||
-      amountText !== '600000',
+      start !== initial.start ||
+      end !== initial.end ||
+      amountText !== initial.amountText,
   );
   const [localError, setLocalError] = useState<string | null>(null);
 
@@ -1806,7 +1873,7 @@ export function AssignShiftSheet({
     e.preventDefault();
     const cleanRole = role.trim();
     const amount = parseWholeAmount(amountText, PY_CURRENCY);
-    if (amount === null) {
+    if (amount === null || amount > MAX_TEAM_AMOUNT) {
       setLocalError(t.t('equipos.amountInvalid'));
       return;
     }
@@ -1894,7 +1961,13 @@ export function AssignShiftSheet({
             type="text"
             inputMode="numeric"
             value={amountText}
-            onChange={(e) => setAmountText(e.target.value)}
+            placeholder={t.t('equipos.assignAmountPh')}
+            onChange={(e) => {
+              const digits = e.target.value.replace(/[.\s]/g, '');
+              setAmountText(
+                /^\d{1,15}$/.test(digits) ? groupThousands(Number(digits)) : e.target.value,
+              );
+            }}
             style={eqField}
           />
         </label>
@@ -1906,7 +1979,7 @@ export function AssignShiftSheet({
         <SolBtn type="submit" kind="sun" h={54} disabled={busy}>
           {t.t('equipos.assignSave')}
         </SolBtn>
-        <SolBtn kind="ghost" h={48} onClick={onClose}>
+        <SolBtn kind="ghost" h={48} disabled={busy} onClick={onClose}>
           {t.t('common.cancel')}
         </SolBtn>
       </form>
@@ -1987,7 +2060,7 @@ export function RequestSwapSheet({
       >
         {t.t('equipos.swapSend')}
       </SolBtn>
-      <SolBtn kind="ghost" h={48} onClick={onClose}>
+      <SolBtn kind="ghost" h={48} disabled={busy} onClick={onClose}>
         {t.t('common.cancel')}
       </SolBtn>
     </SolSheet>

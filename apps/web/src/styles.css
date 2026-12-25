@@ -798,6 +798,8 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  flex-shrink: 0;
+  white-space: nowrap;
   height: 26px;
   padding: 0 10px;
   border-radius: 13px;
@@ -813,6 +815,11 @@ button {
 .sol-pill--atrasado {
   background: var(--bad-bg);
   color: var(--bad-ink);
+}
+
+.sol-pill--neutro {
+  background: var(--cell);
+  color: var(--ink-2);
 }
 
 .sol-pill--cobrado {

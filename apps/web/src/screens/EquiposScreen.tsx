@@ -29,6 +29,7 @@ import {
 } from '../equipos/equiposClient';
 import {
   asuncionDateOf,
+  asuncionPeriodOf,
   buildTeamMonthGrid,
   equiposErrorMessageKey,
   equiposTabIndexForKey,
@@ -73,6 +74,16 @@ export interface EquiposScreenProps {
   /** Optional preloaded user for SSR/tests when SunProvider has not resolved async getUser yet. */
   initialUser?: AuthUser | null;
 }
+
+/** Refusals that mean that what the screen shows is no longer how the team is. */
+const STALE_VIEW_ERRORS: ReadonlySet<EquiposErrorCode> = new Set<EquiposErrorCode>([
+  'INVALID_STATE',
+  'MONTH_CLOSED',
+  'PENDING_SWAPS',
+  'SEATS_FULL',
+  'PLAN_REQUIRED',
+  'FORBIDDEN',
+]);
 
 type EquiposTab = 'calendario' | 'swaps' | 'team' | 'closing';
 
@@ -349,63 +360,80 @@ export function EquiposScreen({
     flexDirection: 'column',
   };
 
+  // Only the last question counts: a slow answer about another team must not replace the open one.
+  const snapshotRequest = useRef(0);
   const loadSnapshot = useCallback(
-    async (targetTeamId: string | null) => {
+    async (targetTeamId: string | null, { background = false } = {}) => {
       if (!api || !currentUser) return;
-      setLoading(true);
-      setErrorCode(null);
+      const request = ++snapshotRequest.current;
+      const isLast = () => request === snapshotRequest.current;
+      // The root answer only lists the teams; the first one is opened with a second question.
+      const fetchFirst = async () => {
+        const root = await api.snapshot(null);
+        const first = root.teams[0]?.id;
+        return first ? api.snapshot(first) : root;
+      };
+      if (!background) {
+        setLoading(true);
+        setErrorCode(null);
+      }
       try {
-        const snap = await api.snapshot(targetTeamId);
-        if (targetTeamId === null && snap.teams.length > 0) {
-          const firstId = snap.teams[0]!.id;
-          const full = await api.snapshot(firstId);
-          setSnapshot(full);
-          setSelectedTeamId(firstId);
-        } else {
-          setSnapshot(snap);
-          setSelectedTeamId(snap.team?.id ?? null);
-        }
+        const snap = await (targetTeamId === null
+          ? fetchFirst()
+          : api.snapshot(targetTeamId).catch((err: unknown) => {
+              if (classifyEquiposError(err).code !== 'NOT_FOUND') throw err;
+              return fetchFirst();
+            }));
+        if (!isLast()) return;
+        setSnapshot(snap);
+        setSelectedTeamId(snap.team?.id ?? null);
       } catch (err) {
-        const classified = classifyEquiposError(err);
-        if (classified.code === 'NOT_FOUND' && targetTeamId !== null) {
-          try {
-            const root = await api.snapshot(null);
-            const fallbackId = root.teams[0]?.id ?? null;
-            if (fallbackId) {
-              const full = await api.snapshot(fallbackId);
-              setSnapshot(full);
-              setSelectedTeamId(fallbackId);
-              return;
-            }
-            setSnapshot(root);
-            setSelectedTeamId(null);
-            return;
-          } catch (retryErr) {
-            setErrorCode(classifyEquiposError(retryErr).code);
-            return;
-          }
-        }
-        setErrorCode(classified.code);
+        if (isLast() && !background) setErrorCode(classifyEquiposError(err).code);
       } finally {
-        setLoading(false);
+        if (isLast()) setLoading(false);
       }
     },
     [api, currentUser],
   );
 
+  const loadedUserId = useRef(currentUser?.id);
   useEffect(() => {
     intentRequests.current.clear();
     pendingInviteDraft.current = null;
-    if (!currentUser || !api) {
+    const sameUser = loadedUserId.current === currentUser?.id;
+    loadedUserId.current = currentUser?.id;
+    if (!currentUser || !api || !sameUser) {
       setSnapshot(null);
       setSelectedTeamId(null);
       setLastCreatedInvite(null);
-      return;
+      if (!currentUser || !api) return;
     }
-    void loadSnapshot(selectedTeamId);
+    void loadSnapshot(sameUser ? selectedTeamId : null);
     // Load when signed-in user or API instance changes; explicit switches call loadSnapshot directly.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser?.id, api]);
+
+  // Colleagues change the team from their own phones: ask again when the person comes back.
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState !== 'visible' || navigator.onLine === false) return;
+      void loadSnapshot(selectedTeamId, { background: true });
+    };
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('online', refresh);
+    return () => {
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('online', refresh);
+    };
+  }, [loadSnapshot, selectedTeamId]);
+
+  // The answer appears above the team, out of sight for whoever tapped a button further down.
+  const noticeRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (statusBanner || errorCode) {
+      noticeRef.current?.firstElementChild?.scrollIntoView?.({ block: 'center' });
+    }
+  }, [statusBanner, errorCode]);
 
   function getOrCreateRequestId(intentKey: string): string {
     const existing = intentRequests.current.get(intentKey);
@@ -419,12 +447,13 @@ export function EquiposScreen({
     intentKey: string,
     action: A,
     buildPayload: (requestId: string) => TeamActionPayloads[A],
-    opts: { keepRequestIdOnRetryableError?: boolean } = {},
+    opts: { keepRequestIdOnRetryableError?: boolean; inSheet?: boolean } = {},
   ): Promise<TeamActionResults[A] | null> {
     if (!api) return null;
     setBusy(true);
     setErrorCode(null);
     setSheetError(null);
+    setStatusBanner(null);
     const requestId = getOrCreateRequestId(intentKey);
     try {
       const result = await api.action(action, buildPayload(requestId));
@@ -439,8 +468,13 @@ export function EquiposScreen({
       ) {
         intentRequests.current.delete(intentKey);
       }
-      setErrorCode(classified.code);
-      setSheetError(t.t(equiposErrorMessageKey(classified.code)));
+      // An open sheet covers the page, so its error is shown there and only there.
+      if (opts.inSheet) setSheetError(t.t(equiposErrorMessageKey(classified.code)));
+      else setErrorCode(classified.code);
+      // Somebody else changed the team first: show how it is now, next to the reason.
+      if (STALE_VIEW_ERRORS.has(classified.code)) {
+        void loadSnapshot(selectedTeamId, { background: true });
+      }
       return null;
     } finally {
       setBusy(false);
@@ -650,7 +684,7 @@ export function EquiposScreen({
       `accept_invite:${token}`,
       'accept_invite',
       (requestId) => ({ requestId, token }),
-      { keepRequestIdOnRetryableError: true },
+      { keepRequestIdOnRetryableError: true, inSheet: !fromBanner },
     );
     if (!res) return;
     setJoinOpen(false);
@@ -664,7 +698,7 @@ export function EquiposScreen({
       `create_team:${name}`,
       'create_team',
       (requestId) => ({ requestId, name }),
-      { keepRequestIdOnRetryableError: true },
+      { keepRequestIdOnRetryableError: true, inSheet: true },
     );
     if (!res) return;
     setCreateOpen(false);
@@ -686,6 +720,7 @@ export function EquiposScreen({
     if (!api) return;
     setBusy(true);
     setErrorCode(null);
+    setStatusBanner(null);
     try {
       const res = await api.action('create_invite', {
         requestId: draft.requestId,
@@ -795,10 +830,12 @@ export function EquiposScreen({
       key,
       'assign_shift',
       (requestId) => ({ requestId, teamId: activeTeam.id, ...payload }),
-      { keepRequestIdOnRetryableError: true },
+      { keepRequestIdOnRetryableError: true, inSheet: true },
     );
     if (!res) return;
     setAssignDate(null);
+    setSelectedDate(asuncionDateOf(payload.startsAt));
+    setPeriod(asuncionPeriodOf(payload.startsAt));
     await loadSnapshot(activeTeam.id);
   };
 
@@ -814,10 +851,23 @@ export function EquiposScreen({
         shiftId: swapShift.id,
         targetMemberId,
       }),
-      { keepRequestIdOnRetryableError: true },
+      { keepRequestIdOnRetryableError: true, inSheet: true },
     );
     if (!res) return;
     setSwapShift(null);
+    setStatusBanner(t.t('equipos.swapSentBanner'));
+    await loadSnapshot(activeTeam.id);
+  };
+
+  const handleCancelSwap = async (swapId: string) => {
+    if (!activeTeam) return;
+    const res = await runAction(
+      `cancel_swap:${activeTeam.id}:${swapId}`,
+      'cancel_swap',
+      (requestId) => ({ requestId, teamId: activeTeam.id, swapId }),
+      { keepRequestIdOnRetryableError: true },
+    );
+    if (!res) return;
     await loadSnapshot(activeTeam.id);
   };
 
@@ -916,35 +966,37 @@ export function EquiposScreen({
         </SolBanner>
       )}
 
-      {statusBanner && (
-        <SolBanner kind="ok" icon="check" margin="0px">
-          {statusBanner}
-        </SolBanner>
-      )}
+      <div ref={noticeRef} style={{ display: 'contents' }}>
+        {statusBanner && (
+          <SolBanner kind="ok" icon="check" margin="0px">
+            {statusBanner}
+          </SolBanner>
+        )}
 
-      {errorCode && (
-        <SolBanner
-          kind="bad"
-          icon="alert"
-          margin="0px"
-          action={
-            errorCode === 'OFFLINE' || errorCode === 'UNKNOWN'
-              ? t.t('equipos.retry')
-              : errorCode === 'SEATS_FULL' && isAdmin && planOffer
-                ? t.t('equipos.planSee')
-                : undefined
-          }
-          onAction={
-            errorCode === 'OFFLINE' || errorCode === 'UNKNOWN'
-              ? () => void loadSnapshot(selectedTeamId)
-              : errorCode === 'SEATS_FULL' && isAdmin && planOffer
-                ? openPlan
-                : undefined
-          }
-        >
-          {t.t(equiposErrorMessageKey(errorCode))}
-        </SolBanner>
-      )}
+        {errorCode && (
+          <SolBanner
+            kind="bad"
+            icon="alert"
+            margin="0px"
+            action={
+              errorCode === 'OFFLINE' || errorCode === 'UNKNOWN'
+                ? t.t('equipos.retry')
+                : errorCode === 'SEATS_FULL' && isAdmin && planOffer
+                  ? t.t('equipos.planSee')
+                  : undefined
+            }
+            onAction={
+              errorCode === 'OFFLINE' || errorCode === 'UNKNOWN'
+                ? () => void loadSnapshot(selectedTeamId)
+                : errorCode === 'SEATS_FULL' && isAdmin && planOffer
+                  ? openPlan
+                  : undefined
+            }
+          >
+            {t.t(equiposErrorMessageKey(errorCode))}
+          </SolBanner>
+        )}
+      </div>
 
       {activeTeam && snapshot?.teamPlanActive === false && (
         <SolBanner
@@ -1288,8 +1340,10 @@ export function EquiposScreen({
                   members={snapshot.members}
                   closings={snapshot.closings}
                   myMember={myMember}
+                  isAdmin={isAdmin}
                   busy={busy}
                   onResolve={(swapId, accept) => void handleResolveSwap(swapId, accept)}
+                  onCancel={(swapId) => void handleCancelSwap(swapId)}
                 />
               )}
             </div>
@@ -1310,7 +1364,11 @@ export function EquiposScreen({
                   onAction={openPlan}
                 >
                   {t.t('equipos.planStatus', {
-                    date: t.date(asuncionDateOf(snapshot.plan.activeUntil!)),
+                    date: t.date(asuncionDateOf(snapshot.plan.activeUntil!), {
+                      day: 'numeric',
+                      month: 'long',
+                      year: 'numeric',
+                    }),
                     used: snapshot.plan.seatsUsed,
                     seats: snapshot.plan.seats,
                   })}
@@ -1330,7 +1388,12 @@ export function EquiposScreen({
                   onExpiryDaysChange={(days) =>
                     setInviteExpiryByTeam((current) => ({ ...current, [activeTeam.id]: days }))
                   }
-                  lastCreatedInvite={lastCreatedInvite}
+                  lastCreatedInvite={
+                    // Once somebody used it, its link is no longer worth copying.
+                    snapshot.invites.some((inv) => inv.id === lastCreatedInvite?.inviteId)
+                      ? lastCreatedInvite
+                      : null
+                  }
                   onDismissInvite={() => setLastCreatedInvite(null)}
                   onCreateInvite={(days) => void handleCreateInvite(days)}
                   onRevokeInvite={(inviteId) => void handleRevokeInvite(inviteId)}
@@ -1353,6 +1416,7 @@ export function EquiposScreen({
                 <ClosingOrdersPanel
                   t={t}
                   period={period}
+                  today={today}
                   shifts={snapshot.shifts}
                   swaps={snapshot.swaps}
                   closings={snapshot.closings}
@@ -1411,6 +1475,7 @@ export function EquiposScreen({
           t={t}
           initialDate={assignDate}
           members={snapshot.members}
+          shifts={snapshot.shifts}
           currentUserId={currentUser.id}
           busy={busy}
           error={sheetError}

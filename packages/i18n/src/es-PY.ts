@@ -445,12 +445,14 @@ export const esPY = {
   'equipos.monthOpenPill': 'Mes abierto',
   'equipos.dayShiftsTitle': 'Guardias del día',
   'equipos.dayEmpty': 'No hay guardias asignadas este día.',
+  'equipos.dayCount': '{count, plural, one {# guardia} other {# guardias}}',
   'equipos.assignShift': 'Asignar guardia',
   'equipos.assignMemberLabel': 'PROFESIONAL',
   'equipos.assignRoleLabel': 'FUNCIÓN',
   'equipos.assignRolePh': 'Ej.: Guardia clínica, Pediatría…',
   'equipos.assignDateLabel': 'FECHA',
   'equipos.assignAmountLabel': 'MONTO (₲)',
+  'equipos.assignAmountPh': 'Ej.: 600.000',
   'equipos.assignSave': 'Guardar asignación',
   'equipos.assignValidation': 'Completá profesional, función, horario y monto entero válido.',
   'equipos.otherAmountHidden': 'Monto privado',
@@ -463,6 +465,9 @@ export const esPY = {
   'equipos.swapsEmpty': 'No hay solicitudes de cambio en este equipo.',
   'equipos.swapAccept': 'Aceptar cambio',
   'equipos.swapReject': 'Rechazar',
+  'equipos.swapCancel': 'Retirar pedido',
+  'equipos.swapSentBanner':
+    'Enviaste el pedido. El cambio vale recién cuando la otra persona lo acepta.',
   'equipos.swapLine': '{from} → {target}',
   'equipos.swapStatus.pending': 'Pendiente',
   'equipos.swapStatus.accepted': 'Aceptado',
@@ -480,7 +485,7 @@ export const esPY = {
   'equipos.inviteDays': '{days} días',
   'equipos.inviteDayOne': '1 día',
   'equipos.inviteCreatedOnce':
-    'Copiá este enlace ahora. Por seguridad no se vuelve a mostrar; si se pierde, revocá la invitación y creá otra.',
+    'Copiá este enlace ahora. Por seguridad no se vuelve a mostrar; si se pierde, anulá la invitación y creá otra.',
   'equipos.inviteRecoverHint':
     'Si confirmás tu correo en otra pestaña, abrí ahí el enlace de invitación después de entrar.',
   'equipos.invitePrivateHint':
@@ -492,7 +497,7 @@ export const esPY = {
   'equipos.inviteCopied': 'Enlace copiado',
   'equipos.inviteCopyFailed': 'Copiá el enlace manualmente desde el campo.',
   'equipos.inviteExpiresOn': 'Vence el {date}',
-  'equipos.inviteRevoke': 'Revocar',
+  'equipos.inviteRevoke': 'Anular',
   'equipos.invitesEmpty': 'No hay invitaciones activas.',
   'equipos.closingHeading': 'CIERRE DE {month}',
   'equipos.closingStats': '{shifts, plural, one {# guardia} other {# guardias}} · {amount}',
@@ -503,6 +508,7 @@ export const esPY = {
   'equipos.closeMonthText':
     'Al cerrar el mes se generan las órdenes internas de pago y se bloquean nuevas asignaciones o cambios en {month}.',
   'equipos.closeMonthConfirm': 'Confirmar cierre',
+  'equipos.closeMonthRunning': 'El mes todavía no terminó y el cierre no se puede deshacer.',
   'equipos.ordersHeading': 'ÓRDENES DE PAGO INTERNAS',
   'equipos.ordersEmpty': 'Todavía no hay órdenes de pago registradas en este equipo.',
   'equipos.ordersNote': 'Registro interno del equipo · no realiza transferencias automáticas.',
@@ -521,7 +527,7 @@ export const esPY = {
   'equipos.inviteUnavailable':
     'Los equipos no están disponibles en esta instalación. Guardá el enlace para abrirlo cuando estén habilitados.',
   'equipos.amountUnavailable': 'Monto no disponible',
-  'equipos.amountInvalid': 'Ingresá un monto entero en guaraníes, entre 0 y 9.007.199.254.740.991.',
+  'equipos.amountInvalid': 'Ingresá un monto entero en guaraníes.',
   'equipos.closingOwnStats': 'Tus guardias: {shifts} · Tu monto: {amount}',
   'equipos.closingTeamCount': 'Guardias del equipo: {shifts}',
   'equipos.swapNoTargets': 'No hay otro miembro activo para solicitar un cambio.',

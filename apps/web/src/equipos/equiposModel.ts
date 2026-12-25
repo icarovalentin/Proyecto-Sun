@@ -46,6 +46,17 @@ export function equiposTabIndexForKey(
 
 const MEMBER_COLORS = ['#0F9D8A', '#2F6FED', '#D6336C', '#FF7A1A', '#7C3AED', '#0E7490'] as const;
 
+// Built once: every guardia of the month asks for its date and hours, and creating it is slow.
+const ASUNCION_FORMAT = new Intl.DateTimeFormat('en-CA', {
+  timeZone: ASUNCION_TZ,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+});
+
 function asuncionParts(isoInstant: string): {
   year: number;
   month: number;
@@ -54,16 +65,7 @@ function asuncionParts(isoInstant: string): {
   minute: number;
 } {
   const dt = new Date(isoInstant);
-  const fmt = new Intl.DateTimeFormat('en-CA', {
-    timeZone: ASUNCION_TZ,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  });
-  const map = Object.fromEntries(fmt.formatToParts(dt).map((p) => [p.type, p.value]));
+  const map = Object.fromEntries(ASUNCION_FORMAT.formatToParts(dt).map((p) => [p.type, p.value]));
   const hour = Number(map.hour) === 24 ? 0 : Number(map.hour);
   return {
     year: Number(map.year),
@@ -233,6 +235,22 @@ export function myMemberInSnapshot(
 ): TeamMember | null {
   if (!snapshot || !currentUserId) return null;
   return snapshot.members.find((m) => m.userId === currentUserId) ?? null;
+}
+
+/** The largest amount the server takes for one guardia. */
+export const MAX_TEAM_AMOUNT = 1_000_000_000_000;
+
+/** What the last guardia given to this person had: most services repeat function and amount. */
+export function lastShiftOf(
+  shifts: readonly TeamShift[],
+  memberId?: string,
+): TeamShift | undefined {
+  return shifts
+    .filter((s) => memberId === undefined || s.memberId === memberId)
+    .reduce<TeamShift | undefined>(
+      (last, s) => (last === undefined || s.startsAt > last.startsAt ? s : last),
+      undefined,
+    );
 }
 
 export function isTeamAmount(value: unknown): value is number {
