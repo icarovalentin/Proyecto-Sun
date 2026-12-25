@@ -1140,12 +1140,12 @@
   },
   {
    "id": "I-10",
-   "title": "Autorizar a migração de Equipos e passar os dados da transferência",
+   "title": "Passar os dados bancários para a transferência do plano Equipos",
    "status": "aberto",
    "unblocks": [
     "V2-1"
    ],
-   "step": "Uns 5 minutos. No projeto Sun no Claude, autorize aplicar a migração teams_completion_plan no Supabase e mande os dados bancários que o app vai mostrar para transferência (banco, conta, titular, documento e um contato para o comprovante). O Claude aplica, registra e libera a aba."
+   "step": "Uns 2 minutos. Mande no projeto Sun no Claude o que o app vai mostrar para quem paga por transferência: banco, conta, titular, documento e um contato para o comprovante. Até lá o app avisa que o pagamento chega em breve e ninguém consegue contratar. A migração teams_completion_plan já foi aplicada em 25/12, com o ok do Icaro."
   },
   {
    "id": "I-11",
@@ -1435,7 +1435,7 @@
  "log": [
   {
    "date": "2026-12-25",
-   "text": "V2-1 Equipos (pedido do Icaro, 25/12): pronto para liberar, pago só por quem mantém a equipe. O servidor recusa criar equipe, convidar, atribuir guardia e fechar o mês sem plano ativo, e limita os convites às pessoas pagas; ver, trocar guardias e sair seguem funcionando se o plano vence. Folha do plano com o total e pedido de pagamento por transferência com código (no Android, só avisa que o plano se contrata pela web, por regra do Google Play). As guardias da equipe aparecem no calendário pessoal, sem somar em Finanzas. Migração teams_completion_plan (troca a do PR #198) testada em Postgres 16 local, ida e volta. O pagamento por cartão/QR pelo site e o Google Play vêm depois (I-14)."
+   "text": "V2-1 Equipos (pedido do Icaro, 25/12): aba liberada para todos, paga só por quem mantém a equipe. O servidor recusa criar equipe, convidar, atribuir guardia e fechar o mês sem plano ativo, e limita os convites às pessoas pagas; ver, trocar guardias e sair seguem funcionando se o plano vence. Folha do plano com o total e pedido de pagamento por transferência com código (no Android, só avisa que o plano se contrata pela web, por regra do Google Play). As guardias da equipe aparecem no calendário pessoal, sem somar em Finanzas. Migração teams_completion_plan (troca a do PR #198) testada em Postgres 16 local, ida e volta, e aplicada no Supabase em 25/12 com o ok do Icaro. O pagamento por cartão/QR pelo site e o Google Play vêm depois (I-14)."
   },
   {
    "date": "2026-12-24",
