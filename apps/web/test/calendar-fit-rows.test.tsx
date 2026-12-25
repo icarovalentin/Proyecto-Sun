@@ -44,7 +44,7 @@ describe('fitCalendarCellHeight', () => {
   });
 });
 
-function Grid({ enabled, weeks, notice }: { enabled: boolean; weeks: number; notice?: boolean }) {
+function Grid({ enabled, weeks }: { enabled: boolean; weeks: number }) {
   const gridRef = useRef<HTMLDivElement>(null);
   useFitCalendarRows(gridRef, enabled, `${weeks}`);
   return (
