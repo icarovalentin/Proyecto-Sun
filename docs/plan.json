@@ -350,7 +350,7 @@
    "id": "F2-1b",
    "phase": "F2",
    "title": "Alfa no teste fechado (começa os 14 dias)",
-   "what": "Prioridade nº 1 (Icaro, 15/12/2026): ficha es-PY concluída (setup 12/12 + ID de publicidade = Não) e AAB assinado v3 (605c1c6, versionCode 3 / 1.0) na trilha Teste fechado - Alpha, com a lista \"Testadores internos Sun\" (12 e-mails) vinculada. Produção inativa e teste aberto bloqueado. Segundo a equipe do OpenBot, que leu o Play Console em 23/12 às 05:25 (Brasília), o Google aprovou a trilha: a versão 3 está ativa desde 16/12, com 0 testadores participando. O Icaro confirmou em 23/12 que a lista tem 9 pessoas diferentes mais 3 contas dele e do Sun. Falta enviar a versão nova ao Alpha, mandar os convites e os 12 aceitarem; os 14 dias só contam a partir daí. Em 24/12, a versão 5 já está disponível na faixa Alfa e 8 dos 12 testadores tinham entrado às 09:30 (Brasília); os 14 dias começam quando os 12 entrarem.",
+   "what": "Prioridade nº 1 (Icaro, 15/12/2026): ficha es-PY concluída (setup 12/12 + ID de publicidade = Não) e AAB assinado v3 (605c1c6, versionCode 3 / 1.0) na trilha Teste fechado - Alpha, com a lista \"Testadores internos Sun\" (12 e-mails) vinculada. Produção inativa e teste aberto bloqueado. Segundo a equipe do OpenBot, que leu o Play Console em 23/12 às 05:25 (Brasília), o Google aprovou a trilha: a versão 3 está ativa desde 16/12, com 0 testadores participando. O Icaro confirmou em 23/12 que a lista tem 9 pessoas diferentes mais 3 contas dele e do Sun. Falta enviar a versão nova ao Alpha, mandar os convites e os 12 aceitarem; os 14 dias só contam a partir daí. Em 24/12, a versão 5 já está disponível na faixa Alfa e 8 dos 12 testadores tinham entrado às 09:30 (Brasília); os 14 dias começam quando os 12 entrarem. Em 25/12 a versão 6 está disponível aos testadores e a versão 7 (com Equipos) foi enviada à revisão do Google; a versão 8, com a revisão profunda (EX-25 e EX-26), é a próxima a ir para a Alfa. Não há contagem de inscritos mais nova que a de 24/12 (8 de 12); o número atual se vê no Play Console.",
    "doneWhen": "12 testadores inscritos e o prazo de 14 dias correndo.",
    "status": "andamento"
   },
@@ -454,7 +454,7 @@
    "id": "F4-2",
    "phase": "F4",
    "title": "Concluir o teste fechado",
-   "what": "Correções a partir do teste que roda desde a F2.",
+   "what": "Correções a partir do teste que roda desde a F2. Ainda não começou a contar: depende dos 12 inscritos do F2-1b. O dia 14 é a data em que o 12º entrar mais 13 dias; depois o Icaro pede o acesso à produção (docs/teste-fechado.md, seção 6).",
    "doneWhen": "14 dias com 12+ testadores cumpridos e questionário enviado.",
    "status": "backlog"
   },
@@ -470,7 +470,7 @@
    "id": "F4-4",
    "phase": "F4",
    "title": "Publicar web e Play Store",
-   "what": "Web na Vercel (plano grátis, endereço *.vercel.app) com HTTPS. Ficha da Play Store com título por idioma: \"Sun - Gestor de guardias\" (es), \"Sun - Gestão de Plantões\" (pt), \"Sun - Shift Manager\" (en).",
+   "what": "Web na Vercel (plano grátis, endereço *.vercel.app) com HTTPS. Ficha da Play Store com título por idioma: \"Sun - Gestor de guardias\" (es), \"Sun - Gestão de Plantões\" (pt), \"Sun - Shift Manager\" (en). A web já está no ar; falta o app aprovado na produção da Play, que só pode ser pedida depois do F4-2.",
    "doneWhen": "app aprovado e site no ar.",
    "status": "backlog"
   },
@@ -646,7 +646,7 @@
    "id": "EX-22",
    "phase": "EX",
    "title": "App Android sem os desenhos do site",
-   "what": "A pasta de desenhos (telas de referência, cerca de 11 MB) ia junto no pacote Android e aumentou o download da versão 5. A preparação do release tira a pasta só do pacote Android; o site continua publicando /desenhos e o painel. O release é recusado se a pasta voltar. Vale a partir da versão 6. Pedido do Icaro em 23/12.",
+   "what": "A pasta de desenhos (telas de referência, cerca de 11 MB) ia junto no pacote Android e aumentou o download da versão 5. A preparação do release tira a pasta só do pacote Android; o site continua publicando /desenhos e o painel. O release é recusado se a pasta voltar. Vale a partir da versão 6. Pedido do Icaro em 23/12. A versão 6 já saiu, e a preparação do release recusa a pasta; o registro da versão 7 diz que o pacote saiu sem ela. Falta conferir que /desenhos continua abrindo no site.",
    "doneWhen": "o AAB da versão 6 sai sem a pasta desenhos e /desenhos continua abrindo no site.",
    "status": "andamento"
   },
@@ -686,7 +686,7 @@
    "id": "V11-1",
    "phase": "V11",
    "title": "Lembretes push 2 h antes",
-   "what": "Notificação antes de cada guardia, reprogramada ao editar ou mover. Em 23/12, às 05:00 (Brasília), o teste C3 passou no emulador: o lembrete tocou depois de reiniciar o emulador.",
+   "what": "Notificação antes de cada guardia, reprogramada ao editar ou mover. Em 23/12, às 05:00 (Brasília), o teste C3 passou no emulador: o lembrete tocou depois de reiniciar o emulador. O teste automático de mover a guardia passa (25/12); falta repetir isso no app Android.",
    "doneWhen": "mover uma guardia muda o aviso.",
    "status": "andamento"
   },
@@ -718,7 +718,7 @@
    "id": "V11-5",
    "phase": "V11",
    "title": "Widget Android",
-   "what": "Módulo nativo Kotlin dentro do app Capacitor: próxima guardia, pendente do mês, atalho.",
+   "what": "Módulo nativo Kotlin dentro do app Capacitor: próxima guardia, pendente do mês, atalho. Está na main desde 23/12 (PR #228); falta o teste no emulador ou celular.",
    "doneWhen": "o widget atualiza com o app fechado.",
    "status": "andamento"
   },
@@ -734,7 +734,7 @@
    "id": "V12-1",
    "phase": "V12",
    "title": "Foto do comprovante",
-   "what": "Anexar foto do comprovante ao cobro. Ideia para depois: pôr um teto no tamanho da foto salva (hoje ela fica em 1600 px e qualidade 0,8, sem limite em KB), como propunha o rascunho #196, substituído pelo #226.",
+   "what": "Anexar foto do comprovante ao cobro. Ideia para depois: pôr um teto no tamanho da foto salva (hoje ela fica em 1600 px e qualidade 0,8, sem limite em KB), como propunha o rascunho #196, substituído pelo #226. Está na main, e os testes automáticos da foto passam (25/12). Falta conferir no app Android, sem registro de teste até agora.",
    "doneWhen": "a foto fica no cobro e no backup.",
    "status": "andamento"
   },
@@ -766,7 +766,7 @@
    "id": "V2-1",
    "phase": "V2",
    "title": "Equipos para instituições",
-   "what": "Função paga por quem mantém a equipe; os membros entram grátis (Icaro, 25/12/2026). Preço: ₲ 500.000 por ano + ₲ 10.000 por mês por pessoa convidada. Admin cria e convida por link, calendário da equipe, troca de guardias, fechamento do mês; as guardias da equipe aparecem no calendário pessoal de cada um. Três meios de pagamento: transferência com ativação manual (primeiro), cartão/QR pelo site e Google Play no Android.",
+   "what": "Função paga por quem mantém a equipe; os membros entram grátis (Icaro, 25/12/2026). Preço: ₲ 500.000 por ano + ₲ 10.000 por mês por pessoa convidada. Admin cria e convida por link, calendário da equipe, troca de guardias, fechamento do mês; as guardias da equipe aparecem no calendário pessoal de cada um. Três meios de pagamento: transferência com ativação manual (primeiro), cartão/QR pelo site e Google Play no Android. No ar na web desde 25/12 (PR #268), com a migração teams_completion_plan aplicada. No Android chega com a versão 7 ou a 8, conforme o Google aprovar. Falta: os dados bancários para a transferência (sem eles ninguém contrata), o Google Play, o cartão pelo site (deixado para depois pelo Icaro) e um teste real com duas contas.",
    "doneWhen": "Migração teams_completion_plan aplicada, aba liberada e os três meios de pagamento funcionando.",
    "status": "andamento"
   },
@@ -782,7 +782,7 @@
    "id": "V2-3",
    "phase": "V2",
    "title": "Pagamentos parciais",
-   "what": "Registrar parciais de um lote de verdade (no MVP, só nota).",
+   "what": "Registrar parciais de um lote de verdade (no MVP, só nota). As duas migrações já estão no Supabase, mas a função segue desligada no app (PARTIAL_PAYMENTS_ENABLED) até o teste de sincronização com conta de teste.",
    "doneWhen": "um lote aceita mais de um pagamento.",
    "status": "andamento"
   }
@@ -898,7 +898,7 @@
    "desc": "v1.0: PDF por instituição. v1.1: meta mensal e estatísticas. v1.2: CSV/Excel.",
    "example": null,
    "ask": null,
-   "status": "especificada"
+   "status": "testada"
   }
  ],
  "decisions": [
@@ -1118,7 +1118,7 @@
     "F2-1b",
     "F4-2"
    ],
-   "step": "O Google já aprovou a trilha Teste fechado - Alpha: a versão 3 está ativa desde 16/12, com 0 testadores participando (Play Console lido pela equipe do OpenBot em 23/12, 05:25 Brasília). A lista tem 12 e-mails: 9 pessoas diferentes e 3 contas do Icaro e do Sun, confirmado por ele em 23/12. Falta: a versão nova chegar ao Alpha, os convites saírem do Gmail do Sun com o link de inscrição e os 12 aceitarem. Os 14 dias contam a partir daí."
+   "step": "Abra o Play Console em Teste fechado > Alpha > Testadores e veja quantos estão inscritos: em 24/12, às 09:30 (Brasília), eram 8 de 12. Chame os que faltam; o ideal é ter 14 ou 15, para sobrar margem. Quando o 12º entrar, anote a data e mande aqui: os 14 dias seguidos contam a partir dela. Os testadores já têm a versão 6; as próximas chegam pela Play quando o Google aprovar, sem nada a fazer da sua parte."
   },
   {
    "id": "I-6",
@@ -1143,7 +1143,7 @@
    "title": "Teste grátis do Pro na Vercel: decidir antes de virar cobrança",
    "status": "aberto",
    "unblocks": [],
-   "step": "Você assinou o teste grátis do plano Pro da Vercel em 17/12. A data em que o teste acaba não aparece pelas ferramentas que eu tenho: ela fica em Settings > Billing na Vercel. Confira lá e decida antes dessa data se continua no Pro (pago) ou volta ao Hobby. A regra de publicar 3 vezes ao dia e quando você pedir segue igual nos dois planos."
+   "step": "Você assinou o teste grátis do plano Pro da Vercel em 17/12. A data em que o teste acaba não aparece pelas ferramentas que eu tenho: ela fica em Settings > Billing na Vercel. Confira lá e decida antes dessa data se continua no Pro (pago) ou volta ao Hobby. A regra de publicar 3 vezes ao dia e quando você pedir segue igual nos dois planos. Um ponto novo: o Hobby é só para uso não comercial (seção Custos), então voltar a ele não combina com vender o plano Equipos."
   },
   {
    "id": "I-9",
@@ -1242,7 +1242,7 @@
    "status": "pausado",
    "since": "2026-12-17",
    "reason": "A tabela de 2026 e 2027 está conferida, mas o Paraguai costuma mudar feriados por decreto no fim do ano.",
-   "unblock": "Nova conferência no fim de dezembro de 2026, depois do PR 138 entrar.",
+   "unblock": "Repetir a consulta de decretos em 30/12/2026.",
    "items": [
     "F3-6"
    ]
@@ -1286,10 +1286,10 @@
   {
    "id": "P-9",
    "title": "Entrar com a conta de teste no emulador",
-   "status": "pausado",
+   "status": "retomado",
    "since": "2026-12-17",
    "reason": "App original na tela de recuperação de senha, sem sessão; QA offline sem login ou Supabase.",
-   "unblock": "Build de emulador com sessão fictícia persistente e acesso seguro autorizado, ou ambiente local limpo autorizado.",
+   "unblock": "Retomado: os testes com conta no emulador foram feitos em 23 e 24/12 e F0-9, F3-1, F3-3, F3-4, F3-5 e F4-1 estão concluídos.",
    "items": [
     "F0-9",
     "F3-1",
@@ -1302,10 +1302,10 @@
   {
    "id": "P-10",
    "title": "PWA em aparelho físico",
-   "status": "pausado",
+   "status": "retomado",
    "since": "2026-12-17",
    "reason": "A instalação do site já passou no emulador Android (Flash). Falta instalar num Android e num iPhone de verdade, e não há aparelhos no OpenBot.",
-   "unblock": "Um Android e um iPhone para o teste, ou o Icaro instalar no celular dele e dizer se abre sem conexão.",
+   "unblock": "Retomado: F1-12 foi concluída em 24/12 com a web móvel e o emulador, sem iPhone, por decisão do Icaro.",
    "items": [
     "F1-12"
    ]
@@ -1336,10 +1336,10 @@
   {
    "id": "P-14",
    "title": "Recuperação de senha sem logout da sessão ativa",
-   "status": "pausado",
+   "status": "retomado",
    "since": "2026-12-17",
    "reason": "A sessão ativa no emulator-5554 só oferece Cerrar sesión e Borrar cuenta; testar recuperação sem logout exigiria sair da sessão que precisa permanecer preservada (sem pedir senha ou usar conta real).",
-   "unblock": "Meio seguro/autorizado para sair e testar recuperação com conta fictícia controlada ou em sessão isolada após o fechamento dos fluxos autenticados.",
+   "unblock": "Retomado: F3-2 foi concluída em 24/12 com a recuperação de senha pedida na web móvel.",
    "items": [
     "F3-2"
    ]
@@ -1358,7 +1358,7 @@
   {
    "id": "P-16",
    "title": "Capturas autenticadas do modo escuro (V11-2) no emulador",
-   "status": "resolvido",
+   "status": "retomado",
    "since": "2026-12-17",
    "reason": "Os testes web de contraste e tokens passaram em UTC, mas a conferência visual de todas as telas autenticadas no app Android/emulador exige aparelho/emulador autorizado.",
    "unblock": "Liberação de aparelho/emulador autorizado com sessão fictícia para capturar as telas no tema escuro.",
@@ -1369,10 +1369,10 @@
   {
    "id": "P-17",
    "title": "Isolamento RLS e conflitos multi-cliente (F3-1 / F3-4)",
-   "status": "pausado",
+   "status": "retomado",
    "since": "2026-12-17",
    "reason": "O app original está sem sessão e o QA offline não tem login ou Supabase; F3-1, F3-3 e F3-4 dependem de validação entre clientes ou contexto controlado.",
-   "unblock": "Dois clientes autenticados ou contexto fictício controlado autorizado para isolamento, sincronização e conflitos.",
+   "unblock": "Retomado: F3-1, F3-3 e F3-4 foram concluídas; o teste com dois clientes sem internet passou em 24/12.",
    "items": [
     "F3-1",
     "F3-4",
@@ -1382,10 +1382,10 @@
   {
    "id": "P-18",
    "title": "Fechamento do roteiro de homologação F0-9 (e380567)",
-   "status": "pausado",
+   "status": "retomado",
    "since": "2026-12-17",
    "reason": "App original sem sessão, na recuperação de senha; QA offline sem login ou Supabase. Exportações JSON, CSV e PDF foram auditadas offline, sem substituir a prova real.",
-   "unblock": "Build de emulador com sessão persistente e PR #223 corrigido, ou ambiente local limpo autorizado, seguido das provas pendentes do roteiro.",
+   "unblock": "Retomado: F0-9 e F3-5 foram concluídas em 24/12.",
    "items": [
     "F0-9",
     "F3-5"
@@ -1394,7 +1394,7 @@
   {
    "id": "P-19",
    "title": "Equipos: acesso comercial (plano pago)",
-   "status": "resolvido",
+   "status": "retomado",
    "since": "2026-12-18",
    "reason": "Equipos é pago desde o início, mas ainda não há preço nem forma de cobrança; sem isso não dá para verificar quem pode criar equipe. Resolvido em 25/12/2026: o Icaro definiu preço e meios de pagamento.",
    "unblock": "Decisão do Icaro sobre preço e forma de cobrança de Equipos.",
@@ -1451,6 +1451,10 @@
  "log": [
   {
    "date": "2026-12-25",
+   "text": "F2-1b: versionCode 8 no Android (versionName 1.0), para levar ao teste fechado (Alfa) a revisão profunda (EX-25 e EX-26) e o que ficou fora da versão 7, com o ok do Icaro em 25/12. Reúne os PRs #269 (versão 7) e #270 (painel), que conflitavam com a main. Os testes no celular (aviso sem internet, lembretes, widget, foto do comprovante, apagar conta, salvar arquivos) ficam para depois do envio, com o Icaro."
+  },
+  {
+   "date": "2026-12-25",
    "text": "EX-26 Revisão profunda de telas e funções (pedido do Icaro, 25/12). Instituições: abrir uma instituição depois de passar por outra podia mostrar os dados dela no formulário de nova e gravar uma duplicada; corrigido. Formulários: sair com algo digitado agora pergunta antes, em instituição, perfil e feriados. Entrada: mensagens dizem o que houve (sem internet, senha errada, muitas tentativas, correo sem confirmar), botão para abrir o correo e \"Ya tengo cuenta\" já na primeira tela. Registro, calendário e finanzas: correções de datas, valores em guaranis que quebravam de linha, plurais, duplicar, mover e avisos de erro que não apareciam. Papelera: nome da instituição apagada e botão para restaurar tudo de uma vez. Cópia de segurança: a tela única em Ajustes, prévia do arquivo com a contagem certa e confirmação antes de substituir tudo. Importar a própria cópia não cria mais versões repetidas para escolher na Papelera. Equipos: retirar um pedido de troca, tela que se atualiza ao voltar ao app, aviso de que fechar o mês não se desfaz, sugestão de função e valor pela última guardia. Sincronização: mostra quando a nuvem recusou alguma mudança. Computador: as telas internas mantêm o menu lateral. Letras: servidas pelo próprio app, funcionam sem internet e nada vai ao Google. Sem internet: o aviso grande sai depois de 8 segundos e fica só o rótulo. Inclui as três correções do Android dos PRs 265, 266 e 267 (sem internet, barra de status e fechar sessão), ainda não testadas em aparelho nesta versão."
   },
   {
@@ -1464,6 +1468,10 @@
   {
    "date": "2026-12-25",
    "text": "F2-1b: versionCode 7 no Android (versionName 1.0), para levar ao teste fechado o que entrou na main depois da versão 6, como a aba Equipos. A versão 6 está disponível aos testadores na faixa Alfa, conferido no Play Console em 25/12. O pacote da versão 7 foi gerado do commit 6df4517, sem a pasta de desenhos, e enviado em 25/12 à revisão do Google na faixa Alfa, com o ok do Icaro. Falta a aprovação do Google e o teste em um celular."
+  },
+  {
+   "date": "2026-12-25",
+   "text": "Painel conferido com a main 11fa829, os PRs #80 a #269 e os PRs abertos. F4-1 concluída: em 24/12 a Questão conferiu no app Android do S21 a extensão .csv e o link da política de privacidade, o que faltava. R14 passa a testada: PDF, meta, estatísticas e CSV estão na main com testes. Saem de Pausados P-9, P-10, P-14, P-17 e P-18, cujos itens já fecharam. MVP: 35 de 40. Abertos: F2-1b, F4-2 e F4-4 (12 testadores, 14 dias e aprovação da Play), F3-6 (última consulta de decretos em 30/12) e F3-7 (apagar conta no app Android)."
   },
   {
    "date": "2026-12-25",
