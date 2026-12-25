@@ -61,7 +61,11 @@ import { beginPaintStroke, extendPaintStroke } from '../guardias/datePaint';
 import { useDatePaintStroke } from '../guardias/useDatePaintStroke';
 import { toggleDateSelection, weekStripFor } from '../guardias/registroModel';
 import { ClockDial, SplitDayCell } from '../components/SolsticioUI';
-import { useFitCalendarRows } from '../calendar/useFitCalendarRows';
+import {
+  CAL_CELL_LIMITS,
+  CAL_DESKTOP_CELL_LIMITS,
+  useFitCalendarRows,
+} from '../calendar/useFitCalendarRows';
 import { ValidationException } from '../data/store';
 import { useSun } from '../data/SunContext';
 import type { AppRoute } from '../routes';
@@ -1522,13 +1526,14 @@ export function CalendarioScreen({
     />
   );
 
-  // Mobile: the whole month fits above the bottom bar, whatever the screen height.
+  // The whole month fits on the screen with its legend, whatever the screen height.
   const showEmptyMonth =
     guardias.length === 0 && teamShifts.length === 0 && period === periodOf(today);
   useFitCalendarRows(
     gridRef,
-    !isDesktop && !showEmptyMonth,
+    isDesktop || !showEmptyMonth,
     `${period}:${isDesktop}:${showEmptyMonth}`,
+    isDesktop ? CAL_DESKTOP_CELL_LIMITS : CAL_CELL_LIMITS,
   );
 
   if (isDesktop) {
@@ -1764,167 +1769,102 @@ export function CalendarioScreen({
   }
 
   return (
-    // The calendar flows with the page on mobile: it scrolls under the floating nav, and the
-    // shell's bottom padding lets its last row scroll clear of it. No clipped inner box.
-    <div className="sol-cal-layout">
-      {/* Title row (row 1 col 1 on desktop; right below Sun/Hoy header on mobile) */}
-      <section className="sol-cal-title-wrap">
-        {titleRow}
-        <p className="sol-cal-summary">
-          {t.t('cal.summaryCounts', { count: summary.count, hours: summary.hours })}{' '}
-          <strong className="sol-cal-summary-amount">{t.money(summary.total)}</strong>{' '}
-          {t.t('cal.projected')}
-        </p>
-      </section>
+    // The top (Sun, month, next guardia) stays pinned. The month, its legend and the filters fill
+    // the rest of the screen (useFitCalendarRows), so the page only scrolls when a warning follows
+    // them; then all of it slides under the next guardia card. No clipped inner box.
+    <div className="sol-cal-layout" data-cal-layout="">
+      <div className="sol-cal-top" data-cal-top="">
+        <section className="sol-cal-title-wrap">
+          {titleRow}
+          <p className="sol-cal-summary">
+            {t.t('cal.summaryCounts', { count: summary.count, hours: summary.hours })}{' '}
+            <strong className="sol-cal-summary-amount">{t.money(summary.total)}</strong>{' '}
+            {t.t('cal.projected')}
+          </p>
+        </section>
 
-      {/* Hero Next Guardia + Desktop Right Rail (directly under month summary on mobile; right col on desktop) */}
-      <aside className="sol-cal-rail">
-        {summary.rateWarning && (
-          <div
-            role="alert"
-            aria-live="polite"
-            style={{
-              marginBottom: 12,
-              padding: '10px 12px',
-              borderRadius: 12,
-              background: 'var(--warn-bg)',
-              border: '1.5px solid var(--warn-line)',
-              color: 'var(--warn-ink)',
-              fontSize: 12.5,
-              fontWeight: 700,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-            }}
-          >
-            <SolIcon name="alert" size={16} sw={2.4} color="var(--warn-ink)" />
-            <span>
-              {t.t('cal.rateWarning', {
-                tipoDia: t.t(`tipoDia.${summary.rateWarning.tipoDia}`),
-                rate: t.money(summary.rateWarning.rate),
-                baseRate: t.money(summary.rateWarning.baseRate),
-                ratio: summary.rateWarning.maxRatio.toFixed(1),
-              })}
-            </span>
-          </div>
-        )}
-        {/* While days are being picked, the bar takes the next guardia's place: the month below stays
+        {/* Next guardia, directly under the month summary */}
+        <aside className="sol-cal-rail">
+          {/* While days are being picked, the bar takes the next guardia's place: the month below stays
             whole and nothing covers the last week. */}
-        {modeBar ||
-          (nextShift ? (
-            <button
-              type="button"
-              className="sol-hero-card"
-              onClick={() => {
-                setPeriod(periodOf(nextShift.guardia.date));
-                setSelectedDate(nextShift.guardia.date);
-                setLockAlert(null);
-              }}
-            >
-              <ClockDial
-                className="sol-hero-dial"
-                mode={nextShift.guardia.jornada}
-                accentColor={nextShift.institution?.color ?? '#FF7A1A'}
-                trackColor="rgba(255, 255, 255, 0.12)"
-                innerBg="var(--hero-bg)"
-              >
-                <span className="sol-hero-hours">
-                  {t.t('guardia.hours', { hours: nextShift.guardia.hours })}
-                </span>
-              </ClockDial>
-              <span className="sol-hero-body">
-                <span className="sol-hero-eyebrow">
-                  {nextEyebrow(nextShift.kind, nextShift.guardia.date)}
-                </span>
-                <span className="sol-hero-title">
-                  <span className="sol-hero-title-icon" aria-hidden="true">
-                    {nextShift.guardia.jornada === 'diurna' ? (
-                      <IconSun size={16} strokeWidth={2.2} />
-                    ) : (
-                      <IconMoon size={16} strokeWidth={2.2} />
-                    )}
-                  </span>
-                  <span>
-                    {`${t.t(`jornada.${nextShift.guardia.jornada}`)} ${nextShift.guardia.start.slice(0, 2)} → ${nextShift.guardia.end.slice(0, 2)}`}
-                  </span>
-                </span>
-                <span className="sol-hero-bottom">
-                  <span className="sol-hero-inst">
-                    <span
-                      className="sol-inst-dot"
-                      style={{ background: nextShift.institution?.color ?? '#FF7A1A' }}
-                    />
-                    {nextShift.institution?.name ?? ''}
-                  </span>
-                  <strong className="sol-hero-amount">{t.money(nextShift.guardia.amount)}</strong>
-                </span>
-              </span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="sol-hero-card sol-hero-card--empty"
-              onClick={() => onNavigate('registro', { date: defaultDateForPeriod(period, today) })}
-            >
-              <ClockDial
-                className="sol-hero-dial"
-                mode="diurna"
-                accentColor="#FF7A1A"
-                trackColor="rgba(255, 255, 255, 0.12)"
-                innerBg="var(--hero-bg)"
-              >
-                <span className="sol-hero-hours">{t.t('guardia.hours', { hours: 12 })}</span>
-              </ClockDial>
-              <span className="sol-hero-body">
-                <span className="sol-hero-eyebrow">{t.t('cal.noUpcoming')}</span>
-                <span className="sol-hero-empty-sub">{t.t('cal.noUpcomingSub')}</span>
-              </span>
-            </button>
-          ))}
-      </aside>
-
-      {/* Calendar body: legend, 7-col grid, mobile institution pills, and optional day drawer */}
-      <div className="sol-cal-body">
-        {/* Legend (Main.dc.html / AEscritorio.dc.html) */}
-        <div className="sol-cal-legend">
-          <span className="sol-cal-legend-item">
-            <IconSun size={13} strokeWidth={2.4} />
-            <span className="sol-legend-mini" aria-hidden="true">
-              <span className="sol-legend-mini-fill" />
-              <span />
-            </span>
-            {t.t('cal.legendDay', { times: '07–19' })}
-          </span>
-          <span className="sol-cal-legend-item">
-            <IconMoon size={13} strokeWidth={2.4} />
-            <span className="sol-legend-mini" aria-hidden="true">
-              <span />
-              <span className="sol-legend-mini-fill" />
-            </span>
-            {t.t('cal.legendNight', { times: '19–07' })}
-          </span>
-          {institutions.map((inst) => {
-            const active = filterInstitutionId === inst.id;
-            const dimmed = filterInstitutionId !== null && !active;
-            return (
+          {modeBar ||
+            (nextShift ? (
               <button
-                key={inst.id}
                 type="button"
-                aria-pressed={active}
-                className={`sol-legend-inst-btn ${active ? 'is-active' : ''} ${dimmed ? 'is-dimmed' : ''}`}
-                onClick={() => setFilterInstitutionId(active ? null : inst.id)}
+                className="sol-hero-card"
+                onClick={() => {
+                  setPeriod(periodOf(nextShift.guardia.date));
+                  setSelectedDate(nextShift.guardia.date);
+                  setLockAlert(null);
+                }}
               >
-                <span className="sol-inst-dot" style={{ background: inst.color }} />
-                <span>{inst.name}</span>
+                <ClockDial
+                  className="sol-hero-dial"
+                  mode={nextShift.guardia.jornada}
+                  accentColor={nextShift.institution?.color ?? '#FF7A1A'}
+                  trackColor="rgba(255, 255, 255, 0.12)"
+                  innerBg="var(--hero-bg)"
+                >
+                  <span className="sol-hero-hours">
+                    {t.t('guardia.hours', { hours: nextShift.guardia.hours })}
+                  </span>
+                </ClockDial>
+                <span className="sol-hero-body">
+                  <span className="sol-hero-eyebrow">
+                    {nextEyebrow(nextShift.kind, nextShift.guardia.date)}
+                  </span>
+                  <span className="sol-hero-title">
+                    <span className="sol-hero-title-icon" aria-hidden="true">
+                      {nextShift.guardia.jornada === 'diurna' ? (
+                        <IconSun size={16} strokeWidth={2.2} />
+                      ) : (
+                        <IconMoon size={16} strokeWidth={2.2} />
+                      )}
+                    </span>
+                    <span>
+                      {`${t.t(`jornada.${nextShift.guardia.jornada}`)} ${nextShift.guardia.start.slice(0, 2)} → ${nextShift.guardia.end.slice(0, 2)}`}
+                    </span>
+                  </span>
+                  <span className="sol-hero-bottom">
+                    <span className="sol-hero-inst">
+                      <span
+                        className="sol-inst-dot"
+                        style={{ background: nextShift.institution?.color ?? '#FF7A1A' }}
+                      />
+                      {nextShift.institution?.name ?? ''}
+                    </span>
+                    <strong className="sol-hero-amount">{t.money(nextShift.guardia.amount)}</strong>
+                  </span>
+                </span>
               </button>
-            );
-          })}
-          <span className="sol-cal-legend-item" style={{ gap: 5 }}>
-            <span className="sol-legend-holiday-num">8</span>
-            {t.t('cal.legendHoliday')}
-          </span>
-        </div>
+            ) : (
+              <button
+                type="button"
+                className="sol-hero-card sol-hero-card--empty"
+                onClick={() =>
+                  onNavigate('registro', { date: defaultDateForPeriod(period, today) })
+                }
+              >
+                <ClockDial
+                  className="sol-hero-dial"
+                  mode="diurna"
+                  accentColor="#FF7A1A"
+                  trackColor="rgba(255, 255, 255, 0.12)"
+                  innerBg="var(--hero-bg)"
+                >
+                  <span className="sol-hero-hours">{t.t('guardia.hours', { hours: 12 })}</span>
+                </ClockDial>
+                <span className="sol-hero-body">
+                  <span className="sol-hero-eyebrow">{t.t('cal.noUpcoming')}</span>
+                  <span className="sol-hero-empty-sub">{t.t('cal.noUpcomingSub')}</span>
+                </span>
+              </button>
+            ))}
+        </aside>
+      </div>
 
+      {/* Calendar body: 7-col grid, legend, institution pills and warnings */}
+      <div className="sol-cal-body">
         {/* Full-width 7-column split-cell grid */}
         <div className="sol-cal-grid-wrap">
           <div className="sol-cal-weekdays" aria-hidden="true">
@@ -2009,35 +1949,109 @@ export function CalendarioScreen({
           </div>
         </div>
 
-        {monthRestStreaks.length > 0 && <div className="sol-cal-rest-alert">{restAlert}</div>}
+        <div data-cal-below="">
+          {/* Legend (Main.dc.html / AEscritorio.dc.html) */}
+          <div className="sol-cal-legend">
+            <span className="sol-cal-legend-item">
+              <IconSun size={13} strokeWidth={2.4} />
+              <span className="sol-legend-mini" aria-hidden="true">
+                <span className="sol-legend-mini-fill" />
+                <span />
+              </span>
+              {t.t('cal.legendDay', { times: '07–19' })}
+            </span>
+            <span className="sol-cal-legend-item">
+              <IconMoon size={13} strokeWidth={2.4} />
+              <span className="sol-legend-mini" aria-hidden="true">
+                <span />
+                <span className="sol-legend-mini-fill" />
+              </span>
+              {t.t('cal.legendNight', { times: '19–07' })}
+            </span>
+            {institutions.map((inst) => {
+              const active = filterInstitutionId === inst.id;
+              const dimmed = filterInstitutionId !== null && !active;
+              return (
+                <button
+                  key={inst.id}
+                  type="button"
+                  aria-pressed={active}
+                  className={`sol-legend-inst-btn ${active ? 'is-active' : ''} ${dimmed ? 'is-dimmed' : ''}`}
+                  onClick={() => setFilterInstitutionId(active ? null : inst.id)}
+                >
+                  <span className="sol-inst-dot" style={{ background: inst.color }} />
+                  <span>{inst.name}</span>
+                </button>
+              );
+            })}
+            <span className="sol-cal-legend-item" style={{ gap: 5 }}>
+              <span className="sol-legend-holiday-num">8</span>
+              {t.t('cal.legendHoliday')}
+            </span>
+          </div>
 
-        {/* Mobile compact institution pills & paint toggle (Main.dc.html lines 104-108) */}
-        <div role="group" aria-label={t.t('cal.filterLabel')} className="sol-cal-filters">
-          {institutions.map((inst) => {
-            const active = filterInstitutionId === inst.id;
-            const dimmed = filterInstitutionId !== null && !active;
-            return (
-              <button
-                key={inst.id}
-                type="button"
-                aria-pressed={active}
-                className={`sol-filter-chip ${active ? 'is-active' : ''} ${dimmed ? 'is-dimmed' : ''}`}
-                onClick={() => setFilterInstitutionId(active ? null : inst.id)}
-              >
-                <span className="sol-inst-dot" style={{ background: inst.color }} />
-                {shortName(inst.name)}
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            aria-pressed={paintMode}
-            className={`sol-filter-chip ${paintMode ? 'is-active' : ''}`}
-            onClick={togglePaintMode}
-          >
-            {t.t('cal.paintModeToggle')}
-          </button>
+          {/* Mobile compact institution pills & paint toggle (Main.dc.html lines 104-108) */}
+          <div role="group" aria-label={t.t('cal.filterLabel')} className="sol-cal-filters">
+            {institutions.map((inst) => {
+              const active = filterInstitutionId === inst.id;
+              const dimmed = filterInstitutionId !== null && !active;
+              return (
+                <button
+                  key={inst.id}
+                  type="button"
+                  aria-pressed={active}
+                  className={`sol-filter-chip ${active ? 'is-active' : ''} ${dimmed ? 'is-dimmed' : ''}`}
+                  onClick={() => setFilterInstitutionId(active ? null : inst.id)}
+                >
+                  <span className="sol-inst-dot" style={{ background: inst.color }} />
+                  {shortName(inst.name)}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              aria-pressed={paintMode}
+              className={`sol-filter-chip ${paintMode ? 'is-active' : ''}`}
+              onClick={togglePaintMode}
+            >
+              {t.t('cal.paintModeToggle')}
+            </button>
+          </div>
         </div>
+
+        {(summary.rateWarning || monthRestStreaks.length > 0) && (
+          <div className="sol-cal-notices" data-cal-notices="">
+            {summary.rateWarning && (
+              <div
+                role="alert"
+                aria-live="polite"
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: 12,
+                  background: 'var(--warn-bg)',
+                  border: '1.5px solid var(--warn-line)',
+                  color: 'var(--warn-ink)',
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                }}
+              >
+                <SolIcon name="alert" size={16} sw={2.4} color="var(--warn-ink)" />
+                <span>
+                  {t.t('cal.rateWarning', {
+                    tipoDia: t.t(`tipoDia.${summary.rateWarning.tipoDia}`),
+                    rate: t.money(summary.rateWarning.rate),
+                    baseRate: t.money(summary.rateWarning.baseRate),
+                    ratio: summary.rateWarning.maxRatio.toFixed(1),
+                  })}
+                </span>
+              </div>
+            )}
+            {restAlert}
+          </div>
+        )}
       </div>
 
       {alertBar && <div className="sol-cal-dock">{alertBar}</div>}

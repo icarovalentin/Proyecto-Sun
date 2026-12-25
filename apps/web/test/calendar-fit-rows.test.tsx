@@ -5,8 +5,9 @@ import { useRef } from 'react';
 import { render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  CAL_CELL_MAX_PX,
-  CAL_CELL_MIN_PX,
+  CAL_CELL_DEFAULT_PX,
+  CAL_CELL_LIMITS,
+  CAL_NOTICE_PEEK_PX,
   fitCalendarCellHeight,
   useFitCalendarRows,
 } from '../src/calendar/useFitCalendarRows';
@@ -14,9 +15,13 @@ import {
 const base = { bottomReserve: 110, rowGap: 3, paddingTop: 6 };
 
 describe('fitCalendarCellHeight', () => {
-  it('keeps the usual size when the month already fits', () => {
+  it('grows the squares to fill a tall screen, up to the limit', () => {
+    // 1000 - 110 - 300 - 6 - 3*4 = 572 for five weeks.
     expect(fitCalendarCellHeight({ ...base, viewportHeight: 1000, gridTop: 300, weeks: 5 })).toBe(
-      CAL_CELL_MAX_PX,
+      114,
+    );
+    expect(fitCalendarCellHeight({ ...base, viewportHeight: 3000, gridTop: 300, weeks: 5 })).toBe(
+      CAL_CELL_LIMITS.max,
     );
   });
 
@@ -27,24 +32,24 @@ describe('fitCalendarCellHeight', () => {
     expect(300 + 6 + height * 6 + 3 * 5).toBeLessThanOrEqual(760 - 110);
   });
 
-  it('never goes below a comfortable tap target on very short screens', () => {
+  it('never goes below the smallest tap target on very short screens', () => {
     expect(fitCalendarCellHeight({ ...base, viewportHeight: 500, gridTop: 300, weeks: 6 })).toBe(
-      CAL_CELL_MIN_PX,
+      CAL_CELL_LIMITS.min,
     );
   });
 
   it('falls back to the usual size without a measurable screen', () => {
     expect(fitCalendarCellHeight({ ...base, viewportHeight: 0, gridTop: 0, weeks: 6 })).toBe(
-      CAL_CELL_MAX_PX,
+      CAL_CELL_DEFAULT_PX,
     );
   });
 });
 
-function Grid({ enabled, weeks }: { enabled: boolean; weeks: number }) {
+function Grid({ enabled, weeks, notice }: { enabled: boolean; weeks: number; notice?: boolean }) {
   const gridRef = useRef<HTMLDivElement>(null);
   useFitCalendarRows(gridRef, enabled, `${weeks}`);
   return (
-    <div className="sol-cal-layout">
+    <div className="sol-cal-layout" data-cal-layout="">
       <div className="sol-cal-grid-wrap" data-testid="wrap">
         <div ref={gridRef} className="sol-cal-grid" data-testid="grid">
           {Array.from({ length: weeks }, (_, i) => (
@@ -52,6 +57,8 @@ function Grid({ enabled, weeks }: { enabled: boolean; weeks: number }) {
           ))}
         </div>
       </div>
+      <div data-cal-below="" />
+      {notice && <div data-cal-notices="" />}
     </div>
   );
 }
@@ -72,13 +79,13 @@ describe('useFitCalendarRows', () => {
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
       this: Element,
     ) {
-      return { top: this === nav ? 658 : 300 } as DOMRect;
+      return { top: this === nav ? 658 : 300, bottom: 400 } as DOMRect;
     });
 
     const { getByTestId } = render(<Grid enabled weeks={6} />);
     // Reserve = 760 - 658 + 8 = 110; rows area = 760 - 110 - 300 - 0 (no gap/padding in jsdom).
     expect(getByTestId('wrap').style.getPropertyValue('--cal-cell-h')).toBe(
-      `${Math.min(CAL_CELL_MAX_PX, Math.floor((760 - 110 - 300) / 6))}px`,
+      `${Math.floor((760 - 110 - 300) / 6)}px`,
     );
     if (innerHeight) Object.defineProperty(window, 'innerHeight', innerHeight);
     else delete (window as { innerHeight?: number }).innerHeight;
@@ -92,19 +99,45 @@ describe('useFitCalendarRows', () => {
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
     });
-    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ top: 300 } as DOMRect);
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({
+      top: 300,
+      bottom: 400,
+    } as DOMRect);
 
     const { getByTestId } = render(<Grid enabled weeks={6} />);
     // No floating bar: reserve is 16; rows area = 700 - 16 - 300.
     expect(getByTestId('wrap').style.getPropertyValue('--cal-cell-h')).toBe(
-      `${Math.min(CAL_CELL_MAX_PX, Math.floor((700 - 16 - 300) / 6))}px`,
+      `${Math.floor((700 - 16 - 300) / 6)}px`,
     );
     vi.unstubAllGlobals();
     if (innerHeight) Object.defineProperty(window, 'innerHeight', innerHeight);
     else delete (window as { innerHeight?: number }).innerHeight;
   });
 
-  it('leaves the squares alone on desktop', () => {
+  it('leaves room for the legend, and for the start of a warning when there is one', () => {
+    vi.stubGlobal('visualViewport', {
+      height: 700,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    });
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      return { top: 300, bottom: this.hasAttribute('data-cal-below') ? 460 : 400 } as DOMRect;
+    });
+    const height = (notice: boolean) => {
+      const view = render(<Grid enabled weeks={6} notice={notice} />);
+      const value = view.getByTestId('wrap').style.getPropertyValue('--cal-cell-h');
+      view.unmount();
+      return value;
+    };
+    // No floating bar: 16. The legend and filters take 60 under the grid.
+    expect(height(false)).toBe(`${Math.floor((700 - 16 - 60 - 300) / 6)}px`);
+    expect(height(true)).toBe(`${Math.floor((700 - 16 - 60 - CAL_NOTICE_PEEK_PX - 300) / 6)}px`);
+    vi.unstubAllGlobals();
+  });
+
+  it('leaves the squares alone when it is off', () => {
     const { getByTestId } = render(<Grid enabled={false} weeks={6} />);
     expect(getByTestId('wrap').style.getPropertyValue('--cal-cell-h')).toBe('');
   });
