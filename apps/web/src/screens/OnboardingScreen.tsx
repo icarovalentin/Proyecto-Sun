@@ -13,6 +13,7 @@ import {
 } from '@sun/core';
 import { Rich, SolBtn, SolIcon, SolLink } from '../components/Overlays';
 import { useDirtyForm } from '../pwa/swUpdate';
+import { SESSION_NOT_SAVED } from '../data/auth';
 import { useSun } from '../data/SunContext';
 import { ValidationException } from '../data/store';
 import { weekStripFor } from '../guardias/registroModel';
@@ -483,7 +484,12 @@ export function OnboardingScreen({
       try {
         const res = await auth.signUpWithEmail(clean, password);
         if (!res.ok) {
-          setAccountError(t.t('cuenta.errorSignUp'));
+          // The account exists; only this device could not keep the session, so say that.
+          setAccountError(
+            t.t(
+              res.message === SESSION_NOT_SAVED ? 'cuenta.sessionNotSaved' : 'cuenta.errorSignUp',
+            ),
+          );
         } else if (res.needsConfirmation) {
           onOpenAccount?.('confirmar', clean);
         } else {
