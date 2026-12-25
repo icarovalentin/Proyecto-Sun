@@ -9,6 +9,7 @@ describe('team notices mail', () => {
       notices: [
         {
           id: 'n1',
+          clash: true,
           kind: 'shift_changed',
           data: {
             role: 'Médico/a',
@@ -29,6 +30,7 @@ describe('team notices mail', () => {
       'Viernes, 25 de diciembre, 07:00 a 19:00 · Médico/a · antes: Jueves, 24 de diciembre, 07:00 a 19:00',
     );
     expect(mail.text).toContain('Jueves, 31 de diciembre · Nocturna · Médico/a');
+    expect(mail.text.match(/ya tenés otra guardia en ese horario/g)).toHaveLength(1);
     expect(mail.html).not.toContain('<b>Beto');
   });
 });

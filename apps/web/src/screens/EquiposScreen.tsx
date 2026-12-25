@@ -68,16 +68,28 @@ import {
   ApplicationsPanel,
   MonthPeople,
   NoticesSheet,
+  TeamDot,
   TeamNowCard,
   TeamsSheet,
   TeamTodo,
 } from '../equipos/TeamBoard';
+import { ClashDialog } from '../equipos/ClashNotice';
+import {
+  clashesWith,
+  personalSlots,
+  rangeOfShift,
+  rangeOfTimes,
+  teamSlots,
+  type BusySlot,
+} from '../equipos/clashes';
+import { useMyTeamShifts } from '../equipos/useMyTeamShifts';
 import { eqControlBtn } from '../equipos/TeamControls';
 import {
   activeRoles,
   coverageOf,
   freePlaces,
   payFor,
+  TURN_HOURS,
   pendingApplications,
   type TeamRules,
 } from '../equipos/teamPlanning';
@@ -383,6 +395,11 @@ export function EquiposScreen({
   );
   const [daySheet, setDaySheet] = useState<IsoDate | null>(null);
   const [noticesOpen, setNoticesOpen] = useState(false);
+  const myTeamShifts = useMyTeamShifts(!previewOnly);
+  const [clashAsk, setClashAsk] = useState<{
+    slots: readonly BusySlot[];
+    go: () => void;
+  } | null>(null);
   const [teamsOpen, setTeamsOpen] = useState(false);
   const [swapShift, setSwapShift] = useState<TeamShift | null>(null);
 
@@ -716,6 +733,20 @@ export function EquiposScreen({
       free: freePlaces(coverageOf(rules, date), isAdmin ? null : myMember?.roleId),
     }))
     .filter((d) => d.free > 0);
+  // Only on this device: nobody else in the team learns about my other guardias.
+  const taken = [
+    ...personalSlots(state.guardias, state.institutions),
+    ...teamSlots(myTeamShifts.filter((s) => s.teamId !== snapshot?.team?.id)),
+  ];
+  const myClashDates = (snapshot?.shifts ?? [])
+    .filter(
+      (s) =>
+        s.memberId === myMember?.id &&
+        Date.parse(s.endsAt) > Date.now() &&
+        clashesWith([rangeOfShift(s)], taken).length > 0,
+    )
+    .map((s) => asuncionDateOf(s.startsAt))
+    .sort();
   const goToDay = (date: IsoDate) => {
     setSelectedDate(date);
     setPeriod(periodOf(date));
@@ -917,6 +948,19 @@ export function EquiposScreen({
     return true;
   };
 
+  const handleColor = async (color: string) => {
+    if (!activeTeam || !api?.setColor) return;
+    setBusy(true);
+    try {
+      await api.setColor(activeTeam.id, color);
+      await loadSnapshot(activeTeam.id, { background: true });
+    } catch (err) {
+      setErrorCode(classifyEquiposError(err).code);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const openShiftSheet = (start: ShiftSheetStart) => {
     setSheetError(null);
     setShiftSheet(start);
@@ -959,7 +1003,18 @@ export function EquiposScreen({
     }
   };
 
-  const handleApply = async (date: IsoDate, turn: TeamTurn, roleId: string) => {
+  const handleApply = async (
+    date: IsoDate,
+    turn: TeamTurn,
+    roleId: string,
+    clashAccepted = false,
+  ) => {
+    const hours = TURN_HOURS[turn];
+    const slots = clashesWith([rangeOfTimes(date, hours.start, hours.end)], taken);
+    if (!clashAccepted && slots.length > 0) {
+      setClashAsk({ slots, go: () => void handleApply(date, turn, roleId, true) });
+      return;
+    }
     if (await act('apply', { date, turn, roleId })) setStatusBanner(t.t('equipos.requestSent'));
   };
 
@@ -1007,8 +1062,15 @@ export function EquiposScreen({
     await loadSnapshot(activeTeam.id);
   };
 
-  const handleResolveSwap = async (swapId: string, accept: boolean) => {
+  const handleResolveSwap = async (swapId: string, accept: boolean, clashAccepted = false) => {
     if (!activeTeam) return;
+    const swap = snapshot?.swaps.find((s) => s.id === swapId);
+    const shift = snapshot?.shifts.find((s) => s.id === swap?.shiftId);
+    const slots = accept && shift ? clashesWith([rangeOfShift(shift)], taken) : [];
+    if (!clashAccepted && slots.length > 0) {
+      setClashAsk({ slots, go: () => void handleResolveSwap(swapId, accept, true) });
+      return;
+    }
     const res = await runAction(
       `resolve_swap:${activeTeam.id}:${swapId}:${accept}`,
       'resolve_swap',
@@ -1107,6 +1169,7 @@ export function EquiposScreen({
             <span
               style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1.2, color: 'var(--sol-ink)' }}
             >
+              <TeamDot color={activeTeam.color} />{' '}
               {t.t(isAdmin ? 'equipos.eyebrowAdmin' : 'equipos.eyebrowMember')}
             </span>
           )}
@@ -1378,6 +1441,18 @@ export function EquiposScreen({
                 },
               ].filter((item) => item.count > 0)}
             />
+            {myClashDates.length > 0 && (
+              <SolBanner
+                kind="bad"
+                icon="alert"
+                margin="0px"
+                title={t.t('clash.title')}
+                action={t.t('equipos.clashSee')}
+                onAction={() => goToDay(myClashDates[0]!)}
+              >
+                {t.t('equipos.clashUpcoming', { count: myClashDates.length })}
+              </SolBanner>
+            )}
             {isAdmin &&
               tab !== 'team' &&
               snapshot.roles &&
@@ -1519,6 +1594,7 @@ export function EquiposScreen({
                     setSheetError(null);
                     setDaySheet(date);
                   }}
+                  taken={taken}
                   onApply={(date, turn, roleId) => void handleApply(date, turn, roleId)}
                   onWithdraw={(applicationId) => void act('cancel_application', { applicationId })}
                   onOpenRequests={() => setTab('swaps')}
@@ -1569,6 +1645,7 @@ export function EquiposScreen({
                   myMember={myMember}
                   isAdmin={isAdmin}
                   busy={busy}
+                  taken={taken}
                   onResolve={(swapId, accept) => void handleResolveSwap(swapId, accept)}
                   onCancel={(swapId) => void handleCancelSwap(swapId)}
                 />
@@ -1620,7 +1697,9 @@ export function EquiposScreen({
                     key={activeTeam.name}
                     t={t}
                     name={activeTeam.name}
+                    color={activeTeam.color}
                     busy={busy}
+                    onColor={(color) => void handleColor(color)}
                     onSave={(name) => void act('rename_team', { name })}
                   />
                   {teamPanel('exit')}
@@ -1749,6 +1828,7 @@ export function EquiposScreen({
           currentUserId={currentUser.id}
           busy={busy}
           error={sheetError}
+          taken={taken}
           onSubmit={(draft) => void handleSaveShift(draft)}
           onClose={() => setShiftSheet(null)}
         />
@@ -1798,10 +1878,23 @@ export function EquiposScreen({
           notices={notices}
           members={snapshot.members}
           currentUserId={currentUser.id}
+          taken={taken}
           emailOn={snapshot.emailNotices ?? true}
           busy={busy}
           onEmail={(enabled) => void act('set_email', { enabled })}
           onClose={() => setNoticesOpen(false)}
+        />
+      )}
+
+      {clashAsk && (
+        <ClashDialog
+          t={t}
+          slots={clashAsk.slots}
+          onConfirm={() => {
+            setClashAsk(null);
+            clashAsk.go();
+          }}
+          onClose={() => setClashAsk(null)}
         />
       )}
 

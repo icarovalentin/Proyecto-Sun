@@ -4,8 +4,12 @@ import { tinyName } from '../ui/names';
 import type { MyTeamShift } from './equiposClient';
 import { asuncionDateOf, asuncionTimeOf } from './equiposModel';
 
-/** The team's sun, in every place where a guardia comes from a team. */
+/** The team's sun, until its admin chooses another color. */
 export const TEAM_SHIFT_COLOR = '#FF7A1A';
+
+export function teamColor(color: string | null | undefined): string {
+  return color && /^#[0-9a-f]{6}$/i.test(color) ? color : TEAM_SHIFT_COLOR;
+}
 
 export interface CalendarTeamShift extends MyTeamShift {
   date: IsoDate;
@@ -36,7 +40,7 @@ function groups(shifts: readonly CalendarTeamShift[]): CalendarInstitution[] {
       byTeam.set(s.teamId, {
         id: `team:${s.teamId}`,
         name: s.teamName,
-        color: TEAM_SHIFT_COLOR,
+        color: teamColor(s.teamColor),
         count: 1,
       });
   }
