@@ -69,6 +69,11 @@ function row(cells: readonly (string | number)[]): string {
   return cells.map((cell) => escapeCsvCell(String(cell))).join(';');
 }
 
+/** Hours with a decimal comma: es-PY spreadsheets turn "7.5" into a date or into 75. */
+function hoursCell(hours: number): string {
+  return String(Math.round(hours * 100) / 100).replace('.', ',');
+}
+
 function scopeFor(filters: CsvExportFilters): { key: string; filename: string } {
   if (filters.range === 'all') return { key: 'all', filename: 'todo' };
   if (filters.range === 'month') {
@@ -144,7 +149,7 @@ export function exportGuardiasCsv(data: CsvExportData, filters: CsvExportFilters
       guardiaTipo(guardia),
       guardia.start,
       guardia.end,
-      guardia.hours,
+      hoursCell(guardia.hours),
       guardia.holidayName ?? (guardia.tipoDia === 'feriado' ? 'feriado' : ''),
       formatMoney(guardia.amount, currency),
       batch?.status ?? '',
@@ -178,7 +183,7 @@ export function exportCobrosCsv(data: CsvExportData, filters: CsvExportFilters):
       batch.period,
       names.get(batch.institutionId) ?? batch.institutionId,
       batch.count,
-      batch.hours,
+      hoursCell(batch.hours),
       formatMoney(batch.total, currency),
       batch.dueDate,
       batch.status,

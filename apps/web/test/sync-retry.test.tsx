@@ -3,7 +3,8 @@ import '@testing-library/jest-dom/vitest';
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
-import { SunDatabase, type RemoteStore, type SupabaseClient } from '@sun/data';
+import { PushRejectedError, SunDatabase, type RemoteStore, type SupabaseClient } from '@sun/data';
+import { DEFAULT_TIMES } from '@sun/core';
 import { SunProvider, useSun } from '../src/data/SunContext';
 import type { AuthController, AuthUser } from '../src/data/auth';
 
@@ -94,5 +95,58 @@ describe('automatic sync after a failure', () => {
       document.dispatchEvent(new Event('visibilitychange'));
     });
     await waitFor(() => expect(server.rounds()).toBe(before + 1));
+  });
+
+  it('does not keep syncing over a change the server refused', async () => {
+    let rounds = 0;
+    const remote: RemoteStore = {
+      async push(entity) {
+        throw new PushRejectedError(entity, '23514');
+      },
+      async pull(entity) {
+        if (entity === 'profiles') rounds++;
+        return { rows: [], cursor: null };
+      },
+    };
+    let save: (() => Promise<unknown>) | undefined;
+    function Probe() {
+      const { sync, state, store } = useSun();
+      save = () =>
+        store.saveInstitution({
+          name: 'Clínica del Sol',
+          color: '#D6336C',
+          rates: {
+            diurna: { semana: 600_000, finde: 700_000, feriado: 800_000 },
+            nocturna: { semana: 650_000, finde: 750_000, feriado: 850_000 },
+          },
+          times: DEFAULT_TIMES,
+          diaPago: 10,
+        });
+      return (
+        <output
+          data-testid="sync"
+          data-status={sync.status}
+          data-pending={state.pendingChanges}
+          data-rejected={state.rejectedChanges}
+        />
+      );
+    }
+    render(
+      <SunProvider auth={signedInAuth(A)} remote={remote} retryDelaysMs={[30, 30]}>
+        <Probe />
+      </SunProvider>,
+    );
+    const probe = () => screen.getByTestId('sync');
+    await waitFor(() => expect(probe()).toHaveAttribute('data-status', 'synced'));
+    await act(async () => {
+      await save!();
+    });
+    await waitFor(() => expect(probe()).not.toHaveAttribute('data-rejected', '0'), {
+      timeout: 5000,
+    });
+    expect(probe().dataset.pending).toBe(probe().dataset.rejected);
+    const settled = rounds;
+    await new Promise((done) => setTimeout(done, 2500));
+    expect(rounds).toBe(settled);
   });
 });

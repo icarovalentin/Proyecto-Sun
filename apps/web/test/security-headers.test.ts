@@ -58,6 +58,8 @@ describe('F0-9 release security headers and CI audit', () => {
     expect(headers.get('X-Content-Type-Options')).toBe('nosniff');
     expect(headers.get('X-Frame-Options')).toBe('DENY');
     expect(headers.get('Referrer-Policy')).toBe('no-referrer');
+    expect(headers.get('Cross-Origin-Opener-Policy')).toBe('same-origin');
+    expect(headers.get('Permissions-Policy')).toContain('microphone=()');
 
     const cspValue = headers.get('Content-Security-Policy');
     expect(cspValue).toBeTruthy();
@@ -83,12 +85,14 @@ describe('F0-9 release security headers and CI audit', () => {
         "'self'",
         'data:',
         'blob:',
-        'https://*.supabase.co',
-        'wss://*.supabase.co',
+        'https://jmwykvyumdgeebaefmkx.supabase.co',
+        'wss://jmwykvyumdgeebaefmkx.supabase.co',
         'https://*.ingest.sentry.io',
         'https://*.ingest.us.sentry.io',
       ]),
     );
+    // Any other Supabase project is somebody else's: an injected script must not reach it.
+    expect(cspValue).not.toContain('*.supabase.co');
     expect(csp.get('worker-src')).toEqual(["'self'"]);
     expect(csp.get('manifest-src')).toEqual(["'self'"]);
     expect(csp.get('frame-src')).toEqual(["'none'"]);

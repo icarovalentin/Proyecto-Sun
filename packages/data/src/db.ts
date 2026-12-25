@@ -44,6 +44,11 @@ export interface OutboxItem {
   entity: UserEntity;
   id: string;
   queuedAt: string;
+  /**
+   * When the server last refused this row. It stays queued and counted, but it no longer holds back
+   * the other changes: it is sent again after an edit or after REJECTED_RETRY_MS.
+   */
+  rejectedAt?: string;
 }
 
 /** A local version that lost a last-write-wins merge ("recuperados"). */

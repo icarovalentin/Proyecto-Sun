@@ -88,6 +88,19 @@ describe('CSV guardias export', () => {
     expect(file.content.replaceAll('\r\n', '')).not.toContain('\n');
   });
 
+  it('writes hours with a decimal comma and no float noise', () => {
+    const guardias = exportGuardiasCsv(
+      { ...data, guardias: [guardia({ hours: 7.5 })] },
+      { range: 'all' },
+    );
+    expect(guardias.content).toContain(';19:00;7,5;');
+    const cobros = exportCobrosCsv(
+      { ...data, batches: [batch({ hours: 0.1 + 0.2 })] },
+      { range: 'all' },
+    );
+    expect(cobros.content).toContain(';2;0,3;');
+  });
+
   it('filters by year and optional institution while excluding deleted guardias', () => {
     const file = exportGuardiasCsv(data, { range: 'year', year: '2027', institutionId: 'inst-2' });
     expect(file.filename).toBe('sun-guardias-2027.csv');

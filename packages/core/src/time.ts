@@ -95,13 +95,21 @@ export function startMinute(date: IsoDate, start: HHMM): number {
 
 /** The civil date "today" in a time zone, e.g. America/Asuncion. */
 export function todayIn(timeZone: string, now: Date = new Date()): IsoDate {
-  const f = new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  });
-  return f.format(now);
+  // Read the parts instead of a formatted string: the order and separators of a locale have
+  // changed between browser versions.
+  const values = new Map(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      calendar: 'gregory',
+      numberingSystem: 'latn',
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+    })
+      .formatToParts(now)
+      .map((part) => [part.type, Number(part.value)]),
+  );
+  return makeDate(values.get('year')!, values.get('month')!, values.get('day')!);
 }
 
 export function pad2(n: number): string {
