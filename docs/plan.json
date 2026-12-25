@@ -1,6 +1,6 @@
 {
  "project": "Sun Shift",
- "updated": "2026-12-24",
+ "updated": "2026-12-25",
  "statuses": [
   {
    "id": "backlog",
@@ -750,8 +750,8 @@
    "id": "V2-1",
    "phase": "V2",
    "title": "Equipos para instituições",
-   "what": "Função paga desde o início: admin cria e convida por link, calendário institucional, troca de guardias, fechamento do mês. Pedido do Icaro (18/12/2026): terminar e deixar pronta, mas ainda bloqueada e sem uso (flag VITE_SUN_EQUIPOS_V2 desligada). Conferido: banco e as 4 funções planejadas já existiam. Faltava nome dos membros, quitar membro, sair e arquivar equipe e quitar guardia: tela no PR de gestão; banco na migração teams_completion, que espera aplicação (I-10). Acesso comercial pausado (P-19).",
-   "doneWhen": "Tela e migração teams_completion na main e testadas, com a aba ainda bloqueada. Liberar só com decisão do Icaro sobre cobrança.",
+   "what": "Função paga por quem mantém a equipe; os membros entram grátis (Icaro, 25/12/2026). Preço: ₲ 500.000 por ano + ₲ 10.000 por mês por pessoa convidada. Admin cria e convida por link, calendário da equipe, troca de guardias, fechamento do mês; as guardias da equipe aparecem no calendário pessoal de cada um. Três meios de pagamento: transferência com ativação manual (primeiro), cartão/QR pelo site e Google Play no Android.",
+   "doneWhen": "Migração teams_completion_plan aplicada, aba liberada e os três meios de pagamento funcionando.",
    "status": "andamento"
   },
   {
@@ -1010,7 +1010,7 @@
    "title": "Monetização",
    "suggestion": "Divergência. Especificação: MVP 100% grátis e só Equipos é pago (v2). Ideia de hoje: sincronização automática ou Nuvem paga.",
    "status": "decidida",
-   "answer": "Tudo grátis. Equipos é pago desde o princípio: a aba existe no menu desde a v1.0, e a função é construída depois, talvez junto com outras funções cobradas."
+   "answer": "Tudo grátis. Equipos é pago desde o princípio: a aba existe no menu desde a v1.0, e a função é construída depois, talvez junto com outras funções cobradas. Atualizado em 25/12/2026: Equipos liberado, pago por quem mantém a equipe."
   },
   {
    "id": "D16",
@@ -1035,9 +1035,9 @@
   },
   {
    "id": "D-equipos-bloqueado",
-   "title": "Equipos bloqueado e congelado",
+   "title": "Equipos liberado e pago por quem mantém a equipe",
    "status": "decidida",
-   "answer": "Icaro, 15/12/2026: a aba Equipos continua bloqueada com aviso no app e não pode ser usada. O código já escrito fica congelado até nova decisão; não liberar nem expandir. 18/12/2026: Icaro pediu terminar Equipos e deixá-lo pronto, ainda bloqueado e sem uso.",
+   "answer": "Icaro, 15/12/2026: a aba Equipos continua bloqueada com aviso no app e não pode ser usada. O código já escrito fica congelado até nova decisão; não liberar nem expandir. 18/12/2026: Icaro pediu terminar Equipos e deixá-lo pronto, ainda bloqueado e sem uso. 25/12/2026: Icaro pediu terminar e liberar no app, só com pagamento. Paga quem mantém a equipe; os membros não pagam. Preço: ₲ 500.000 por ano + ₲ 10.000 por mês por pessoa. Meios: transferência, cartão/QR pelo site e Google Play. Pagopar foi descartado pelo Icaro (agora é uPay/ueno).",
    "suggestion": ""
   },
   {
@@ -1140,12 +1140,12 @@
   },
   {
    "id": "I-10",
-   "title": "Aplicar a migração de Equipos no Supabase",
+   "title": "Autorizar a migração de Equipos e passar os dados da transferência",
    "status": "aberto",
    "unblocks": [
     "V2-1"
    ],
-   "step": "Uns 2 minutos, no PC. Abra o PR 198 no GitHub (Equipos: migração teams_completion), aba Files changed, e copie todo o arquivo supabase/migrations/20261218000000_teams_completion.sql. No Supabase do Sun, abra SQL Editor, cole e clique em Run. Ele só acrescenta funções e uma coluna em Equipos, que segue bloqueado no app. Depois avise aqui; o Claude registra a migração e mescla o PR."
+   "step": "Uns 5 minutos. No projeto Sun no Claude, autorize aplicar a migração teams_completion_plan no Supabase e mande os dados bancários que o app vai mostrar para transferência (banco, conta, titular, documento e um contato para o comprovante). O Claude aplica, registra e libera a aba."
   },
   {
    "id": "I-11",
@@ -1173,6 +1173,15 @@
     "V2-3"
    ],
    "step": "Resolvido em 23/12: a pedido do Icaro, o Robin aplicou a migração no Supabase e conferiu a tabela, as regras de acesso e os totais dos dados existentes. Falta testar com sincronização real antes de ligar a função no app."
+  },
+  {
+   "id": "I-14",
+   "title": "Preparar a venda do plano pelo site e no Google Play",
+   "status": "aberto",
+   "unblocks": [
+    "V2-1"
+   ],
+   "step": "Google Play: em Play Console, criar o perfil de pagamentos com a conta bancária. Pelo site: escolher o provedor (o Claude leva as opções no projeto; Pagopar está descartado) e abrir a conta de comércio. As chaves entram direto nos segredos do Supabase, nunca no chat."
   }
  ],
  "paused": [
@@ -1369,9 +1378,9 @@
   {
    "id": "P-19",
    "title": "Equipos: acesso comercial (plano pago)",
-   "status": "pausado",
+   "status": "resolvido",
    "since": "2026-12-18",
-   "reason": "Equipos é pago desde o início, mas ainda não há preço nem forma de cobrança; sem isso não dá para verificar quem pode criar equipe.",
+   "reason": "Equipos é pago desde o início, mas ainda não há preço nem forma de cobrança; sem isso não dá para verificar quem pode criar equipe. Resolvido em 25/12/2026: o Icaro definiu preço e meios de pagamento.",
    "unblock": "Decisão do Icaro sobre preço e forma de cobrança de Equipos.",
    "items": [
     "V2-1"
@@ -1424,6 +1433,10 @@
   }
  ],
  "log": [
+  {
+   "date": "2026-12-25",
+   "text": "V2-1 Equipos (pedido do Icaro, 25/12): pronto para liberar, pago só por quem mantém a equipe. O servidor recusa criar equipe, convidar, atribuir guardia e fechar o mês sem plano ativo, e limita os convites às pessoas pagas; ver, trocar guardias e sair seguem funcionando se o plano vence. Folha do plano com o total e pedido de pagamento por transferência com código (no Android, só avisa que o plano se contrata pela web, por regra do Google Play). As guardias da equipe aparecem no calendário pessoal, sem somar em Finanzas. Migração teams_completion_plan (troca a do PR #198) testada em Postgres 16 local, ida e volta. O pagamento por cartão/QR pelo site e o Google Play vêm depois (I-14)."
+  },
   {
    "date": "2026-12-24",
    "text": "Na web (Chrome no Android ou no computador), o botão Voltar com uma folha aberta, como \"Exportar planilla\" em Ajustes, agora fecha só a folha e fica na página; antes levava ao calendário. Vale igual para todas as folhas, como no app Android. Enquanto uma folha que fecha está aberta, há uma entrada a mais no histórico para a mesma página; ela sai quando a última folha fecha, e abrir outra página ou trocar de aba a partir da folha não deixa entrada sobrando. Uma folha salvando continua aberta e o Voltar seguinte ainda é dela; uma folha que não fecha deixa o Voltar para a página."

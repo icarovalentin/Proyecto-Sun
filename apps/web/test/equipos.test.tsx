@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { SunDatabase } from '@sun/data';
 import { SunApp } from '../src/App';
@@ -45,6 +45,12 @@ function createFakeAuthController(user: AuthUser | null, configured = true): Aut
     deleteAccount: async () => ({ ok: true }),
   };
 }
+
+// The locked screen that comes back if Equipos is turned off.
+vi.mock('../src/features', async (load) => ({
+  ...(await load<typeof import('../src/features')>()),
+  EQUIPOS_ENABLED: false,
+}));
 
 describe('EquiposScreen (F1-10)', () => {
   it('renders Solsticio AEquipos card, feature list and persists notify interest offline', async () => {

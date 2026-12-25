@@ -1,3 +1,5 @@
+import { EQUIPOS_ENABLED } from './features';
+
 /** Top-level 5 navigation tabs matching Main.dc.html & AEscritorio.dc.html. */
 export type TabRoute = 'resumen' | 'finanzas' | 'calendario' | 'equipos' | 'perfil';
 
@@ -110,7 +112,7 @@ export function routeHref(route: AppRoute): string {
   return `#/${route}`;
 }
 
-export const equiposV2Enabled = import.meta.env.VITE_SUN_EQUIPOS_V2 === 'true';
+export const equiposV2Enabled = EQUIPOS_ENABLED;
 
 export function equiposInviteFromHash(hash: string): string | null {
   if (parseHashRoute(hash) !== 'equipos') return null;

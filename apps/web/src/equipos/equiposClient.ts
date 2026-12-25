@@ -21,7 +21,7 @@ export interface TeamMember {
   userId: string | null;
   role: TeamRole;
   createdAt: string;
-  /** Profile name shared with the team; absent before the teams_completion migration. */
+  /** Profile name shared with the team; absent before the teams_completion_plan migration. */
   displayName?: string | null;
   /** Set when the member was removed or left; the row stays for shift and payment history. */
   removedAt?: string | null;
@@ -67,7 +67,51 @@ export interface TeamPaymentOrder {
   createdAt: string;
 }
 
+/** The signed-in person's own plan. Only whoever runs a team pays; members never do. */
+export interface TeamPlan {
+  active: boolean;
+  activeUntil: string | null;
+  seats: number;
+  seatsUsed: number;
+}
+
+/** Current price, kept on the server: a base per period plus an amount per person per month. */
+export interface TeamPlanOffer {
+  currency: string;
+  base: number;
+  perSeatMonth: number;
+  days: number;
+  /** Bank details for a transfer; null while transfers are not offered. */
+  transferInfo?: string | null;
+}
+
+export type PlanPaymentMethod = 'transfer';
+
+/** A payment the person asked for and that is not confirmed yet. */
+export interface TeamPlanOrder {
+  code: string;
+  amount: number;
+  seats: number;
+  method: string;
+}
+
+/** One of my guardias in any of my teams, for the personal calendar. */
+export interface MyTeamShift {
+  id: string;
+  teamId: string;
+  teamName: string;
+  role: string;
+  startsAt: string;
+  endsAt: string;
+  amount: number;
+}
+
 export interface TeamSnapshot {
+  /** Absent before the teams_completion_plan migration. */
+  plan?: TeamPlan;
+  planOffer?: TeamPlanOffer | null;
+  planOrder?: TeamPlanOrder | null;
+  teamPlanActive?: boolean | null;
   teams: TeamSummary[];
   team: TeamDetail | null;
   members: TeamMember[];
@@ -118,7 +162,7 @@ export interface TeamActionResults {
   cancel_shift: { shiftId: string; cancelled: true };
 }
 
-/** Actions served by `sun_team_manage` (migration teams_completion); the rest go to `sun_team_action`. */
+/** Actions served by `sun_team_manage` (migration teams_completion_plan); the rest go to `sun_team_action`. */
 export const MANAGE_ACTIONS: ReadonlySet<TeamActionName> = new Set<TeamActionName>([
   'remove_member',
   'leave_team',
@@ -140,6 +184,8 @@ export type EquiposErrorCode =
   | 'PENDING_SWAPS'
   | 'MEMBER_HAS_SHIFTS'
   | 'ADMIN_MUST_TRANSFER'
+  | 'PLAN_REQUIRED'
+  | 'SEATS_FULL'
   | 'IDEMPOTENCY_KEY_REUSED'
   | 'UNKNOWN_ACTION'
   | 'OFFLINE'
@@ -161,6 +207,8 @@ export interface EquiposApi {
     action: A,
     payload: TeamActionPayloads[A],
   ): Promise<TeamActionResults[A]>;
+  /** Asks to pay the plan; the server sets the amount. */
+  orderPlan?(seats: number, method: PlanPaymentMethod): Promise<TeamPlanOrder>;
 }
 
 const KNOWN_CODES: readonly EquiposErrorCode[] = [
@@ -174,6 +222,8 @@ const KNOWN_CODES: readonly EquiposErrorCode[] = [
   'PENDING_SWAPS',
   'MEMBER_HAS_SHIFTS',
   'ADMIN_MUST_TRANSFER',
+  'PLAN_REQUIRED',
+  'SEATS_FULL',
   'UNAUTHENTICATED',
   'NOT_FOUND',
   'FORBIDDEN',
@@ -273,6 +323,17 @@ export function createSupabaseEquiposApi(client: SupabaseClient): EquiposApi {
       });
       if (error) throw classifyEquiposError(error);
       return data as TeamSnapshot;
+    },
+    async orderPlan(seats, method) {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        throw new EquiposError('OFFLINE', 'offline');
+      }
+      const { data, error } = await client.rpc('sun_team_plan_order', {
+        p_seats: seats,
+        p_method: method,
+      });
+      if (error) throw classifyEquiposError(error);
+      return data as TeamPlanOrder;
     },
     async action(action, payload) {
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {

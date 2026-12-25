@@ -14,6 +14,8 @@ import type {
   EquiposErrorCode,
   TeamClosing,
   TeamMember,
+  TeamPlan,
+  TeamPlanOffer,
   TeamShift,
   TeamSnapshot,
   TeamSwap,
@@ -261,6 +263,10 @@ export function equiposErrorMessageKey(code: EquiposErrorCode): string {
       return 'equipos.err.memberHasShifts';
     case 'ADMIN_MUST_TRANSFER':
       return 'equipos.err.adminMustTransfer';
+    case 'PLAN_REQUIRED':
+      return 'equipos.err.planRequired';
+    case 'SEATS_FULL':
+      return 'equipos.err.seatsFull';
     case 'IDEMPOTENCY_KEY_REUSED':
       return 'equipos.err.idempotency';
     case 'UNKNOWN_ACTION':
@@ -270,4 +276,34 @@ export function equiposErrorMessageKey(code: EquiposErrorCode): string {
     default:
       return 'equipos.err.unknown';
   }
+}
+
+export interface PlanQuote {
+  base: number;
+  /** People charged: everyone in a full period, only the new ones when adding to a running plan. */
+  people: number;
+  months: number;
+  total: number;
+}
+
+const DAY_MS = 86_400_000;
+
+/**
+ * What the next payment costs. Same rule as `sun_team_plan_order`, which sets the real amount: with
+ * more than 60 days left, adding people charges only the new ones for the months left.
+ */
+export function planQuote(
+  offer: TeamPlanOffer,
+  plan: TeamPlan | undefined,
+  seats: number,
+  nowMs: number,
+): PlanQuote {
+  const left = plan?.activeUntil ? Date.parse(plan.activeUntil) - nowMs : 0;
+  const adding = left > 60 * DAY_MS && seats > (plan?.seats ?? 0);
+  const base = adding ? 0 : offer.base;
+  const people = adding ? seats - (plan?.seats ?? 0) : seats;
+  const months = adding
+    ? Math.ceil(left / DAY_MS / 30.4)
+    : Math.max(1, Math.round(offer.days / 30.4));
+  return { base, people, months, total: base + offer.perSeatMonth * months * people };
 }

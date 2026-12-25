@@ -73,6 +73,9 @@ import { useMonthSwipe } from '../calendar/useMonthSwipe';
 import { useDayHoldDrag, type DayHalf } from '../calendar/useDayHoldDrag';
 import { MonthPicker } from '../calendar/MonthPicker';
 import type { CalendarCell } from '../calendar/calendarModel';
+import { calendarTeamShifts, withTeamShifts } from '../equipos/calendarTeamShifts';
+import { TeamShiftCards } from '../equipos/TeamShiftCards';
+import { useMyTeamShifts } from '../equipos/useMyTeamShifts';
 
 const WEEKDAY_DATES = weekStripFor('2026-12-01');
 /** How long the ref 52 conflict notice stays on screen. */
@@ -283,7 +286,13 @@ export function CalendarioScreen({
     [institutions],
   );
 
-  const cells = useMemo(
+  const myTeamShifts = useMyTeamShifts();
+  // An institution filter shows only that institution, so the team guardias step aside.
+  const teamShifts = useMemo(
+    () => (filterInstitutionId ? [] : calendarTeamShifts(myTeamShifts)),
+    [myTeamShifts, filterInstitutionId],
+  );
+  const ownCells = useMemo(
     () =>
       buildMonthGrid({
         period,
@@ -304,6 +313,8 @@ export function CalendarioScreen({
       filterInstitutionId,
     ],
   );
+
+  const cells = useMemo(() => withTeamShifts(ownCells, teamShifts), [ownCells, teamShifts]);
 
   const preferredEntry = keyboardDate ?? selectedDate;
   const entryDate = cells.some((c) => c.date === preferredEntry && !c.isOutsideMonth)
@@ -370,6 +381,11 @@ export function CalendarioScreen({
     [guardias, selectedDate, filterInstitutionId],
   );
 
+  const selectedTeamShifts = teamShifts.filter((s) => s.date === selectedDate);
+  const teamShiftCards = selectedTeamShifts.length > 0 && (
+    <TeamShiftCards t={t} shifts={selectedTeamShifts} onOpen={() => onNavigate('equipos')} />
+  );
+
   const selectedHoliday = selectedDate
     ? (selectedCell?.holidayName ?? ratingContext.holidays(selectedDate))
     : null;
@@ -434,7 +450,7 @@ export function CalendarioScreen({
     enabled: !paintMode,
     longPressMs: thresholds.longPressMs,
     tolerancePx: thresholds.longPressMoveTolerancePx,
-    rebindKey: `${period}:${isDesktop}:${guardias.length === 0}`,
+    rebindKey: `${period}:${isDesktop}:${guardias.length === 0 && teamShifts.length === 0}`,
     pickGuardia: pickHeldGuardia,
     onHover: (guardiaId, date) => {
       setDraggingId(guardiaId);
@@ -1109,6 +1125,8 @@ export function CalendarioScreen({
                 );
               })}
 
+              {teamShiftCards}
+
               <span
                 style={{
                   display: 'flex',
@@ -1184,7 +1202,9 @@ export function CalendarioScreen({
                 >
                   {selectedHoliday
                     ? t.t('cal.holidayEyebrow', { name: selectedHoliday.toUpperCase() })
-                    : t.t('cal.freeDayEyebrow')}
+                    : teamShiftCards
+                      ? t.t('nav.equipos').toUpperCase()
+                      : t.t('cal.freeDayEyebrow')}
                 </span>
                 <h2
                   style={{
@@ -1198,6 +1218,8 @@ export function CalendarioScreen({
                   {daySheetTitle}
                 </h2>
               </div>
+
+              {teamShiftCards}
 
               <p
                 style={{
@@ -1438,7 +1460,8 @@ export function CalendarioScreen({
   );
 
   // Mobile: the whole month fits above the bottom bar, whatever the screen height.
-  const showEmptyMonth = guardias.length === 0 && period === periodOf(today);
+  const showEmptyMonth =
+    guardias.length === 0 && teamShifts.length === 0 && period === periodOf(today);
   useFitCalendarRows(
     gridRef,
     !isDesktop && !showEmptyMonth,
