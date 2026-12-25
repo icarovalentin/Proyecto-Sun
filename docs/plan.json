@@ -430,7 +430,7 @@
    "id": "F3-7",
    "phase": "F3",
    "title": "Apagar conta e dados",
-   "what": "Em 18/12/2026 às 15:03 BRT, a exclusão da conta do app sunshift.app@gmail.com foi provada pela PWA com sessão real. Leitura em 23/12 confirmou a ausência da conta, perfil e identidade. Falta a prova no APK, no emulador. O build novo aceita a conta sunshift.app@gmail.com para esse teste. Somente a conta do aplicativo sunshift.app@gmail.com pode ser apagada. A conta icarovalentin.md nunca pode ser apagada. Preservar integralmente a conta Gmail e o serviço SMTP associados a sunshift.app@gmail.com. Em teste no emulador com o build novo, liberado pelo Icaro às 05:19 de 23/12 (Brasília); só fica concluído com o resultado da equipe.",
+   "what": "Em 18/12/2026 às 15:03 BRT, a exclusão da conta do app sunshift.app@gmail.com foi provada pela PWA com sessão real. Leitura em 23/12 confirmou a ausência da conta, perfil e identidade. Falta a prova no APK, no emulador. O build novo aceita a conta sunshift.app@gmail.com para esse teste. Somente a conta do aplicativo sunshift.app@gmail.com pode ser apagada. A conta icarovalentin.md nunca pode ser apagada. Preservar integralmente a conta Gmail e o serviço SMTP associados a sunshift.app@gmail.com. Em teste no emulador com o build novo, liberado pelo Icaro às 05:19 de 23/12 (Brasília); só fica concluído com o resultado da equipe. Em 24/12 passou de novo na web (equipe do OpenBot): conta do app sunshift.app criada e confirmada pelo Icaro, guardia registrada às 21:47, conta apagada e entrada recusada às 21:48. Falta a prova no app Android: apagar a conta ali e conferir que os dados guardados no próprio aparelho também somem.",
    "doneWhen": "a exclusão remove os dados.",
    "status": "andamento"
   },
@@ -446,9 +446,9 @@
    "id": "F4-1",
    "phase": "F4",
    "title": "QA dos fluxos principais",
-   "what": "Registrar, mover, cobrar, desmarcar, editar bloqueado, exportar e sincronizar. O Icaro confirmou as opções de exportação em Ajustes. Em 23/12 (Brasília), a equipe do OpenBot conferiu no emulador, com builds de teste, todos esses fluxos, inclusive a exportação dos arquivos. O PR #254 acrescentou o teste de tela que faltava (editar bloqueado). Em 24/12 os fluxos na web passaram na main 16678d6, com a exportação em CSV e JSON (Questão). Na web está completo: o PDF também passou (Questão, 24/12), além do CSV e do JSON. Falta só, no próximo build do Android, conferir a extensão .csv (PR #251) e a abertura do link da política de privacidade (PR #253).",
+   "what": "Registrar, mover, cobrar, desmarcar, editar bloqueado, exportar e sincronizar. O Icaro confirmou as opções de exportação em Ajustes. Em 23/12 (Brasília), a equipe do OpenBot conferiu no emulador, com builds de teste, todos esses fluxos, inclusive a exportação dos arquivos. O PR #254 acrescentou o teste de tela que faltava (editar bloqueado). Em 24/12 os fluxos na web passaram na main 16678d6, com a exportação em CSV e JSON (Questão). Na web está completo: o PDF também passou (Questão, 24/12), além do CSV e do JSON. Em 24/12 a Questão conferiu no app Android do S21 a extensão .csv (PR #251) e a abertura do link da política de privacidade (PR #253), e os dois passaram.",
    "doneWhen": "os fluxos passam na web e no emulador Android.",
-   "status": "andamento"
+   "status": "concluido"
   },
   {
    "id": "F4-2",
@@ -1424,6 +1424,10 @@
   }
  ],
  "log": [
+  {
+   "date": "2026-12-24",
+   "text": "F4-1 concluída: no S21, a Questão conferiu no app Android a extensão .csv e o link da política de privacidade, o que faltava depois dos fluxos na web e no emulador. F3-7 passou de novo na web em 24/12 (conta do sunshift.app criada, confirmada pelo Icaro, guardia às 21:47, conta apagada e entrada recusada às 21:48), mas fica em andamento até a prova no app Android, que apaga também os dados do aparelho. A versão 6 foi enviada ao teste fechado (Alpha) às 21:42 e está em análise no Google. MVP: 35 de 40."
+  },
   {
    "date": "2026-12-24",
    "text": "Sair da conta mostra \"Cerrando sesión…\" (desenho aprovado pelo Icaro em 24/12): depois de tocar em Cerrar sesión, a folha fica aberta até a saída estar gravada no aparelho, com o botão apagado e girando e a frase \"Un momento, no cierres Sun.\" no lugar de Cancelar; nada fecha a folha nesse tempo. Corrige o achado do teste do #259 no 5554 e no S21: fechar o app à força logo depois de tocar em sair deixava a conta aberta. Com internet, a espera inclui o aviso ao servidor (até 5 s, em geral bem menos). Vale em Ajustes e no Perfil; fora da versão 6."
