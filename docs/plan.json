@@ -1435,7 +1435,7 @@
  "log": [
   {
    "date": "2026-12-25",
-   "text": "F2-1b: versionCode 7 no Android (versionName 1.0), para levar ao teste fechado o que entrou na main depois da versão 6, como a aba Equipos. A versão 6 está disponível aos testadores na faixa Alfa, conferido no Play Console em 25/12. O pacote da versão 7 ainda não foi gerado nem enviado."
+   "text": "F2-1b: versionCode 7 no Android (versionName 1.0), para levar ao teste fechado o que entrou na main depois da versão 6, como a aba Equipos. A versão 6 está disponível aos testadores na faixa Alfa, conferido no Play Console em 25/12. O pacote da versão 7 foi gerado do commit 6df4517, sem a pasta de desenhos, e enviado em 25/12 à revisão do Google na faixa Alfa, com o ok do Icaro. Falta a aprovação do Google e o teste em um celular."
   },
   {
    "date": "2026-12-25",
