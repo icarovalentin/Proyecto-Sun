@@ -89,6 +89,8 @@ import { applyThemeMode } from './theme';
 
 interface NavOpts {
   date?: IsoDate;
+  /** The date was suggested by the app, not picked by the person. */
+  automaticDate?: boolean;
   dates?: IsoDate[];
   editId?: string | null;
   duplicateId?: string | null;
@@ -675,8 +677,12 @@ function SunShellRouter({
           setOnboardingFlow(false);
           navigate('calendario');
         }}
-        onOpenAccount={(r, email) =>
-          navigate(r, { email, returnTo: 'onboarding', createAccount: r === 'confirmar' })
+        onOpenAccount={(r, options) =>
+          navigate(r, {
+            email: options?.email,
+            returnTo: 'onboarding',
+            createAccount: r === 'confirmar' || options?.createAccount,
+          })
         }
       />
     );
@@ -707,7 +713,10 @@ function SunShellRouter({
         navigate(
           next,
           next === 'registro' && route === 'calendario'
-            ? { date: defaultDateForPeriod(visibleCalendarPeriod, state.today) }
+            ? {
+                date: defaultDateForPeriod(visibleCalendarPeriod, state.today),
+                automaticDate: true,
+              }
             : undefined,
         )
       }
@@ -965,6 +974,7 @@ function SunShellRouter({
                 : 'ajustes',
             )
           }
+          onSignedIn={() => navigate(accountBack)}
           onForgot={(email) => navigate('recuperar', { email, returnTo: navOpts.returnTo })}
           onConfirmationRequired={(email) =>
             navigate('confirmar', { email, returnTo: navOpts.returnTo, createAccount: true })
@@ -988,6 +998,9 @@ function SunShellRouter({
         <CuentaConfirmarScreen
           email={navOpts.email}
           recovery={navOpts.recovery || navOpts.returnTo === 'recuperar'}
+          onSignIn={() =>
+            navigate('entrar', { email: navOpts.email, returnTo: navOpts.returnTo ?? 'onboarding' })
+          }
           onBack={() => {
             if (navOpts.recovery || navOpts.returnTo === 'recuperar') {
               navigate('recuperar', { email: navOpts.email, returnTo: navOpts.returnTo });
@@ -1051,6 +1064,7 @@ function SunShellRouter({
             }
             isSessionCurrent={isSessionCurrent}
             initialDate={entry.opts.date}
+            automaticDate={entry.opts.automaticDate ?? !entry.opts.date}
             initialDates={entry.opts.dates}
             editGuardiaId={entry.opts.editId}
             duplicateFromId={entry.opts.duplicateId}

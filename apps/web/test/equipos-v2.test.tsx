@@ -571,7 +571,7 @@ describe('EquiposScreen v2 UI states (simulated Auth + RPC)', () => {
     expect(closingHtml).toContain(
       'Registro interno del equipo · no realiza transferencias automáticas.',
     );
-    expect(closingHtml).toContain('₲ 1.200.000');
+    expect(closingHtml).toContain('₲\u00a01.200.000');
 
     const closingForMember = (amount: number | null) =>
       renderToStaticMarkup(
@@ -592,7 +592,7 @@ describe('EquiposScreen v2 UI states (simulated Auth + RPC)', () => {
           onCloseMonth={() => {}}
         />,
       );
-    expect(closingForMember(600_000)).toContain('Tus guardias: 1 · Tu monto: ₲ 600.000');
+    expect(closingForMember(600_000)).toContain('Tus guardias: 1 · Tu monto: ₲\u00a0600.000');
     expect(closingForMember(600_000)).toContain('Guardias del equipo: 2');
     expect(closingForMember(null)).toContain('Monto no disponible');
     expect(closingForMember(Number.MAX_SAFE_INTEGER + 1)).toContain('Monto no disponible');

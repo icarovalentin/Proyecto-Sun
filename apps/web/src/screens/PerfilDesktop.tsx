@@ -60,13 +60,15 @@ export function PerfilDesktop({
 
   const dataRows: ReadonlyArray<{
     onClick: () => void;
-    icon: 'doc' | 'box' | 'refresh' | 'download';
+    icon: 'doc' | 'box' | 'refresh' | 'download' | 'gear';
     label: string;
   }> = [
     { onClick: () => onNavigate('finanzas'), icon: 'doc', label: t.t('perfil.pdfMonth') },
     { onClick: openCsv, icon: 'download', label: t.t('exportCsv.ajustesRow') },
     { onClick: () => onNavigate('copia'), icon: 'box', label: t.t('backup.title') },
     { onClick: () => onNavigate('papelera'), icon: 'refresh', label: t.t('perfil.trashConflicts') },
+    // Idioma, feriados and the rest live only there.
+    { onClick: () => onNavigate('ajustes'), icon: 'gear', label: t.t('ajustes.title') },
   ];
 
   const chevron = (
@@ -93,14 +95,16 @@ export function PerfilDesktop({
         boxSizing: 'border-box',
         padding: '28px 32px 32px',
         display: 'flex',
+        flexWrap: 'wrap',
         gap: 28,
         alignItems: 'flex-start',
+        alignContent: 'flex-start',
         fontFamily: 'Manrope, system-ui, sans-serif',
       }}
     >
       <section
         style={{
-          flex: 1,
+          flex: '999 1 560px',
           minWidth: 0,
           display: 'flex',
           flexDirection: 'column',
@@ -231,7 +235,7 @@ export function PerfilDesktop({
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))',
             gap: 12,
           }}
         >
@@ -309,7 +313,15 @@ export function PerfilDesktop({
         </div>
       </section>
 
-      <aside style={{ flex: '0 0 320px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <aside
+        style={{
+          flex: '1 1 300px',
+          minWidth: 0,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 14,
+        }}
+      >
         <div
           style={{
             padding: 18,
@@ -386,7 +398,7 @@ export function PerfilDesktop({
               type="button"
               onClick={row.onClick}
               style={{
-                minHeight: row.icon === 'download' ? 54 : undefined,
+                minHeight: 28,
                 display: 'flex',
                 alignItems: 'center',
                 gap: 12,

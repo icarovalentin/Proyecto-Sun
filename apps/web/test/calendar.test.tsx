@@ -439,7 +439,7 @@ describe('CalendarioScreen rendering with live SunStore', () => {
     expect(html).toMatch(/sol-cal-weekdays[^>]*><span><span class="sol-wd-short">DO<\/span>/);
     expect(html).toContain('2026');
     expect(html).toContain('1 guardia · 12 h ·');
-    expect(html).toContain('₲ 720.000</strong> previstos');
+    expect(html).toContain('₲\u00a0720.000</strong> previstos');
     expect(html).toContain(`HOY · ${formatHeroDate('2026-12-02', t.locale)}`);
     expect(html).toContain('IPS Ingavi');
     expect(html).toContain('sol-split-lock');
@@ -474,8 +474,8 @@ describe('CalendarioScreen rendering with live SunStore', () => {
     );
     expect(html).toContain('role="dialog"');
     expect(html).toContain('Agregar otra');
-    expect(html).toContain('Duplicar día');
-    expect(html).toContain('+1 día');
+    expect(html).toContain('Duplicar');
+    expect(html).toContain('Nocturna · 19–07');
     expect(html).toContain('sol-pill--cobrado');
   });
 

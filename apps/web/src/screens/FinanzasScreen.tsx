@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SolEmptyState, SolIcon } from '../components/Overlays';
 import {
   countByTipo,
@@ -58,6 +58,8 @@ export interface FinanzasScreenProps {
   ) => void;
 }
 
+const PAID_TOAST_MS = 8_000;
+
 function cleanShortDate(text: string): string {
   return text.replace(/\.$/, '').trim();
 }
@@ -105,6 +107,17 @@ export function FinanzasScreen({
   });
   const [showAtipicas, setShowAtipicas] = useState(true);
   const [toastBatch, setToastBatch] = useState<{ cobro: Cobro; instName: string } | null>(null);
+  const [paidError, setPaidError] = useState(false);
+  const payingRef = useRef(false);
+  // The offer to undo goes away by itself; the lote still has its own "Desmarcar".
+  useEffect(() => {
+    if (!toastBatch && !paidError) return;
+    const id = setTimeout(() => {
+      setToastBatch(null);
+      setPaidError(false);
+    }, PAID_TOAST_MS);
+    return () => clearTimeout(id);
+  }, [toastBatch, paidError]);
   const [showRecalcInstSelector, setShowRecalcInstSelector] = useState(false);
 
   const institutionsById = useMemo(
@@ -112,7 +125,10 @@ export function FinanzasScreen({
     [institutions],
   );
 
-  const kpi = useMemo(() => summarizeFinancePeriod(batches, periodFilter), [batches, periodFilter]);
+  const kpi = useMemo(
+    () => summarizeFinancePeriod(batches, periodFilter, guardias, institutions),
+    [batches, periodFilter, guardias, institutions],
+  );
   const notices = useMemo(() => billingNotices(batches, today), [batches, today]);
   const billingListHeading = useRef<HTMLHeadingElement>(null);
   const showBillingList = () => {
@@ -166,6 +182,13 @@ export function FinanzasScreen({
         filterInstitutionId,
       ),
     [guardiasForDisplay, periodFilter, filterInstitutionId, showAtipicas],
+  );
+  const hasAtipicas = useMemo(
+    () =>
+      filterGuardias(guardiasForDisplay, periodFilter, filterInstitutionId).some(
+        (g) => presentationTipo(g) !== 'regular',
+      ),
+    [guardiasForDisplay, periodFilter, filterInstitutionId],
   );
   const tipoCounts = useMemo(() => countByTipo(guardiasFiltered), [guardiasFiltered]);
   const tipoTotals = useMemo(() => totalsByTipo(guardiasFiltered), [guardiasFiltered]);
@@ -225,9 +248,18 @@ export function FinanzasScreen({
   };
 
   const handleMarkPaid = async (b: Batch) => {
-    const cobro = await store.markBatchPaid(b.institutionId, b.period, { paidOn: today });
-    const instName = institutionsById.get(b.institutionId)?.name ?? b.institutionId;
-    setToastBatch({ cobro, instName });
+    if (payingRef.current) return;
+    payingRef.current = true;
+    setPaidError(false);
+    try {
+      const cobro = await store.markBatchPaid(b.institutionId, b.period, { paidOn: today });
+      setToastBatch({ cobro, instName: institutionsById.get(b.institutionId)?.name ?? '' });
+    } catch {
+      setToastBatch(null);
+      setPaidError(true);
+    } finally {
+      payingRef.current = false;
+    }
   };
 
   const recalcButton = useMemo(() => {
@@ -324,9 +356,16 @@ export function FinanzasScreen({
   }, [activeLens, periodFilter, batches, t, onNavigate]);
 
   const handleUndoPaid = async () => {
-    if (!toastBatch) return;
-    await store.unmarkBatchPaid(toastBatch.cobro);
-    setToastBatch(null);
+    if (!toastBatch || payingRef.current) return;
+    payingRef.current = true;
+    try {
+      await store.unmarkBatchPaid(toastBatch.cobro);
+    } catch {
+      setPaidError(true);
+    } finally {
+      payingRef.current = false;
+      setToastBatch(null);
+    }
   };
 
   const filterInstName = filterInstitutionId
@@ -339,8 +378,8 @@ export function FinanzasScreen({
     const instIds = [...new Set(periodBatches.map((b) => b.institutionId))];
     return (
       <SolDialog
-        icon="alert"
-        kind="bad"
+        icon="refresh"
+        kind="ink"
         onClose={() => setShowRecalcInstSelector(false)}
         title={t.t('recal.selectInstTitle')}
         text={t.t('recal.selectInstText')}
@@ -351,7 +390,7 @@ export function FinanzasScreen({
               return (
                 <SolBtn
                   key={instId}
-                  kind="ink"
+                  kind="soft"
                   h={54}
                   onClick={() => {
                     setShowRecalcInstSelector(false);
@@ -493,21 +532,6 @@ export function FinanzasScreen({
       >
         <div
           role="group"
-          aria-label={t.t('fin.filterTipoGroup')}
-          style={{ display: 'flex', flexShrink: 0 }}
-        >
-          <button
-            type="button"
-            aria-pressed={showAtipicas}
-            aria-label={`${t.t('fin.filterTipoAtipicas')}: ${t.t('fin.filterTipoHint')}`}
-            onClick={() => setShowAtipicas((current) => !current)}
-            style={chip(showAtipicas)}
-          >
-            {t.t('fin.filterTipoAtipicas')}
-          </button>
-        </div>
-        <div
-          role="group"
           aria-label={t.t('cal.filterLabel')}
           style={{ display: 'flex', gap: 6, flexShrink: 0 }}
         >
@@ -537,6 +561,24 @@ export function FinanzasScreen({
             );
           })}
         </div>
+        {/* Only where there is something to leave out. */}
+        {(hasAtipicas || !showAtipicas) && (
+          <div
+            role="group"
+            aria-label={t.t('fin.filterTipoGroup')}
+            style={{ display: 'flex', flexShrink: 0 }}
+          >
+            <button
+              type="button"
+              aria-pressed={!showAtipicas}
+              aria-label={`${t.t('fin.filterTipoRegular')}: ${t.t('fin.filterTipoHint')}`}
+              onClick={() => setShowAtipicas((current) => !current)}
+              style={chip(!showAtipicas)}
+            >
+              {t.t('fin.filterTipoRegular')}
+            </button>
+          </div>
+        )}
       </div>
 
       <p
@@ -752,6 +794,11 @@ export function FinanzasScreen({
           </span>
         </div>
       )}
+      {paidError && (
+        <div role="alert" className="sol-undo-toast">
+          <span>{t.t('fin.paidError')}</span>
+        </div>
+      )}
       {toastBatch && (
         <div role="status" aria-live="polite" className="sol-undo-toast">
           <span>{t.t('fin.paidToast', { inst: toastBatch.instName })}</span>
@@ -775,6 +822,9 @@ export function FinanzasScreen({
   );
 
   if (desktop) {
+    const recalcInstIds = [
+      ...new Set(batches.filter((b) => b.period === periodFilter).map((b) => b.institutionId)),
+    ];
     return (
       <>
         <FinanzasDesktop
@@ -800,18 +850,20 @@ export function FinanzasScreen({
           onDownloadPdf={(b) => void generatePdf(b.institutionId, b.period)}
           onStartGuardia={() => onNavigate('registro')}
           guardiasContent={guardiasContentEl}
-          onRecalculacao={() => {
-            const instIds = [
-              ...new Set(
-                batches.filter((b) => b.period === periodFilter).map((b) => b.institutionId),
-              ),
-            ];
-            if (instIds.length === 1) {
-              onNavigate('recalculacao', { institutionId: instIds[0], period: periodFilter });
-            } else if (instIds.length > 1) {
-              setShowRecalcInstSelector(true);
-            }
-          }}
+          onRecalculacao={
+            recalcInstIds.length === 0
+              ? undefined
+              : () => {
+                  if (recalcInstIds.length === 1) {
+                    onNavigate('recalculacao', {
+                      institutionId: recalcInstIds[0],
+                      period: periodFilter,
+                    });
+                  } else {
+                    setShowRecalcInstSelector(true);
+                  }
+                }
+          }
         />
         {csvSheet}
         <div className="sol-csv-toast">{csvFeedback}</div>
@@ -1102,7 +1154,9 @@ export function FinanzasScreen({
                           }}
                         />
                         {abbrevName(inst?.name ?? b.institutionId)}
-                        <span style={{ fontWeight: 600, color: 'var(--muted)' }}>
+                        <span
+                          style={{ fontWeight: 600, color: 'var(--muted)', whiteSpace: 'nowrap' }}
+                        >
                           · {monthOnlyLabel(b.period)}
                         </span>
                       </span>

@@ -13,11 +13,11 @@ import {
 } from '@sun/core';
 import { Rich, SolBtn, SolIcon, SolLink } from '../components/Overlays';
 import { useDirtyForm } from '../pwa/swUpdate';
-import { SESSION_NOT_SAVED } from '../data/auth';
 import { useSun } from '../data/SunContext';
 import { ValidationException } from '../data/store';
 import { weekStripFor } from '../guardias/registroModel';
 import { INSTITUTION_COLORS } from '../theme';
+import { authFailureText } from '../ui/authMessages';
 import { DISPLAY, PATH, Svg, circleBtn, eyebrow } from '../ui/sol';
 
 /** Colours offered in 14-onboarding-3-institucion.html (Verde and Grafito stay for Perfil). */
@@ -39,7 +39,10 @@ export function OnboardingScreen({
   onFinishSignup,
 }: {
   onDone: () => void;
-  onOpenAccount?: (route: 'entrar' | 'confirmar', email?: string) => void;
+  onOpenAccount?: (
+    route: 'entrar' | 'confirmar',
+    options?: { email?: string; createAccount?: boolean },
+  ) => void;
   initialStep?: 1 | 2 | 3 | 4 | 5;
   onExitSignup?: () => void;
   onFinishSignup?: () => Promise<void>;
@@ -448,13 +451,18 @@ export function OnboardingScreen({
               data-guest-migration-focus="onboarding"
               onClick={() => {
                 if (auth.user) setStep(3);
-                else if (onOpenAccount) onOpenAccount('entrar');
+                else if (onOpenAccount) onOpenAccount('entrar', { createAccount: true });
                 else setStep(2);
               }}
               style={cta(false)}
             >
               {t.t('onb.start')}
             </button>
+            {!auth.user && onOpenAccount && (
+              <SolLink color="#F6F1E7" onClick={() => onOpenAccount('entrar')}>
+                {t.t('onb.existingAccount')}
+              </SolLink>
+            )}
             <div style={{ display: 'flex', justifyContent: 'center' }}>
               {dots(1, 'rgb(74, 71, 102)')}
             </div>
@@ -485,13 +493,9 @@ export function OnboardingScreen({
         const res = await auth.signUpWithEmail(clean, password);
         if (!res.ok) {
           // The account exists; only this device could not keep the session, so say that.
-          setAccountError(
-            t.t(
-              res.message === SESSION_NOT_SAVED ? 'cuenta.sessionNotSaved' : 'cuenta.errorSignUp',
-            ),
-          );
+          setAccountError(authFailureText(t, 'signUp', res.message));
         } else if (res.needsConfirmation) {
-          onOpenAccount?.('confirmar', clean);
+          onOpenAccount?.('confirmar', { email: clean });
         } else {
           setStep(3);
         }
@@ -614,7 +618,7 @@ export function OnboardingScreen({
               {t.t('onb.createAccount')}
             </button>
             {onOpenAccount && (
-              <SolLink onClick={() => onOpenAccount('entrar', email.trim())}>
+              <SolLink onClick={() => onOpenAccount('entrar', { email: email.trim() })}>
                 {t.t('onb.existingAccount')}
               </SolLink>
             )}
@@ -938,7 +942,23 @@ export function OnboardingScreen({
 
         {footer(
           <>
-            {errors.length > 0 && <p role="alert">{errors.map((error) => t.t(error)).join(' ')}</p>}
+            {errors.length > 0 && (
+              <p
+                role="alert"
+                style={{
+                  margin: 0,
+                  padding: '12px 14px',
+                  borderRadius: 18,
+                  background: 'var(--bad-bg)',
+                  color: 'var(--bad-dark)',
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  lineHeight: 1.4,
+                }}
+              >
+                {errors.map((error) => t.t(error)).join(' ')}
+              </p>
+            )}
             <SolBtn
               kind="sun"
               icon="arrow"
@@ -1345,7 +1365,7 @@ export function OnboardingScreen({
       {footer(
         <>
           <button type="submit" disabled={savingStep} style={cta(false)}>
-            {t.t('onb.finish')}
+            {t.t('onb.continue')}
             <Svg size={18} sw={2.6}>
               <path d="M5 12h14M13 6l6 6-6 6" />
             </Svg>

@@ -677,15 +677,15 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
 
         <div
           style={{
-            padding: 18,
+            padding: '18px 16px',
             borderRadius: 26,
             background: 'var(--cell)',
             display: 'flex',
             alignItems: 'center',
-            gap: 16,
+            gap: 12,
           }}
         >
-          <div style={{ position: 'relative', width: 92, height: 92, flexShrink: 0 }}>
+          <div style={{ position: 'relative', width: 80, height: 80, flexShrink: 0 }}>
             <div
               style={{
                 position: 'absolute',
@@ -700,14 +700,14 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
             <div
               style={{
                 position: 'absolute',
-                inset: 13,
+                inset: 12,
                 borderRadius: '50%',
                 background: 'var(--cell)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 fontFamily: DISPLAY,
-                fontSize: 20,
+                fontSize: 18,
                 fontWeight: 800,
               }}
             >
@@ -733,7 +733,9 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
                 key={label}
                 style={{
                   display: 'flex',
+                  flexWrap: 'wrap',
                   justifyContent: 'space-between',
+                  columnGap: 4,
                   fontSize: 12.5,
                   fontWeight: 700,
                 }}

@@ -18,6 +18,7 @@ import {
   periodOf,
   preview,
   sumAmounts,
+  TariffBlockedError,
   type Batch,
   type Guardia,
   type IsoDate,
@@ -55,12 +56,14 @@ import {
   SolEmptyState,
   SolIcon,
   SolSheet,
+  sheetDragLabels,
 } from '../components/Overlays';
 import { beginPaintStroke, extendPaintStroke } from '../guardias/datePaint';
 import { useDatePaintStroke } from '../guardias/useDatePaintStroke';
 import { toggleDateSelection, weekStripFor } from '../guardias/registroModel';
 import { ClockDial, SplitDayCell } from '../components/SolsticioUI';
 import { useFitCalendarRows } from '../calendar/useFitCalendarRows';
+import { ValidationException } from '../data/store';
 import { useSun } from '../data/SunContext';
 import type { AppRoute } from '../routes';
 import { abbrevName, shortName } from '../ui/names';
@@ -76,6 +79,24 @@ import type { CalendarCell } from '../calendar/calendarModel';
 import { calendarTeamShifts, withTeamShifts } from '../equipos/calendarTeamShifts';
 import { TeamShiftCards } from '../equipos/TeamShiftCards';
 import { useMyTeamShifts } from '../equipos/useMyTeamShifts';
+
+/** "07:00", "19:00" → "07–19"; minutes stay when they matter ("07:30–19:00"). */
+function shortHours(start: string, end: string): string {
+  return start.endsWith(':00') && end.endsWith(':00')
+    ? `${start.slice(0, 2)}–${end.slice(0, 2)}`
+    : `${start}–${end}`;
+}
+
+/** The two 12 h halves of a 24 h guardia, both starting on the same day. */
+function is24hDay(day: readonly Guardia[]): boolean {
+  const [a, b] = day;
+  return (
+    day.length === 2 &&
+    a!.institutionId === b!.institutionId &&
+    a!.jornada !== b!.jornada &&
+    a!.hours + b!.hours === 24
+  );
+}
 
 const WEEKDAY_DATES = weekStripFor('2026-12-01');
 /** How long the ref 52 conflict notice stays on screen. */
@@ -381,6 +402,20 @@ export function CalendarioScreen({
     [guardias, selectedDate, filterInstitutionId],
   );
 
+  // "Agregar otra" starts in the half of the day that is still free.
+  const freeHalf =
+    new Set(selectedDayGuardias.map((g) => g.jornada)).size === 1
+      ? selectedDayGuardias[0]!.jornada === 'diurna'
+        ? ('nocturna' as const)
+        : ('diurna' as const)
+      : undefined;
+  // One form copies one guardia, or a 24 h day (its two halves at the same place). Any other day
+  // is copied guardia by guardia from its detail.
+  const duplicable =
+    selectedDayGuardias.length === 1 || is24hDay(selectedDayGuardias)
+      ? selectedDayGuardias[0]
+      : undefined;
+
   const selectedTeamShifts = teamShifts.filter((s) => s.date === selectedDate);
   const teamShiftCards = selectedTeamShifts.length > 0 && (
     <TeamShiftCards t={t} shifts={selectedTeamShifts} onOpen={() => onNavigate('equipos')} />
@@ -478,7 +513,14 @@ export function CalendarioScreen({
         setPendingMove(null);
         setLockAlert(t.t('cal.lockedHint'));
       } else {
-        throw err;
+        setPendingMove(null);
+        setLockAlert(
+          err instanceof TariffBlockedError
+            ? t.t('reg.tariffBlocked', { dates: t.date(err.date) })
+            : err instanceof ValidationException
+              ? err.errors.map((key) => t.t(key)).join(' ')
+              : t.t('cal.moveFailed'),
+        );
       }
     } finally {
       setMoveBusy(false);
@@ -555,11 +597,6 @@ export function CalendarioScreen({
           ? t.t('cal.nextTomorrow')
           : t.t('cal.nextUpcoming');
     return `${prefix} · ${formatHeroDate(date, t.locale)}`;
-  };
-
-  const openBatchMeta = (b: Batch) => {
-    if (b.status === 'atrasado') return t.t('batch.atrasado', { days: b.daysOverdue });
-    return t.t('cal.dueOn', { date: t.date(b.dueDate, { day: 'numeric', month: 'short' }) });
   };
 
   const datePaint = useDatePaintStroke({
@@ -720,7 +757,7 @@ export function CalendarioScreen({
     ? capitalize(
         t
           .date(selectedDate, { weekday: 'long', day: 'numeric', month: 'short' })
-          .replace(/\./g, ''),
+          .replace(/[.,]/g, ''),
       )
     : '';
 
@@ -747,7 +784,8 @@ export function CalendarioScreen({
         ).suggestedAmount
     : 0;
 
-  const dayExtras = (
+  // What the calendar is waiting for: the target day of a move, or the days being painted.
+  const modeBar = (movingGuardia || paintMode) && (
     <>
       {movingGuardia && (
         <section
@@ -817,16 +855,24 @@ export function CalendarioScreen({
           </div>
         </section>
       )}
-      {/* Lock violation alert (R12) */}
-      {lockAlert && (
-        <section role="alert" className="sol-cal-alert">
-          <span className="sol-cal-alert-icon" aria-hidden="true">
-            <IconAlert size={18} />
-          </span>
-          <span>{lockAlert}</span>
-        </section>
-      )}
     </>
+  );
+  /* A refused change (R12) */
+  const alertBar = lockAlert && (
+    <section role="alert" className="sol-cal-alert">
+      <span className="sol-cal-alert-icon" aria-hidden="true">
+        <IconAlert size={18} />
+      </span>
+      <span style={{ flex: 1 }}>{lockAlert}</span>
+      <button
+        type="button"
+        className="sol-cal-alert-close"
+        aria-label={t.t('nav.close')}
+        onClick={() => setLockAlert(null)}
+      >
+        <SolIcon name="close" size={16} sw={2.4} />
+      </button>
+    </section>
   );
 
   const toastStyle = {
@@ -897,11 +943,8 @@ export function CalendarioScreen({
           gap={12}
           label={daySheetTitle}
           manageFocus
-          draggableLabels={{
-            expand: t.t('cal.expandSheet'),
-            collapse: t.t('cal.collapseSheet'),
-            close: t.t('nav.close'),
-          }}
+          compactDrag
+          draggableLabels={sheetDragLabels(t)}
           onBackdropClick={(event) =>
             handleEmptyDoubleTapAt(event.clientX, event.clientY, event.detail)
           }
@@ -944,7 +987,15 @@ export function CalendarioScreen({
                     {daySheetTitle}
                   </h2>
                 </div>
-                <b style={{ ...DISPLAY, fontSize: 15, color: 'var(--muted)' }}>
+                <b
+                  style={{
+                    ...DISPLAY,
+                    fontSize: 15,
+                    color: 'var(--muted)',
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0,
+                  }}
+                >
                   {t.t('cal.dayCount', { count: selectedDayGuardias.length })}
                 </b>
               </div>
@@ -1096,29 +1147,32 @@ export function CalendarioScreen({
                           )}
                         </span>
                         <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
-                          {g.jornada === 'diurna' ? (
-                            <IconSun size={12} strokeWidth={2.4} />
-                          ) : (
-                            <IconMoon size={12} strokeWidth={2.4} />
-                          )}{' '}
-                          {`${t.t(`jornada.${g.jornada}`)} · ${g.start}–${g.end} · ${t.t('guardia.hours', { hours: g.hours })} · ${dayTypeText}`}
-                          {nextDay ? ` · ${t.t('guardia.nextDay')}` : ''}
+                          {[
+                            t.t(`jornada.${g.jornada}`),
+                            shortHours(g.start, g.end),
+                            // The end hour already tells a normal night; only odd ones say "+1 día".
+                            nextDay && g.jornada !== 'nocturna' ? t.t('guardia.nextDay') : '',
+                            dayTypeText,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
                         </span>
                       </div>
                       <b style={{ ...DISPLAY, fontSize: 15, flexShrink: 0 }}>{t.money(g.amount)}</b>
-                      <SolIcon name="fwd" size={18} sw={2} color="var(--muted)" />
+                      {locked && <SolIcon name="fwd" size={18} sw={2} color="var(--muted)" />}
                     </button>
                     {!locked && (
                       <button
                         type="button"
                         className="sol-day-move-btn"
+                        title={t.t('cal.move')}
                         aria-label={`${t.t('cal.move')} ${inst?.name ?? g.institutionId}`}
                         onClick={() => {
                           setSelectedDate(null);
                           setMovingGuardiaId(g.id);
                         }}
                       >
-                        {t.t('cal.move')}
+                        <SolIcon name="drag" size={20} sw={2.8} />
                       </button>
                     )}
                   </div>
@@ -1144,7 +1198,9 @@ export function CalendarioScreen({
               <div className="sol-day-actions" style={{ display: 'flex', gap: 8 }}>
                 <button
                   type="button"
-                  onClick={() => onNavigate('registro', { date: selectedDate })}
+                  onClick={() =>
+                    onNavigate('registro', { date: selectedDate, blockMode: freeHalf })
+                  }
                   style={{
                     flex: 1,
                     height: 48,
@@ -1162,31 +1218,33 @@ export function CalendarioScreen({
                   <SolIcon name="plus" size={17} sw={2.2} />
                   {t.t('cal.addAnother')}
                 </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    onNavigate('registro', {
-                      duplicateId: selectedDayGuardias[0]!.id,
-                      date: today,
-                    })
-                  }
-                  style={{
-                    flex: 1,
-                    height: 48,
-                    borderRadius: 18,
-                    background: 'var(--soft)',
-                    color: 'var(--ink)',
-                    border: 'none',
-                    font: '800 13.5px Manrope, sans-serif',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 7,
-                  }}
-                >
-                  <SolIcon name="copy" size={17} sw={2.2} />
-                  {t.t('cal.duplicateDay')}
-                </button>
+                {duplicable && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onNavigate('registro', {
+                        duplicateId: duplicable.id,
+                        ...(selectedDayGuardias.length > 1 && { blockMode: '24h' as const }),
+                      })
+                    }
+                    style={{
+                      flex: 1,
+                      height: 48,
+                      borderRadius: 18,
+                      background: 'var(--soft)',
+                      color: 'var(--ink)',
+                      border: 'none',
+                      font: '800 13.5px Manrope, sans-serif',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 7,
+                    }}
+                  >
+                    <SolIcon name="copy" size={17} sw={2.2} />
+                    {t.t(selectedDayGuardias.length > 1 ? 'cal.duplicateDay' : 'cal.duplicate')}
+                  </button>
+                )}
               </div>
             </>
           ) : (
@@ -1523,7 +1581,12 @@ export function CalendarioScreen({
           }}
           noDebts={t.t('cal.noDebts')}
         >
-          {dayExtras}
+          {(modeBar || alertBar) && (
+            <div className="sol-cal-dock">
+              {modeBar}
+              {alertBar}
+            </div>
+          )}
         </CalendarioDesktop>
         {extras}
       </>
@@ -1574,6 +1637,7 @@ export function CalendarioScreen({
           >
             {t.t('cal.paintModeToggle')}
           </button>
+          {modeBar}
         </section>
 
         <SolEmptyState
@@ -1739,146 +1803,79 @@ export function CalendarioScreen({
             </span>
           </div>
         )}
-        {nextShift ? (
-          <button
-            type="button"
-            className="sol-hero-card"
-            onClick={() => {
-              setPeriod(periodOf(nextShift.guardia.date));
-              setSelectedDate(nextShift.guardia.date);
-              setLockAlert(null);
-            }}
-          >
-            <ClockDial
-              className="sol-hero-dial"
-              mode={nextShift.guardia.jornada}
-              accentColor={nextShift.institution?.color ?? '#FF7A1A'}
-              trackColor="rgba(255, 255, 255, 0.12)"
-              innerBg="var(--hero-bg)"
+        {/* While days are being picked, the bar takes the next guardia's place: the month below stays
+            whole and nothing covers the last week. */}
+        {modeBar ||
+          (nextShift ? (
+            <button
+              type="button"
+              className="sol-hero-card"
+              onClick={() => {
+                setPeriod(periodOf(nextShift.guardia.date));
+                setSelectedDate(nextShift.guardia.date);
+                setLockAlert(null);
+              }}
             >
-              <span className="sol-hero-hours">
-                {t.t('guardia.hours', { hours: nextShift.guardia.hours })}
-              </span>
-            </ClockDial>
-            <span className="sol-hero-body">
-              <span className="sol-hero-eyebrow">
-                {nextEyebrow(nextShift.kind, nextShift.guardia.date)}
-              </span>
-              <span className="sol-hero-title">
-                <span className="sol-hero-title-icon" aria-hidden="true">
-                  {nextShift.guardia.jornada === 'diurna' ? (
-                    <IconSun size={16} strokeWidth={2.2} />
-                  ) : (
-                    <IconMoon size={16} strokeWidth={2.2} />
-                  )}
+              <ClockDial
+                className="sol-hero-dial"
+                mode={nextShift.guardia.jornada}
+                accentColor={nextShift.institution?.color ?? '#FF7A1A'}
+                trackColor="rgba(255, 255, 255, 0.12)"
+                innerBg="var(--hero-bg)"
+              >
+                <span className="sol-hero-hours">
+                  {t.t('guardia.hours', { hours: nextShift.guardia.hours })}
                 </span>
-                <span>
-                  {`${t.t(`jornada.${nextShift.guardia.jornada}`)} ${nextShift.guardia.start.slice(0, 2)} → ${nextShift.guardia.end.slice(0, 2)}`}
+              </ClockDial>
+              <span className="sol-hero-body">
+                <span className="sol-hero-eyebrow">
+                  {nextEyebrow(nextShift.kind, nextShift.guardia.date)}
                 </span>
-              </span>
-              <span className="sol-hero-bottom">
-                <span className="sol-hero-inst">
-                  <span
-                    className="sol-inst-dot"
-                    style={{ background: nextShift.institution?.color ?? '#FF7A1A' }}
-                  />
-                  {nextShift.institution?.name ?? ''}
-                </span>
-                <strong className="sol-hero-amount">{t.money(nextShift.guardia.amount)}</strong>
-              </span>
-            </span>
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="sol-hero-card sol-hero-card--empty"
-            onClick={() => onNavigate('registro', { date: defaultDateForPeriod(period, today) })}
-          >
-            <ClockDial
-              className="sol-hero-dial"
-              mode="diurna"
-              accentColor="#FF7A1A"
-              trackColor="rgba(255, 255, 255, 0.12)"
-              innerBg="var(--hero-bg)"
-            >
-              <span className="sol-hero-hours">{t.t('guardia.hours', { hours: 12 })}</span>
-            </ClockDial>
-            <span className="sol-hero-body">
-              <span className="sol-hero-eyebrow">{t.t('cal.noUpcoming')}</span>
-              <span className="sol-hero-empty-sub">{t.t('cal.noUpcomingSub')}</span>
-            </span>
-          </button>
-        )}
-
-        {/* Desktop-only finance donut + pending batches cards (AEscritorio.dc.html) */}
-        <section className="sol-rail-card sol-desktop-only">
-          <ClockDial
-            mode="full24"
-            customGradient={
-              financeOverview.total > 0
-                ? `conic-gradient(var(--ok) 0deg ${Math.round(financeOverview.pct * 3.6)}deg, #FF7A1A ${Math.round(financeOverview.pct * 3.6)}deg 360deg)`
-                : 'conic-gradient(var(--track) 0deg 360deg)'
-            }
-            size={92}
-            inset={13}
-            innerBg="var(--card)"
-          >
-            <span className="sol-rail-pct">{financeOverview.pct}%</span>
-          </ClockDial>
-          <div className="sol-rail-donut-meta">
-            <span className="sol-eyebrow">{financeOverview.periodLabel}</span>
-            <strong className="sol-rail-total">{t.money(financeOverview.total)}</strong>
-            <div className="sol-rail-row">
-              <span>
-                <span className="sol-inst-dot" style={{ background: 'var(--ok)' }} />
-                {t.t('cal.cobrado')}
-              </span>
-              <span>{t.money(financeOverview.collected)}</span>
-            </div>
-            <div className="sol-rail-row">
-              <span>
-                <span className="sol-inst-dot" style={{ background: '#FF7A1A' }} />
-                {t.t('cal.pendiente')}
-              </span>
-              <span>{t.money(financeOverview.pending)}</span>
-            </div>
-          </div>
-        </section>
-
-        <section className="sol-rail-batches sol-desktop-only">
-          <h2 className="sol-rail-batches-title">{t.t('cal.porCobrar')}</h2>
-          {financeOverview.openBatches.length === 0 ? (
-            <p className="sol-muted" style={{ margin: '4px 4px 0' }}>
-              {t.t('cal.noDebts')}
-            </p>
-          ) : (
-            financeOverview.openBatches.map((b) => {
-              const inst = institutionsById.get(b.institutionId);
-              return (
-                <button
-                  key={b.key}
-                  type="button"
-                  className="sol-rail-batch-row"
-                  onClick={() => onNavigate('lote', { batchKey: b.key })}
-                >
-                  <span
-                    className="sol-inst-dot"
-                    style={{ background: inst?.color ?? '#3E3A4D', width: 10, height: 10 }}
-                  />
-                  <span className="sol-rail-batch-text">
-                    <strong>
-                      {inst?.name ?? b.institutionId} · {b.period}
-                    </strong>
-                    <span className={b.status === 'atrasado' ? 'is-overdue' : ''}>
-                      {openBatchMeta(b)}
-                    </span>
+                <span className="sol-hero-title">
+                  <span className="sol-hero-title-icon" aria-hidden="true">
+                    {nextShift.guardia.jornada === 'diurna' ? (
+                      <IconSun size={16} strokeWidth={2.2} />
+                    ) : (
+                      <IconMoon size={16} strokeWidth={2.2} />
+                    )}
                   </span>
-                  <strong className="sol-rail-batch-amount">{t.money(b.total)}</strong>
-                </button>
-              );
-            })
-          )}
-        </section>
+                  <span>
+                    {`${t.t(`jornada.${nextShift.guardia.jornada}`)} ${nextShift.guardia.start.slice(0, 2)} → ${nextShift.guardia.end.slice(0, 2)}`}
+                  </span>
+                </span>
+                <span className="sol-hero-bottom">
+                  <span className="sol-hero-inst">
+                    <span
+                      className="sol-inst-dot"
+                      style={{ background: nextShift.institution?.color ?? '#FF7A1A' }}
+                    />
+                    {nextShift.institution?.name ?? ''}
+                  </span>
+                  <strong className="sol-hero-amount">{t.money(nextShift.guardia.amount)}</strong>
+                </span>
+              </span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="sol-hero-card sol-hero-card--empty"
+              onClick={() => onNavigate('registro', { date: defaultDateForPeriod(period, today) })}
+            >
+              <ClockDial
+                className="sol-hero-dial"
+                mode="diurna"
+                accentColor="#FF7A1A"
+                trackColor="rgba(255, 255, 255, 0.12)"
+                innerBg="var(--hero-bg)"
+              >
+                <span className="sol-hero-hours">{t.t('guardia.hours', { hours: 12 })}</span>
+              </ClockDial>
+              <span className="sol-hero-body">
+                <span className="sol-hero-eyebrow">{t.t('cal.noUpcoming')}</span>
+                <span className="sol-hero-empty-sub">{t.t('cal.noUpcomingSub')}</span>
+              </span>
+            </button>
+          ))}
       </aside>
 
       {/* Calendar body: legend, 7-col grid, mobile institution pills, and optional day drawer */}
@@ -2036,10 +2033,9 @@ export function CalendarioScreen({
             {t.t('cal.paintModeToggle')}
           </button>
         </div>
-
-        {dayExtras}
       </div>
 
+      {alertBar && <div className="sol-cal-dock">{alertBar}</div>}
       {extras}
     </div>
   );

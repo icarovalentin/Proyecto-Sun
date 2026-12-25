@@ -464,7 +464,7 @@ describe('CuentaRecuperarScreen (ref 17)', () => {
 });
 
 describe('CuentaConfirmarScreen (ref 18)', () => {
-  it('só deixa reenviar depois de 42 segundos e reenvia a confirmação', async () => {
+  it('só deixa reenviar depois de 60 segundos e reenvia a confirmação', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     const auth = createAuth();
     renderWith(
@@ -473,7 +473,7 @@ describe('CuentaConfirmarScreen (ref 18)', () => {
     );
     const resend = screen.getByRole('button', { name: /Reenviar el enlace/ });
     expect(resend).toBeDisabled();
-    for (let i = 0; i < 42; i += 1) {
+    for (let i = 0; i < 60; i += 1) {
       act(() => {
         vi.advanceTimersByTime(1000);
       });
@@ -500,7 +500,7 @@ describe('CuentaConfirmarScreen (ref 18)', () => {
         onChangeEmail={vi.fn()}
       />,
     );
-    for (let i = 0; i < 42; i += 1) {
+    for (let i = 0; i < 60; i += 1) {
       act(() => {
         vi.advanceTimersByTime(1000);
       });

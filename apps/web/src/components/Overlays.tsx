@@ -723,7 +723,7 @@ export function SolSheet({
   onBackdropClick,
   onSheetClickCapture,
   label,
-  manageFocus = false,
+  manageFocus = true,
   draggableLabels,
   compactDrag = false,
   className,
@@ -1144,6 +1144,7 @@ export function SolSheet({
             <span className="sol-sheet-grip" aria-hidden="true" />
             <button
               type="button"
+              className="sol-sheet-expand"
               onClick={() => changeExpanded(!expanded)}
               aria-expanded={expanded}
             >
@@ -1152,12 +1153,14 @@ export function SolSheet({
             {hasClose && (
               <button
                 type="button"
+                className="sol-sheet-close"
                 aria-disabled={onClose ? undefined : true}
                 onClick={() => {
                   if (onClose) closeRef.current();
                 }}
               >
-                {draggableLabels.close}
+                <SolIcon name="close" size={18} sw={2.4} />
+                <span>{draggableLabels.close}</span>
               </button>
             )}
           </div>
@@ -1200,7 +1203,7 @@ export function SolDialog({
   extra,
   describedBy,
   onClose,
-  manageFocus = false,
+  manageFocus = true,
 }: {
   icon: SolIconName;
   kind: DialogKind;

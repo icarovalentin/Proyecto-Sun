@@ -631,7 +631,7 @@ describe('RegistroScreen rendering (F1-3)', () => {
     expect(html).toContain('Choque de horario');
     // R7: conflicts inform and never block — "Guardar igual" stays active
     expect(html).toContain('Guardar igual');
-    expect(html).toContain('₲ 600.000');
+    expect(html).toContain('₲\u00a0600.000');
     expect(html).toContain('role="radiogroup"');
     expect(html).toContain('Automático');
     expect(html).toContain('Feriado');
@@ -665,15 +665,19 @@ describe('RegistroScreen rendering (F1-3)', () => {
       </SunProvider>,
     );
     expect(editHtml).toContain('Feriado manual:');
-    expect(editHtml).toContain('₲ 960.000');
+    expect(editHtml).toContain('₲\u00a0960.000');
 
     const dupHtml = renderToStaticMarkup(
       <SunProvider store={store} auth={createFakeAuthController(authUser)}>
-        <RegistroScreen duplicateFromId={manual.id} onNavigate={() => {}} />
+        <RegistroScreen
+          duplicateFromId={manual.id}
+          initialDate="2026-12-01"
+          onNavigate={() => {}}
+        />
       </SunProvider>,
     );
     expect(dupHtml).toContain('Tarifa automática:');
-    expect(dupHtml).toContain('₲ 600.000');
+    expect(dupHtml).toContain('₲\u00a0600.000');
   });
 
   it('supports week navigation across month/year boundaries, swipe thresholds, arrow keys and integer validation', () => {
@@ -794,9 +798,9 @@ describe('RegistroScreen rendering (F1-3)', () => {
     expect(editHtml).toContain('Semana siguiente');
     expect(editHtml).toContain('Quitar bonificación');
     expect(editHtml).toContain('150.000');
-    expect(editHtml).toContain('₲ 750.000');
-    expect(editHtml).toContain('Incluye + ₲ 150.000 de bonificación por guardia');
-    expect(editHtml).toContain('+ ₲ 150.000 bonif.');
+    expect(editHtml).toContain('₲\u00a0750.000');
+    expect(editHtml).toContain('Incluye + ₲\u00a0150.000 de bonificación por guardia');
+    expect(editHtml).toContain('+ ₲\u00a0150.000 bonif.');
 
     const manual = await store.saveGuardia(ips.id, {
       date: '2026-12-02',
@@ -811,10 +815,10 @@ describe('RegistroScreen rendering (F1-3)', () => {
       </SunProvider>,
     );
     expect(manualHtml).toContain(
-      'Solo la sugerencia incluye + ₲ 150.000 de bonificación por guardia',
+      'Solo la sugerencia incluye + ₲\u00a0150.000 de bonificación por guardia',
     );
-    expect(manualHtml).toContain('₲ 735.000');
-    expect(manualHtml).not.toContain('+ ₲ 150.000 bonif.');
+    expect(manualHtml).toContain('₲\u00a0735.000');
+    expect(manualHtml).not.toContain('+ ₲\u00a0150.000 bonif.');
   });
 });
 
@@ -1165,7 +1169,7 @@ describe('datas de transferência incompleta', () => {
         fireEvent.click(screen.getByRole('button', { name: /empieza/i }));
       }
       expect(await screen.findByText(/traslado del feriado no está confirmado/i)).toHaveTextContent(
-        '2021-06-12',
+        'sáb 12 jun 2021',
       );
       expect(screen.getByRole('button', { name: /^Guardar/ })).toBeDisabled();
       expect(screen.queryByText(/Tarifa automática:/)).toBeNull();
@@ -1295,7 +1299,11 @@ describe('RegistroScreen coberturas', () => {
     const duplicateNavigate = vi.fn();
     render(
       <SunProvider store={store}>
-        <RegistroScreen duplicateFromId={coverage.id} onNavigate={duplicateNavigate} />
+        <RegistroScreen
+          duplicateFromId={coverage.id}
+          initialDate="2026-12-01"
+          onNavigate={duplicateNavigate}
+        />
       </SunProvider>,
     );
     expect(screen.getByRole('button', { name: 'Cobertura' })).toHaveAttribute(
@@ -1354,7 +1362,11 @@ describe('RegistroScreen coberturas', () => {
     const duplicateNavigate = vi.fn();
     render(
       <SunProvider store={store}>
-        <RegistroScreen duplicateFromId={legacy.id} onNavigate={duplicateNavigate} />
+        <RegistroScreen
+          duplicateFromId={legacy.id}
+          initialDate="2026-12-01"
+          onNavigate={duplicateNavigate}
+        />
       </SunProvider>,
     );
     expect(screen.getByRole('button', { name: 'Cobertura' })).toHaveAttribute(
@@ -1423,7 +1435,9 @@ describe('RegistroScreen coberturas', () => {
       render(
         <SunProvider store={store}>
           <RegistroScreen
-            {...(mode === 'edit' ? { editGuardiaId: legacy.id } : { duplicateFromId: legacy.id })}
+            {...(mode === 'edit'
+              ? { editGuardiaId: legacy.id }
+              : { duplicateFromId: legacy.id, initialDate: '2026-12-01' })}
             onNavigate={onNavigate}
           />
         </SunProvider>,
@@ -1559,7 +1573,7 @@ describe('região de status persistente do aviso de feriado', () => {
     await waitFor(() => expect(save).toBeEnabled());
     const date = screen.getByRole('button', { name: /8 de diciembre de 2026/i });
     const status = screen.getByTestId('tariff-announcement');
-    const warning = /traslado del feriado no está confirmado en 2026-12-08/i;
+    const warning = /traslado del feriado no está confirmado en mar 8 dic/i;
     expect(status).toHaveAttribute('role', 'status');
     expect(status).toHaveAttribute('aria-live', 'assertive');
     expect(status).toHaveAttribute('aria-atomic', 'true');

@@ -13,6 +13,7 @@ export interface ResumenDesktopProps {
   subtitle: string;
   scopeSelector: ReactNode;
   sunFigure: ReactNode;
+  rateWarnings?: ReactNode;
   emptyArt: ReactNode;
   hasGuardias: boolean;
   snap: ResumenSnapshot;
@@ -36,6 +37,7 @@ export function ResumenDesktop({
   subtitle,
   scopeSelector,
   sunFigure,
+  rateWarnings,
   emptyArt,
   hasGuardias,
   snap,
@@ -77,14 +79,16 @@ export function ResumenDesktop({
         boxSizing: 'border-box',
         padding: '28px 32px 32px',
         display: 'flex',
+        flexWrap: 'wrap',
         gap: 28,
         alignItems: 'flex-start',
+        alignContent: 'flex-start',
         fontFamily: 'Manrope, system-ui, sans-serif',
       }}
     >
       <section
         style={{
-          flex: 1,
+          flex: '999 1 560px',
           minWidth: 0,
           display: 'flex',
           flexDirection: 'column',
@@ -94,6 +98,7 @@ export function ResumenDesktop({
         <div
           style={{
             display: 'flex',
+            flexWrap: 'wrap',
             alignItems: 'flex-end',
             justifyContent: 'space-between',
             gap: 12,
@@ -129,10 +134,12 @@ export function ResumenDesktop({
           />
         ) : (
           <>
-            <div style={{ display: 'flex', gap: 14, alignItems: 'stretch' }}>
+            {rateWarnings}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'stretch' }}>
               <div
                 style={{
-                  flex: 1.25,
+                  flex: '1.25 1 300px',
+                  minWidth: 0,
                   padding: 12,
                   borderRadius: 26,
                   background: 'var(--cell)',
@@ -147,11 +154,12 @@ export function ResumenDesktop({
 
               <div
                 style={{
-                  flex: 1,
+                  flex: '1 1 270px',
+                  minWidth: 0,
                   display: 'grid',
-                  gridTemplateColumns: '1fr 1fr',
+                  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                  gridAutoRows: '1fr',
                   gap: 12,
-                  alignContent: 'start',
                 }}
               >
                 {[
@@ -184,11 +192,12 @@ export function ResumenDesktop({
                       background: 'var(--cell)',
                       display: 'flex',
                       flexDirection: 'column',
+                      justifyContent: 'center',
                       gap: 2,
                     }}
                   >
                     <span style={eyebrow}>{card.label}</span>
-                    <b style={{ fontFamily: DISPLAY, fontSize: 28, letterSpacing: -0.8 }}>
+                    <b style={{ fontFamily: DISPLAY, fontSize: 25, letterSpacing: -0.8 }}>
                       {card.val}
                     </b>
                     <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)' }}>
@@ -278,7 +287,15 @@ export function ResumenDesktop({
         )}
       </section>
 
-      <aside style={{ flex: '0 0 320px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <aside
+        style={{
+          flex: '1 1 300px',
+          minWidth: 0,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 14,
+        }}
+      >
         {billingAlerts}
         {hasGuardias && revenueGoal && onSaveGoal && onRemoveGoal && (
           <RevenueGoalCard

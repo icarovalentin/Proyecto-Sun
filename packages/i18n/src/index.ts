@@ -29,7 +29,8 @@ export type Params = Record<string, string | number>;
 
 /**
  * Replaces `{name}` placeholders and resolves ICU-style plurals:
- * `{count, plural, one {# guardia} other {# guardias}}` (`#` is the number; `=0 {...}` also works).
+ * `{count, plural, one {# guardia} other {# guardias}}` (`#` is the number; `=0 {...}` and
+ * `zero {...}` also work: Spanish, Portuguese and English have no zero form of their own).
  */
 export function interpolate(
   template: string,
@@ -78,7 +79,12 @@ export function interpolate(
     }
     i = j + 1;
     const n = Number(params[name]);
-    const body = options[`=${n}`] ?? options[rules.select(n)] ?? options.other ?? '';
+    const body =
+      options[`=${n}`] ??
+      (n === 0 ? options.zero : undefined) ??
+      options[rules.select(n)] ??
+      options.other ??
+      '';
     out += interpolate(body.replace(/#/g, String(params[name] ?? '')), params, locale);
   }
   return out;
@@ -108,6 +114,8 @@ export interface Translator {
   date(date: IsoDate, options?: Intl.DateTimeFormatOptions): string;
 }
 
+const NBSP = '\u00a0';
+
 /** Builds the translator for a country (its locale and currency come from the config table). */
 export function createTranslator(country: CountryCode, locale?: Locale): Translator {
   const cfg = COUNTRIES[country];
@@ -118,11 +126,13 @@ export function createTranslator(country: CountryCode, locale?: Locale): Transla
     country,
     t: (key, params) =>
       interpolate(resolveKey(catalog, key) ?? resolveKey(en, key) ?? key, params, loc),
-    money: (amount) => formatMoney(amount, cfg.currency),
+    // No-break space: "₲" never ends a line with its number on the next one.
+    money: (amount) => formatMoney(amount, cfg.currency).replace(/ /g, NBSP),
     date: (date, options = { weekday: 'short', day: 'numeric', month: 'short' }) =>
-      new Intl.DateTimeFormat(loc, { ...options, timeZone: 'UTC' }).format(
-        new Date(`${date}T12:00:00Z`),
-      ),
+      // Short names without their dot ("24 dic", not "24 dic."), so a sentence never ends in "..".
+      new Intl.DateTimeFormat(loc, { ...options, timeZone: 'UTC' })
+        .format(new Date(`${date}T12:00:00Z`))
+        .replace(/\.(?=[\s,]|$)/g, ''),
   };
 }
 

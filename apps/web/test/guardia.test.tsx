@@ -96,8 +96,8 @@ describe('GuardiaDetalleScreen (refs 21–23)', () => {
       </SunProvider>,
     );
     expect(bonusHtml).toContain('Bonificación');
-    expect(bonusHtml).toContain('+ ₲ 100.000');
-    expect(bonusHtml).toContain('₲ 1.060.000');
+    expect(bonusHtml).toContain('+ ₲\u00a0100.000');
+    expect(bonusHtml).toContain('₲\u00a01.060.000');
   });
 
   it('renders locked shift detail (ref 23) with paid banner and Duplicate on another date CTA', async () => {
@@ -158,7 +158,7 @@ describe('GuardiaDetalleScreen (refs 21–23)', () => {
     );
     expect(html).toContain('Feriado');
     expect(html).toContain('manual');
-    expect(html).toContain('₲ 960.000');
+    expect(html).toContain('₲\u00a0960.000');
   });
 
   it('shows coverage context only when relevant and keeps edit and duplicate linked to the guardia', async () => {

@@ -39,6 +39,13 @@ function px(value: string): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
+/** The row of institution chips under the month, so it is not left behind the bar; one line of it. */
+function filtersReserve(grid: HTMLElement): number {
+  const filters = grid.closest('.sol-cal-layout')?.querySelector<HTMLElement>('.sol-cal-filters');
+  // The round Calendario button stands a little above the bar.
+  return filters ? Math.min(filters.offsetHeight, 40) + 14 : 0;
+}
+
 /** Space the floating bottom bar takes from the bottom of the screen; little when it is not floating. */
 function bottomReserveFor(viewportHeight: number): number {
   const nav = document.querySelector<HTMLElement>('.sol-bottom-nav');
@@ -76,7 +83,7 @@ export function useFitCalendarRows(
       const height = fitCalendarCellHeight({
         viewportHeight,
         gridTop: grid.getBoundingClientRect().top + window.scrollY,
-        bottomReserve: bottomReserveFor(viewportHeight),
+        bottomReserve: bottomReserveFor(viewportHeight) + filtersReserve(grid),
         weeks: grid.querySelectorAll('[role="row"]').length,
         rowGap: px(styles.rowGap),
         paddingTop: px(styles.paddingTop),

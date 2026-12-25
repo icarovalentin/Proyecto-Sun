@@ -47,5 +47,5 @@ export function compactMoney(t: Translator, amount: number, decimals = 1): strin
     minimumFractionDigits: 0,
     maximumFractionDigits: decimals,
   }).format(amount / 1_000_000);
-  return sym ? `${sym} ${num} M` : `${num} M`;
+  return `${sym ? `${sym} ` : ''}${num} M`.replace(/ /g, '\u00a0');
 }

@@ -80,14 +80,16 @@ export function FinanzasDesktop({
         boxSizing: 'border-box',
         padding: '28px 32px 32px',
         display: 'flex',
+        flexWrap: 'wrap',
         gap: 28,
         alignItems: 'flex-start',
+        alignContent: 'flex-start',
         fontFamily: 'Manrope, system-ui, sans-serif',
       }}
     >
       <section
         style={{
-          flex: 1,
+          flex: '999 1 560px',
           minWidth: 0,
           display: 'flex',
           flexDirection: 'column',
@@ -97,9 +99,10 @@ export function FinanzasDesktop({
         <div
           style={{
             display: 'flex',
-            alignItems: 'flex-end',
+            flexWrap: 'wrap',
+            alignItems: 'center',
             justifyContent: 'space-between',
-            gap: 12,
+            gap: '14px 12px',
           }}
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -118,7 +121,7 @@ export function FinanzasDesktop({
             </h1>
           </div>
 
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
             <div
               role="tablist"
               aria-label={t.t('fin.title')}
@@ -157,6 +160,7 @@ export function FinanzasDesktop({
             {activeLens === 'finanzas' && periodFilter !== 'all' && onRecalculacao && (
               <button
                 type="button"
+                title={t.t('recal.title')}
                 onClick={onRecalculacao}
                 style={{
                   height: 36,
@@ -187,7 +191,7 @@ export function FinanzasDesktop({
                   <path d="M1 20v-6h6" />
                   <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
                 </svg>
-                {t.t('recal.title')}
+                {t.t('recal.shortTitle')}
               </button>
             )}
           </div>
@@ -241,11 +245,18 @@ export function FinanzasDesktop({
                   borderRadius: 26,
                   background: 'var(--cell)',
                   display: 'flex',
+                  flexWrap: 'wrap',
                   alignItems: 'center',
-                  gap: 28,
+                  gap: '20px 28px',
                 }}
               >
-                <svg width="150" height="150" viewBox="0 0 150 150" aria-hidden="true">
+                <svg
+                  width="150"
+                  height="150"
+                  viewBox="0 0 150 150"
+                  aria-hidden="true"
+                  style={{ flexShrink: 0 }}
+                >
                   <circle cx="75" cy="75" r="64" fill="none" stroke="var(--sol)" strokeWidth="22" />
                   {kpi.pct > 0 && (
                     <circle
@@ -272,7 +283,15 @@ export function FinanzasDesktop({
                   </text>
                 </svg>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <div
+                  style={{
+                    flex: '1 1 260px',
+                    minWidth: 0,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 6,
+                  }}
+                >
                   <span style={eyebrow}>{heroHeading}</span>
                   <span
                     style={{
@@ -322,9 +341,10 @@ export function FinanzasDesktop({
 
                 <div
                   style={{
-                    marginLeft: 'auto',
+                    flex: '1 1 250px',
+                    minWidth: 0,
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(2, 120px)',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))',
                     gap: 10,
                   }}
                 >
@@ -399,7 +419,7 @@ export function FinanzasDesktop({
                 <div
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                    gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))',
                     gap: 12,
                   }}
                 >
@@ -445,7 +465,13 @@ export function FinanzasDesktop({
                               }}
                             />
                             {abbrevName(inst?.name ?? b.institutionId)}
-                            <span style={{ fontWeight: 600, color: 'var(--muted)' }}>
+                            <span
+                              style={{
+                                fontWeight: 600,
+                                color: 'var(--muted)',
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
                               · {monthOnlyLabel(b.period)}
                             </span>
                           </span>
@@ -455,6 +481,7 @@ export function FinanzasDesktop({
                         <div
                           style={{
                             display: 'flex',
+                            flexWrap: 'wrap',
                             alignItems: 'flex-end',
                             justifyContent: 'space-between',
                             gap: 8,
@@ -477,7 +504,7 @@ export function FinanzasDesktop({
                             <span
                               style={{
                                 fontFamily: DISPLAY,
-                                fontSize: 28,
+                                fontSize: 26,
                                 fontWeight: 800,
                                 letterSpacing: -0.8,
                               }}
@@ -558,7 +585,15 @@ export function FinanzasDesktop({
         )}
       </section>
 
-      <aside style={{ flex: '0 0 320px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <aside
+        style={{
+          flex: '1 1 300px',
+          minWidth: 0,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 14,
+        }}
+      >
         <div
           style={{
             padding: 18,

@@ -55,14 +55,16 @@ it('filters legacy coverage and recalculates totals without changing saved data'
         <FinanzasScreen activeLens="guardias" onNavigate={() => {}} />
       </SunProvider>,
     );
-    const toggle = screen.getByRole('button', { name: 'Atípicas: Esporádicas y coberturas' });
-    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    const toggle = screen.getByRole('button', {
+      name: 'Solo habituales: sin esporádicas ni coberturas',
+    });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByLabelText(/Cobertura.*840\.000/)).toBeInTheDocument();
     expect(document.querySelector('.sol-visually-hidden')?.textContent).toMatch(
       /1 cobertura:.*840\.000/,
     );
     fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByLabelText(/Cobertura.*840\.000/)).toBeNull();
     expect(document.querySelector('.sol-visually-hidden')?.textContent).toMatch(/0 coberturas:.*0/);
     expect(document.querySelector('.sol-visually-hidden')?.textContent).toMatch(
