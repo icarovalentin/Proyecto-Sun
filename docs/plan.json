@@ -1443,6 +1443,10 @@
  "log": [
   {
    "date": "2026-12-25",
+   "text": "EX-25, complemento: recuperar da Papelera uma guardia cuja instituição também foi apagada agora traz a instituição junto, tudo ou nada; antes a guardia voltava ao calendário sem dono, com um código no lugar do nome. O estado do app passa a guardar nome e cor das instituições apagadas, para a Papelera mostrar."
+  },
+  {
+   "date": "2026-12-25",
    "text": "EX-25 Revisão profunda de segurança e dados (pedido do Icaro, 25/12). Sincronização: uma linha que o servidor recusa não trava mais o resto; ela fica na fila, separada, e volta a ser enviada quando for editada ou depois de 6 horas. Backup: a importação confere cada campo, refaz as horas e não mistura registros de outra conta. Dinheiro: recalcular usa a tarifa da instituição original nas coberturas e apagar uma instituição respeita os lotes já cobrados. Feriados: a tabela substitui o feriado interno da mesma data, sem repetir o nome. Planilha CSV: horas com vírgula decimal, porque o Excel em espanhol lia 7.5 como data. Banco (migração security_review): permissões só do que o app usa, limites de tamanho e de quantidade, horários futuros trazidos para agora, índices, e em Equipos o pedido de troca pode ser retirado, um plano vencido não recebe pessoas a mais e quem apaga a conta não deixa troca pendente. Android: sessão e guardias fora do backup do Google e da cópia entre celulares, e salvar em Descargas pede a permissão no Android 8 e 9; ainda não testado em aparelho. Site: o navegador só fala com o Supabase do Sun e a política de privacidade explica Equipos e o que vai ao Sentry."
   },
   {

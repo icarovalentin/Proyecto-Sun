@@ -338,6 +338,8 @@ export interface SunState {
   institutions: Institution[];
   guardias: Guardia[];
   deletedGuardias: Guardia[];
+  /** Names and colors of removed institutions, for the guardias of theirs in the trash. */
+  deletedInstitutions: Pick<Institution, 'id' | 'name' | 'color'>[];
   cobros: Cobro[];
   /** V2-3: live partial payments (empty while the feature is off). */
   pagos: Pago[];
@@ -381,6 +383,7 @@ function buildInitialState(nowDate: () => Date): SunState {
     institutions: [],
     guardias: [],
     deletedGuardias: [],
+    deletedInstitutions: [],
     cobros: [],
     pagos: [],
     holidays: [],
@@ -521,7 +524,7 @@ export class SunStore {
     const userId = this.db.accountId ?? 'local';
     const [
       profiles,
-      institutions,
+      allInstitutions,
       allGuardias,
       cobros,
       pagos,
@@ -535,7 +538,7 @@ export class SunStore {
       allCobros,
     ] = await Promise.all([
       this.repo.list('profiles'),
-      this.repo.list('institutions'),
+      this.repo.list('institutions', { includeDeleted: true }),
       this.repo.list('guardias', { includeDeleted: true }),
       this.repo.list('cobros'),
       this.repo.list('pagos'),
@@ -560,6 +563,10 @@ export class SunStore {
       Number(today.slice(0, 4)),
     );
 
+    const institutions = allInstitutions.filter((i) => !i.deletedAt);
+    const deletedInstitutions = allInstitutions
+      .filter((i) => Boolean(i.deletedAt))
+      .map(({ id, name, color }) => ({ id, name, color }));
     const guardias = allGuardias.filter((g) => !g.deletedAt);
     const deletedGuardias = allGuardias
       .filter((g) => Boolean(g.deletedAt))
@@ -631,6 +638,7 @@ export class SunStore {
       institutions: sortedInstitutions,
       guardias: sortedGuardias,
       deletedGuardias,
+      deletedInstitutions,
       cobros,
       pagos,
       holidays,
@@ -1673,9 +1681,21 @@ export class SunStore {
       },
       this.clock,
     );
-    const saved = expected
-      ? await this.repo.restoreGuardiaIfUnchanged(restored, expected, expiresAt)
-      : await this.repo.saveGuardia(restored);
+    // A guardia never comes back without its institution: both are restored, or neither.
+    const saved = await this.db.transaction(
+      'rw',
+      [this.db.guardias, this.db.cobros, this.db.institutions, this.db.outbox, this.db.meta],
+      async () => {
+        const guardia = expected
+          ? await this.repo.restoreGuardiaIfUnchanged(restored, expected, expiresAt)
+          : await this.repo.saveGuardia(restored);
+        const inst = await this.repo.get('institutions', guardia.institutionId);
+        if (inst?.deletedAt) {
+          await this.repo.save('institutions', touch({ ...inst, deletedAt: null }, {}, this.clock));
+        }
+        return guardia;
+      },
+    );
     await this.refreshAndPersist();
     return saved;
   }

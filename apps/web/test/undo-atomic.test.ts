@@ -45,6 +45,27 @@ async function fixture() {
   return { first, second, shift, inst, db };
 }
 describe('transactional undo', () => {
+  it('brings a removed institution back with the guardia, and never one without the other', async () => {
+    const { first, inst, shift, db } = await fixture();
+    await first.removeInstitution(inst.id);
+    expect(first.getSnapshot().institutions).toEqual([]);
+    expect(first.getSnapshot().deletedInstitutions).toEqual([
+      { id: inst.id, name: 'Fake', color: '#123456' },
+    ]);
+    const deleted = first.getSnapshot().deletedGuardias.find((g) => g.id === shift.id)!;
+
+    await expect(
+      first.restoreGuardia(deleted, { ...deleted, note: 'other version' }),
+    ).rejects.toBeInstanceOf(GuardiaConflictError);
+    expect((await db.institutions.get(inst.id))?.deletedAt).toBeTruthy();
+
+    await first.restoreGuardia(deleted, deleted);
+    expect(first.getSnapshot().institutions.map((i) => i.id)).toEqual([inst.id]);
+    expect(first.getSnapshot().deletedInstitutions).toEqual([]);
+    expect(first.getSnapshot().guardias.map((g) => g.id)).toEqual([shift.id]);
+    const queued = (await db.outbox.toArray()).slice(-2).map((o) => o.entity);
+    expect(queued.sort()).toEqual(['guardias', 'institutions']);
+  });
   it('does not overwrite a concurrent update after the UI captured a version', async () => {
     const { first, second, shift, db } = await fixture();
     const moved = await first.moveGuardia(shift.id, '2026-12-04');
