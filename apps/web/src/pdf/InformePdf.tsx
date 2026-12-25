@@ -41,9 +41,9 @@ export function registerPdfFonts(): void {
   fontsReady = true;
 }
 
-const px = (n: number) => n * 0.75;
+export const px = (n: number) => n * 0.75;
 
-const C = {
+export const C = {
   bg: '#FBF8F2',
   paper: '#F6F1E7',
   cell: '#FFFFFF',
@@ -66,12 +66,12 @@ const C = {
   grey: '#A9A3B5',
 };
 
-const PAD = 44;
+export const PAD = 44;
 const W = 794;
-const display: Style = { fontFamily: 'Bricolage', fontWeight: 800 };
+export const display: Style = { fontFamily: 'Bricolage', fontWeight: 800 };
 
 /** "₲ 1.080.000" with the ₲ always in Bricolage (Manrope has no ₲ glyph). */
-function Money({ t, amount, style }: { t: Translator; amount: number; style?: Style }) {
+export function Money({ t, amount, style }: { t: Translator; amount: number; style?: Style }) {
   const text = t.money(amount);
   const m = /^(-?)(\D+?)(\s?)([\d.,]+)$/.exec(text);
   if (!m) return <Text style={style}>{text}</Text>;
@@ -85,7 +85,7 @@ function Money({ t, amount, style }: { t: Translator; amount: number; style?: St
   );
 }
 
-function Eb({
+export function Eb({
   children,
   color = C.muted,
   mb = 0,
@@ -109,7 +109,7 @@ function Eb({
   );
 }
 
-function Box({
+export function Box({
   children,
   flex = 1,
   pad = 16,
@@ -187,7 +187,7 @@ function Legend({ items }: { items: [string, string][] }) {
   );
 }
 
-function Logo({ size, bg = C.ink }: { size: number; bg?: string }) {
+export function Logo({ size, bg = C.ink }: { size: number; bg?: string }) {
   return (
     <Svg width={px(size)} height={px(size)} viewBox="0 0 30 30">
       <Path d="M15 1a14 14 0 1 0 0.01 0Z" fill={bg} />
@@ -528,7 +528,7 @@ function ddmmyyyy(date: string): string {
   return `${date.slice(8, 10)}/${date.slice(5, 7)}/${date.slice(0, 4)}`;
 }
 
-const th: Style = {
+export const th: Style = {
   fontSize: px(8.5),
   fontWeight: 800,
   letterSpacing: px(0.8),

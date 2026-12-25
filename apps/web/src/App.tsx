@@ -87,6 +87,7 @@ import { RegistroScreen } from './screens/RegistroScreen';
 import { RecalculacaoScreen } from './screens/RecalculacaoScreen';
 import { ResumenScreen } from './screens/ResumenScreen';
 import { SolDialog } from './components/Overlays';
+import { PdfReadySheet } from './pdf/PdfReadySheet';
 import { GestureDemoOverlay } from './demo/GestureDemoOverlay';
 import { applyThemeMode } from './theme';
 
@@ -1168,6 +1169,7 @@ function SunShellRouter({
               onDismiss={() => void store.savePrefs({ installTipDismissed: true })}
             />
           )}
+        <PdfReadySheet t={t} />
         {demoOpen && (
           <GestureDemoOverlay
             key={owner}

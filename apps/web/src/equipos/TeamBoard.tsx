@@ -3,6 +3,8 @@ import { escapeCsvCell, type IsoDate, type Period } from '@sun/core';
 import type { Translator } from '@sun/i18n';
 import { SolBanner, SolBtn, SolIcon } from '../components/Overlays';
 import { downloadFile } from '../data/fileDownload';
+import { buildTeamReport } from '../pdf/reportModel';
+import { useInforme } from '../pdf/useInforme';
 import { DISPLAY, eyebrow } from '../ui/sol';
 import type {
   TeamApplication,
@@ -633,6 +635,7 @@ export function MonthPeople({
   roles,
   myMember,
   isAdmin,
+  team,
 }: {
   t: Translator;
   period: Period;
@@ -641,7 +644,9 @@ export function MonthPeople({
   roles: readonly TeamProfession[];
   myMember: TeamMember | null;
   isAdmin: boolean;
+  team: { name: string; color: string };
 }) {
+  const { status: pdf, download: downloadPdf } = useInforme();
   const [failed, setFailed] = useState(false);
   const currentUserId = myMember?.userId ?? null;
   const visible = isAdmin ? shifts : shifts.filter((s) => s.memberId === myMember?.id);
@@ -742,6 +747,22 @@ export function MonthPeople({
           </ul>
         </details>
       ))}
+      {report.length > 0 && (
+        <SolBtn
+          kind="sun"
+          h={48}
+          icon="download"
+          disabled={pdf.kind === 'busy'}
+          onClick={() =>
+            void downloadPdf(buildTeamReport({ t, period, team, shifts: visible, members, roles }))
+          }
+        >
+          {t.t(pdf.kind === 'busy' ? 'pdf.generating' : 'equipos.downloadMonthPdf')}
+        </SolBtn>
+      )}
+      {(pdf.kind === 'error' || pdf.kind === 'update-required') && (
+        <span role="alert">{t.t(pdf.kind === 'error' ? 'pdf.error' : 'pdf.updateRequired')}</span>
+      )}
       {report.length > 0 && (
         <SolBtn
           kind="ghost"

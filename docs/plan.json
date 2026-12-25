@@ -723,6 +723,14 @@
       "status": "andamento"
     },
     {
+      "id": "EX-32",
+      "phase": "EX",
+      "title": "PDF ao lado da planilha no botão de baixar",
+      "what": "Pedido do Icaro em 25/12: o botão de baixar de Guardias & Finanzas só oferecia CSV, e o PDF ficava escondido dentro de cada lote. Agora a mesma folha oferece PDF ou planilha, para guardias e cobros, por mês, ano ou tudo, e o informe por instituição para a tesouraria. A aba Mes do Equipos também baixa em PDF. No computador, todo PDF pronto oferece ver, baixar, imprimir e compartilhar, em vez de abrir direto a janela de compartilhar.",
+      "doneWhen": "PDF no ar na web e na versão nova do Android.",
+      "status": "andamento"
+    },
+    {
       "id": "V11-1",
       "phase": "V11",
       "title": "Lembretes push 2 h antes",
@@ -1403,6 +1411,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-25",
+      "text": "EX-32: o botão de baixar passa a oferecer PDF além da planilha, para guardias e cobros, por mês, ano ou tudo, com atalho para o informe de cada instituição. O mês do Equipos também sai em PDF. No computador dá para ver, baixar, imprimir ou compartilhar cada PDF. No Android chega com a próxima versão."
+    },
     {
       "date": "2026-12-25",
       "text": "EX-30: sino de avisos no topo das telas principais, com contador e histórico de todas as equipes da pessoa. O sino que existia só dentro do Equipos virou este."
