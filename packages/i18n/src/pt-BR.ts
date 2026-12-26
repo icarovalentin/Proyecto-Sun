@@ -1037,6 +1037,7 @@ export const ptBR: Catalog = {
   'pdf.rateNote': 'Cada plantão usa o valor vigente no dia do registro.',
   'pdf.financial': 'RESUMO FINANCEIRO',
   'pdf.suggested': 'Valor sugerido (valor × horas)',
+  'pdf.suggestedWithBonus': 'Valor sugerido (valor × horas + bonificação)',
   'pdf.adjustments': 'Ajustes manuais',
   'pdf.batchTotal': 'Total do lote',
   'pdf.collected': 'Recebido',

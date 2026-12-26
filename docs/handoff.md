@@ -2,6 +2,8 @@
 
 Atualizado em 16/12/2026. Leia junto com [AGENTS.md](../AGENTS.md).
 
+Em 26/12, o informe de tesouraria (EX-32) ganhou a correção do símbolo ₲ na bonificação e da fórmula apresentada. Os testes locais geraram o PDF de duas páginas também em condições de WebView antiga.
+
 ## Atualização 16/12/2026 (leia primeiro)
 
 - **`main` em `605c1c6`:** PRs #84–#91 integrados (calendário legal 2026–2027 com 20 de junho e `docs/feriados-revisao-anual.md`, safe-area e contraste das barras Android claro/escuro, região de anúncio de feriado, conclusão de pendência do Registro antes do espelho SQLite e feriado manual para 2027+ com proteção de snapshots). CI verde em Node `v24.22.3` (run `49848845237`, 742 testes, `pnpm audit` sem vulnerabilidades, `db:check-migrations` e RLS Postgres 16 aprovados) e Vercel produção `READY` em `605c1c6`.

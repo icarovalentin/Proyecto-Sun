@@ -100,6 +100,8 @@ PGHOST=... PGUSER=postgres supabase/tests/run.sh   # testes do banco
 
 ## Situação em 16/12/2026
 
+Em 26/12, a correção do PDF de tesouraria (EX-32) passou nos testes locais de geração: o marcador usa ₲ e o resumo explica a bonificação. A validação na versão distribuída do Android segue pendente.
+
 - **Código:** `main` em `605c1c6` com CI verde (Node `v24.22.3`, run `49848845237`) e 742 testes (83 arquivos). Produção na Vercel `READY` em `605c1c6` (`sunguardias.vercel.app`). O Supabase `jmwykvyumdgeebaefmkx` mantém as migrations até `20261208153103` (gate `pnpm db:check-migrations` verde, sem novas alterações remotas).
 - **Entregue em 15–16/12:** PRs #84–#91 integrados na `main` (calendário legal 2026–2027 com 20 de junho e rotina anual, safe-area e contraste das barras Android em temas claro e escuro, região de anúncio de feriado, conclusão da pendência do Registro antes do espelho SQLite e feriado manual para 2027+ com proteção de snapshots).
 - **Play Console (Teste fechado - Alpha), em 26/12/2026:** versão 8 ativa e 12 testadores confirmados. Dia 1 = 26/12/2026, dia 14 = 08/01/2027; o acesso à produção pode ser pedido a partir de 09/01/2027 (`F4-2`). Até lá, não remover testadores, não pausar nem trocar a faixa e não enviar versão nova do Android sem o Icaro pedir.

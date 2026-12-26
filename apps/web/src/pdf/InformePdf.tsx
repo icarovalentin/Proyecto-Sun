@@ -163,15 +163,19 @@ function Kv({ k, children }: { k: string; children: ReactNode }) {
   );
 }
 
-function ChartUnit({ label }: { label: string }) {
+function GuaraniText({ label, style }: { label: string; style: Style }) {
   const [prefix, suffix] = label.split('₲');
   return (
-    <Text style={{ fontSize: px(9), fontWeight: 700, color: C.muted }}>
+    <Text style={style}>
       {prefix}
       {suffix !== undefined && <Text style={{ fontFamily: 'Bricolage' }}>₲</Text>}
       {suffix}
     </Text>
   );
+}
+
+function ChartUnit({ label }: { label: string }) {
+  return <GuaraniText label={label} style={{ fontSize: px(9), fontWeight: 700, color: C.muted }} />;
 }
 
 function Legend({ items }: { items: [string, string][] }) {
@@ -563,6 +567,7 @@ export function InformePdf({
         ? { bg: C.badBg, fg: C.badInk, label: t.t('pdf.statusOverdue') }
         : { bg: C.pendBg, fg: C.pendInk, label: t.t('pdf.statusPending') };
   const avg = data.guardias.length ? Math.round(data.total / data.guardias.length) : 0;
+  const hasBonus = data.guardias.some((guardia) => (guardia.bonificacion ?? 0) > 0);
   const pageStyle: Style = {
     backgroundColor: C.bg,
     color: C.ink,
@@ -1003,9 +1008,10 @@ export function InformePdf({
                       </Text>
                     ) : null}
                     {(g.bonificacion ?? 0) > 0 ? (
-                      <Text style={{ fontSize: px(8.5), color: C.muted }}>
-                        {t.t('pdf.bonificacionTag', { amount: t.money(g.bonificacion ?? 0) })}
-                      </Text>
+                      <GuaraniText
+                        label={t.t('pdf.bonificacionTag', { amount: t.money(g.bonificacion ?? 0) })}
+                        style={{ fontSize: px(8.5), color: C.muted }}
+                      />
                     ) : null}
                   </View>
                   <Text style={{ ...td, width: px(52), textAlign: 'right' }}>
@@ -1138,7 +1144,7 @@ export function InformePdf({
             </Box>
             <Box>
               <Eb>{t.t('pdf.financial')}</Eb>
-              <Kv k={t.t('pdf.suggested')}>
+              <Kv k={t.t(hasBonus ? 'pdf.suggestedWithBonus' : 'pdf.suggested')}>
                 <Money t={t} amount={data.suggested} style={{ fontWeight: 800 }} />
               </Kv>
               <Kv k={t.t('pdf.adjustments')}>

@@ -119,8 +119,8 @@ try {
   const { pdf } = await import(pathToFileURL(req.resolve('@react-pdf/renderer')).href);
   const { createElement } = req('react');
   const { container } = pdf(createElement(InformePdf, { data, t, generated: '12/12/2026' }));
-  // Manrope lacks ₲. Check both chart captions, independently of the monetary amounts.
-  const captions = [];
+  // Manrope lacks ₲. Check all embedded currency symbols as well as the formula.
+  const strings = new Set();
   function readText(node, family) {
     const font = node.style?.fontFamily ?? family;
     if (node.type === 'TEXT_INSTANCE') {
@@ -128,12 +128,17 @@ try {
       return node.value;
     }
     const text = node.children.map((child) => readText(child, font)).join('');
-    if (node.type === 'TEXT' && text.includes('millones de')) captions.push(text);
+    if (node.type === 'TEXT') strings.add(text);
     return text;
   }
   readText(container.document);
-  for (const key of ['pdf.inMillions', 'pdf.millions']) {
-    if (!captions.includes(t.t(key))) throw new Error('Missing guarani glyph in ' + key);
+  for (const label of [
+    t.t('pdf.inMillions'),
+    t.t('pdf.millions'),
+    t.t('pdf.bonificacionTag', { amount: t.money(50000) }),
+    t.t('pdf.suggestedWithBonus'),
+  ]) {
+    if (!strings.has(label)) throw new Error('Missing or incorrectly rendered label: ' + label);
   }
   const missing = process.argv[3] ?? 'all';
   if (missing === 'all' || missing === 'at') delete Array.prototype.at;
