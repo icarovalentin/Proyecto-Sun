@@ -39,6 +39,8 @@ export interface ReminderPlanInput {
   leadMinutes?: number;
   horizonDays?: number;
   max?: number;
+  /** Include due reminders for shifts that have not started, for native alarm reconciliation. */
+  includeDue?: boolean;
 }
 
 export interface PlannedReminder {
@@ -90,7 +92,7 @@ export function inQuietHours(minuteOfDay: number, quiet: QuietHours | null | und
  * V11-1: one reminder `leadMinutes` before each upcoming guardia. Pure and
  * recomputed from the current guardias, so editing or moving a guardia moves
  * its reminder and deleting it drops it. A guardia whose reminder time has
- * already passed gets none.
+ * already passed gets none by default.
  */
 export function planReminders(input: ReminderPlanInput): ReminderPlan {
   const lead = input.leadMinutes ?? REMINDER_LEAD_MINUTES;
@@ -104,7 +106,8 @@ export function planReminders(input: ReminderPlanInput): ReminderPlan {
     if (!isHHMM(g.start) || !isHHMM(g.end)) continue;
     const begins = startMinute(g.date, g.start);
     const fire = begins - lead;
-    if (fire <= input.nowMinute || begins > horizon) continue;
+    if (begins > horizon) continue;
+    if (fire <= input.nowMinute && !(input.includeDue && begins > input.nowMinute)) continue;
     all.push({
       id: reminderIdFor(g.id),
       guardiaId: g.id,
@@ -124,7 +127,7 @@ export function planReminders(input: ReminderPlanInput): ReminderPlan {
   all.sort((a, b) => a.fireMinute - b.fireMinute || a.guardiaId.localeCompare(b.guardiaId));
   return {
     scheduled: all.filter((r) => !r.quiet).slice(0, max),
-    next: all[0] ?? null,
+    next: all.find((r) => r.fireMinute > input.nowMinute) ?? null,
   };
 }
 

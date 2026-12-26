@@ -3,8 +3,10 @@ package com.kodaapps.sun;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -155,8 +157,9 @@ final class SunReminderLedger {
 
     /**
      * Replaces the stored list and arms its window. Malformed input or a missing account is
-     * rejected without touching the old state. Past reminders are dropped, the full upcoming
-     * reserve is kept sorted (capped at {@link #MAX_STORED}) and the nearest
+     * rejected without touching the old state. A due reminder keeps its original alarm identity
+     * only if it is still requested at the same time for the same owner. Newly requested past
+     * times are ignored. The reserve is kept sorted (capped at {@link #MAX_STORED}) and the nearest
      * {@link #MAX_ARMED} inside 30 days are armed. The new list is committed before any alarm is
      * changed; if saving fails the old state and its alarms stay untouched.
      */
@@ -165,6 +168,13 @@ final class SunReminderLedger {
         String cleanOwner = SunReminderIdentity.normalizeOwner(owner);
         if (!SunReminderIdentity.validOwner(cleanOwner)) return Result.fail("Missing account");
         long now = clock.now();
+        Load previous = load();
+        Map<Integer, SunReminderEntry> due = new HashMap<>();
+        if (previous.status == LoadStatus.OK && previous.owner.equals(cleanOwner)) {
+            for (SunReminderEntry entry : previous.entries) {
+                if (entry.at <= now) due.put(entry.id, entry);
+            }
+        }
         List<SunReminderEntry> incoming = new ArrayList<>();
         Set<Integer> seen = new HashSet<>();
         for (int i = 0; i < reminders.length(); i++) {
@@ -172,15 +182,20 @@ final class SunReminderLedger {
             SunReminderEntry parsed = SunReminderEntry.fromIncoming(raw);
             if (parsed == null) return Result.fail("Invalid reminders");
             if (!seen.add(parsed.id)) return Result.fail("Duplicate reminder id");
-            if (parsed.at <= now) continue;
-            incoming.add(parsed);
+            if (parsed.at <= now) {
+                SunReminderEntry pending = due.get(parsed.id);
+                if (pending != null && pending.at == parsed.at) {
+                    incoming.add(parsed.stamp(cleanOwner, pending.generation));
+                }
+            } else {
+                incoming.add(parsed);
+            }
         }
         sortByTime(incoming);
         if (incoming.size() > MAX_STORED) {
             incoming = new ArrayList<>(incoming.subList(0, MAX_STORED));
         }
 
-        Load previous = load();
         String previousRaw = persistence.read(KEY_PRIMARY);
         long previousGeneration = previous.usable() ? previous.generation : 0L;
         Load parsedPrevious = previousRaw == null ? null : parseEnvelope(previousRaw);
@@ -191,8 +206,14 @@ final class SunReminderLedger {
         if (generation <= 0L) generation = 1L;
 
         List<SunReminderEntry> stamped = new ArrayList<>(incoming.size());
+        Set<Integer> retainedDueIds = new HashSet<>();
         for (SunReminderEntry entry : incoming) {
-            stamped.add(entry.stamp(cleanOwner, generation));
+            if (entry.at <= now) {
+                stamped.add(entry);
+                retainedDueIds.add(entry.id);
+            } else {
+                stamped.add(entry.stamp(cleanOwner, generation));
+            }
         }
         String serialized = serialize(cleanOwner, generation, stamped);
         if (serialized == null) return Result.fail("Could not encode reminders");
@@ -200,14 +221,13 @@ final class SunReminderLedger {
             return Result.fail("Could not save reminders");
         }
 
-        // Only after the new list is safely saved change the alarms. Old alarms use an older
-        // generation identity, so all of them are cancelled by their exact old identity; new
-        // alarms are armed with the new identity and can never be mistaken for the old ones.
+        // Change alarms after saving. Retained deliveries keep their identity and timing;
+        // neither cancel them nor ask Android to arm the same past time again.
         for (SunReminderEntry old : alarmsToCancel(previous, previousRaw)) {
-            alarms.cancel(old);
+            if (!retainedDueIds.contains(old.id)) alarms.cancel(old);
         }
         boolean exact = alarms.canScheduleExact();
-        for (SunReminderEntry entry : armedEntries(stamped, now, now)) {
+        for (SunReminderEntry entry : armedEntries(stamped, now, now + 1L)) {
             alarms.arm(entry, exact);
         }
         return Result.ok(stamped.size());
@@ -399,7 +419,7 @@ final class SunReminderLedger {
             for (int i = 0; i < list.length(); i++) {
                 SunReminderEntry entry = SunReminderEntry.fromStored(list.optJSONObject(i));
                 if (entry == null) return null;
-                if (!entry.owner.equals(owner) || entry.generation != generation) return null;
+            if (!entry.owner.equals(owner) || entry.generation > generation) return null;
                 if (!ids.add(entry.id)) return null;
                 entries.add(entry);
             }

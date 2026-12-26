@@ -10,6 +10,7 @@ vi.mock('../src/data/SunContext', () => ({ useSun: () => sun.current }));
 import { ReminderScheduler } from '../src/reminders/ReminderScheduler';
 
 afterEach(() => cleanup());
+afterEach(() => vi.useRealTimers());
 
 function makeState(ready: boolean) {
   return {
@@ -25,6 +26,78 @@ function makeState(ready: boolean) {
     institutions: [],
   };
 }
+
+it.each([true, false])('handles a clock tick before delivery (native=%s)', async (native) => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(2026, 11, 26, 16, 54, 33));
+  const store = { db: { accountId: 'acct-a' } };
+  const base = makeState(true);
+  const guardia = {
+    id: 'sample',
+    institutionId: 'demo',
+    date: '2026-12-26',
+    start: '18:55',
+    end: '20:00',
+    deletedAt: null,
+  };
+  sun.current = { state: { ...base, guardias: [guardia] }, store };
+  const sync = vi.fn<ReminderPlatform['sync']>().mockResolvedValue(undefined);
+  const platform: ReminderPlatform = {
+    native,
+    permission: async () => 'granted',
+    request: async () => 'granted',
+    subscribe: () => () => {},
+    sync,
+  };
+  const view = render(<ReminderScheduler platform={platform} />);
+  await act(async () => {});
+  expect(sync.mock.lastCall?.[0]).toHaveLength(1);
+
+  await act(async () => vi.advanceTimersByTimeAsync(60_000));
+  expect(sync.mock.lastCall?.[0]).toHaveLength(native ? 1 : 0);
+
+  sun.current = { state: { ...base, guardias: [{ ...guardia, start: '19:00' }] }, store };
+  await act(async () => view.rerender(<ReminderScheduler platform={platform} />));
+  expect(sync.mock.lastCall?.[0][0]?.at).toBe(new Date(2026, 11, 26, 17).getTime());
+
+  sun.current = { state: base, store };
+  await act(async () => view.rerender(<ReminderScheduler platform={platform} />));
+  expect(sync.mock.lastCall?.[0]).toEqual([]);
+});
+
+it('clears a due reminder when Android notification permission is revoked', async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(2026, 11, 26, 16, 54, 33));
+  let permission: 'granted' | 'denied' = 'granted';
+  let refresh = () => {};
+  const sync = vi.fn<ReminderPlatform['sync']>().mockResolvedValue(undefined);
+  sun.current = {
+    store: { db: { accountId: 'acct-a' } },
+    state: {
+      ...makeState(true),
+      guardias: [
+        { id: 'sample', institutionId: 'demo', date: '2026-12-26', start: '18:55', end: '20:00' },
+      ],
+    },
+  };
+  const platform: ReminderPlatform = {
+    native: true,
+    permission: async () => permission,
+    request: async () => permission,
+    subscribe: (listener) => {
+      refresh = listener;
+      return () => {};
+    },
+    sync,
+  };
+  render(<ReminderScheduler platform={platform} />);
+  await act(async () => {});
+  await act(async () => vi.advanceTimersByTimeAsync(60_000));
+  expect(sync.mock.lastCall?.[0]).toHaveLength(1);
+  permission = 'denied';
+  await act(async () => refresh());
+  expect(sync.mock.lastCall?.[0]).toEqual([]);
+});
 
 it('does not clear or arm alarms before permission and account data finish loading', async () => {
   let resolvePermission!: (state: 'granted') => void;

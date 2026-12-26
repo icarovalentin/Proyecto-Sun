@@ -198,7 +198,9 @@ export function ReminderScheduler({
       institutions,
       nowMinute,
       quiet: quietHoursOf(reminderQuietEnabled, reminderQuietStart, reminderQuietEnd),
-      ...(native ? { horizonDays: NATIVE_REMINDER_HORIZON_DAYS, max: NATIVE_REMINDER_MAX } : {}),
+      ...(native
+        ? { horizonDays: NATIVE_REMINDER_HORIZON_DAYS, max: NATIVE_REMINDER_MAX, includeDue: true }
+        : {}),
     });
     return buildScheduledReminders(plan.scheduled, t);
   }, [

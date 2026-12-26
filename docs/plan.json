@@ -766,7 +766,7 @@
       "id": "V11-1",
       "phase": "V11",
       "title": "Lembretes push 2 h antes",
-      "what": "Notificação antes de cada guardia, reprogramada ao editar ou mover. Em 23/12, às 05:00 (Brasília), o teste C3 passou no emulador: o lembrete tocou depois de reiniciar o emulador. O teste automático de mover a guardia passa (25/12); falta repetir isso no app Android.",
+      "what": "Notificação antes de cada guardia, reprogramada ao editar ou mover. Em 23/12, às 05:00 (Brasília), o teste C3 passou no emulador: o lembrete tocou depois de reiniciar o emulador. Em 26/12, após reproduzir a corrida em testes isolados, foi preparada uma correção para preservar a entrega atrasada enquanto a guardia ainda é elegível. Falta validar a entrega do novo horário em aparelho de QA autorizado.",
       "doneWhen": "mover uma guardia muda o aviso.",
       "status": "andamento"
     },
@@ -1443,6 +1443,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-26",
+      "text": "V11-1: testes isolados reproduziram o cancelamento quando a renovação por minuto vencia a entrega do Android. A correção preserva o alarme pendente válido e mantém o cancelamento ao mover ou apagar a guardia, trocar de conta ou retirar a permissão. A rodada física R6 registrou a falha de entrega sem determinar a causa. Validação física da correção pendente."
+    },
     {
       "date": "2026-12-26",
       "text": "V2-1 Equipos (pedido do Icaro, 26/12): a cada pedido novo do plano por transferência, o Sun manda um e-mail para a caixa do Sun com o código, o valor e quem pediu. Usa a função team-mail e a migração plan_order_mail."
