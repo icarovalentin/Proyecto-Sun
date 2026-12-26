@@ -11,6 +11,8 @@ Atualizado em 16/12/2026. Leia junto com [AGENTS.md](../AGENTS.md).
 
 ## Atualização 15/12/2026
 
+Em 26/12, o QA no S21 encontrou um total de horas com dígitos a mais. A apresentação do total agora usa até duas casas decimais no calendário e em Guardias & Finanzas (EX-38).
+
 Decisões do Icaro nesta data, que valem sobre qualquer texto antigo abaixo:
 
 1. **Conta obrigatória.** Não existe mais "usar sem conta". O visitante só vê, exporta e migra os dados locais e precisa criar conta (PR #56, "última chamada"). As menções abaixo a "sem conta", "sem login" e "seguir sem conta" descrevem a fase F1 e estão **superadas**.

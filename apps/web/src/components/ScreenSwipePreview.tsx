@@ -4,6 +4,7 @@ import {
   buildMonthGrid,
   calendarBandBackground,
   capitalize,
+  formatGuardiaSummary,
   monthSummary,
 } from '../calendar/calendarModel';
 import { defaultFinancePeriod, summarizeFinancePeriod } from '../finanzas/finanzasModel';
@@ -65,8 +66,7 @@ export function ScreenSwipePreview({
           )}
         </strong>
         <div>
-          {state.t.t('cal.summaryCounts', { count: summary.count, hours: summary.hours })}{' '}
-          {state.t.money(summary.total)}
+          {formatGuardiaSummary(state.t, summary)} {state.t.money(summary.total)}
         </div>
         <div className="sol-screen-preview-calendar">
           {cells.map((cell) =>

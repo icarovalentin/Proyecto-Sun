@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DEFAULT_TIMES, holidayLookup, type Clock, type Period } from '@sun/core';
 import { SunDatabase } from '@sun/data';
+import { createTranslator } from '@sun/i18n';
 import { SunApp } from '../src/App';
 import { type AuthController, type AuthUser } from '../src/data/auth';
 import {
@@ -12,6 +13,7 @@ import {
   calendarArrowDate,
   defaultDateForPeriod,
   findNextGuardia,
+  formatGuardiaSummary,
   formatHeroDate,
   monthSummary,
   nextPeriod,
@@ -82,6 +84,17 @@ function createFakeAuthController(user: AuthUser | null): AuthController {
 }
 
 describe('calendarModel (F1-2)', () => {
+  it('formats fractional hours for each language without exposing floating-point artifacts', () => {
+    const summary = { count: 12, hours: 128.07999999999998 };
+    expect(formatGuardiaSummary(createTranslator('PY'), summary)).toBe('12 guardias · 128,08 h ·');
+    expect(formatGuardiaSummary(createTranslator('PY', 'en'), summary)).toBe(
+      '12 shifts · 128.08 h ·',
+    );
+    expect(formatGuardiaSummary(createTranslator('PY'), { count: 1, hours: 8 })).toBe(
+      '1 guardia · 8 h ·',
+    );
+  });
+
   it('composes lighter days and darker nights for each institution in both themes without color-mix', () => {
     const luminance = (hex: string) => {
       const rgb = [1, 3, 5]

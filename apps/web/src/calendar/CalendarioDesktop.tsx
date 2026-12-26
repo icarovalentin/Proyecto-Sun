@@ -5,6 +5,7 @@ import { MonthPicker } from './MonthPicker';
 import {
   calendarBandBackground,
   calendarWeeks,
+  formatGuardiaSummary,
   type CalendarCell,
   type NextGuardiaInfo,
 } from './calendarModel';
@@ -140,7 +141,7 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
               <span className="sol-cal-year">{p.yearLabel}</span>
             </h1>
             <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--muted)' }}>
-              {t.t('cal.summaryCounts', { count: p.summary.count, hours: p.summary.hours })}{' '}
+              {formatGuardiaSummary(t, p.summary)}{' '}
               <b style={{ color: 'var(--ink)' }}>{t.money(p.summary.total)}</b>{' '}
               {t.t('cal.projected')}
             </span>
