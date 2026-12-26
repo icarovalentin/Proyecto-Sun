@@ -1,9 +1,11 @@
-// Sends by mail the team notices that nobody was mailed yet. The app calls it right after a change;
+// Sends by mail the team notices that nobody was mailed yet, and tells Sun's own mailbox about new
+// orders of the Equipos plan. The app calls it right after a change;
 // it takes no input, so the caller chooses neither the address nor the text.
 // Secrets (Supabase dashboard > Edge Functions > Secrets): SMTP_USER and SMTP_PASS.
 import { createClient } from 'npm:@supabase/supabase-js@2.49.4';
 import nodemailer from 'npm:nodemailer@7.0.11';
 import { buildMail, type MailBatch } from './message.ts';
+import { buildOrderMail, type PlanOrderMail } from './order.ts';
 
 declare const Deno: {
   env: { get(name: string): string | undefined };
@@ -59,6 +61,23 @@ Deno.serve(async (req) => {
     } catch (err) {
       console.error('mail failed', err instanceof Error ? err.message : err);
       await db.rpc('sun_team_mail_release', { p_ids: batch.notices.map((n) => n.id) });
+    }
+  }
+  // On its own: a problem with the orders never holds the team notices, nor the other way round.
+  const orders = await db.rpc('sun_plan_order_mail_claim');
+  if (orders.error) console.error('order claim failed', orders.error.message);
+  for (const order of (orders.data ?? []) as PlanOrderMail[]) {
+    try {
+      await smtp.sendMail({
+        from: { name: 'Sun', address: user },
+        to: user,
+        replyTo: order.email,
+        ...buildOrderMail(order),
+      });
+      sent += 1;
+    } catch (err) {
+      console.error('order mail failed', err instanceof Error ? err.message : err);
+      await db.rpc('sun_plan_order_mail_release', { p_id: order.id });
     }
   }
   smtp.close();

@@ -530,6 +530,8 @@ export function createSupabaseEquiposApi(client: SupabaseClient): EquiposApi {
         p_method: method,
       });
       if (error) throw classifyEquiposError(error);
+      // Tells Sun there is a payment to look for; the order is already saved.
+      void client.functions?.invoke('team-mail', { body: {} }).catch(() => undefined);
       return data as TeamPlanOrder;
     },
     async setColor(teamId, color) {

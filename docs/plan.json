@@ -1445,6 +1445,10 @@
   "log": [
     {
       "date": "2026-12-26",
+      "text": "V2-1 Equipos (pedido do Icaro, 26/12): a cada pedido novo do plano por transferência, o Sun manda um e-mail para a caixa do Sun com o código, o valor e quem pediu. Usa a função team-mail e a migração plan_order_mail."
+    },
+    {
+      "date": "2026-12-26",
       "text": "V2-1 Equipos: venda por transferência liberada na web. O Icaro confirmou os dados bancários e eles foram gravados no Supabase (não ficam no repositório). A pessoa pede o plano, recebe um código e transfere; o plano é ativado à mão com sun_teams_private.confirm_order depois de conferir o comprovante. Faltam Google Play e cartão pelo site (I-14)."
     },
     {
