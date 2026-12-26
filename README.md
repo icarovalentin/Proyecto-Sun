@@ -1,46 +1,61 @@
-# Sun - Gestor de guardias
+<p align="center">
+  <a href="https://sunguardias.vercel.app"><img src="docs/readme/portada.webp" alt="Sun: tus guardias y tus cobros, en un solo lugar" width="100%"></a>
+</p>
 
-App para profissionais de saúde organizarem guardias (plantões) e cobranças. Web (PWA, também no iPhone pelo Safari) e Android (Capacitor), um código só. MVP: Paraguai, `es-PY` com voseo, guaraníes (₲).
+<p align="center">
+  <a href="https://sunguardias.vercel.app"><img src="https://img.shields.io/badge/Abrir_Sun-sunguardias.vercel.app-FF7A1A?style=for-the-badge" alt="Abrir Sun"></a>
+  <img src="https://img.shields.io/badge/Android-en_prueba_cerrada-1D1B2C?style=for-the-badge&logo=android&logoColor=white" alt="Android: en prueba cerrada">
+  <a href="https://github.com/icarovalentin/Proyecto-Sun/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/icarovalentin/Proyecto-Sun/ci.yml?branch=main&style=for-the-badge&label=CI" alt="CI"></a>
+</p>
 
-O plano e o painel de andamento ficam em [`docs/`](docs/README.md). Contexto completo para continuar o projeto: [AGENTS.md](AGENTS.md).
+<p align="center"><b>Español</b> · <a href="README.pt-BR.md">Português</a></p>
 
-## Estrutura
+**Sun** es una app para profesionales de la salud que hacen guardias. Anotás cada turno, Sun calcula tus honorarios y te muestra qué ya cobraste, qué falta y qué está vencido.
 
-| Pasta           | O que é                                                                                                                                                                                                                                                                                      |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/core` | Regras de negócio em TypeScript puro, sem tela e sem rede: jornada, tipo de dia, as 6 tarifas, blocos de 12 h, feriados do Paraguai, lotes mensais, vencimento, bloqueio, conflitos, metadados de sync (UUID, soft delete, última escrita ganha). Todas as regras R1–R13 do plano têm teste. |
-| `packages/i18n` | Catálogos de texto (es-PY, pt-BR, en) e formatação de moeda e data a partir da tabela de países.                                                                                                                                                                                             |
-| `packages/data` | Banco no aparelho (IndexedDB via Dexie) com fila de mudanças, e sincronização com o Supabase.                                                                                                                                                                                                |
-| `apps/web`      | O app (Vite + React). Na F0 é só uma casca que mostra o motor funcionando; as telas Solsticio entram na F1.                                                                                                                                                                                  |
-| `supabase/`     | Migração do banco (tabelas, RLS, gatilhos), feriados iniciais e testes do RLS.                                                                                                                                                                                                               |
+Esta primera versión está hecha para Paraguay: en español, en guaraníes y con los feriados del país.
 
-## Comandos
+## Así se ve
 
-Precisa de Node 22 e pnpm 10 (`corepack enable`).
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/readme/calendario.webp" alt="Calendario de diciembre con guardias de día y de noche" width="250"><br><b>Calendario</b><br>Cada día se divide en dos: arriba el día, abajo la noche.</td>
+    <td align="center" width="33%"><img src="docs/readme/registro.webp" alt="Pantalla para registrar una nueva guardia" width="250"><br><b>Nueva guardia</b><br>El valor aparece antes de guardar.</td>
+    <td align="center" width="33%"><img src="docs/readme/finanzas.webp" alt="Finanzas del mes con lo cobrado y lo pendiente" width="250"><br><b>Finanzas</b><br>Lo cobrado, lo pendiente y lo vencido.</td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><img src="docs/readme/resumen.webp" alt="Resumen del año" width="250"><br><b>Resumen</b><br>Tu año entero, mes a mes.</td>
+    <td align="center" width="33%"><img src="docs/readme/equipos.webp" alt="Calendario de un equipo" width="250"><br><b>Equipos</b><br>Quién está de guardia y qué lugares faltan.</td>
+    <td align="center" width="33%"><img src="docs/readme/calendario-oscuro.webp" alt="Calendario en modo oscuro" width="250"><br><b>Modo oscuro</b><br>Para las guardias de noche.</td>
+  </tr>
+</table>
+
+<sub>Las personas, las instituciones y los montos de las imágenes son de ejemplo.</sub>
+
+## Qué podés hacer
+
+- **Calcular tus honorarios.** Cada institución tiene sus tarifas de día, de noche, de fin de semana y de feriado.
+- **Controlar los cobros.** Las guardias se agrupan por institución y mes, con su fecha de pago y un aviso cuando algo vence.
+- **Evitar choques.** Sun te avisa si dos guardias se superponen o si venís de muchas seguidas sin descanso.
+- **Descargar informes.** Guardias y cobros en PDF o en planilla, listos para imprimir o compartir.
+- **Trabajar sin internet.** Todo se guarda en tu dispositivo y se sincroniza con tu cuenta cuando vuelve la conexión.
+- **Organizar un equipo.** Calendario compartido, lugares por profesión y pedidos de cambio. Paga solo quien mantiene el equipo; las personas invitadas entran gratis.
+
+## En el celular y en la computadora
+
+Usala en [sunguardias.vercel.app](https://sunguardias.vercel.app). En el iPhone, abrila en Safari y elegí **Agregar a inicio** para tenerla como una app. La versión para Android está en prueba cerrada en Google Play.
+
+<p align="center"><img src="docs/readme/escritorio.webp" alt="Sun en la computadora" width="100%"></p>
+
+## Para desarrollar
+
+React, TypeScript y Vite, con Capacitor para Android y Supabase para las cuentas y la sincronización.
 
 ```bash
+corepack enable   # Node 24 y pnpm 10
 pnpm install
-pnpm dev        # abre o app em http://localhost:5173
-pnpm test       # testes de todos os pacotes
-pnpm check      # lint + formatação + tipos + testes + build (o mesmo que o CI)
+pnpm dev          # http://localhost:5173
 ```
 
-Testes do banco (precisa de um Postgres local): `PGHOST=... PGUSER=postgres supabase/tests/run.sh`.
+La documentación interna está en portugués: [desarrollo](docs/desenvolvimento.md), [contexto y decisiones](AGENTS.md), [referencia visual](docs/visual-reference/README.md) y [avance del proyecto](https://sunguardias.vercel.app/plano.html).
 
-## Supabase
-
-1. Criar o projeto no Supabase (plano grátis, região São Paulo).
-2. Aplicar `supabase/migrations/*.sql` em ordem e depois `supabase/seed/holidays_py.sql` (SQL Editor ou `supabase db push`).
-3. Ativar e-mail e senha com confirmação em Authentication. Configure o envio SMTP para confirmação e recuperação públicas. O login com Google fica para uma etapa posterior.
-4. Copiar `.env.example` para `apps/web/.env.local` com a URL e a chave anon.
-
-Os feriados ficam na tabela `holidays`: quando um ano tem linhas lá, o app usa essas linhas; senão usa as regras embutidas. Todo dezembro, conferir os decretos do ano seguinte (tarefa F3-6).
-
-O gate bloqueante de migrations é offline: `pnpm db:check-migrations`. O modo
-`pnpm db:check-migrations --live` é somente um diagnóstico de leitura da Management API e
-**não bloqueia release**. O contrato explícito de timestamps e baselines fica em
-`supabase/migrations/live-map.json`; detalhes em [`docs/migrations-gate.md`](docs/migrations-gate.md).
-
-## Vercel
-
-Endereço: https://sunguardias.vercel.app. Importar o repositório na Vercel deixando o Root Directory na raiz (`.`). O `vercel.json` da raiz já define instalação (pnpm), build do `apps/web` e a pasta de saída.
+[Política de privacidad](https://sunguardias.vercel.app/privacidad.html)
