@@ -465,7 +465,7 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
             await auth.signOut();
             await store.wipeLocalData();
             setLogoutOpen(false);
-            onNavigate('calendario');
+            onNavigate('entrar');
           }}
           onClose={() => setLogoutOpen(false)}
         />

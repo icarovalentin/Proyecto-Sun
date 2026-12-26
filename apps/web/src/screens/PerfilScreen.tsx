@@ -75,7 +75,7 @@ export function PerfilScreen({ onNavigate, onOpenGestureDemo }: PerfilScreenProp
         onConfirmLogout={async () => {
           await auth.signOut();
           await store.wipeLocalData();
-          onNavigate('calendario');
+          onNavigate('entrar');
         }}
       />
     );

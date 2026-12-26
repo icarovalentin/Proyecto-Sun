@@ -1428,8 +1428,8 @@
       "title": "Endereço #/entrar depois de sair da conta",
       "status": "pausado",
       "since": "2026-12-24",
-      "reason": "Depois de Cerrar sesión a tela de entrada aparece, mas o endereço continua #/calendario (Questão). Corrigir mexe no fluxo de entrar e sair, que o PR #259 acabou de mudar.",
-      "unblock": "Um PR pequeno depois do #259 (já mesclado) faz o endereço ir para #/entrar ao sair, com revisão do Robin.",
+      "reason": "A correção passou localmente: sair de Ajustes no celular ou de Perfil no desktop abre #/entrar.",
+      "unblock": "Conferir no Android e integrar após a revisão do Robin.",
       "items": []
     },
     {
@@ -1443,6 +1443,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-26",
+      "text": "P-22: os testes de navegação confirmam que sair da conta pelo celular ou pelo desktop abre a tela de login no endereço #/entrar."
+    },
     {
       "date": "2026-12-26",
       "text": "V2-1 Equipos (pedido do Icaro, 26/12): a cada pedido novo do plano por transferência, o Sun manda um e-mail para a caixa do Sun com o código, o valor e quem pediu. Usa a função team-mail e a migração plan_order_mail."
