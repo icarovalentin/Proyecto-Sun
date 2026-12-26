@@ -58,13 +58,13 @@ Mandar no fim, por WhatsApp ou formulário:
 
 ## 5. Controle dos 14 dias (Icaro)
 
-- [ ] Google aprovou a trilha "Teste fechado - Alpha" (anotar a data).
-- [ ] 12 ou mais testadores inscritos (contar no Play Console > Teste fechado > Testadores).
-- [ ] Dia 1 = data em que o 12º testador se inscreveu. Dia 14 = dia 1 + 13.
-- [ ] Dia 7: mandar o lembrete.
+- [x] Google aprovou a trilha "Teste fechado - Alpha" (versão 3 ativa desde 16/12/2026).
+- [x] 12 testadores inscritos, confirmados no painel do Play Console em 26/12/2026.
+- [x] Dia 1 = 26/12/2026. Dia 14 = 08/01/2027.
+- [ ] Dia 7 (01/01/2027): mandar o lembrete.
 - [ ] Toda semana: conferir no Play Console que ninguém saiu. Se alguém sair, convidar outro e o
       prazo conta de novo a partir da inscrição dele.
-- [ ] Dia 15: pedir acesso à produção (seção 6).
+- [ ] Dia 15 (a partir de 09/01/2027): pedir acesso à produção (seção 6).
 
 Dica: convidar 14 ou 15 pessoas, para sobrar margem se alguém desinstalar.
 
