@@ -1027,6 +1027,7 @@ export const en: Catalog = {
   'pdf.rateNote': 'Each shift keeps the rate in force when it was logged.',
   'pdf.financial': 'FINANCIAL SUMMARY',
   'pdf.suggested': 'Suggested (rate × hours)',
+  'pdf.suggestedWithBonus': 'Suggested (rate × hours + bonus)',
   'pdf.adjustments': 'Manual adjustments',
   'pdf.batchTotal': 'Batch total',
   'pdf.collected': 'Collected',

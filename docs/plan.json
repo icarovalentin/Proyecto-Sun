@@ -727,7 +727,7 @@
       "phase": "EX",
       "title": "PDF ao lado da planilha no botão de baixar",
       "what": "Pedido do Icaro em 25/12: o botão de baixar de Guardias & Finanzas só oferecia CSV, e o PDF ficava escondido dentro de cada lote. Agora a mesma folha oferece PDF ou planilha, para guardias e cobros, por mês, ano ou tudo, e o informe por instituição para a tesouraria. A aba Mes do Equipos também baixa em PDF. No computador, todo PDF pronto oferece ver, baixar, imprimir e compartilhar, em vez de abrir direto a janela de compartilhar.",
-      "doneWhen": "PDF no ar na web e na versão nova do Android.",
+      "doneWhen": "PDF no ar na web e na versão nova do Android, com o símbolo ₲ e a bonificação discriminada no informe de tesouraria.",
       "status": "andamento"
     },
     {
@@ -1443,6 +1443,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-26",
+      "text": "EX-32: no informe de tesouraria, a bonificação usa a fonte com o glifo ₲ e a descrição do valor sugerido inclui a bonificação quando aplicável. A geração do PDF passou nos testes locais."
+    },
     {
       "date": "2026-12-26",
       "text": "V2-1 Equipos (pedido do Icaro, 26/12): a cada pedido novo do plano por transferência, o Sun manda um e-mail para a caixa do Sun com o código, o valor e quem pediu. Usa a função team-mail e a migração plan_order_mail."

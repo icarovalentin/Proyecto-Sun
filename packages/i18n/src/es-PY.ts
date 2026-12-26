@@ -1043,6 +1043,7 @@ export const esPY = {
     'Cada guardia usa la tarifa vigente el día que se registró. Sin tarifa propia, el fin de semana y el feriado usan la de día hábil.',
   'pdf.financial': 'RESUMEN FINANCIERO',
   'pdf.suggested': 'Valor sugerido (tarifa × horas)',
+  'pdf.suggestedWithBonus': 'Valor sugerido (tarifa × horas + bonificación)',
   'pdf.adjustments': 'Ajustes manuales',
   'pdf.batchTotal': 'Total del lote',
   'pdf.collected': 'Cobrado',
