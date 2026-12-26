@@ -1985,11 +1985,24 @@ export function ShiftSheet({
       )
       .map((s) => s.memberId),
   );
-  // Whoever is free and has the profession first; the admin may still choose anybody free.
-  const rank = (m: TeamMember) =>
-    Number(!occupied.has(m.id)) * 2 + Number(m.roleId === draft.roleId);
-  const people = members.filter((m) => m.userId !== null).sort((a, b) => rank(b) - rank(a));
-  const memberId = draft.memberId ?? people[0]?.id ?? '';
+  // Only people of the chosen profession; another function takes anybody. Whoever already has this
+  // guardia stays while its profession does, and somebody's own request is always theirs.
+  const fits = (m: TeamMember) =>
+    !role ||
+    m.roleId === role.id ||
+    m.id === application?.memberId ||
+    (m.id === shift?.memberId && draft.roleId === initial.roleId);
+  const active = members.filter((m) => m.userId !== null);
+  const able = active.filter(fits);
+  const people = able.filter((m) => !occupied.has(m.id) || m.id === application?.memberId);
+  const memberId = (people.find((m) => m.id === draft.memberId) ?? people[0])?.id ?? '';
+  const names = (list: readonly TeamMember[]) =>
+    list
+      .slice(0, 4)
+      .map((m) => memberLabel(m.id, members, currentUserId, t))
+      .join(', ') + (list.length > 4 ? ` +${list.length - 4}` : '');
+  const onDuty = able.filter((m) => !people.includes(m));
+  const unassigned = role && !application ? active.filter((m) => !m.roleId && !fits(m)) : [];
   const forMe = members.some((m) => m.id === memberId && m.userId === currentUserId);
   const clashes =
     forMe && isIsoDate(draft.date) && isHHMM(start) && isHHMM(end)
@@ -2110,21 +2123,29 @@ export function ShiftSheet({
             <select
               value={memberId}
               onChange={(e) => change({ memberId: e.target.value })}
+              disabled={people.length === 0}
               style={eqField}
             >
+              {people.length === 0 && <option value="">{t.t('equipos.nobodyFree')}</option>}
               {people.map((m) => {
                 const own = roles.find((r) => r.id === m.roleId)?.name;
                 const label = memberLabel(m.id, members, currentUserId, t);
                 return (
-                  <option key={m.id} value={m.id} disabled={occupied.has(m.id)}>
-                    {[label, own, occupied.has(m.id) && t.t('equipos.alreadyOnDuty')]
-                      .filter(Boolean)
-                      .join(' · ')}
+                  <option key={m.id} value={m.id}>
+                    {own && own !== role?.name ? `${label} · ${own}` : label}
                   </option>
                 );
               })}
             </select>
           </label>
+          {onDuty.length > 0 && (
+            <span style={hint}>{t.t('equipos.onDutyThen', { names: names(onDuty) })}</span>
+          )}
+          {unassigned.length > 0 && (
+            <span style={hint}>
+              {t.t('equipos.withoutProfession', { names: names(unassigned) })}
+            </span>
+          )}
           <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <SolLabel>{t.t('equipos.assignDateLabel')}</SolLabel>
             <input
@@ -2235,7 +2256,7 @@ export function ShiftSheet({
             {localError ?? error}
           </SolBanner>
         )}
-        <SolBtn type="submit" kind="sun" h={54} disabled={busy || blocked}>
+        <SolBtn type="submit" kind="sun" h={54} disabled={busy || blocked || !memberId}>
           {t.t(application ? 'equipos.acceptRequest' : 'equipos.assignSave')}
         </SolBtn>
         <SolBtn kind="ghost" h={48} disabled={busy} onClick={onClose}>

@@ -763,6 +763,14 @@
       "status": "concluido"
     },
     {
+      "id": "EX-37",
+      "phase": "EX",
+      "title": "Só quem é da profissão entra no plantão",
+      "what": "Pedido do Icaro em 26/12: ao atribuir uma guardia, a lista mostra só as pessoas livres da profissão escolhida; em outra função aparece todo mundo que está livre. O banco também recusa profissão trocada.",
+      "doneWhen": "tela no ar na web, migração shift_profession aplicada e a versão nova do Android enviada ao teste.",
+      "status": "andamento"
+    },
+    {
       "id": "V11-1",
       "phase": "V11",
       "title": "Lembretes push 2 h antes",
@@ -1443,6 +1451,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-26",
+      "text": "EX-37: ao atribuir uma guardia no Equipos, a lista mostra só quem é da profissão escolhida e está livre no horário. O banco também recusa profissão trocada."
+    },
     {
       "date": "2026-12-26",
       "text": "V2-1 Equipos (pedido do Icaro, 26/12): a cada pedido novo do plano por transferência, o Sun manda um e-mail para a caixa do Sun com o código, o valor e quem pediu. Usa a função team-mail e a migração plan_order_mail."
