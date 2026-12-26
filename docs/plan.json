@@ -739,6 +739,14 @@
       "status": "andamento"
     },
     {
+      "id": "EX-35",
+      "phase": "EX",
+      "title": "Página inicial do GitHub",
+      "what": "Pedido do Icaro em 26/12: README de apresentação do Sun, em espanhol e em português, com capa e telas reais do app. A parte técnica do README antigo foi para docs/desenvolvimento.md.",
+      "doneWhen": "README novo na main.",
+      "status": "concluido"
+    },
+    {
       "id": "EX-36",
       "phase": "EX",
       "title": "Página do Sun na Play Store",
@@ -2739,6 +2747,10 @@
     {
       "date": "2026-12-25",
       "text": "EX-33: os avisos do calendário (jornadas seguidas sem descanso e valor muito acima do comum) passaram para o sino. O calendário fica só com o mês e a legenda e usa todo o espaço da tela."
+    },
+    {
+      "date": "2026-12-26",
+      "text": "EX-35: o GitHub ganhou uma página inicial de apresentação, em espanhol e português, com capa e telas reais com dados de exemplo. Rodar, publicar e configurar o Supabase agora está em docs/desenvolvimento.md."
     }
   ]
 }
