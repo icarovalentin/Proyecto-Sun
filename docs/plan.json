@@ -1218,9 +1218,9 @@
     {
       "id": "I-10",
       "title": "Passar os dados bancários para a transferência do plano Equipos",
-      "status": "aberto",
+      "status": "resolvido",
       "unblocks": ["V2-1"],
-      "step": "Uns 2 minutos. Mande no projeto Sun no Claude o que o app vai mostrar para quem paga por transferência: banco, conta, titular, documento e um contato para o comprovante. Até lá o app avisa que o pagamento chega em breve e ninguém consegue contratar. A migração teams_completion_plan já foi aplicada em 25/12, com o ok do Icaro."
+      "step": "Uns 2 minutos. Mande no projeto Sun no Claude o que o app vai mostrar para quem paga por transferência: banco, conta, titular, documento e um contato para o comprovante. Até lá o app avisa que o pagamento chega em breve e ninguém consegue contratar. A migração teams_completion_plan já foi aplicada em 25/12, com o ok do Icaro. Resolvido em 26/12/2026: o Icaro passou e confirmou os dados; estão só no banco (plan_offer.transfer_info), nunca no repositório."
     },
     {
       "id": "I-11",
@@ -1443,6 +1443,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-26",
+      "text": "V2-1 Equipos: venda por transferência liberada na web. O Icaro confirmou os dados bancários e eles foram gravados no Supabase (não ficam no repositório). A pessoa pede o plano, recebe um código e transfere; o plano é ativado à mão com sun_teams_private.confirm_order depois de conferir o comprovante. Faltam Google Play e cartão pelo site (I-14)."
+    },
     {
       "date": "2026-12-26",
       "text": "F2-1b concluída e F4-2 em andamento: o Play Console confirmou os 12 testadores em 26/12, às 12:16 (Brasília). Dia 1 = 26/12/2026, dia 14 = 08/01/2027, pedido de produção a partir de 09/01/2027. OpenBot: nada a fazer agora; ver em F4-2 o que não mexer enquanto o prazo corre."
