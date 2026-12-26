@@ -50,6 +50,8 @@ export interface TeamShift {
   bonus?: number | null;
   /** The profession this guardia fills; null on the ones written by hand. */
   roleId?: string | null;
+  /** The admin let this person in although the turn was already complete. */
+  extra?: boolean;
 }
 
 /** 'day' runs 07:00–19:00 and 'night' 19:00–07:00, as everywhere in Sun. */
@@ -289,6 +291,7 @@ export interface TeamShiftDraft {
   endsAt: string;
   amount: number;
   bonus: number;
+  extra: boolean;
 }
 
 export interface TeamActionResults {

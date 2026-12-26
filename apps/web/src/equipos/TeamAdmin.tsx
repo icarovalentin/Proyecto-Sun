@@ -6,7 +6,16 @@ import { capitalize } from '../calendar/calendarModel';
 import { weekStripFor } from '../guardias/registroModel';
 import { useDirtyForm } from '../pwa/swUpdate';
 import { DISPLAY, eyebrow } from '../ui/sol';
-import type { TeamClosing, TeamDay, TeamDayRole, TeamProfession, TeamRates } from './equiposClient';
+import type {
+  TeamClosing,
+  TeamDay,
+  TeamDayRole,
+  TeamMember,
+  TeamProfession,
+  TeamRates,
+} from './equiposClient';
+import { TeamAvatar } from './TeamAvatar';
+import { SwipeArea } from './TeamCoverage';
 import { activeRoles, needFor, rateFor, TURNS, usualNeed, withNeed } from './teamPlanning';
 import { INSTITUTION_COLORS } from '../theme';
 import { TEAM_SHIFT_COLOR, teamColor } from './calendarTeamShifts';
@@ -30,38 +39,83 @@ function weekdayName(t: Translator, day: number, style: 'long' | 'short'): strin
 
 export type AdminSection = 'menu' | 'profile' | 'people' | 'roles' | 'days';
 
-/** The admin's menu; each line opens its own page inside the tab. */
+function AdminCard({
+  icon,
+  title,
+  sub,
+  figure,
+  wide = false,
+  onClick,
+  children,
+}: {
+  icon: Parameters<typeof SolIcon>[0]['name'];
+  title: string;
+  sub: string;
+  /** The number that sums the section up. */
+  figure?: ReactNode;
+  wide?: boolean;
+  onClick: () => void;
+  children?: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      className={`sol-admin-card${wide ? ' is-wide' : ''}`}
+      style={eqControlBtn}
+      onClick={onClick}
+    >
+      <span className="sol-admin-card-top">
+        <span className="sol-admin-card-icon">
+          <SolIcon name={icon} size={20} />
+        </span>
+        {figure !== undefined && <span className="sol-admin-card-figure">{figure}</span>}
+      </span>
+      {children}
+      <span className="sol-admin-card-text">
+        <strong>{title}</strong>
+        <span>{sub}</span>
+      </span>
+    </button>
+  );
+}
+
+/** The admin's menu; each card opens its own page inside the tab. */
 export function AdminMenu({
   t,
   teamName,
+  color,
   roles,
-  peopleCount,
+  people,
   specialDays,
-  planSub,
+  plan,
   onOpen,
   onOpenPlan,
 }: {
   t: Translator;
   teamName: string;
+  color: string;
   roles: readonly TeamProfession[];
-  peopleCount: number;
+  /** Who is in the team now. */
+  people: readonly TeamMember[];
   /** Special days from today on. */
   specialDays: number;
   /** Null when the plan is not known. */
-  planSub: string | null;
+  plan: { sub: string; used: number; seats: number } | null;
   onOpen: (section: AdminSection) => void;
   onOpenPlan: () => void;
 }) {
   const names = activeRoles(roles).map((r) => r.name);
+  const faces = people.slice(0, 5);
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <MenuRow
+    <div className="sol-admin-grid">
+      <AdminCard
         icon="clock"
         title={t.t('equipos.menuRoles')}
         sub={names.length > 0 ? names.join(' · ') : t.t('equipos.menuRolesEmpty')}
+        figure={names.length}
         onClick={() => onOpen('roles')}
       />
-      <MenuRow
+      <AdminCard
         icon="sun"
         title={t.t('equipos.menuDays')}
         sub={
@@ -69,27 +123,62 @@ export function AdminMenu({
             ? t.t('equipos.menuDaysCount', { count: specialDays })
             : t.t('equipos.menuDaysEmpty')
         }
+        figure={specialDays}
         onClick={() => onOpen('days')}
       />
-      <MenuRow
+      <AdminCard
         icon="n_eq"
         title={t.t('equipos.menuPeople')}
-        sub={t.t('equipos.menuPeopleSub', { count: peopleCount })}
+        sub={t.t('equipos.menuPeopleSub', { count: people.length })}
+        figure={people.length}
         onClick={() => onOpen('people')}
-      />
-      <MenuRow
+      >
+        <span style={{ display: 'flex', paddingLeft: 2 }}>
+          {faces.map((m, i) => (
+            <TeamAvatar
+              key={m.id}
+              memberId={m.id}
+              members={people}
+              currentUserId={null}
+              t={t}
+              size={30}
+              style={{ marginLeft: i === 0 ? 0 : -8, boxShadow: '0 0 0 2.5px var(--cell)' }}
+            />
+          ))}
+        </span>
+      </AdminCard>
+      <AdminCard
         icon="gear"
         title={t.t('equipos.menuProfile')}
         sub={teamName}
+        figure={
+          <span
+            style={{
+              display: 'block',
+              width: 28,
+              height: 28,
+              borderRadius: '50%',
+              background: teamColor(color),
+            }}
+          />
+        }
         onClick={() => onOpen('profile')}
       />
-      {planSub !== null && (
-        <MenuRow
+      {plan && (
+        <AdminCard
+          wide
           icon="shield"
           title={t.t('equipos.planTitle')}
-          sub={planSub}
+          sub={plan.sub}
+          figure={plan.seats > 0 ? `${plan.used}/${plan.seats}` : undefined}
           onClick={onOpenPlan}
-        />
+        >
+          {plan.seats > 0 && (
+            <span className="sol-admin-card-bar">
+              <span style={{ width: `${Math.min(100, (plan.used / plan.seats) * 100)}%` }} />
+            </span>
+          )}
+        </AdminCard>
       )}
     </div>
   );
@@ -109,7 +198,10 @@ export function SectionPage({
   children: ReactNode;
 }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <SwipeArea
+      onSwipe={(direction) => direction < 0 && onBack()}
+      style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
+    >
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <button
           type="button"
@@ -136,7 +228,7 @@ export function SectionPage({
       </div>
       {body && <p style={hint}>{body}</p>}
       {children}
-    </div>
+    </SwipeArea>
   );
 }
 

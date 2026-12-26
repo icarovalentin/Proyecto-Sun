@@ -239,7 +239,7 @@ export function Segmented<T extends string>({
   );
 }
 
-/** A tappable line of the admin menu. */
+/** A tappable line that opens something. */
 export function MenuRow({
   icon,
   title,

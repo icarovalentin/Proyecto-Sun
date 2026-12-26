@@ -1003,6 +1003,23 @@ export function EquiposScreen({
     setPeriod(asuncionPeriodOf(draft.startsAt));
   };
 
+  const handleKeepExtra = async (over: readonly TeamShift[]) => {
+    for (const s of over) {
+      const saved = await act('save_shift', {
+        shiftId: s.id,
+        memberId: s.memberId,
+        roleId: s.roleId ?? null,
+        role: s.role,
+        startsAt: s.startsAt,
+        endsAt: s.endsAt,
+        amount: s.amount ?? 0,
+        bonus: s.bonus ?? 0,
+        extra: true,
+      });
+      if (!saved) return;
+    }
+  };
+
   // One tap when the team's rules already say what the guardia pays; otherwise ask for the amount.
   const handleAcceptApplication = (a: TeamApplication) => {
     const role = rules.roles.find((r) => r.id === a.roleId);
@@ -1417,6 +1434,13 @@ export function EquiposScreen({
                   label: t.t(isAdmin ? 'equipos.todoFree' : 'equipos.todoFreeMember'),
                   onClick: () => goToDay(freeDays[0]!.date),
                 },
+                {
+                  id: 'over',
+                  count: overDates.length,
+                  label: t.t('equipos.overDays', { count: overDates.length }),
+                  alert: true,
+                  onClick: () => goToDay(overDates[0]!),
+                },
               ].filter((item) => item.count > 0)}
             />
             {myClashDates.length > 0 && (
@@ -1429,18 +1453,6 @@ export function EquiposScreen({
                 onAction={() => goToDay(myClashDates[0]!)}
               >
                 {t.t('equipos.clashUpcoming', { count: myClashDates.length })}
-              </SolBanner>
-            )}
-            {overDates.length > 0 && (
-              <SolBanner
-                kind="bad"
-                icon="alert"
-                margin="0px"
-                title={t.t('equipos.overTitle')}
-                action={t.t('equipos.clashSee')}
-                onAction={() => goToDay(overDates[0]!)}
-              >
-                {t.t('equipos.overDays', { count: overDates.length })}
               </SolBanner>
             )}
             {isAdmin &&
@@ -1562,6 +1574,21 @@ export function EquiposScreen({
               {tab === 'calendario' && (
                 <TeamCalendarPanel
                   t={t}
+                  color={teamColor(activeTeam.color)}
+                  covered={Boolean(shiftSheet || swapShift || daySheet || clashAsk)}
+                  notice={
+                    errorCode ? (
+                      <SolBanner kind="bad" icon="alert" margin="0px">
+                        {t.t(equiposErrorMessageKey(errorCode))}
+                      </SolBanner>
+                    ) : (
+                      statusBanner && (
+                        <SolBanner kind="ok" icon="check" margin="0px">
+                          {statusBanner}
+                        </SolBanner>
+                      )
+                    )
+                  }
                   period={period}
                   selectedDate={selectedDate}
                   cells={cells}
@@ -1576,7 +1603,10 @@ export function EquiposScreen({
                   busy={busy}
                   onSelectDate={setSelectedDate}
                   onChangePeriod={setPeriod}
-                  onOpenAssign={(date, turn, roleId) => openShiftSheet({ date, turn, roleId })}
+                  onOpenAssign={(date, turn, roleId, extra) =>
+                    openShiftSheet({ date, turn, roleId, extra })
+                  }
+                  onKeepExtra={(over) => void handleKeepExtra(over)}
                   onEditShift={(shift) =>
                     openShiftSheet({ date: asuncionDateOf(shift.startsAt), shift })
                   }
@@ -1655,21 +1685,24 @@ export function EquiposScreen({
                   t={t}
                   teamName={activeTeam.name}
                   roles={rules.roles}
-                  peopleCount={snapshot.members.filter((m) => !m.removedAt).length}
+                  color={activeTeam.color ?? ''}
+                  people={snapshot.members.filter((m) => !m.removedAt && m.userId !== null)}
                   specialDays={rules.days.filter((d) => d.date >= today).length}
-                  planSub={
+                  plan={
                     planOffer && snapshot.plan
-                      ? snapshot.plan.active
-                        ? t.t('equipos.planStatus', {
-                            date: t.date(asuncionDateOf(snapshot.plan.activeUntil!), {
-                              day: 'numeric',
-                              month: 'long',
-                              year: 'numeric',
-                            }),
-                            used: snapshot.plan.seatsUsed,
-                            seats: snapshot.plan.seats,
-                          })
-                        : t.t('equipos.planSee')
+                      ? {
+                          sub: snapshot.plan.active
+                            ? t.t('equipos.planUntil', {
+                                date: t.date(asuncionDateOf(snapshot.plan.activeUntil!), {
+                                  day: 'numeric',
+                                  month: 'long',
+                                  year: 'numeric',
+                                }),
+                              })
+                            : t.t('equipos.planSee'),
+                          used: snapshot.plan.seatsUsed,
+                          seats: snapshot.plan.active ? snapshot.plan.seats : 0,
+                        }
                       : null
                   }
                   onOpen={setSection}

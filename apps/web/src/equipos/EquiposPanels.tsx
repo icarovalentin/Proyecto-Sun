@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { isHHMM, isIsoDate, periodOf, type IsoDate, type Period } from '@sun/core';
+import { addDays, isHHMM, isIsoDate, periodOf, type IsoDate, type Period } from '@sun/core';
 import type { Translator } from '@sun/i18n';
 import { ClashBanner } from './ClashNotice';
 import { clashesWith, rangeOfShift, rangeOfTimes, type BusySlot } from './clashes';
@@ -13,7 +13,6 @@ import {
   SolSheet,
   sheetDragLabels,
 } from '../components/Overlays';
-import { SplitDayCell } from '../components/SolsticioUI';
 import {
   calendarArrowDate,
   calendarWeeks,
@@ -21,6 +20,7 @@ import {
   prevPeriod,
   nextPeriod,
 } from '../calendar/calendarModel';
+import { useMonthSwipe } from '../calendar/useMonthSwipe';
 import { useDirtyForm } from '../pwa/swUpdate';
 import { weekStripFor } from '../guardias/registroModel';
 import { DISPLAY, eyebrow } from '../ui/sol';
@@ -57,17 +57,21 @@ import {
   type TeamTurn,
 } from './equiposClient';
 import { MemberRays, SwapPair, TeamAvatar } from './TeamAvatar';
+import { CoverageLegend, coverStyle, SwipeArea, TeamDayCell } from './TeamCoverage';
 import { DayCoverage } from './TeamBoard';
-import { eqCard, eqControlBtn, eqField, MoneyField, Segmented } from './TeamControls';
+import { eqCard, eqControlBtn, eqField, hint, MoneyField, Segmented } from './TeamControls';
 import {
   activeRoles,
   coverageOf,
   fullTurnFor,
   freePlaces,
   payFor,
+  roleMarks,
   roleOfShift,
   TURN_HOURS,
+  turnFill,
   turnOfShift,
+  turnsOfShift,
   type TeamRules,
 } from './teamPlanning';
 import { TeamSun } from './TeamSun';
@@ -143,20 +147,20 @@ export function MonthNavBar({
   );
 }
 
-const eqLegend: CSSProperties = {
-  fontSize: 12,
-  fontWeight: 600,
-  color: 'var(--muted)',
-};
+/** Two taps on the same day this close together open it. */
+const DOUBLE_TAP_MS = 400;
 
 const calendarRow: CSSProperties = {
   display: 'grid',
   gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
-  gap: 4,
+  gap: 'inherit',
 };
 
 export function TeamCalendarPanel({
   t,
+  color,
+  covered,
+  notice,
   period,
   selectedDate,
   cells,
@@ -172,6 +176,7 @@ export function TeamCalendarPanel({
   onSelectDate,
   onChangePeriod,
   onOpenAssign,
+  onKeepExtra,
   onOpenSwap,
   onCancelShift,
   onEditShift,
@@ -182,6 +187,11 @@ export function TeamCalendarPanel({
   onOpenRequests,
 }: {
   t: Translator;
+  color: string;
+  /** Another sheet is open: the day waits behind it and comes back afterwards. */
+  covered: boolean;
+  /** What the last action answered, for the open day: it hides the page's own notice. */
+  notice: ReactNode;
   period: Period;
   selectedDate: IsoDate;
   cells: TeamCalendarCell[];
@@ -196,7 +206,8 @@ export function TeamCalendarPanel({
   busy: boolean;
   onSelectDate: (d: IsoDate) => void;
   onChangePeriod: (p: Period) => void;
-  onOpenAssign: (d: IsoDate, turn?: TeamTurn, roleId?: string) => void;
+  onOpenAssign: (d: IsoDate, turn?: TeamTurn, roleId?: string, extra?: boolean) => void;
+  onKeepExtra: (shifts: TeamShift[]) => void;
   onOpenSwap: (s: TeamShift) => void;
   onCancelShift: (s: TeamShift) => void;
   onEditShift: (s: TeamShift) => void;
@@ -207,6 +218,8 @@ export function TeamCalendarPanel({
   onOpenRequests: () => void;
 }) {
   const [cancelCandidate, setCancelCandidate] = useState<TeamShift | null>(null);
+  const [dayOpen, setDayOpen] = useState(false);
+  const lastTap = useRef<{ date: IsoDate; at: number } | null>(null);
   const activeDayRef = useRef<HTMLButtonElement>(null);
   const shouldFocusDay = useRef(false);
   const activeDate = periodOf(selectedDate) === period ? selectedDate : `${period}-01`;
@@ -226,14 +239,40 @@ export function TeamCalendarPanel({
     }
   };
 
+  const showMonth = (next: Period) => {
+    onSelectDate(`${next}-01`);
+    onChangePeriod(next);
+  };
+  const monthSwipe = useMonthSwipe((direction) =>
+    showMonth(direction > 0 ? nextPeriod(period) : prevPeriod(period)),
+  );
+  const showDay = (direction: -1 | 1) => {
+    const date = addDays(selectedDate, direction);
+    onSelectDate(date);
+    if (periodOf(date) !== period) onChangePeriod(periodOf(date));
+  };
+  const tapDate = (date: IsoDate) => {
+    const last = lastTap.current;
+    const now = Date.now();
+    const again = last?.date === date && now - last.at < DOUBLE_TAP_MS;
+    lastTap.current = again ? null : { date, at: now };
+    chooseDate(date);
+    if (again) setDayOpen(true);
+  };
+
   const isClosed = closings.some((c) => c.month === period);
+  const marks = roleMarks(rules.roles);
+  const byDate = new Map(cells.map((c) => [c.date, coverageOf(rules, c.date)]));
+  const myTurns = rules.shifts
+    .filter((s) => s.memberId === myMember?.id)
+    .flatMap((s) => turnsOfShift(s));
   const special = rules.days.find((d) => d.date === selectedDate);
   const holiday = rules.holidays(selectedDate);
   // Free places I can do something about: all of them for the admin, my profession's for the rest.
   const freeOn = (date: IsoDate) =>
     date < today || closings.some((c) => c.month === periodOf(date))
       ? 0
-      : freePlaces(coverageOf(rules, date), isAdmin ? null : myMember?.roleId);
+      : freePlaces(byDate.get(date) ?? [], isAdmin ? null : myMember?.roleId);
   const selectedDayLabel = capitalize(
     t.date(selectedDate, { weekday: 'long', day: 'numeric', month: 'short' }).replace(/\./g, ''),
   );
@@ -246,28 +285,118 @@ export function TeamCalendarPanel({
       day,
       rules.days.find((d) => d.date === cell.date)?.label,
       count > 0 && t.t('equipos.dayCount', { count }),
+      ...(byDate.get(cell.date) ?? [])
+        .filter((c) => turnFill(c).state === 'complete')
+        .map((c) =>
+          t.t('equipos.turnComplete', {
+            turn: t.t(c.turn === 'day' ? 'jornada.diurna' : 'jornada.nocturna'),
+          }),
+        ),
       free > 0 && t.t('equipos.freePlaces', { count: free }),
     ]
       .filter(Boolean)
       .join(', ');
   };
 
+  // The same day under the calendar and, after two taps, in its own sheet.
+  const dayContent = (
+    <>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 8,
+          flexWrap: 'wrap',
+        }}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <span style={eyebrow}>{t.t('equipos.dayShiftsTitle').toUpperCase()}</span>
+          <strong style={{ fontFamily: DISPLAY, fontSize: 19, fontWeight: 800 }}>
+            {selectedDayLabel}
+          </strong>
+          {(special?.label || holiday || (special && special.bonus > 0)) && (
+            <span style={{ fontSize: 13, fontWeight: 800, color: 'var(--sol-ink)' }}>
+              {[
+                special?.label ?? holiday,
+                special &&
+                  special.bonus > 0 &&
+                  t.t('equipos.dayBonus', { amount: t.money(special.bonus) }),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
+          )}
+        </div>
+        {isAdmin && !isClosed && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              const open = coverageOf(rules, selectedDate).find((c) => c.free > 0);
+              const place = open?.roles.find((r) => r.free > 0);
+              onOpenAssign(selectedDate, open?.turn, place?.role.id);
+            }}
+            style={{
+              ...eqControlBtn,
+              height: 40,
+              padding: '0px 14px',
+              borderRadius: 16,
+              border: 'none',
+              background: 'var(--ink)',
+              color: 'var(--bg)',
+              font: '800 13px Manrope, sans-serif',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+            }}
+          >
+            <SolIcon name="plus" size={16} sw={2.4} />
+            {t.t('equipos.assignShift')}
+          </button>
+        )}
+      </div>
+
+      <DayCoverage
+        t={t}
+        date={selectedDate}
+        rules={rules}
+        members={members}
+        applications={applications}
+        swaps={swaps}
+        myMember={myMember}
+        isAdmin={isAdmin}
+        canAct={!closings.some((c) => c.month === periodOf(selectedDate))}
+        busy={busy}
+        today={today}
+        taken={taken}
+        onAssign={(turn, roleId, extra) => onOpenAssign(selectedDate, turn, roleId, extra)}
+        onKeepExtra={onKeepExtra}
+        onEdit={onEditShift}
+        onRemove={setCancelCandidate}
+        onSwap={onOpenSwap}
+        onApply={(turn, roleId) => onApply(selectedDate, turn, roleId)}
+        onWithdraw={onWithdraw}
+        onOpenRequests={onOpenRequests}
+      />
+      {isAdmin && !isClosed && rules.roles.some((r) => !r.archived) && (
+        <SolBtn kind="ghost" h={46} disabled={busy} onClick={() => onEditDay(selectedDate)}>
+          {t.t('equipos.changeDay')}
+        </SolBtn>
+      )}
+    </>
+  );
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <MonthNavBar
-        t={t}
-        period={period}
-        isClosed={isClosed}
-        onChange={(next) => {
-          onSelectDate(next + '-01');
-          onChangePeriod(next);
-        }}
-      />
+      <MonthNavBar t={t} period={period} isClosed={isClosed} onChange={showMonth} />
 
       <div
         role="grid"
+        {...monthSwipe}
         aria-label={t.date(period + '-01', { month: 'long', year: 'numeric' })}
-        style={{ display: 'grid', gap: 4 }}
+        className="sol-cover-grid"
+        style={{ ...monthSwipe.style, ...coverStyle(color) }}
       >
         <div role="row" style={calendarRow}>
           {WEEKDAY_DATES.map((d) => (
@@ -292,7 +421,6 @@ export function TeamCalendarPanel({
           <div role="row" key={week[0]?.date} style={calendarRow}>
             {week.map((c) => {
               const selected = c.date === activeDate;
-              const free = freeOn(c.date);
               const marked = rules.days.some((d) => d.date === c.date);
               return (
                 <div key={c.date} role="gridcell" aria-selected={selected} style={{ minWidth: 0 }}>
@@ -302,7 +430,7 @@ export function TeamCalendarPanel({
                     tabIndex={selected ? 0 : -1}
                     aria-current={c.isToday ? 'date' : undefined}
                     aria-label={dayLabel(c)}
-                    onClick={() => chooseDate(c.date)}
+                    onClick={() => tapDate(c.date)}
                     onKeyDown={(event) => {
                       const date = calendarArrowDate(c.date, event.key);
                       if (date === null) return;
@@ -314,67 +442,26 @@ export function TeamCalendarPanel({
                     style={{
                       width: '100%',
                       ...eqControlBtn,
+                      display: 'block',
                       padding: 0,
-                      // Today already has its black circle; a ring there reads as a second choice.
-                      border:
-                        selected && !c.isToday ? '2px solid var(--ink)' : '1px solid transparent',
+                      border: 'none',
                       borderRadius: 13,
                       background: 'transparent',
-                      minHeight: 52,
-                      position: 'relative',
+                      // Today already has its black circle; a ring there reads as a second choice.
+                      boxShadow: selected && !c.isToday ? '0 0 0 2px var(--ink)' : undefined,
                     }}
                   >
-                    <SplitDayCell
-                      size="calendar"
+                    <TeamDayCell
                       dayNumber={c.dayNumber}
+                      coverage={byDate.get(c.date) ?? []}
+                      marks={marks}
+                      mine={new Set(myTurns.filter((o) => o.date === c.date).map((o) => o.turn))}
                       isToday={c.isToday}
-                      ringToday={false}
                       isOutsideMonth={c.isOutsideMonth}
-                      topColor={c.topColor}
-                      bottomColor={c.bottomColor}
-                      topLabel={c.topLabel}
-                      bottomLabel={c.bottomLabel}
-                      locked={c.locked}
                       isHoliday={marked || rules.holidays(c.date) !== null}
-                      showIcons={false}
+                      isPast={c.date < today}
+                      locked={c.locked}
                     />
-                    {free > 0 && !c.isOutsideMonth && (
-                      <span
-                        aria-hidden="true"
-                        style={{
-                          position: 'absolute',
-                          right: 3,
-                          bottom: 3,
-                          minWidth: 18,
-                          height: 18,
-                          padding: '0px 4px',
-                          boxSizing: 'border-box',
-                          borderRadius: 9,
-                          background: 'var(--sol)',
-                          color: 'var(--on-sol)',
-                          border: '1.5px solid var(--cell)',
-                          font: '800 10.5px/15px Manrope, sans-serif',
-                          textAlign: 'center',
-                        }}
-                      >
-                        {free}
-                      </span>
-                    )}
-                    {marked && !c.isOutsideMonth && (
-                      <span
-                        aria-hidden="true"
-                        style={{
-                          position: 'absolute',
-                          right: 7,
-                          top: 9,
-                          width: 7,
-                          height: 7,
-                          borderRadius: '50%',
-                          background: 'var(--sol-ink)',
-                          boxShadow: '0 0 0 1.5px var(--cell)',
-                        }}
-                      />
-                    )}
                   </button>
                 </div>
               );
@@ -383,97 +470,34 @@ export function TeamCalendarPanel({
         ))}
       </div>
 
-      {rules.roles.some((r) => !r.archived) && (
-        <span style={{ ...eqLegend }}>
-          <b style={{ color: 'var(--sol-ink)' }}>{t.t('equipos.legendNumber')}</b>{' '}
-          {t.t(isAdmin ? 'equipos.legendFree' : 'equipos.legendFreeMember')}
-        </span>
-      )}
+      <div style={coverStyle(color)}>
+        <CoverageLegend t={t} roles={rules.roles} showMine={myTurns.length > 0} />
+        <p style={{ ...hint, marginTop: 8 }}>
+          {t.t(isAdmin ? 'equipos.gestureHintAdmin' : 'equipos.gestureHint')}
+        </p>
+      </div>
 
-      <section style={eqCard}>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 8,
-            flexWrap: 'wrap',
-          }}
+      <SwipeArea onSwipe={showDay}>
+        <section style={eqCard}>{dayContent}</section>
+      </SwipeArea>
+
+      {dayOpen && !covered && !cancelCandidate && (
+        <SolSheet
+          draggableLabels={sheetDragLabels(t)}
+          compactDrag
+          manageFocus
+          onClose={busy ? undefined : () => setDayOpen(false)}
+          label={selectedDayLabel}
         >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <span style={eyebrow}>{t.t('equipos.dayShiftsTitle').toUpperCase()}</span>
-            <strong style={{ fontFamily: DISPLAY, fontSize: 19, fontWeight: 800 }}>
-              {selectedDayLabel}
-            </strong>
-            {(special?.label || holiday || (special && special.bonus > 0)) && (
-              <span style={{ fontSize: 13, fontWeight: 800, color: 'var(--sol-ink)' }}>
-                {[
-                  special?.label ?? holiday,
-                  special &&
-                    special.bonus > 0 &&
-                    t.t('equipos.dayBonus', { amount: t.money(special.bonus) }),
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </span>
-            )}
-          </div>
-          {isAdmin && !isClosed && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                const open = coverageOf(rules, selectedDate).find((c) => c.free > 0);
-                const place = open?.roles.find((r) => r.free > 0);
-                onOpenAssign(selectedDate, open?.turn, place?.role.id);
-              }}
-              style={{
-                ...eqControlBtn,
-                height: 40,
-                padding: '0px 14px',
-                borderRadius: 16,
-                border: 'none',
-                background: 'var(--ink)',
-                color: 'var(--bg)',
-                font: '800 13px Manrope, sans-serif',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-              }}
-            >
-              <SolIcon name="plus" size={16} sw={2.4} />
-              {t.t('equipos.assignShift')}
-            </button>
-          )}
-        </div>
-
-        <DayCoverage
-          t={t}
-          date={selectedDate}
-          rules={rules}
-          members={members}
-          applications={applications}
-          swaps={swaps}
-          myMember={myMember}
-          isAdmin={isAdmin}
-          canAct={!closings.some((c) => c.month === periodOf(selectedDate))}
-          busy={busy}
-          today={today}
-          taken={taken}
-          onAssign={(turn, roleId) => onOpenAssign(selectedDate, turn, roleId)}
-          onEdit={onEditShift}
-          onRemove={setCancelCandidate}
-          onSwap={onOpenSwap}
-          onApply={(turn, roleId) => onApply(selectedDate, turn, roleId)}
-          onWithdraw={onWithdraw}
-          onOpenRequests={onOpenRequests}
-        />
-        {isAdmin && !isClosed && rules.roles.some((r) => !r.archived) && (
-          <SolBtn kind="ghost" h={46} disabled={busy} onClick={() => onEditDay(selectedDate)}>
-            {t.t('equipos.changeDay')}
-          </SolBtn>
-        )}
-      </section>
+          <SwipeArea
+            onSwipe={showDay}
+            style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: '45dvh' }}
+          >
+            {notice}
+            {dayContent}
+          </SwipeArea>
+        </SolSheet>
+      )}
 
       {cancelCandidate && (
         <SolDialog
@@ -1374,7 +1398,12 @@ export function ClosingOrdersPanel({
   const closingById = new Map(closings.map((c) => [c.id, c]));
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <SwipeArea
+      onSwipe={(direction) =>
+        onChangePeriod(direction > 0 ? nextPeriod(period) : prevPeriod(period))
+      }
+      style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
+    >
       <MonthNavBar t={t} period={period} isClosed={monthClosed} onChange={onChangePeriod} />
 
       <section style={eqCard}>
@@ -1526,7 +1555,7 @@ export function ClosingOrdersPanel({
           }
         />
       )}
-    </div>
+    </SwipeArea>
   );
 }
 
@@ -1860,6 +1889,8 @@ export interface ShiftSheetStart {
   roleId?: string;
   shift?: TeamShift;
   application?: TeamApplication;
+  /** One more person in a turn that is already complete. */
+  extra?: boolean;
 }
 
 export function ShiftSheet({
@@ -1910,6 +1941,7 @@ export function ShiftSheet({
       base: (last && isTeamAmount(last.amount) ? last.amount - (last.bonus ?? 0) : undefined) as
         number | null | undefined,
       bonus: shift ? (shift.bonus ?? 0) : null,
+      extra: from.extra ?? shift?.extra ?? false,
     };
   });
   const [draft, setDraft] = useState(initial);
@@ -1937,10 +1969,26 @@ export function ShiftSheet({
         : null;
   const bonus = draft.bonus ?? pay?.bonus ?? 0;
 
-  // Whoever has the profession first; the admin may still choose anybody.
-  const people = members
-    .filter((m) => m.userId !== null)
-    .sort((a, b) => Number(b.roleId === draft.roleId) - Number(a.roleId === draft.roleId));
+  const range =
+    isIsoDate(draft.date) && isHHMM(start) && isHHMM(end)
+      ? shiftRangeIso(draft.date, start, end)
+      : null;
+  // Nobody can be in two guardias of the team at once: the server refuses it.
+  const occupied = new Set(
+    rules.shifts
+      .filter(
+        (s) =>
+          range !== null &&
+          s.id !== shift?.id &&
+          Date.parse(s.startsAt) < Date.parse(range.endsAt) &&
+          Date.parse(range.startsAt) < Date.parse(s.endsAt),
+      )
+      .map((s) => s.memberId),
+  );
+  // Whoever is free and has the profession first; the admin may still choose anybody free.
+  const rank = (m: TeamMember) =>
+    Number(!occupied.has(m.id)) * 2 + Number(m.roleId === draft.roleId);
+  const people = members.filter((m) => m.userId !== null).sort((a, b) => rank(b) - rank(a));
   const memberId = draft.memberId ?? people[0]?.id ?? '';
   const forMe = members.some((m) => m.id === memberId && m.userId === currentUserId);
   const clashes =
@@ -1960,8 +2008,17 @@ export function ShiftSheet({
         )
       : null;
   const title = t.t(
-    application ? 'equipos.acceptRequest' : shift ? 'equipos.editShift' : 'equipos.assignShift',
+    application
+      ? 'equipos.acceptRequest'
+      : shift
+        ? 'equipos.editShift'
+        : from.extra
+          ? 'equipos.addExtraTitle'
+          : 'equipos.assignShift',
   );
+  // Somebody's request never goes over the limit: an extra is always the admin's own idea.
+  const mayBeExtra = full !== null && !application;
+  const blocked = full !== null && !(mayBeExtra && draft.extra);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1990,6 +2047,7 @@ export function ShiftSheet({
       ...shiftRangeIso(draft.date, start, end),
       amount: base + bonus,
       bonus,
+      extra: mayBeExtra && draft.extra,
     });
   };
 
@@ -2058,8 +2116,10 @@ export function ShiftSheet({
                 const own = roles.find((r) => r.id === m.roleId)?.name;
                 const label = memberLabel(m.id, members, currentUserId, t);
                 return (
-                  <option key={m.id} value={m.id}>
-                    {own ? `${label} · ${own}` : label}
+                  <option key={m.id} value={m.id} disabled={occupied.has(m.id)}>
+                    {[label, own, occupied.has(m.id) && t.t('equipos.alreadyOnDuty')]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </option>
                 );
               })}
@@ -2128,7 +2188,12 @@ export function ShiftSheet({
         )}
         <ClashBanner t={t} slots={clashes} />
         {full && (
-          <SolBanner kind="bad" icon="alert" margin="0px" title={t.t('equipos.fullTitle')}>
+          <SolBanner
+            kind={blocked ? 'bad' : 'info'}
+            icon={blocked ? 'alert' : 'info'}
+            margin="0px"
+            title={t.t('equipos.fullTitle')}
+          >
             {t.t('equipos.fullBody', {
               role: full.role.name,
               filled: full.filled,
@@ -2138,12 +2203,39 @@ export function ShiftSheet({
             })}
           </SolBanner>
         )}
+        {mayBeExtra && (
+          <label
+            style={{
+              minHeight: 56,
+              padding: '8px 14px',
+              borderRadius: 18,
+              background: 'var(--soft)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 12,
+            }}
+          >
+            <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <strong style={{ fontSize: 14, fontWeight: 800 }}>
+                {t.t('equipos.extraToggle')}
+              </strong>
+              <span style={hint}>{t.t('equipos.extraHint')}</span>
+            </span>
+            <input
+              type="checkbox"
+              role="switch"
+              checked={draft.extra}
+              onChange={(e) => change({ extra: e.target.checked })}
+              style={{ width: 24, height: 24, accentColor: 'var(--sol)', flexShrink: 0 }}
+            />
+          </label>
+        )}
         {(localError || error) && (
           <SolBanner kind="bad" icon="alert" margin="0px">
             {localError ?? error}
           </SolBanner>
         )}
-        <SolBtn type="submit" kind="sun" h={54} disabled={busy || full !== null}>
+        <SolBtn type="submit" kind="sun" h={54} disabled={busy || blocked}>
           {t.t(application ? 'equipos.acceptRequest' : 'equipos.assignSave')}
         </SolBtn>
         <SolBtn kind="ghost" h={48} disabled={busy} onClick={onClose}>

@@ -126,7 +126,9 @@ export interface RoleCoverage {
   shifts: TeamShift[];
   /** Places still free; never negative. */
   free: number;
-  /** People above the limit: guardias from before the limit, or places taken away later. */
+  /** People the admin added on purpose to a complete turn. */
+  extra: number;
+  /** The rest above the limit: guardias from before it, or places taken away later. */
   over: number;
 }
 
@@ -153,12 +155,17 @@ export function coverageOf(
       .map((role): RoleCoverage => {
         const shifts = inTurn.filter((s) => roleOfShift(s, rules.roles)?.id === role.id);
         const need = needFor(role, rules.days, date, turn);
+        const extra = Math.min(
+          Math.max(0, shifts.length - need),
+          shifts.filter((s) => s.extra).length,
+        );
         return {
           role,
           need,
           shifts,
           free: Math.max(0, need - shifts.length),
-          over: Math.max(0, shifts.length - need),
+          extra,
+          over: Math.max(0, shifts.length - need - extra),
         };
       })
       .filter((c) => c.need > 0 || c.shifts.length > 0);
@@ -190,8 +197,11 @@ export function fullTurnFor(
 ): (TurnRef & { role: TeamProfession; need: number; filled: number }) | null {
   const role = roleOfShift(next, rules.roles);
   if (!role) return null;
+  // An extra has no place of its own: it is asked again whether there is one now.
   const before =
-    editing && roleOfShift(editing, rules.roles)?.id === role.id ? turnsOfShift(editing) : [];
+    editing && !editing.extra && roleOfShift(editing, rules.roles)?.id === role.id
+      ? turnsOfShift(editing)
+      : [];
   for (const { date, turn } of turnsOfShift(next)) {
     if (before.some((b) => b.date === date && b.turn === turn)) continue;
     const need = needFor(role, rules.days, date, turn);
@@ -204,6 +214,60 @@ export function fullTurnFor(
     if (filled >= need) return { date, turn, role, need, filled };
   }
   return null;
+}
+
+/**
+ * How a turn stands, for the calendar: `none` asks for nobody, `people` has guardias but no
+ * professions to compare them with.
+ */
+export interface TurnFill {
+  state: 'none' | 'empty' | 'partial' | 'complete' | 'people';
+  /** Part of the places that are filled, from 0 to 1. */
+  ratio: number;
+  people: number;
+  extra: number;
+  over: number;
+}
+
+export function turnFill({ roles, others, free }: TurnCoverage): TurnFill {
+  const sum = (of: (r: RoleCoverage) => number) => roles.reduce((n, r) => n + of(r), 0);
+  const need = sum((r) => r.need);
+  const people = sum((r) => r.shifts.length) + others.length;
+  const filled = need - free;
+  const state =
+    need === 0
+      ? people > 0
+        ? 'people'
+        : 'none'
+      : free === 0
+        ? 'complete'
+        : filled > 0
+          ? 'partial'
+          : 'empty';
+  return {
+    state,
+    ratio: need > 0 ? filled / need : 0,
+    people,
+    extra: sum((r) => r.extra),
+    over: sum((r) => r.over),
+  };
+}
+
+/** The shortest mark that tells each profession apart: M, E, or Me and Ma when they start alike. */
+export function roleMarks(roles: readonly TeamProfession[]): Map<string, string> {
+  const names = activeRoles(roles).map((r) => ({ id: r.id, name: r.name.trim() }));
+  return new Map(
+    names.map(({ id, name }) => {
+      const alike = (length: number) =>
+        names.some(
+          (o) =>
+            o.id !== id &&
+            o.name.slice(0, length).toLowerCase() === name.slice(0, length).toLowerCase(),
+        );
+      const mark = name.slice(0, alike(1) ? (alike(2) ? 3 : 2) : 1);
+      return [id, mark.charAt(0).toUpperCase() + mark.slice(1).toLowerCase()];
+    }),
+  );
 }
 
 /** Days from `today` on with more people than places, for the admin to sort out. */

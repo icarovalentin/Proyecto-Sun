@@ -16,7 +16,7 @@ import type {
   TeamSwap,
   TeamTurn,
 } from './equiposClient';
-import { asuncionDateOf, asuncionTimeOf, memberColor, memberLabel } from './equiposModel';
+import { asuncionDateOf, asuncionTimeOf, memberLabel } from './equiposModel';
 import { dayTitle } from './TeamAdmin';
 import { TeamAvatar } from './TeamAvatar';
 import { eqCard, eqControlBtn, hint, smallBtn, smallGhostBtn, TeamSheet } from './TeamControls';
@@ -139,8 +139,9 @@ export function TeamNowCard({
           <strong style={{ fontSize: 14.5, fontWeight: 800, overflowWrap: 'anywhere' }}>
             {now.length > 0
               ? now
+                  .slice(0, now.length > 3 ? 2 : 3)
                   .map((s) => `${memberLabel(s.memberId, members, currentUserId, t)} (${s.role})`)
-                  .join(', ')
+                  .join(', ') + (now.length > 3 ? ` +${now.length - 2}` : '')
               : t.t('equipos.nobodyNow')}
           </strong>
         </span>
@@ -166,7 +167,14 @@ export function TeamNowCard({
 export function TeamTodo({
   items,
 }: {
-  items: readonly { id: string; count: number; label: string; onClick: () => void }[];
+  items: readonly {
+    id: string;
+    count: number;
+    label: string;
+    /** Something is wrong, not only pending. */
+    alert?: boolean;
+    onClick: () => void;
+  }[];
 }) {
   if (items.length === 0) return null;
   return (
@@ -178,14 +186,16 @@ export function TeamTodo({
           onClick={item.onClick}
           style={{
             ...eqControlBtn,
-            padding: '10px 14px',
+            padding: items.length > 2 ? '10px 12px' : '10px 14px',
             borderRadius: 20,
             border: 'none',
-            background: 'var(--sol-bg)',
-            color: 'var(--sol-ink-badge)',
+            background: item.alert ? 'var(--bad-bg)' : 'var(--sol-bg)',
+            color: item.alert ? 'var(--bad-dark)' : 'var(--sol-ink-badge)',
             display: 'flex',
-            alignItems: 'center',
-            gap: 10,
+            // Three of them are too narrow for a number beside its text.
+            flexDirection: items.length > 2 ? 'column' : 'row',
+            alignItems: items.length > 2 ? 'flex-start' : 'center',
+            gap: items.length > 2 ? 2 : 10,
             textAlign: 'left',
             fontFamily: 'inherit',
           }}
@@ -215,6 +225,7 @@ export function DayCoverage({
   today,
   taken,
   onAssign,
+  onKeepExtra,
   onEdit,
   onRemove,
   onSwap,
@@ -236,7 +247,10 @@ export function DayCoverage({
   today: IsoDate;
   /** My own guardias outside this team. */
   taken: readonly BusySlot[];
-  onAssign: (turn: TeamTurn, roleId: string) => void;
+  /** `extra` is one more person in a turn that is already complete. */
+  onAssign: (turn: TeamTurn, roleId: string, extra?: boolean) => void;
+  /** Accept the people above the limit as they are. */
+  onKeepExtra: (shifts: TeamShift[]) => void;
   onEdit: (shift: TeamShift) => void;
   onRemove: (shift: TeamShift) => void;
   onSwap: (shift: TeamShift) => void;
@@ -248,39 +262,31 @@ export function DayCoverage({
   const coverage = coverageOf(rules, date);
   const pendingSwaps = new Set(swaps.filter((s) => s.status === 'pending').map((s) => s.shiftId));
 
-  const person = (s: TeamShift, showRole: boolean) => {
+  const person = (s: TeamShift, turn: TeamTurn, showRole: boolean) => {
     const mine = s.memberId === myMember?.id;
     const clashes = mine ? clashesWith([rangeOfShift(s)], taken) : [];
+    const start = asuncionTimeOf(s.startsAt);
+    const end = asuncionTimeOf(s.endsAt);
+    // The heading already says the usual hours; only another schedule is worth repeating.
+    const usual = start === TURN_HOURS[turn].start && end === TURN_HOURS[turn].end;
     return (
-      <div
-        key={s.id}
-        style={{
-          padding: '10px 12px',
-          borderRadius: 18,
-          background: 'var(--soft)',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 10,
-          flexWrap: 'wrap',
-        }}
-      >
+      <li key={s.id} className="sol-team-person">
         <TeamAvatar
           memberId={s.memberId}
           members={members}
           currentUserId={currentUserId}
           t={t}
-          size={36}
-          style={{
-            boxShadow: `0 0 0 3px var(--soft), 0 0 0 4.5px ${memberColor(s.memberId, members)}`,
-          }}
+          size={34}
+          style={{ boxShadow: 'none' }}
         />
-        <span style={{ flex: '1 1 120px', minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+        <span style={{ flex: '1 1 0%', minWidth: 0, display: 'flex', flexDirection: 'column' }}>
           <strong style={{ fontSize: 14, fontWeight: 800, overflowWrap: 'anywhere' }}>
             {memberLabel(s.memberId, members, currentUserId, t)}
             {showRole && ` · ${s.role}`}
+            {s.extra && <span className="sol-team-extra">{t.t('equipos.extraTag')}</span>}
           </strong>
           <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--muted)' }}>
-            {`${asuncionTimeOf(s.startsAt)} → ${asuncionTimeOf(s.endsAt)} · `}
+            {!usual && `${start} → ${end} · `}
             {s.amount === null ? t.t('equipos.otherAmountHidden') : t.money(s.amount)}
             {s.amount !== null && (s.bonus ?? 0) > 0 && ` (${t.t('equipos.withBonus')})`}
           </span>
@@ -296,7 +302,7 @@ export function DayCoverage({
           )
         )}
         {isAdmin && canAct && (
-          <span style={{ display: 'flex', gap: 6 }}>
+          <span style={{ display: 'flex', flexShrink: 0, marginRight: -8 }}>
             {(
               [
                 ['edit', 'equipos.editShift', onEdit],
@@ -311,13 +317,15 @@ export function DayCoverage({
                 aria-label={`${t.t(key)}: ${memberLabel(s.memberId, members, currentUserId, t)}`}
                 onClick={() => act(s)}
                 style={{
-                  ...smallGhostBtn,
+                  ...eqControlBtn,
                   width: 40,
-                  padding: 0,
+                  height: 44,
+                  border: 'none',
+                  background: 'transparent',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: icon === 'trash' ? 'var(--bad-ink)' : 'var(--ink)',
+                  color: icon === 'trash' ? 'var(--bad-ink)' : 'var(--ink-2)',
                 }}
               >
                 <SolIcon name={icon} size={17} />
@@ -325,8 +333,12 @@ export function DayCoverage({
             ))}
           </span>
         )}
-        <ClashBanner t={t} slots={clashes} />
-      </div>
+        {clashes.length > 0 && (
+          <span style={{ flexBasis: '100%' }}>
+            <ClashBanner t={t} slots={clashes} />
+          </span>
+        )}
+      </li>
     );
   };
 
@@ -431,31 +443,56 @@ export function DayCoverage({
           </span>
           {c.roles.map((r) => (
             <div key={r.role.id} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <span style={{ ...eyebrow, display: 'flex', justifyContent: 'space-between' }}>
-                <span>{r.role.name.toUpperCase()}</span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 32 }}>
+                <span style={eyebrow}>{r.role.name.toUpperCase()}</span>
                 <span
-                  style={{
-                    color:
-                      r.over > 0
-                        ? 'var(--bad-ink)'
-                        : r.free > 0
-                          ? 'var(--sol-ink)'
-                          : 'var(--ok-ink)',
-                  }}
+                  className={`sol-pill ${r.over > 0 ? 'sol-pill--atrasado' : r.free > 0 ? 'sol-pill--pendiente' : 'sol-pill--cobrado'}`}
                 >
-                  {t.t('equipos.filledOf', { filled: r.shifts.length, need: r.need })}
+                  {r.free === 0 && r.over === 0 && <SolIcon name="check" size={11} sw={3} />}
+                  {t.t('equipos.filledOf', { filled: r.shifts.length - r.extra, need: r.need })}
+                  {r.extra > 0 && ` +${r.extra}`}
                 </span>
+                {isAdmin && canAct && r.free === 0 && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => onAssign(c.turn, r.role.id, true)}
+                    style={{
+                      ...smallGhostBtn,
+                      marginLeft: 'auto',
+                      minHeight: 36,
+                      padding: '0px 12px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 5,
+                    }}
+                  >
+                    <SolIcon name="plus" size={14} sw={2.6} />
+                    {t.t('equipos.addExtra')}
+                  </button>
+                )}
               </span>
               {r.over > 0 && isAdmin && (
-                <SolBanner kind="bad" icon="alert" margin="0px" title={t.t('equipos.overTitle')}>
+                <SolBanner
+                  kind="bad"
+                  icon="alert"
+                  margin="0px"
+                  title={t.t('equipos.overTitle')}
+                  action={canAct ? t.t('equipos.keepAsExtra') : undefined}
+                  onAction={() => onKeepExtra(r.shifts.filter((s) => !s.extra).slice(-r.over))}
+                >
                   {t.t('equipos.overBody')}
                 </SolBanner>
               )}
-              {r.shifts.map((s) => person(s, false))}
+              {r.shifts.length > 0 && (
+                <ul className="sol-team-people">{r.shifts.map((s) => person(s, c.turn, false))}</ul>
+              )}
               {vacancy(c.turn, r)}
             </div>
           ))}
-          {c.others.map((s) => person(s, true))}
+          {c.others.length > 0 && (
+            <ul className="sol-team-people">{c.others.map((s) => person(s, c.turn, true))}</ul>
+          )}
         </section>
       ))}
     </div>
