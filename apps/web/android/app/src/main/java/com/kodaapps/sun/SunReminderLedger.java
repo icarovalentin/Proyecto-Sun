@@ -18,7 +18,8 @@ import org.json.JSONObject;
  * reserve refill) can be unit tested without the Android framework. Every public operation is
  * synchronized: concurrent sync, rearm and fired-alarm calls run one at a time.
  *
- * <p>The whole upcoming list is kept in storage (up to {@link #MAX_STORED}) while at most
+ * <p>The upcoming list is kept in storage (up to {@link #MAX_STORED} future entries), alongside
+ * a separate allowance for known due entries. At most
  * {@link #MAX_ARMED} alarms inside the 30-day horizon are armed at once. When an alarm fires,
  * the device reboots or the list is pruned, the nearest reserve reminders are armed without
  * needing the app open. If nothing is inside the horizon yet, the earliest future reminder is
@@ -28,6 +29,7 @@ final class SunReminderLedger {
     static final long HORIZON_MS = 30L * 24 * 60 * 60 * 1000;
     static final int MAX_ARMED = 48;
     static final int MAX_STORED = 500;
+    private static final int MAX_RETAINED_DUE = 500;
 
     static final String KEY_PRIMARY = "pending";
     static final String KEY_BACKUP = "pending_backup";
@@ -159,7 +161,8 @@ final class SunReminderLedger {
      * Replaces the stored list and arms its window. Malformed input or a missing account is
      * rejected without touching the old state. A due reminder keeps its original alarm identity
      * only if it is still requested at the same time for the same owner. Newly requested past
-     * times are ignored. The reserve is kept sorted (capped at {@link #MAX_STORED}) and the nearest
+     * times are ignored. The sorted future reserve has its own limit ({@link #MAX_STORED}) and
+     * the nearest
      * {@link #MAX_ARMED} inside 30 days are armed. The new list is committed before any alarm is
      * changed; if saving fails the old state and its alarms stay untouched.
      */
@@ -175,7 +178,8 @@ final class SunReminderLedger {
                 if (entry.at <= now) due.put(entry.id, entry);
             }
         }
-        List<SunReminderEntry> incoming = new ArrayList<>();
+        List<SunReminderEntry> incomingFuture = new ArrayList<>();
+        List<SunReminderEntry> incomingDue = new ArrayList<>();
         Set<Integer> seen = new HashSet<>();
         for (int i = 0; i < reminders.length(); i++) {
             JSONObject raw = reminders.optJSONObject(i);
@@ -185,16 +189,14 @@ final class SunReminderLedger {
             if (parsed.at <= now) {
                 SunReminderEntry pending = due.get(parsed.id);
                 if (pending != null && pending.at == parsed.at) {
-                    incoming.add(parsed.stamp(cleanOwner, pending.generation));
+                    incomingDue.add(parsed.stamp(cleanOwner, pending.generation));
                 }
             } else {
-                incoming.add(parsed);
+                incomingFuture.add(parsed);
             }
         }
-        sortByTime(incoming);
-        if (incoming.size() > MAX_STORED) {
-            incoming = new ArrayList<>(incoming.subList(0, MAX_STORED));
-        }
+        sortByTime(incomingDue);
+        sortByTime(incomingFuture);
 
         String previousRaw = persistence.read(KEY_PRIMARY);
         long previousGeneration = previous.usable() ? previous.generation : 0L;
@@ -205,15 +207,16 @@ final class SunReminderLedger {
         long generation = Math.max(previousGeneration, now) + 1L;
         if (generation <= 0L) generation = 1L;
 
-        List<SunReminderEntry> stamped = new ArrayList<>(incoming.size());
+        List<SunReminderEntry> stamped = new ArrayList<>();
         Set<Integer> retainedDueIds = new HashSet<>();
-        for (SunReminderEntry entry : incoming) {
-            if (entry.at <= now) {
-                stamped.add(entry);
-                retainedDueIds.add(entry.id);
-            } else {
-                stamped.add(entry.stamp(cleanOwner, generation));
-            }
+        for (SunReminderEntry entry :
+                incomingDue.subList(0, Math.min(incomingDue.size(), MAX_RETAINED_DUE))) {
+            stamped.add(entry);
+            retainedDueIds.add(entry.id);
+        }
+        for (SunReminderEntry entry :
+                incomingFuture.subList(0, Math.min(incomingFuture.size(), MAX_STORED))) {
+            stamped.add(entry.stamp(cleanOwner, generation));
         }
         String serialized = serialize(cleanOwner, generation, stamped);
         if (serialized == null) return Result.fail("Could not encode reminders");
@@ -423,7 +426,7 @@ final class SunReminderLedger {
                 if (!ids.add(entry.id)) return null;
                 entries.add(entry);
             }
-            if (entries.size() > MAX_STORED) return null;
+            if (entries.size() > MAX_STORED + MAX_RETAINED_DUE) return null;
             return new Load(
                     LoadStatus.OK,
                     owner,

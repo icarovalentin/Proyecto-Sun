@@ -1445,7 +1445,7 @@
   "log": [
     {
       "date": "2026-12-26",
-      "text": "V11-1: testes isolados reproduziram o cancelamento quando a renovação por minuto vencia a entrega do Android. A correção preserva o alarme pendente válido e mantém o cancelamento ao mover ou apagar a guardia, trocar de conta ou retirar a permissão. A rodada física R6 registrou a falha de entrega sem determinar a causa. Validação física da correção pendente."
+      "text": "V11-1: testes isolados reproduziram o cancelamento quando a renovação por minuto vencia a entrega do Android. A correção preserva o alarme pendente válido e mantém o cancelamento ao mover ou apagar a guardia, trocar de conta ou retirar a permissão. Avisos vencidos são conciliados sem ocupar o limite da reserva futura. A rodada física R6 registrou a falha de entrega sem determinar a causa. Validação física da correção pendente."
     },
     {
       "date": "2026-12-26",

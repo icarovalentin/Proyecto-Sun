@@ -228,6 +228,42 @@ public class SunReminderLedgerTest {
     }
 
     @Test
+    public void coldStartIgnoresFullBatchOfUnknownDueCandidatesAndArmsFuture() throws Exception {
+        MemoryStore store = new MemoryStore();
+        FakeAlarms alarms = new FakeAlarms(store.events);
+        SunReminderLedger ledger = new SunReminderLedger(store, alarms, new FixedClock(NOW));
+        JSONArray input = listOf(SunReminderLedger.MAX_STORED, NOW - MIN, 0);
+        input.put(item(501, NOW + MIN, "future"));
+
+        assertEquals(1, ledger.replace("a", input).count);
+        assertEquals(1, alarms.armed.size());
+        assertEquals(501, alarms.armed.get(0).id);
+    }
+
+    @Test
+    public void fullBatchOfKnownDueCandidatesKeepsFutureAndAcceptsLateDeliveryOnce()
+            throws Exception {
+        MemoryStore store = new MemoryStore();
+        FakeAlarms alarms = new FakeAlarms(store.events);
+        FixedClock clock = new FixedClock(NOW);
+        SunReminderLedger ledger = new SunReminderLedger(store, alarms, clock);
+        JSONArray input = listOf(SunReminderLedger.MAX_STORED - 1, NOW + MIN, 0);
+        input.put(item(501, NOW + 2 * MIN, "existing future"));
+        assertTrue(ledger.replace("a", input).ok);
+        SunReminderEntry original = alarms.armed.get(0);
+
+        clock.now += MIN + 33_000;
+        input.put(item(500, NOW + MIN, "unknown due"));
+        input.put(item(502, NOW + 3 * MIN, "new future"));
+        assertEquals(501, ledger.replace("a", input).count);
+        assertEquals(501, alarms.armed.get(alarms.armed.size() - 2).id);
+        assertEquals(502, alarms.armed.get(alarms.armed.size() - 1).id);
+        assertEquals(501, ledger.load().entries.size());
+        assertNotNull(ledger.claim(original.id, original.owner, original.generation).entry);
+        assertNull(ledger.claim(original.id, original.owner, original.generation).entry);
+    }
+
+    @Test
     public void rearmPrunesRetainedDueDeliveryAndArmsOnlyFutureReminders() throws Exception {
         MemoryStore store = new MemoryStore();
         FakeAlarms alarms = new FakeAlarms(store.events);

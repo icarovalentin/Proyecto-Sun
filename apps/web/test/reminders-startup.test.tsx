@@ -8,6 +8,10 @@ const sun = vi.hoisted(() => ({ current: null as unknown }));
 vi.mock('../src/data/SunContext', () => ({ useSun: () => sun.current }));
 
 import { ReminderScheduler } from '../src/reminders/ReminderScheduler';
+import {
+  nativeReminderPlatform,
+  type SunRemindersPluginApi,
+} from '../src/reminders/nativePlatform';
 
 afterEach(() => cleanup());
 afterEach(() => vi.useRealTimers());
@@ -98,6 +102,58 @@ it('clears a due reminder when Android notification permission is revoked', asyn
   await act(async () => refresh());
   expect(sync.mock.lastCall?.[0]).toEqual([]);
 });
+
+it.each([false, true])(
+  'sends the future reserve alongside due candidates (existing agenda=%s)',
+  async (existingAgenda) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(
+      existingAgenda ? new Date(2026, 11, 26, 9, 58, 33) : new Date(2026, 11, 26, 10),
+    );
+    const store = { db: { accountId: 'acct-a' } };
+    const base = makeState(true);
+    const due = {
+      id: 'due-0',
+      institutionId: 'demo',
+      date: '2026-12-26',
+      start: '11:59',
+      end: '14:00',
+    };
+    const future = { ...due, id: 'future', start: '12:01' };
+    const other = { ...due, id: 'other', start: '12:02' };
+    const guardias = Array.from({ length: 500 }, (_, i) => ({ ...due, id: `due-${i}` }));
+    sun.current = {
+      state: { ...base, guardias: existingAgenda ? [due, future, other] : [...guardias, future] },
+      store,
+    };
+    const sync = vi.fn<SunRemindersPluginApi['sync']>().mockResolvedValue(undefined);
+    const platform = nativeReminderPlatform({
+      plugin: {
+        permission: async () => ({ state: 'granted' }),
+        request: async () => ({ state: 'granted' }),
+        sync,
+      },
+    });
+    const view = render(<ReminderScheduler platform={platform} />);
+    await act(async () => {});
+    expect(sync).toHaveBeenCalledTimes(1);
+
+    if (existingAgenda) {
+      await act(async () => vi.advanceTimersByTimeAsync(120_000));
+      expect(sync).toHaveBeenCalledTimes(1);
+      const moved = { ...other, start: '12:03' };
+      sun.current = { state: { ...base, guardias: [...guardias, future, moved] }, store };
+      await act(async () => view.rerender(<ReminderScheduler platform={platform} />));
+      expect(sync).toHaveBeenCalledTimes(2);
+    }
+
+    expect(sync.mock.lastCall?.[0].reminders.map((r) => r.at)).toEqual([
+      ...Array<number>(500).fill(new Date(2026, 11, 26, 9, 59).getTime()),
+      new Date(2026, 11, 26, 10, 1).getTime(),
+      ...(existingAgenda ? [new Date(2026, 11, 26, 10, 3).getTime()] : []),
+    ]);
+  },
+);
 
 it('does not clear or arm alarms before permission and account data finish loading', async () => {
   let resolvePermission!: (state: 'granted') => void;

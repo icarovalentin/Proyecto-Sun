@@ -61,7 +61,7 @@ export interface PlannedReminder {
 }
 
 export interface ReminderPlan {
-  /** Reminders to schedule, soonest first, quiet ones excluded. */
+  /** Upcoming reminders and, when requested, due reconciliation candidates. Quiet ones excluded. */
   scheduled: PlannedReminder[];
   /** The first upcoming reminder, quiet or not, for the preview line in Ajustes. */
   next: PlannedReminder | null;
@@ -125,9 +125,15 @@ export function planReminders(input: ReminderPlanInput): ReminderPlan {
     });
   }
   all.sort((a, b) => a.fireMinute - b.fireMinute || a.guardiaId.localeCompare(b.guardiaId));
+  const upcoming = all.filter((r) => r.fireMinute > input.nowMinute);
+  // Only Android knows which due entries still have an outstanding alarm. Send all candidates
+  // for reconciliation while reserving the planning limit for new, future alarms.
+  const due = input.includeDue
+    ? all.filter((r) => !r.quiet && r.fireMinute <= input.nowMinute)
+    : [];
   return {
-    scheduled: all.filter((r) => !r.quiet).slice(0, max),
-    next: all.find((r) => r.fireMinute > input.nowMinute) ?? null,
+    scheduled: [...due, ...upcoming.filter((r) => !r.quiet).slice(0, max)],
+    next: upcoming[0] ?? null,
   };
 }
 
