@@ -430,9 +430,9 @@
       "id": "F3-7",
       "phase": "F3",
       "title": "Apagar conta e dados",
-      "what": "Em 18/12/2026 às 15:03 BRT, a exclusão da conta do app sunshift.app@gmail.com foi provada pela PWA com sessão real. Leitura em 23/12 confirmou a ausência da conta, perfil e identidade. Falta a prova no APK, no emulador. O build novo aceita a conta sunshift.app@gmail.com para esse teste. Somente a conta do aplicativo sunshift.app@gmail.com pode ser apagada. A conta icarovalentin.md nunca pode ser apagada. Preservar integralmente a conta Gmail e o serviço SMTP associados a sunshift.app@gmail.com. Em teste no emulador com o build novo, liberado pelo Icaro às 05:19 de 23/12 (Brasília); só fica concluído com o resultado da equipe. Em 24/12 passou de novo na web (equipe do OpenBot): conta do app sunshift.app criada e confirmada pelo Icaro, guardia registrada às 21:47, conta apagada e entrada recusada às 21:48. Falta a prova no app Android: apagar a conta ali e conferir que os dados guardados no próprio aparelho também somem.",
+      "what": "Em 18/12/2026 às 15:03 BRT, a exclusão da conta do app sunshift.app@gmail.com foi provada pela PWA com sessão real. Leitura em 23/12 confirmou a ausência da conta, perfil e identidade. O build novo aceita a conta sunshift.app@gmail.com para esse teste. Somente a conta do aplicativo sunshift.app@gmail.com pode ser apagada. A conta icarovalentin.md nunca pode ser apagada. Preservar integralmente a conta Gmail e o serviço SMTP associados a sunshift.app@gmail.com. Em 24/12 passou de novo na web (equipe do OpenBot): conta do app sunshift.app criada e confirmada pelo Icaro, guardia registrada às 21:47, conta apagada e entrada recusada às 21:48. Em 25/12 o Icaro confirmou que testou a exclusão da conta no app Android, a prova que faltava.",
       "doneWhen": "a exclusão remove os dados.",
-      "status": "andamento"
+      "status": "concluido"
     },
     {
       "id": "F3-9",
@@ -1434,6 +1434,10 @@
     {
       "date": "2026-12-25",
       "text": "EX-32: o botão de baixar passa a oferecer PDF além da planilha, para guardias e cobros, por mês, ano ou tudo, com atalho para o informe de cada instituição. O mês do Equipos também sai em PDF. No computador dá para ver, baixar, imprimir ou compartilhar cada PDF. No Android chega com a próxima versão."
+    },
+    {
+      "date": "2026-12-25",
+      "text": "F3-7 concluída: o Icaro confirmou que testou apagar a conta no app Android, o que faltava depois das provas na web em 18/12 e 24/12. O registro é a confirmação dele, sem laudo da equipe. MVP: 36 de 40. Abertos: F2-1b, F3-6, F4-2 e F4-4."
     },
     {
       "date": "2026-12-25",
