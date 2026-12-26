@@ -18,7 +18,8 @@
     "20261225230000_turn_limit": "20261225190752_turn_limit",
     "20261226000000_my_notices": "20261225193513_my_notices",
     "20261227000000_team_extra": "20261226125744_team_extra",
-    "20261227100000_plan_order_mail": "20261226170537_plan_order_mail"
+    "20261227100000_plan_order_mail": "20261226170537_plan_order_mail",
+    "20261228000000_shift_profession": "20261226200642_shift_profession"
   },
   "allowMissingLive": ["20261202000000_init", "20261202010000_grants"]
 }
