@@ -1,4 +1,5 @@
 import { tinyName } from '../ui/names';
+import type { Translator } from '@sun/i18n';
 import {
   addDays,
   dayOfWeek,
@@ -251,6 +252,20 @@ export function monthSummary(
     hours,
     total,
   };
+}
+
+export function formatGuardiaHours(t: Translator, hours: number): string {
+  return new Intl.NumberFormat(t.locale, { maximumFractionDigits: 2 }).format(hours);
+}
+
+export function formatGuardiaSummary(
+  t: Translator,
+  { count, hours }: Pick<MonthSummary, 'count' | 'hours'>,
+): string {
+  return t.t('cal.summaryCounts', {
+    count,
+    hours: formatGuardiaHours(t, hours),
+  });
 }
 
 export function findNextGuardia(

@@ -12,7 +12,7 @@ import {
   type Cobro,
   type IsoDate,
 } from '@sun/core';
-import { capitalize } from '../calendar/calendarModel';
+import { capitalize, formatGuardiaSummary } from '../calendar/calendarModel';
 import { useCsvExport } from '../components/ExportCsvSheet';
 import { useSun } from '../data/SunContext';
 import {
@@ -593,7 +593,7 @@ export function FinanzasScreen({
       >
         {filterInstName
           ? t.t('fin.showingOnly', { inst: filterInstName })
-          : `${t.t('cal.summaryCounts', { count: guardiasSummary.count, hours: guardiasSummary.hours })} ${t.money(guardiasSummary.total)} ${t.t('cal.projected')}`}
+          : `${formatGuardiaSummary(t, guardiasSummary)} ${t.money(guardiasSummary.total)} ${t.t('cal.projected')}`}
       </p>
 
       {tipoSummary && hasAtipicas && (

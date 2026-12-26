@@ -1,6 +1,7 @@
 import type { ReactNode, Ref } from 'react';
 import type { Batch, Institution } from '@sun/core';
 import type { Translator } from '@sun/i18n';
+import { formatGuardiaHours } from '../calendar/calendarModel';
 import { SolEmptyState, SolIcon } from '../components/Overlays';
 import { abbrevName, compactMoney } from '../ui/names';
 import { StatusChip } from '../ui/parts';
@@ -350,7 +351,10 @@ export function FinanzasDesktop({
                 >
                   {[
                     { value: String(periodStats.count), label: t.t('res.kpiGuardias') },
-                    { value: `${periodStats.hours} h`, label: t.t('res.kpiWorked') },
+                    {
+                      value: `${formatGuardiaHours(t, periodStats.hours)} h`,
+                      label: t.t('res.kpiWorked'),
+                    },
                     { value: String(periodStats.lotesCount), label: t.t('fin.kpiLotes') },
                     {
                       value: String(periodStats.overdueCount),

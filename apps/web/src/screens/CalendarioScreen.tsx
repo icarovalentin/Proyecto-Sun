@@ -31,6 +31,7 @@ import {
   capitalize,
   defaultDateForPeriod,
   findNextGuardia,
+  formatGuardiaSummary,
   formatHeroDate,
   monthSummary,
   nextPeriod,
@@ -1776,7 +1777,7 @@ export function CalendarioScreen({
         <section className="sol-cal-title-wrap">
           {titleRow}
           <p className="sol-cal-summary">
-            {t.t('cal.summaryCounts', { count: summary.count, hours: summary.hours })}{' '}
+            {formatGuardiaSummary(t, summary)}{' '}
             <strong className="sol-cal-summary-amount">{t.money(summary.total)}</strong>{' '}
             {t.t('cal.projected')}
           </p>
