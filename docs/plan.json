@@ -1,6 +1,6 @@
 {
   "project": "Sun Shift",
-  "updated": "2026-12-25",
+  "updated": "2026-12-26",
   "statuses": [
     {
       "id": "backlog",
@@ -739,6 +739,14 @@
       "status": "andamento"
     },
     {
+      "id": "EX-36",
+      "phase": "EX",
+      "title": "Página do Sun na Play Store",
+      "what": "Pedido do Icaro em 26/12: nome, descrição breve e completa em espanhol, ícone, imagem de destaque, 8 capturas de celular e 4 de tablet, em docs/play-store. Mostra só o que a versão 8 do Android tem, com instituições inventadas. As imagens são geradas do app por um script, para refazer a cada versão.",
+      "doneWhen": "textos e imagens no Play Console.",
+      "status": "andamento"
+    },
+    {
       "id": "V11-1",
       "phase": "V11",
       "title": "Lembretes push 2 h antes",
@@ -1419,6 +1427,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-26",
+      "text": "EX-36: página da Play Store pronta em docs/play-store (textos em espanhol, ícone, imagem de destaque, 8 capturas de celular e 4 de tablet), a partir da versão 8 do Android. Falta colocar no Play Console, que não foi mexido."
+    },
     {
       "date": "2026-12-25",
       "text": "EX-32: o botão de baixar passa a oferecer PDF além da planilha, para guardias e cobros, por mês, ano ou tudo, com atalho para o informe de cada instituição. O mês do Equipos também sai em PDF. No computador dá para ver, baixar, imprimir ou compartilhar cada PDF. No Android chega com a próxima versão."
