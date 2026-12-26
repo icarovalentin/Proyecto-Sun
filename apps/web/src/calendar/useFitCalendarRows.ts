@@ -121,11 +121,13 @@ export function useFitCalendarRows(
         last = next;
         wrap.style.setProperty('--cal-cell-h', next);
       }
-      const topHeight = layout?.querySelector<HTMLElement>('[data-cal-top]')?.offsetHeight ?? 0;
-      const pinned = topHeight <= viewportHeight * PINNED_TOP_MAX_SHARE;
+      const top = layout?.querySelector<HTMLElement>('[data-cal-top]');
+      // Compare the rendered height with the viewport so an enlarged top can scroll away.
+      const pinned =
+        (top?.getBoundingClientRect().height ?? 0) <= viewportHeight * PINNED_TOP_MAX_SHARE;
       layout?.toggleAttribute('data-cal-unpinned', !pinned);
       // Keyboard focus on a day scrolls it clear of the pinned top.
-      wrap.style.setProperty('--cal-top-h', `${pinned ? topHeight : 0}px`);
+      wrap.style.setProperty('--cal-top-h', `${pinned ? (top?.offsetHeight ?? 0) : 0}px`);
     };
     const schedule = () => {
       if (frame) return;

@@ -63,6 +63,7 @@ export function SplitDayCell({
     >
       <span
         className="sol-split-half sol-split-half--top"
+        data-has-shift={hasTop || undefined}
         style={{ background: topBackground ?? topColor ?? 'transparent' }}
       >
         {hasTop && topLabel && (
@@ -84,6 +85,7 @@ export function SplitDayCell({
       />
       <span
         className="sol-split-half sol-split-half--bottom"
+        data-has-shift={hasBottom || undefined}
         style={{ background: bottomBackground ?? bottomColor ?? 'transparent' }}
       >
         {hasBottom && bottomLabel && (

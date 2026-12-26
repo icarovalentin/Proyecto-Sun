@@ -37,24 +37,30 @@ createRoot(document.getElementById('root')!).render(
 );
 
 /** Run in a real browser at 320×568; jsdom cannot measure layout. */
-async function checkCalendarReflow() {
+const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 250));
+
+function fits(element: HTMLElement, label: string) {
+  if (element.scrollWidth > element.clientWidth) {
+    throw new Error(`${label} overflows: ${element.scrollWidth} > ${element.clientWidth}`);
+  }
+  return `${element.scrollWidth}/${element.clientWidth}`;
+}
+
+async function checkCalendarReflow(zoom: 1 | 2 = 2) {
   if (window.innerWidth !== 320 || window.innerHeight !== 568) {
     throw new Error('Set the browser viewport to 320×568 before running this regression');
   }
-  document.documentElement.style.zoom = '2';
+  document.documentElement.style.zoom = String(zoom);
   await document.fonts.ready;
-  const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 250));
   await settle();
-  const fits = (element: HTMLElement, label: string) => {
-    if (element.scrollWidth > element.clientWidth) {
-      throw new Error(`${label} overflows: ${element.scrollWidth} > ${element.clientWidth}`);
-    }
-    return `${element.scrollWidth}/${element.clientWidth}`;
-  };
   const numbers = [...document.querySelectorAll<HTMLElement>('.sol-cal-grid .sol-split-num')];
-  const twoDigitNumbers = numbers.filter((number) => /^\d{2}$/.test(number.textContent ?? ''));
-  if (twoDigitNumbers.length < 20) throw new Error('Expected two-digit calendar days');
-  for (const number of twoDigitNumbers) {
+  if (
+    numbers.map((number) => Number(number.textContent)).join() !==
+    Array.from({ length: 31 }, (_, index) => index + 1).join()
+  ) {
+    throw new Error('Expected the 31 dates of December in grid order');
+  }
+  for (const number of numbers) {
     const cell = number.closest<HTMLElement>('.sol-split');
     if (!cell) throw new Error('Missing day cell');
     const range = document.createRange();
@@ -66,18 +72,40 @@ async function checkCalendarReflow() {
       text.left < box.left - 0.5 ||
       text.right > box.right + 0.5 ||
       text.left < cellBox.left ||
-      text.right > cellBox.right
+      text.right > cellBox.right ||
+      text.top < cellBox.top - 0.5 ||
+      text.bottom > cellBox.bottom + 0.5
     ) {
       throw new Error('Date ' + number.textContent + ' is clipped in its cell');
+    }
+    cell.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const target = cell.getBoundingClientRect();
+    if (
+      !cell.contains(
+        document.elementFromPoint(target.x + target.width / 2, target.y + target.height / 2),
+      )
+    ) {
+      throw new Error(`Date ${number.textContent} is covered after scrolling into view`);
     }
   }
   const card = document.querySelector<HTMLElement>('.sol-hero-card');
   if (!card) throw new Error('Missing next shift card');
-  const cardSize = fits(card, 'Next shift card');
   const results: Record<string, string> = {
-    card: cardSize,
-    twoDigitDates: String(twoDigitNumbers.length),
+    card: `${card.scrollWidth}/${card.clientWidth}`,
+    dates: String(numbers.length),
   };
+  const indicator = document.querySelector<HTMLElement>(
+    'button[data-date="2026-12-31"] .sol-split-half[data-has-shift]',
+  );
+  if (!indicator || indicator.getBoundingClientRect().height === 0) {
+    throw new Error('Missing shift indicator');
+  }
+  if (
+    zoom === 2 &&
+    indicator.getBoundingClientRect().top < numbers[30]!.getBoundingClientRect().bottom
+  ) {
+    throw new Error('Shift indicator is not below the number');
+  }
   for (const date of ['2026-12-31', '2026-12-30']) {
     const day = document.querySelector<HTMLButtonElement>(`button[data-date="${date}"]`);
     if (!day) throw new Error(`Missing day ${date}`);
@@ -88,7 +116,9 @@ async function checkCalendarReflow() {
     if (!panel) throw new Error(`Day panel did not open for ${date}`);
     results[date] = fits(panel, `Panel for ${date}`);
     for (const el of panel.querySelectorAll<HTMLElement>('h2, button, p, b, span')) {
-      if (el.clientWidth > 0) fits(el, `Panel content ${el.textContent?.slice(0, 30)}`);
+      if (el.clientWidth > 0 && getComputedStyle(el).clipPath === 'none') {
+        fits(el, `Panel content ${el.textContent?.slice(0, 30)}`);
+      }
     }
     const close = [...panel.querySelectorAll('button')].find(
       (button) => button.textContent === 'Cerrar',
@@ -106,9 +136,31 @@ async function checkCalendarReflow() {
     }
     if (document.querySelector('.sol-calendar-day-sheet')) throw new Error('Panel did not close');
     if (document.activeElement !== day) throw new Error(`Focus did not return to ${date}`);
+    const details = document.querySelector<HTMLElement>('.sol-cal-reflow-details');
+    if (!details || (getComputedStyle(details).display !== 'none') !== (zoom === 2)) {
+      throw new Error(`Incorrect detail visibility at ${zoom * 100}%`);
+    }
+    if (zoom === 2) {
+      const grid = document.querySelector('.sol-cal-grid');
+      if (!grid || details.getBoundingClientRect().top < grid.getBoundingClientRect().bottom) {
+        throw new Error('Date details are not below the grid');
+      }
+      if (date.endsWith('31') && !details.textContent?.includes('07:00–19:00')) {
+        throw new Error('Shift hours are missing from the details');
+      }
+      if (!details.querySelector('strong')?.textContent?.includes(date.slice(-2))) {
+        throw new Error(`Details did not follow the selected date ${date}`);
+      }
+      results.details = fits(details, 'Date details');
+    }
   }
+  return results;
+}
+
+async function checkCalendarMonthPicker() {
   const picker = document.querySelector<HTMLButtonElement>('.sol-cal-month-picker');
   if (!picker) throw new Error('Missing month picker');
+  picker.focus();
   picker.click();
   await settle();
   const dialog = document.querySelector<HTMLDialogElement>('.sol-month-dialog');
@@ -142,7 +194,6 @@ async function checkCalendarReflow() {
   if (document.activeElement !== picker) {
     throw new Error(`Month picker focus did not return within 2000ms (elapsed ${focusDelay}ms)`);
   }
-  results.dialog = `fits; apply scrolls into view; cancel restores focus in ${focusDelay}ms`;
-  return results;
+  return `fits; apply scrolls into view; cancel restores focus in ${focusDelay}ms`;
 }
-Object.assign(window, { checkCalendarReflow });
+Object.assign(window, { checkCalendarReflow, checkCalendarMonthPicker });

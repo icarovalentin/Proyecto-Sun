@@ -718,7 +718,7 @@
       "id": "EX-31",
       "phase": "EX",
       "title": "Calendário fixo que se adapta a cada tela",
-      "what": "Pedido do Icaro em 25/12: Sun, mês e próxima guardia ficam sempre fixos, e o mês inteiro com a legenda cabe na tela, sem rolagem, em qualquer tamanho. A legenda de dia e noite passa para baixo do calendário. Só quando há um aviso embaixo (guardias seguidas sem descanso ou valor fora do comum) calendário, legenda e aviso rolam juntos, por baixo do card.",
+      "what": "Pedido do Icaro em 25/12: Sun, mês e próxima guardia ficam no topo e o mês com a legenda ocupa o espaço restante. Quando falta largura para exibir as datas, o desenho aprovado em 26/12 põe o número em linha própria, os indicadores de plantão abaixo e os detalhes da data sob a grade. Em condições normais, segue o visual Solsticio atual.",
       "doneWhen": "no ar na web e na próxima versão do Android.",
       "status": "andamento"
     },
@@ -1443,6 +1443,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-26",
+      "text": "EX-31: o calendário pessoal passou a reorganizar número, indicadores e detalhes quando a grade fica estreita. A fixture web isolada conferiu os 31 dias de dezembro, a abertura e o fechamento de dias com e sem plantão e o retorno de foco a 100% e 200% em 320 × 568. O seletor de mês a 200% continua com falha registrada à parte. Validação no Android pendente."
+    },
     {
       "date": "2026-12-26",
       "text": "V2-1 Equipos (pedido do Icaro, 26/12): a cada pedido novo do plano por transferência, o Sun manda um e-mail para a caixa do Sun com o código, o valor e quem pediu. Usa a função team-mail e a migração plan_order_mail."

@@ -1668,6 +1668,88 @@ button {
   gap: inherit;
 }
 
+.sol-cal-body {
+  container: personal-calendar / inline-size;
+}
+
+.sol-cal-reflow-details {
+  display: none;
+}
+
+/* Seven columns no longer have room for the number badge and shift icon side by side. */
+@container personal-calendar (max-width: 14rem) {
+  .sol-cal-grid .sol-cal-cell-btn,
+  .sol-cal-grid .sol-split--calendar {
+    border-radius: 7px;
+  }
+
+  .sol-cal-grid .sol-split--calendar {
+    display: grid;
+    grid-template: auto 3px / repeat(2, minmax(0, 1fr));
+    align-content: start;
+    row-gap: 2px;
+    min-height: 28px;
+  }
+
+  .sol-cal-grid .sol-split-num {
+    position: static;
+    grid-area: 1 / 1 / 2 / -1;
+    min-width: 0;
+    height: auto;
+    padding: 0;
+    border-radius: 0;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sol-cal-grid .sol-split-half {
+    grid-row: 2;
+    width: 75%;
+    padding: 0;
+  }
+
+  .sol-cal-grid .sol-split-half--top {
+    grid-column: 1;
+    justify-self: end;
+  }
+
+  .sol-cal-grid .sol-split-half--bottom {
+    grid-column: 2;
+  }
+
+  .sol-cal-grid .sol-split:not(:has(.sol-split-half--bottom[data-has-shift])) .sol-split-half--top,
+  .sol-cal-grid .sol-split:not(:has(.sol-split-half--top[data-has-shift])) .sol-split-half--bottom {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: 50%;
+  }
+
+  .sol-cal-grid .sol-split-mid,
+  .sol-cal-grid .sol-split-half:not([data-has-shift]),
+  .sol-cal-grid .sol-split-half > * {
+    display: none;
+  }
+
+  .sol-cal-grid .sol-split-lock {
+    inset: auto 0 0 auto;
+    width: 9px;
+    height: 9px;
+  }
+
+  .sol-cal-reflow-details {
+    display: grid;
+    gap: 3px;
+    margin: 8px 4px 0;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--cell);
+    color: var(--ink);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+}
+
 .sol-cal-cell-btn {
   padding: 0;
   border: none;
