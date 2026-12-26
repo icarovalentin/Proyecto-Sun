@@ -676,7 +676,10 @@ export const esPY = {
     'Tocá dos veces un día para abrirlo y asignar. Deslizá para cambiar de mes.',
   'equipos.gestureHint': 'Tocá dos veces un día para abrirlo. Deslizá para cambiar de mes.',
   'equipos.turnComplete': '{turn} completa',
-  'equipos.alreadyOnDuty': 'ya está de guardia',
+  'equipos.nobodyFree': 'Nadie disponible',
+  'equipos.onDutyThen': 'Ya de guardia en ese horario: {names}.',
+  'equipos.withoutProfession':
+    'Sin profesión: {names}. Elegila en Administrar, Personas e invitaciones.',
   'equipos.extraTag': 'Extra',
   'equipos.addExtra': 'Extra',
   'equipos.addExtraTitle': 'Agregar persona extra',

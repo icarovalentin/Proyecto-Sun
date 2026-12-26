@@ -667,7 +667,10 @@ export const en: Catalog = {
     'Tap a day twice to open it and assign people. Swipe to change month.',
   'equipos.gestureHint': 'Tap a day twice to open it. Swipe to change month.',
   'equipos.turnComplete': '{turn} complete',
-  'equipos.alreadyOnDuty': 'already on duty',
+  'equipos.nobodyFree': 'Nobody available',
+  'equipos.onDutyThen': 'Already on duty at that time: {names}.',
+  'equipos.withoutProfession':
+    'No profession: {names}. Choose it in Manage, People and invitations.',
   'equipos.extraTag': 'Extra',
   'equipos.addExtra': 'Extra',
   'equipos.addExtraTitle': 'Add an extra person',
