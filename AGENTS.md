@@ -85,7 +85,7 @@ Detalhes em `docs/README.md`.
 ## Como rodar
 
 ```bash
-corepack enable          # Node 26.15.1 + pnpm 10
+npm install -g pnpm@10.28.0  # com Node 26.15.1
 pnpm install
 pnpm dev                 # app em http://localhost:5173
 pnpm test                # testes de todos os pacotes

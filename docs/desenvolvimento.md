@@ -14,7 +14,7 @@ Como o código está organizado, como rodar e como publicar. A apresentação do
 
 ## Comandos
 
-Use Node 26.15.1 (fixado em `.nvmrc` para desenvolvimento e CI) e pnpm 10 (`corepack enable`). A Vercel usa a versão 26.x mais recente disponível na plataforma, conforme `engines.node`.
+Use Node 26.15.1 (fixado em `.nvmrc` para desenvolvimento e CI) e instale o pnpm com `npm install -g pnpm@10.28.0`. A Vercel usa a versão 26.x mais recente disponível na plataforma, conforme `engines.node`.
 
 ```bash
 pnpm install

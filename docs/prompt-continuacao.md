@@ -12,7 +12,7 @@ voseo** ("registrá", "tenés").
 
 1. Faça `git pull` na `main` e leia **inteiros**, nesta ordem: `AGENTS.md`, `docs/handoff.md`, `docs/README.md`,
    `docs/visual-reference/README.md` e `docs/plan.json`.
-2. Rode `corepack enable && pnpm install && pnpm check` e me mostre o resultado real. Se algo falhar antes de você mexer,
+2. Com Node 26.15.1, instale o pnpm com `npm install -g pnpm@10.28.0` se necessário. Rode `pnpm install && pnpm check` e me mostre o resultado real. Se algo falhar antes de você mexer,
    me avise antes de seguir.
 
 ## 2. Onde estamos (15/12/2026)
