@@ -254,13 +254,17 @@ export function monthSummary(
   };
 }
 
+export function formatGuardiaHours(t: Translator, hours: number): string {
+  return new Intl.NumberFormat(t.locale, { maximumFractionDigits: 2 }).format(hours);
+}
+
 export function formatGuardiaSummary(
   t: Translator,
   { count, hours }: Pick<MonthSummary, 'count' | 'hours'>,
 ): string {
   return t.t('cal.summaryCounts', {
     count,
-    hours: new Intl.NumberFormat(t.locale, { maximumFractionDigits: 2 }).format(hours),
+    hours: formatGuardiaHours(t, hours),
   });
 }
 

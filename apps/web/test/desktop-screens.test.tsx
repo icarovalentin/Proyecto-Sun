@@ -85,7 +85,7 @@ describe('Solsticio desktop layouts 47–51', () => {
         periodFilter="2026-11"
         periodMenu={<span>Noviembre 2026</span>}
         kpi={{ total: 900_000, collected: 0, pending: 900_000, pct: 0 }}
-        periodStats={{ count: 1, hours: 12, lotesCount: 1, overdueCount: 0 }}
+        periodStats={{ count: 1, hours: 128.07999999999998, lotesCount: 1, overdueCount: 0 }}
         billingAlerts={
           <BillingAlertBanner
             t={t}
@@ -124,6 +124,7 @@ describe('Solsticio desktop layouts 47–51', () => {
     );
 
     expect(html).toContain('Guardias &amp; Finanzas');
+    expect(html).toContain('128,08 h</b>');
     expect(html).toContain('PRÓXIMOS COBROS');
     expect(html).toContain('INFORMES PDF');
     expect(html).toContain('Informe de IPS Ingavi');

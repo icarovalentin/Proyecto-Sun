@@ -767,7 +767,7 @@
       "phase": "EX",
       "title": "Resumo de horas com até duas casas decimais",
       "what": "No S21, o resumo do calendário mostrou 128.07999999999998 h. Formatar a exibição do total no calendário e em Guardias & Finanzas conforme o idioma.",
-      "doneWhen": "Horas fracionadas aparecem com até duas casas decimais no calendário e em Guardias & Finanzas.",
+      "doneWhen": "Horas fracionadas aparecem com até duas casas decimais no calendário e em Guardias & Finanzas, incluindo a métrica de horas trabalhadas no desktop.",
       "status": "andamento"
     },
     {
@@ -1453,7 +1453,7 @@
   "log": [
     {
       "date": "2026-12-26",
-      "text": "EX-38: a rodada no S21 identificou uma sequência indevida de casas decimais no total de horas. A exibição passa a formatar o total com até duas casas no calendário e em Guardias & Finanzas."
+      "text": "EX-38: a rodada no S21 identificou uma sequência indevida de casas decimais no total de horas. A exibição passa a formatar o total com até duas casas no calendário e em Guardias & Finanzas, incluindo a métrica de horas trabalhadas no desktop."
     },
     {
       "date": "2026-12-26",
