@@ -74,6 +74,10 @@ aviso aparece no app e o e-mail não sai.
    - `SMTP_PASS`: a senha de app, sem espaços
 3. Teste: com duas contas numa equipe, mudar a guardia da outra pessoa e conferir o e-mail.
 
+A mesma função avisa o próprio Gmail do Sun (`SMTP_USER`) a cada pedido novo do plano Equipos por
+transferência, com o código, o valor e quem pediu. Se o e-mail falhar, o aviso sai na próxima vez que
+a função for chamada. São no máximo 5 avisos de pedido por conta por dia.
+
 A função é publicada com `verify_jwt` desligado, porque ela mesma confere quem chama. O limite de 500
 e-mails por dia do Gmail vale para o Auth e o Equipos somados.
 
