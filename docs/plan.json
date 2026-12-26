@@ -760,7 +760,7 @@
       "title": "Página do Sun na Play Store",
       "what": "Pedido do Icaro em 26/12: nome, descrição breve e completa em espanhol, ícone, imagem de destaque, 8 capturas de celular e 4 de tablet, em docs/play-store. Mostra só o que a versão 8 do Android tem, com instituições inventadas. As imagens são geradas do app por um script, para refazer a cada versão.",
       "doneWhen": "textos e imagens no Play Console.",
-      "status": "andamento"
+      "status": "concluido"
     },
     {
       "id": "V11-1",
@@ -1185,7 +1185,7 @@
       "title": "Teste fechado na Play com 12 testadores",
       "status": "aberto",
       "unblocks": ["F2-1b", "F4-2"],
-      "step": "Abra o Play Console em Teste fechado > Alpha > Testadores e veja quantos estão inscritos: em 24/12, às 09:30 (Brasília), eram 8 de 12. Chame os que faltam; o ideal é ter 14 ou 15, para sobrar margem. Quando o 12º entrar, anote a data e mande aqui: os 14 dias seguidos contam a partir dela. Os testadores já têm a versão 6; as próximas chegam pela Play quando o Google aprovar, sem nada a fazer da sua parte."
+      "step": "Em 26/12, às 11:35 (Brasília), eram 11 de 12 participando no Play Console. Falta o 12º, já na lista, aceitar pelo link https://play.google.com/apps/testing/com.kodaapps.sun; o ideal é ter 14 ou 15, para sobrar margem. Quando o 12º entrar, anote a data e mande aqui: os 14 dias seguidos contam a partir dela. Os testadores já têm a versão 6; as próximas chegam pela Play quando o Google aprovar, sem nada a fazer da sua parte."
     },
     {
       "id": "I-6",
@@ -1443,6 +1443,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-26",
+      "text": "EX-36 concluída: a nova página da Play Store foi enviada, aprovada e publicada pelo Google em 26/12. F2-1b: a versão 8 está ativa na faixa Alfa. A lista de testadores passou de 11 para 12 e-mails, e 11 já participam; os 14 dias começam quando o 12º aceitar."
+    },
     {
       "date": "2026-12-26",
       "text": "EX-36: página da Play Store pronta em docs/play-store (textos em espanhol, ícone, imagem de destaque, 8 capturas de celular e 4 de tablet), a partir da versão 8 do Android. Falta colocar no Play Console, que não foi mexido."
