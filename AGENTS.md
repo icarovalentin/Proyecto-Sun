@@ -65,6 +65,8 @@ O código e os testes em `packages/core` são a fonte de verdade; a lista R1–R
 | `supabase/tests`                   | Testes de RLS rodando num Postgres comum (`run.sh`).                                                                                                                                                                            |
 | `docs/plan.json`                   | Dados do painel: fases, tarefas, regras, decisões e histórico.                                                                                                                                                                  |
 | `docs/plano.html`                  | Página do painel (lê o `plan.json`).                                                                                                                                                                                            |
+| `README.md`, `README.pt-BR.md`     | Página de apresentação no GitHub (mudar os dois juntos). As imagens ficam em `docs/readme/`, com dados de exemplo.                                                                                                              |
+| `docs/desenvolvimento.md`          | Estrutura, comandos, Supabase e Vercel.                                                                                                                                                                                         |
 | `docs/README.md`                   | Como atualizar o painel.                                                                                                                                                                                                        |
 | `docs/visual-reference/`           | Referência visual Solsticio (a oficial da UI): capturas em `png/`, HTML estático em `html/`, fontes `.dc.html` do quadro e README com cores, fontes, medidas e regras do calendário. Os arquivos `B*` (Pulso) são só histórico. |
 | `docs/referencia-spec-anterior.md` | Especificação de produto anterior do Icaro: referência de detalhe, não fonte de verdade para visual nem para a herança de tarifa.                                                                                               |
@@ -83,7 +85,7 @@ Detalhes em `docs/README.md`.
 ## Como rodar
 
 ```bash
-corepack enable          # Node 22 + pnpm 10
+corepack enable          # Node 24 + pnpm 10
 pnpm install
 pnpm dev                 # app em http://localhost:5173
 pnpm test                # testes de todos os pacotes

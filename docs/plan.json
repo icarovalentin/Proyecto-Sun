@@ -1,6 +1,6 @@
 {
   "project": "Sun Shift",
-  "updated": "2026-12-25",
+  "updated": "2026-12-26",
   "statuses": [
     {
       "id": "backlog",
@@ -745,6 +745,14 @@
       "what": "Pedido do Icaro em 25/12: o calendário da equipe mostra se cada turno está completo e o que falta por profissão, dois toques no dia abrem as guardias dele, o administrador pode pôr uma pessoa extra em um turno completo, o menu do administrador vira cards e o dedo troca de mês, de dia e volta ao menu.",
       "doneWhen": "migração team_extra aplicada, telas no ar na web e a versão nova do Android enviada ao teste.",
       "status": "andamento"
+    },
+    {
+      "id": "EX-35",
+      "phase": "EX",
+      "title": "Página inicial do GitHub",
+      "what": "Pedido do Icaro em 26/12: README de apresentação do Sun, em espanhol e em português, com capa e telas reais do app. A parte técnica do README antigo foi para docs/desenvolvimento.md.",
+      "doneWhen": "README novo na main.",
+      "status": "concluido"
     },
     {
       "id": "V11-1",
@@ -2739,6 +2747,10 @@
     {
       "date": "2026-12-25",
       "text": "EX-33: os avisos do calendário (jornadas seguidas sem descanso e valor muito acima do comum) passaram para o sino. O calendário fica só com o mês e a legenda e usa todo o espaço da tela."
+    },
+    {
+      "date": "2026-12-26",
+      "text": "EX-35: o GitHub ganhou uma página inicial de apresentação, em espanhol e português, com capa e telas reais com dados de exemplo. Rodar, publicar e configurar o Supabase agora está em docs/desenvolvimento.md."
     }
   ]
 }
