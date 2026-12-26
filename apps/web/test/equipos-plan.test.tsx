@@ -14,7 +14,7 @@ import { equiposErrorMessageKey, planQuote } from '../src/equipos/equiposModel';
 import { TeamPlanSheet } from '../src/equipos/EquiposPanels';
 import { parseMyTeamShifts } from '../src/equipos/useMyTeamShifts';
 
-const OFFER: TeamPlanOffer = { currency: 'PYG', base: 500_000, perSeatMonth: 10_000, days: 365 };
+const OFFER: TeamPlanOffer = { currency: 'PYG', base: 500_000, perSeatMonth: 15_000, days: 365 };
 const NOW = Date.parse('2026-12-10T00:00:00Z');
 const SHIFT = {
   id: 's1',
@@ -28,15 +28,15 @@ const SHIFT = {
 };
 
 describe('Equipos: plan de quien administra', () => {
-  it('cobra la base anual más 10.000 por mes por cada persona', () => {
-    expect(planQuote(OFFER, undefined, 10, NOW)).toMatchObject({ months: 12, total: 1_700_000 });
+  it('cobra la base anual más 15.000 por mes por cada persona', () => {
+    expect(planQuote(OFFER, undefined, 10, NOW)).toMatchObject({ months: 12, total: 2_300_000 });
   });
 
   it('al sumar personas con el plan en curso cobra solo las nuevas por los meses que faltan', () => {
     const plan = { active: true, activeUntil: '2027-06-10T00:00:00Z', seats: 3, seatsUsed: 3 };
     expect(planQuote(OFFER, plan, 5, NOW)).toMatchObject({ base: 0, people: 2, months: 6 });
     // Same people, or close to the end: a full period again.
-    expect(planQuote(OFFER, plan, 3, NOW).total).toBe(860_000);
+    expect(planQuote(OFFER, plan, 3, NOW).total).toBe(1_040_000);
     expect(planQuote(OFFER, plan, 5, Date.parse('2027-05-01T00:00:00Z')).base).toBe(500_000);
   });
 
@@ -45,7 +45,7 @@ describe('Equipos: plan de quien administra', () => {
     const props = { t, offer: OFFER, busy: false, error: null, onClose: () => {} };
     const plan = { active: false, activeUntil: null, seats: 0, seatsUsed: 0 };
     const app = renderToStaticMarkup(<TeamPlanSheet {...props} plan={plan} note="Pronto" />);
-    expect(app).toContain(t.money(1_100_000));
+    expect(app).toContain(t.money(1_400_000));
     expect(app).not.toContain(t.t('equipos.planPayTransfer'));
 
     const web = { ...props, plan, offer: { ...OFFER, transferInfo: 'Banco X' }, onTransfer() {} };

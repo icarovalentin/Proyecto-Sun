@@ -854,7 +854,7 @@
       "id": "V2-1",
       "phase": "V2",
       "title": "Equipos para instituições",
-      "what": "Função paga por quem mantém a equipe; os membros entram grátis (Icaro, 25/12/2026). Preço: ₲ 500.000 por ano + ₲ 10.000 por mês por pessoa convidada. Admin cria e convida por link, calendário da equipe, troca de guardias, fechamento do mês; as guardias da equipe aparecem no calendário pessoal de cada um. Três meios de pagamento: transferência com ativação manual (primeiro), cartão/QR pelo site e Google Play no Android. No ar na web desde 25/12 (PR #268), com a migração teams_completion_plan aplicada. No Android chega com a versão 7 ou a 8, conforme o Google aprovar. Falta: os dados bancários para a transferência (sem eles ninguém contrata), o Google Play, o cartão pelo site (deixado para depois pelo Icaro) e um teste real com duas contas.",
+      "what": "Função paga por quem mantém a equipe; os membros entram grátis (Icaro, 25/12/2026). Preço: ₲ 500.000 por ano + ₲ 15.000 por mês por pessoa convidada. Admin cria e convida por link, calendário da equipe, troca de guardias, fechamento do mês; as guardias da equipe aparecem no calendário pessoal de cada um. Três meios de pagamento: transferência com ativação manual (primeiro), cartão/QR pelo site e Google Play no Android. No ar na web desde 25/12 (PR #268), com a migração teams_completion_plan aplicada. No Android chega com a versão 7 ou a 8, conforme o Google aprovar. Falta: os dados bancários para a transferência (sem eles ninguém contrata), o Google Play, o cartão pelo site (deixado para depois pelo Icaro) e um teste real com duas contas.",
       "doneWhen": "Migração teams_completion_plan aplicada, aba liberada e os três meios de pagamento funcionando.",
       "status": "andamento"
     },
@@ -1141,7 +1141,7 @@
       "id": "D-equipos-bloqueado",
       "title": "Equipos liberado e pago por quem mantém a equipe",
       "status": "decidida",
-      "answer": "Icaro, 15/12/2026: a aba Equipos continua bloqueada com aviso no app e não pode ser usada. O código já escrito fica congelado até nova decisão; não liberar nem expandir. 18/12/2026: Icaro pediu terminar Equipos e deixá-lo pronto, ainda bloqueado e sem uso. 25/12/2026: Icaro pediu terminar e liberar no app, só com pagamento. Paga quem mantém a equipe; os membros não pagam. Preço: ₲ 500.000 por ano + ₲ 10.000 por mês por pessoa. Meios: transferência, cartão/QR pelo site e Google Play. Pagopar foi descartado pelo Icaro (agora é uPay/ueno).",
+      "answer": "Icaro, 15/12/2026: a aba Equipos continua bloqueada com aviso no app e não pode ser usada. O código já escrito fica congelado até nova decisão; não liberar nem expandir. 18/12/2026: Icaro pediu terminar Equipos e deixá-lo pronto, ainda bloqueado e sem uso. 25/12/2026: Icaro pediu terminar e liberar no app, só com pagamento. Paga quem mantém a equipe; os membros não pagam. Preço: ₲ 500.000 por ano + ₲ 10.000 por mês por pessoa. Meios: transferência, cartão/QR pelo site e Google Play. Pagopar foi descartado pelo Icaro (agora é uPay/ueno). 26/12/2026: Icaro mudou o preço por pessoa para ₲ 15.000 por mês; a base anual segue em ₲ 500.000.",
       "suggestion": ""
     },
     {
@@ -1453,11 +1453,15 @@
   "log": [
     {
       "date": "2026-12-26",
-      "text": "V11-1: testes isolados reproduziram o cancelamento quando a renovação por minuto vencia a entrega do Android. A correção preserva o alarme pendente válido e mantém o cancelamento ao mover ou apagar a guardia, trocar de conta ou retirar a permissão. Avisos vencidos são conciliados sem ocupar o limite da reserva futura. A rodada física R6 registrou a falha de entrega sem determinar a causa. Validação física da correção pendente."
+      "text": "V2-1 Equipos: novo preço do Icaro, ₲ 500.000 por ano + ₲ 15.000 por mês por pessoa (era ₲ 10.000). Já vale no Supabase para pedidos novos; não havia pedidos em aberto."
     },
     {
       "date": "2026-12-26",
       "text": "EX-37: ao atribuir uma guardia no Equipos, a lista mostra só quem é da profissão escolhida e está livre no horário. O banco também recusa profissão trocada."
+    },
+    {
+      "date": "2026-12-26",
+      "text": "V11-1: testes isolados reproduziram o cancelamento quando a renovação por minuto vencia a entrega do Android. A correção preserva o alarme pendente válido e mantém o cancelamento ao mover ou apagar a guardia, trocar de conta ou retirar a permissão. Avisos vencidos são conciliados sem ocupar o limite da reserva futura. A rodada física R6 registrou a falha de entrega sem determinar a causa. Validação física da correção pendente."
     },
     {
       "date": "2026-12-26",
