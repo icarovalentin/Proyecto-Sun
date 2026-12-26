@@ -16,7 +16,8 @@
     "20261225190000_team_admin": "20261225183637_team_admin",
     "20261225210000_team_color": "20261225185837_team_color",
     "20261225230000_turn_limit": "20261225190752_turn_limit",
-    "20261226000000_my_notices": "20261225193513_my_notices"
+    "20261226000000_my_notices": "20261225193513_my_notices",
+    "20261227000000_team_extra": "20261226125744_team_extra"
   },
   "allowMissingLive": ["20261202000000_init", "20261202010000_grants"]
 }
