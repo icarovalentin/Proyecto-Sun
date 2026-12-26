@@ -550,9 +550,9 @@
       "id": "EX-10",
       "phase": "EX",
       "title": "Dia de hoje certo depois da meia-noite",
-      "what": "Com o app aberto de um dia para o outro, o app continuava achando que era o dia anterior (marca de hoje no calendário, 'eliminada hace' na Lixeira, guardias vencidas). Agora ele confere o dia uma vez por minuto e quando volta para a tela, e recarrega só se o dia mudou.",
+      "what": "Com o app aberto de um dia para o outro, o app continuava achando que era o dia anterior (marca de hoje no calendário, 'eliminada hace' na Lixeira, guardias vencidas). Agora ele confere o dia uma vez por minuto e quando volta para a tela, e recarrega só se o dia mudou. Os testes automatizados da main dd77901 passaram (39/39). Em 26/12, numa sessão web isolada em Assunção, o app permaneceu aberto na virada simulada e a marca de hoje mudou no primeiro ciclo, sem recarregar a página. O plantão das 19h às 07h ficou único no dia 4, com 12 h e ₲ 720.000. A prova visual é da web.",
       "doneWhen": "deixar o app aberto passando da meia-noite mostra o dia novo sem fechar e abrir.",
-      "status": "andamento"
+      "status": "concluido"
     },
     {
       "id": "EX-11",
@@ -1443,6 +1443,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-26",
+      "text": "EX-10 concluído: 39 testes passaram e a prova visual na web isolada mostrou a virada da data com o app aberto e sem recarga. O plantão noturno permaneceu no dia original."
+    },
     {
       "date": "2026-12-26",
       "text": "V2-1 Equipos (pedido do Icaro, 26/12): a cada pedido novo do plano por transferência, o Sun manda um e-mail para a caixa do Sun com o código, o valor e quem pediu. Usa a função team-mail e a migração plan_order_mail."
