@@ -1453,7 +1453,7 @@
   "log": [
     {
       "date": "2026-12-26",
-      "text": "EX-37: ao atribuir uma guardia no Equipos, a lista mostra só quem é da profissão escolhida e está livre no horário."
+      "text": "EX-37: ao atribuir uma guardia no Equipos, a lista mostra só quem é da profissão escolhida e está livre no horário. O banco também recusa profissão trocada."
     },
     {
       "date": "2026-12-26",

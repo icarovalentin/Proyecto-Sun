@@ -20,7 +20,8 @@
     "20261225230000_turn_limit",
     "20261226000000_my_notices",
     "20261227000000_team_extra",
-    "20261227100000_plan_order_mail"
+    "20261227100000_plan_order_mail",
+    "20261228000000_shift_profession"
   ],
-  "updatedAt": "2026-12-26T17:06:35.996Z"
+  "updatedAt": "2026-12-26T20:06:58.737Z"
 }
