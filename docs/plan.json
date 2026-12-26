@@ -763,6 +763,14 @@
       "status": "concluido"
     },
     {
+      "id": "EX-37",
+      "phase": "EX",
+      "title": "Node 26 LTS no desenvolvimento e na CI",
+      "what": "Pedido do Icaro em 26/12: atualizar o Sun para Node 26 LTS. Fixar 26.15.1 no desenvolvimento e na CI, declarar 26.x para a Vercel e usar o armazenamento do jsdom nos testes web.",
+      "doneWhen": "pnpm check passa no Node 26.15.1, CI e prévia Vercel aprovadas e PR integrado.",
+      "status": "andamento"
+    },
+    {
       "id": "V11-1",
       "phase": "V11",
       "title": "Lembretes push 2 h antes",
@@ -1443,6 +1451,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-26",
+      "text": "EX-37: atualização do Sun para Node 26 LTS, com ambiente de testes web ajustado para o armazenamento do jsdom."
+    },
     {
       "date": "2026-12-26",
       "text": "V2-1 Equipos (pedido do Icaro, 26/12): a cada pedido novo do plano por transferência, o Sun manda um e-mail para a caixa do Sun com o código, o valor e quem pediu. Usa a função team-mail e a migração plan_order_mail."

@@ -51,7 +51,7 @@ Use em [sunguardias.vercel.app](https://sunguardias.vercel.app). No iPhone, abra
 React, TypeScript e Vite, com Capacitor para Android e Supabase para as contas e a sincronização.
 
 ```bash
-corepack enable   # Node 24 e pnpm 10
+corepack enable   # Node 26.15.1 e pnpm 10
 pnpm install
 pnpm dev          # http://localhost:5173
 ```
