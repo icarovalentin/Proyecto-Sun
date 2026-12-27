@@ -108,7 +108,9 @@ export function useFitCalendarRows(
       const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
       // Match the narrow grid container query even when CSS zoom reduces the usable width.
       const rootFontSize = px(getComputedStyle(document.documentElement).fontSize);
-      const compact = Boolean(title && body && body.clientWidth <= 14 * rootFontSize);
+      const compact = Boolean(
+        title && body && body.clientWidth > 0 && body.clientWidth <= 14 * rootFontSize,
+      );
       layout?.toggleAttribute('data-cal-compact', compact);
       const styles = getComputedStyle(grid);
       const height = fitCalendarCellHeight({
@@ -134,7 +136,9 @@ export function useFitCalendarRows(
       layout?.toggleAttribute('data-cal-unpinned', !pinned);
       // Keyboard focus on a day scrolls it clear of the pinned top.
       const stickyTop = compact ? title : pinned ? top : null;
-      layout?.style.setProperty('--cal-top-h', `${stickyTop?.offsetHeight ?? 0}px`);
+      wrap.style.setProperty('--cal-top-h', `${stickyTop?.offsetHeight ?? 0}px`);
+      if (compact) layout?.style.setProperty('--cal-top-h', `${title?.offsetHeight ?? 0}px`);
+      else layout?.style.removeProperty('--cal-top-h');
     };
     const schedule = () => {
       if (frame) return;
