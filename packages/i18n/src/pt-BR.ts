@@ -672,7 +672,10 @@ export const ptBR: Catalog = {
     'Toque duas vezes em um dia para abrir e atribuir. Deslize para mudar de mês.',
   'equipos.gestureHint': 'Toque duas vezes em um dia para abrir. Deslize para mudar de mês.',
   'equipos.turnComplete': '{turn} completo',
-  'equipos.alreadyOnDuty': 'já está de plantão',
+  'equipos.nobodyFree': 'Ninguém disponível',
+  'equipos.onDutyThen': 'Já de plantão nesse horário: {names}.',
+  'equipos.withoutProfession':
+    'Sem profissão: {names}. Escolha em Administrar, Pessoas e convites.',
   'equipos.extraTag': 'Extra',
   'equipos.addExtra': 'Extra',
   'equipos.addExtraTitle': 'Adicionar pessoa extra',

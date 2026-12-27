@@ -98,12 +98,18 @@ export function useFitCalendarRows(
     }
 
     const layout = grid.closest<HTMLElement>('[data-cal-layout]');
+    const body = grid.closest<HTMLElement>('.sol-cal-body');
+    const title = layout?.querySelector<HTMLElement>('[data-cal-top] .sol-cal-title-row');
     let frame = 0;
     let last = '';
     const measure = () => {
       frame = 0;
       // The visible height: on phones the browser bar and the keyboard shrink it below innerHeight.
       const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+      // Match the narrow grid container query even when CSS zoom reduces the usable width.
+      const rootFontSize = px(getComputedStyle(document.documentElement).fontSize);
+      const compact = Boolean(title && body && body.clientWidth <= 14 * rootFontSize);
+      layout?.toggleAttribute('data-cal-compact', compact);
       const styles = getComputedStyle(grid);
       const height = fitCalendarCellHeight({
         viewportHeight,
@@ -127,7 +133,8 @@ export function useFitCalendarRows(
         (top?.getBoundingClientRect().height ?? 0) <= viewportHeight * PINNED_TOP_MAX_SHARE;
       layout?.toggleAttribute('data-cal-unpinned', !pinned);
       // Keyboard focus on a day scrolls it clear of the pinned top.
-      wrap.style.setProperty('--cal-top-h', `${pinned ? (top?.offsetHeight ?? 0) : 0}px`);
+      const stickyTop = compact ? title : pinned ? top : null;
+      layout?.style.setProperty('--cal-top-h', `${stickyTop?.offsetHeight ?? 0}px`);
     };
     const schedule = () => {
       if (frame) return;
@@ -142,6 +149,8 @@ export function useFitCalendarRows(
     const observer =
       typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => schedule());
     if (observer && layout) observer.observe(layout);
+    if (observer && title) observer.observe(title);
+    if (observer && body) observer.observe(body);
 
     return () => {
       if (frame) window.cancelAnimationFrame(frame);
@@ -149,6 +158,8 @@ export function useFitCalendarRows(
       window.removeEventListener('orientationchange', schedule);
       window.visualViewport?.removeEventListener('resize', schedule);
       observer?.disconnect();
+      layout?.removeAttribute('data-cal-compact');
+      layout?.style.removeProperty('--cal-top-h');
     };
   }, [gridRef, enabled, rebindKey, min, max]);
 }

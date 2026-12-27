@@ -718,7 +718,7 @@
       "id": "EX-31",
       "phase": "EX",
       "title": "Calendário fixo que se adapta a cada tela",
-      "what": "Pedido do Icaro em 25/12: Sun, mês e próxima guardia ficam no topo e o mês com a legenda ocupa o espaço restante. Quando falta largura para exibir as datas, o desenho aprovado em 26/12 põe o número em linha própria, os indicadores de plantão abaixo e os detalhes da data sob a grade. Em condições normais, segue o visual Solsticio atual.",
+      "what": "Pedido do Icaro em 25/12: Sun, mês e próxima guardia ficam no topo e o mês com a legenda ocupa o espaço restante. Quando falta largura para exibir as datas, o desenho aprovado em 26/12 põe o número em linha própria, os indicadores de plantão abaixo e os detalhes da data sob a grade. Em espaço reduzido, a revisão aprovada em 26/12 fixa Sun, mês e ano, deixa resumo e próxima guardia rolarem com a grade e leva a navegação ao fim da página. Em condições normais, segue o visual Solsticio atual.",
       "doneWhen": "no ar na web e na próxima versão do Android.",
       "status": "andamento"
     },
@@ -761,6 +761,14 @@
       "what": "Pedido do Icaro em 26/12: nome, descrição breve e completa em espanhol, ícone, imagem de destaque, 8 capturas de celular e 4 de tablet, em docs/play-store. Mostra só o que a versão 8 do Android tem, com instituições inventadas. As imagens são geradas do app por um script, para refazer a cada versão.",
       "doneWhen": "textos e imagens no Play Console.",
       "status": "concluido"
+    },
+    {
+      "id": "EX-37",
+      "phase": "EX",
+      "title": "Só quem é da profissão entra no plantão",
+      "what": "Pedido do Icaro em 26/12: ao atribuir uma guardia, a lista mostra só as pessoas livres da profissão escolhida; em outra função aparece todo mundo que está livre. O banco também recusa profissão trocada.",
+      "doneWhen": "tela no ar na web, migração shift_profession aplicada e a versão nova do Android enviada ao teste.",
+      "status": "andamento"
     },
     {
       "id": "V11-1",
@@ -846,7 +854,7 @@
       "id": "V2-1",
       "phase": "V2",
       "title": "Equipos para instituições",
-      "what": "Função paga por quem mantém a equipe; os membros entram grátis (Icaro, 25/12/2026). Preço: ₲ 500.000 por ano + ₲ 10.000 por mês por pessoa convidada. Admin cria e convida por link, calendário da equipe, troca de guardias, fechamento do mês; as guardias da equipe aparecem no calendário pessoal de cada um. Três meios de pagamento: transferência com ativação manual (primeiro), cartão/QR pelo site e Google Play no Android. No ar na web desde 25/12 (PR #268), com a migração teams_completion_plan aplicada. No Android chega com a versão 7 ou a 8, conforme o Google aprovar. Falta: os dados bancários para a transferência (sem eles ninguém contrata), o Google Play, o cartão pelo site (deixado para depois pelo Icaro) e um teste real com duas contas.",
+      "what": "Função paga por quem mantém a equipe; os membros entram grátis (Icaro, 25/12/2026). Preço: ₲ 500.000 por ano + ₲ 15.000 por mês por pessoa convidada. Admin cria e convida por link, calendário da equipe, troca de guardias, fechamento do mês; as guardias da equipe aparecem no calendário pessoal de cada um. Três meios de pagamento: transferência com ativação manual (primeiro), cartão/QR pelo site e Google Play no Android. No ar na web desde 25/12 (PR #268), com a migração teams_completion_plan aplicada. No Android chega com a versão 7 ou a 8, conforme o Google aprovar. Falta: os dados bancários para a transferência (sem eles ninguém contrata), o Google Play, o cartão pelo site (deixado para depois pelo Icaro) e um teste real com duas contas.",
       "doneWhen": "Migração teams_completion_plan aplicada, aba liberada e os três meios de pagamento funcionando.",
       "status": "andamento"
     },
@@ -1133,7 +1141,7 @@
       "id": "D-equipos-bloqueado",
       "title": "Equipos liberado e pago por quem mantém a equipe",
       "status": "decidida",
-      "answer": "Icaro, 15/12/2026: a aba Equipos continua bloqueada com aviso no app e não pode ser usada. O código já escrito fica congelado até nova decisão; não liberar nem expandir. 18/12/2026: Icaro pediu terminar Equipos e deixá-lo pronto, ainda bloqueado e sem uso. 25/12/2026: Icaro pediu terminar e liberar no app, só com pagamento. Paga quem mantém a equipe; os membros não pagam. Preço: ₲ 500.000 por ano + ₲ 10.000 por mês por pessoa. Meios: transferência, cartão/QR pelo site e Google Play. Pagopar foi descartado pelo Icaro (agora é uPay/ueno).",
+      "answer": "Icaro, 15/12/2026: a aba Equipos continua bloqueada com aviso no app e não pode ser usada. O código já escrito fica congelado até nova decisão; não liberar nem expandir. 18/12/2026: Icaro pediu terminar Equipos e deixá-lo pronto, ainda bloqueado e sem uso. 25/12/2026: Icaro pediu terminar e liberar no app, só com pagamento. Paga quem mantém a equipe; os membros não pagam. Preço: ₲ 500.000 por ano + ₲ 10.000 por mês por pessoa. Meios: transferência, cartão/QR pelo site e Google Play. Pagopar foi descartado pelo Icaro (agora é uPay/ueno). 26/12/2026: Icaro mudou o preço por pessoa para ₲ 15.000 por mês; a base anual segue em ₲ 500.000.",
       "suggestion": ""
     },
     {
@@ -1445,7 +1453,15 @@
   "log": [
     {
       "date": "2026-12-26",
-      "text": "EX-31: o calendário pessoal passou a reorganizar número, indicadores e detalhes quando a grade fica estreita. A fixture web isolada conferiu os 31 dias de dezembro, a abertura e o fechamento de dias com e sem plantão e o retorno de foco a 100% e 200% em 320 × 568. O seletor de mês a 200% continua com falha registrada à parte. Validação no Android pendente."
+      "text": "EX-31: Icaro aprovou em 26/12 o topo compacto fixo com Sun, mês e ano. Resumo e próxima guardia rolam com a grade, a navegação fica no fim e o seletor tem rolagem interna. Aceite web e Android pendente."
+    },
+    {
+      "date": "2026-12-26",
+      "text": "V2-1 Equipos: novo preço do Icaro, ₲ 500.000 por ano + ₲ 15.000 por mês por pessoa (era ₲ 10.000). Já vale no Supabase para pedidos novos; não havia pedidos em aberto."
+    },
+    {
+      "date": "2026-12-26",
+      "text": "EX-37: ao atribuir uma guardia no Equipos, a lista mostra só quem é da profissão escolhida e está livre no horário. O banco também recusa profissão trocada."
     },
     {
       "date": "2026-12-26",

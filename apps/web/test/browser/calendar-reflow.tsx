@@ -36,7 +36,7 @@ createRoot(document.getElementById('root')!).render(
   </SunProvider>,
 );
 
-/** Run in a real browser at 320×568; jsdom cannot measure layout. */
+/** Run in a real browser at 320×568 or 360×643; jsdom cannot measure layout. */
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 250));
 
 function fits(element: HTMLElement, label: string) {
@@ -47,8 +47,10 @@ function fits(element: HTMLElement, label: string) {
 }
 
 async function checkCalendarReflow(zoom: 1 | 2 = 2) {
-  if (window.innerWidth !== 320 || window.innerHeight !== 568) {
-    throw new Error('Set the browser viewport to 320×568 before running this regression');
+  if (!['320×568', '360×643'].includes(window.innerWidth + '×' + window.innerHeight)) {
+    throw new Error(
+      'Set the browser viewport to 320×568 or 360×643 before running this regression',
+    );
   }
   document.documentElement.style.zoom = String(zoom);
   await document.fonts.ready;
@@ -91,7 +93,7 @@ async function checkCalendarReflow(zoom: 1 | 2 = 2) {
   const card = document.querySelector<HTMLElement>('.sol-hero-card');
   if (!card) throw new Error('Missing next shift card');
   const results: Record<string, string> = {
-    card: `${card.scrollWidth}/${card.clientWidth}`,
+    card: zoom === 2 ? fits(card, 'Next shift card') : 'normal layout',
     dates: String(numbers.length),
   };
   const indicator = document.querySelector<HTMLElement>(
