@@ -1668,6 +1668,88 @@ button {
   gap: inherit;
 }
 
+.sol-cal-body {
+  container: personal-calendar / inline-size;
+}
+
+.sol-cal-reflow-details {
+  display: none;
+}
+
+/* Seven columns no longer have room for the number badge and shift icon side by side. */
+@container personal-calendar (max-width: 14rem) {
+  .sol-cal-grid .sol-cal-cell-btn,
+  .sol-cal-grid .sol-split--calendar {
+    border-radius: 7px;
+  }
+
+  .sol-cal-grid .sol-split--calendar {
+    display: grid;
+    grid-template: auto 3px / repeat(2, minmax(0, 1fr));
+    align-content: start;
+    row-gap: 2px;
+    min-height: 28px;
+  }
+
+  .sol-cal-grid .sol-split-num {
+    position: static;
+    grid-area: 1 / 1 / 2 / -1;
+    min-width: 0;
+    height: auto;
+    padding: 0;
+    border-radius: 0;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sol-cal-grid .sol-split-half {
+    grid-row: 2;
+    width: 75%;
+    padding: 0;
+  }
+
+  .sol-cal-grid .sol-split-half--top {
+    grid-column: 1;
+    justify-self: end;
+  }
+
+  .sol-cal-grid .sol-split-half--bottom {
+    grid-column: 2;
+  }
+
+  .sol-cal-grid .sol-split:not(:has(.sol-split-half--bottom[data-has-shift])) .sol-split-half--top,
+  .sol-cal-grid .sol-split:not(:has(.sol-split-half--top[data-has-shift])) .sol-split-half--bottom {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: 50%;
+  }
+
+  .sol-cal-grid .sol-split-mid,
+  .sol-cal-grid .sol-split-half:not([data-has-shift]),
+  .sol-cal-grid .sol-split-half > * {
+    display: none;
+  }
+
+  .sol-cal-grid .sol-split-lock {
+    inset: auto 0 0 auto;
+    width: 9px;
+    height: 9px;
+  }
+
+  .sol-cal-reflow-details {
+    display: grid;
+    gap: 3px;
+    margin: 8px 4px 0;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--cell);
+    color: var(--ink);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+}
+
 .sol-cal-cell-btn {
   padding: 0;
   border: none;
@@ -7131,4 +7213,129 @@ html.sun-offline .sol-main.sol-main--bare {
   /* The "Sin conexión" label sits 22 px from the top and is 28 px tall: the page starts below it,
      so it no longer covers the name in Perfil or a screen's title (Questão, 24/12). */
   padding-top: calc(env(safe-area-inset-top, 0px) + 56px);
+}
+
+/* Keep just the date controls above scrolling content in the personal calendar. */
+[data-cal-compact] [data-cal-top],
+[data-cal-compact] [data-cal-top] .sol-cal-title-wrap {
+  display: contents;
+}
+[data-cal-compact] [data-cal-top]::before {
+  content: none;
+}
+[data-cal-compact] [data-cal-top] .sol-cal-title-row {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 5;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  padding: 3px 8px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 4px;
+}
+[data-cal-compact] [data-cal-top] .sol-cal-title-row h1 {
+  grid-row: 2;
+  grid-column: 1;
+}
+[data-cal-compact] [data-cal-top] .sol-cal-title-row .sol-cal-year {
+  grid-row: 2;
+  grid-column: 2;
+  justify-self: end;
+  font-size: 14px;
+}
+[data-cal-compact] [data-cal-top] .sol-cal-title-row .sol-cal-month-picker {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+[data-cal-compact] .sol-cal-summary {
+  padding-inline: 8px;
+  overflow-wrap: anywhere;
+}
+body:has([data-cal-compact]) .sol-month-dialog {
+  max-height: min(250px, calc(100dvh - 20px));
+  padding-inline: 10px;
+  scrollbar-width: thin;
+}
+body:has([data-cal-compact]) .sol-month-year {
+  grid-template-columns: 24px minmax(0, 1fr) 24px;
+  gap: 4px;
+}
+body:has([data-cal-compact]) .sol-month-arrow {
+  width: 24px;
+}
+body:has([data-cal-compact]) .sol-month-year-input {
+  padding-inline: 2px;
+  font-size: 19px;
+}
+body:has([data-cal-compact]) .sol-month-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+body:has([data-cal-compact]) .sol-month-actions {
+  display: grid;
+}
+
+[data-cal-compact] .sol-hero-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 6px;
+}
+[data-cal-compact] .sol-hero-body {
+  width: 100%;
+  min-width: 0;
+}
+[data-cal-compact] .sol-hero-title,
+[data-cal-compact] .sol-hero-bottom {
+  flex-wrap: wrap;
+}
+[data-cal-compact]
+  :is(.sol-hero-eyebrow, .sol-hero-title, .sol-hero-inst, .sol-hero-amount, .sol-hero-empty-sub) {
+  min-width: 0;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+body:has([data-cal-compact]) .sol-month-dialog h2 {
+  font-size: 21px;
+}
+body:has([data-cal-compact]) .sol-month-tile {
+  font-size: 12px;
+  padding-inline: 1px;
+}
+/* Reuse the app's narrow navigation layout so it cannot cover the calendar. */
+.sol-shell:has([data-cal-compact]) .sol-main--calendar {
+  padding-bottom: 16px;
+}
+.sol-shell:has([data-cal-compact]) .sol-bottom-nav {
+  position: static;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  height: auto;
+  width: auto;
+  margin: 0 12px calc(8px + env(safe-area-inset-bottom, 0px));
+  padding: 8px;
+  gap: 4px;
+}
+.sol-shell:has([data-cal-compact]) :is(.sol-nav-item, .sol-nav-center) {
+  min-width: 0;
+  min-height: 56px;
+  height: auto;
+  margin: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.sol-shell:has([data-cal-compact]) .sol-nav-center-orb {
+  width: 44px;
+  height: 44px;
+  box-shadow: none;
+}
+.sol-shell:has([data-cal-compact]) .sol-nav-swipe-indicator {
+  display: none;
+}
+[data-cal-compact] .sol-hero-amount {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+[data-cal-compact] :is(.sol-cal-reflow-details, .sol-cal-legend, .sol-hero-card) {
+  scroll-margin-top: calc(var(--cal-top-h, 0px) + 8px);
 }

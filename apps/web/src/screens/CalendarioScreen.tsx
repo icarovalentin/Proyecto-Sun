@@ -406,6 +406,7 @@ export function CalendarioScreen({
     () => (selectedDate ? cells.find((c) => c.date === selectedDate) : undefined),
     [cells, selectedDate],
   );
+  const reflowCell = selectedCell ?? cells.find((cell) => cell.date === keyboardDate);
 
   const selectedDayGuardias = useMemo(
     () =>
@@ -1949,6 +1950,27 @@ export function CalendarioScreen({
         </div>
 
         <div data-cal-below="">
+          {reflowCell && !reflowCell.isOutsideMonth && !paintMode && (
+            <div className="sol-cal-reflow-details">
+              <strong>
+                {capitalize(t.date(reflowCell.date, { weekday: 'long', day: 'numeric' }))}
+              </strong>
+              {reflowCell.holidayName && <span>{reflowCell.holidayName}</span>}
+              {reflowCell.locked && <span>{t.t('cal.containsPaidShifts')}</span>}
+              {[...reflowCell.diurnas, ...reflowCell.nocturnas].map((guardia) => (
+                <span key={guardia.id}>
+                  {t.t(`jornada.${guardia.jornada}`)} · {guardia.start}–{guardia.end}
+                </span>
+              ))}
+              {teamShifts
+                .filter((shift) => shift.date === reflowCell.date)
+                .map((shift) => (
+                  <span key={shift.id}>
+                    {shift.teamName} · {shift.start}–{shift.end}
+                  </span>
+                ))}
+            </div>
+          )}
           {/* Legend (Main.dc.html / AEscritorio.dc.html) */}
           <div className="sol-cal-legend">
             <span className="sol-cal-legend-item">
