@@ -3,15 +3,29 @@ package com.kodaapps.sun;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.CancellationSignal;
+import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
+import androidx.credentials.Credential;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.CustomCredential;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.GetCredentialCancellationException;
+import androidx.credentials.exceptions.GetCredentialException;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
+import java.util.Locale;
 import java.util.Set;
 
 @CapacitorPlugin(name = "SunAuth")
@@ -113,6 +127,66 @@ public class SunAuthPlugin extends Plugin {
         } catch (ActivityNotFoundException | SecurityException ex) {
             return false;
         }
+    }
+
+    /**
+     * Opens the phone's own account chooser and answers with Google's signed token for the Sun web
+     * client. Rejects with CANCELED when the person closes it, UNAVAILABLE for anything else.
+     */
+    @PluginMethod
+    public void googleIdToken(PluginCall call) {
+        String clientId = call.getString("clientId");
+        String nonce = call.getString("nonce");
+        if (clientId == null || clientId.isEmpty() || nonce == null || nonce.isEmpty()) {
+            call.reject("Missing Google client", "UNAVAILABLE");
+            return;
+        }
+        try {
+            GetCredentialRequest request = new GetCredentialRequest.Builder()
+                .addCredentialOption(new GetSignInWithGoogleOption.Builder(clientId).setNonce(nonce).build())
+                .build();
+            CredentialManager.create(getContext()).getCredentialAsync(
+                getActivity(),
+                request,
+                new CancellationSignal(),
+                ContextCompat.getMainExecutor(getContext()),
+                new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                    @Override
+                    public void onResult(GetCredentialResponse response) {
+                        resolveGoogleToken(call, response.getCredential());
+                    }
+
+                    @Override
+                    public void onError(@NonNull GetCredentialException error) {
+                        boolean canceled = isGoogleCanceled(error);
+                        call.reject(
+                            canceled ? "Canceled" : "Google sign-in unavailable",
+                            canceled ? "CANCELED" : "UNAVAILABLE"
+                        );
+                    }
+                }
+            );
+        } catch (RuntimeException ex) {
+            call.reject("Google sign-in unavailable", "UNAVAILABLE");
+        }
+    }
+
+    private static void resolveGoogleToken(PluginCall call, Credential credential) {
+        try {
+            if (!(credential instanceof CustomCredential)) throw new IllegalStateException();
+            JSObject result = new JSObject();
+            result.put("idToken", GoogleIdTokenCredential.createFrom(credential.getData()).getIdToken());
+            call.resolve(result);
+        } catch (Exception ex) {
+            call.reject("Invalid Google answer", "UNAVAILABLE");
+        }
+    }
+
+    /** Google Play also says "canceled" ("[16] Account reauth failed") when the app key is not registered. */
+    private static boolean isGoogleCanceled(GetCredentialException error) {
+        if (!(error instanceof GetCredentialCancellationException)) return false;
+        CharSequence message = error.getErrorMessage();
+        return message == null || !message.toString().toLowerCase(Locale.ROOT).contains("reauth");
     }
 
     private boolean markHandledUrlLocked(String url) {

@@ -123,7 +123,6 @@ describe('importing a backup', () => {
     expect(a.getSnapshot().prefs).toMatchObject({
       city: '',
       profession: 'Médica',
-      reminderQuietStart: '22:00',
     });
     expect(a.getSnapshot().prefs).not.toHaveProperty('extra');
   });

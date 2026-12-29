@@ -61,7 +61,7 @@ TU AÑO EN NÚMEROS
 TAMBIÉN
 • Funciona sin conexión y sincroniza cuando vuelve internet.
 • Entrá con la misma cuenta en tu celular y en la computadora.
-• Recordatorio 2 horas antes de cada guardia y widgets para la pantalla de inicio.
+• Recordatorios 24, 12 y 2 horas antes de cada guardia y widgets para la pantalla de inicio.
 • Modo claro y oscuro.
 • Sin publicidad.
 

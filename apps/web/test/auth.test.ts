@@ -473,7 +473,7 @@ describe('Android and web authentication callbacks', () => {
     await vi.waitFor(() => expect(auth.exchangeCodeForSession).toHaveBeenCalledTimes(2));
     expect(auth.exchangeCodeForSession).toHaveBeenLastCalledWith('warm');
     emit('https://example.invalid/auth/callback?code=ignored');
-    emit(`${ANDROID_AUTH_REDIRECT}?error=access_denied`);
+    emit(`${ANDROID_AUTH_REDIRECT}?error=access_denied&error_code=otp_expired`);
     expect(reportError).toHaveBeenCalledOnce();
     auth.exchangeCodeForSession.mockResolvedValueOnce({ error: { message: 'expired' } });
     emit(`${ANDROID_AUTH_REDIRECT}?code=expired`);
@@ -713,6 +713,55 @@ describe('Android and web authentication callbacks', () => {
       redirectTo: 'https://example.invalid',
     });
     expect(webAuthCallback(new URL('https://example.invalid/#/entrar'))).toBeNull();
+  });
+
+  describe('the Android account chooser', () => {
+    const setup = (googleIdToken: () => Promise<{ idToken: string }>) => {
+      const { auth, client } = fakeSessionClient();
+      const signInWithIdToken = vi.fn().mockResolvedValue({ data: { session }, error: null });
+      Object.assign(auth, { signInWithIdToken });
+      const { bridge } = nativeBridge();
+      const chooser = vi.fn(googleIdToken);
+      const ctrl = createAuthController(client, {
+        native: true,
+        bridge: { ...bridge, googleIdToken: chooser } as never,
+        googleClientId: 'sun-web',
+      });
+      return { auth, bridge, chooser, ctrl, signInWithIdToken };
+    };
+
+    it('signs in with the token of the phone, tied to a one-time code', async () => {
+      const { bridge, chooser, ctrl, signInWithIdToken } = setup(async () => ({ idToken: 'tok' }));
+      expect(await ctrl.signInWithGoogle()).toEqual({ ok: true });
+      const sent = signInWithIdToken.mock.calls[0]?.[0] as { nonce: string };
+      expect(sent).toEqual({ provider: 'google', token: 'tok', nonce: expect.any(String) });
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(sent.nonce));
+      expect(chooser).toHaveBeenCalledWith({
+        clientId: 'sun-web',
+        nonce: Buffer.from(digest).toString('hex'),
+      });
+      expect(bridge.openBrowser).not.toHaveBeenCalled();
+    });
+
+    it('stays put when the person closes it, and uses the browser when the phone cannot', async () => {
+      const closed = setup(() => Promise.reject({ code: 'CANCELED' }));
+      expect(await closed.ctrl.signInWithGoogle()).toEqual({ ok: true });
+      expect(closed.signInWithIdToken).not.toHaveBeenCalled();
+      expect(closed.bridge.openBrowser).not.toHaveBeenCalled();
+
+      const unavailable = setup(() => Promise.reject({ code: 'UNAVAILABLE' }));
+      expect(await unavailable.ctrl.signInWithGoogle()).toEqual({ ok: true });
+      expect(unavailable.bridge.openBrowser).toHaveBeenCalledTimes(1);
+    });
+
+    it('reads a refusal on the browser page as closing it, not as a broken link', () => {
+      expect(androidCallback(`${ANDROID_AUTH_REDIRECT}?error=access_denied`)).toEqual({
+        canceled: true,
+      });
+      expect(
+        androidCallback(`${ANDROID_AUTH_REDIRECT}?error=access_denied&error_code=otp_expired`),
+      ).toEqual({ invalid: true });
+    });
   });
 
   it('goes back quietly when the person closes the Google page without choosing', async () => {

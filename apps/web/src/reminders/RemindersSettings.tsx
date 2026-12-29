@@ -1,9 +1,9 @@
 import { useId, useMemo, type CSSProperties } from 'react';
-import { dateOfMinute, fromMinutes, isHHMM, planReminders, type HHMM } from '@sun/core';
+import { dateOfMinute, fromMinutes, planReminders } from '@sun/core';
 import type { Translator } from '@sun/i18n';
 import { useSun } from '../data/SunContext';
 import { getReminderPlatform, type ReminderPlatform } from './platform';
-import { quietHoursOf, useNowMinute, useReminderPermission } from './ReminderScheduler';
+import { useNowMinute, useReminderAgenda, useReminderPermission } from './ReminderScheduler';
 
 const MINUTES_PER_DAY = 1440;
 
@@ -43,9 +43,8 @@ function Switch({
 }
 
 /**
- * The AVISOS controls (V11-1): the guardia reminder with its details (reschedule note,
- * optional quiet hours, permission state and the next reminder) and the overdue-batch
- * alert. Used in Ajustes (inside its group) and in the desktop Perfil card.
+ * The AVISOS controls (V11-1): the guardia reminders (on or off, their hours are fixed) with
+ * the reschedule note, permission state and next reminder, and the overdue-batch alert. Used in Ajustes (inside its group) and in the desktop Perfil card.
  */
 export function ReminderSwitches({
   platform = getReminderPlatform(),
@@ -56,22 +55,13 @@ export function ReminderSwitches({
   inset?: number;
 }) {
   const { store, state } = useSun();
-  const { t, prefs, guardias, institutions } = state;
+  const { t, prefs } = state;
+  const { agenda } = useReminderAgenda();
   const [permission, refresh] = useReminderPermission(platform);
   const nowMinute = useNowMinute();
-  const { reminderQuietEnabled, reminderQuietStart, reminderQuietEnd } = prefs;
-  const plan = useMemo(
-    () =>
-      planReminders({
-        guardias,
-        institutions,
-        nowMinute,
-        quiet: quietHoursOf(reminderQuietEnabled, reminderQuietStart, reminderQuietEnd),
-      }),
-    [guardias, institutions, nowMinute, reminderQuietEnabled, reminderQuietStart, reminderQuietEnd],
-  );
+  const next = useMemo(() => planReminders({ ...agenda, nowMinute }).next, [agenda, nowMinute]);
   const uid = useId();
-  const ids = { shift: `${uid}-shift`, quiet: `${uid}-quiet`, due: `${uid}-due` };
+  const ids = { shift: `${uid}-shift`, due: `${uid}-due` };
 
   const line = '1px solid var(--line-soft)';
   const row: CSSProperties = {
@@ -97,22 +87,6 @@ export function ReminderSwitches({
     if (next && permission === 'default') askPermission();
   };
 
-  const saveQuiet = (key: 'reminderQuietStart' | 'reminderQuietEnd', value: string) => {
-    if (isHHMM(value)) void store.savePrefs({ [key]: value as HHMM });
-  };
-
-  const timeInput: CSSProperties = {
-    height: 40,
-    borderRadius: 14,
-    border: '1.5px solid var(--line)',
-    background: 'var(--soft)',
-    color: 'var(--ink)',
-    padding: '0px 10px',
-    font: '700 14px Manrope, sans-serif',
-    minWidth: 0,
-  };
-
-  const next = plan.next;
   // The app is not a browser: on Android the settings live in the system, not behind a lock icon.
   const suffix = platform.native ? 'Android' : '';
   const status = (() => {
@@ -175,7 +149,6 @@ export function ReminderSwitches({
               })
             : t.t('reminders.noneScheduled')}
         </span>
-        {next?.quiet && <span>{t.t('reminders.quietSkippedNote')}</span>}
       </div>
     );
   })();
@@ -211,50 +184,6 @@ export function ReminderSwitches({
           <div role="status" aria-live="polite">
             {status}
           </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 48 }}>
-            <span style={body}>
-              <b style={{ fontSize: 14 }}>{t.t('reminders.quietTitle')}</b>
-              <span id={ids.quiet} style={subText}>
-                {t.t('reminders.quietSub')}
-              </span>
-            </span>
-            <Switch
-              on={prefs.reminderQuietEnabled}
-              label={t.t('reminders.quietTitle')}
-              describedBy={ids.quiet}
-              onToggle={() =>
-                void store.savePrefs({ reminderQuietEnabled: !prefs.reminderQuietEnabled })
-              }
-            />
-          </div>
-
-          {prefs.reminderQuietEnabled && (
-            <div
-              role="group"
-              aria-label={t.t('reminders.quietRangeLabel')}
-              style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}
-            >
-              <label style={{ display: 'flex', flexDirection: 'column', gap: 4, ...subText }}>
-                {t.t('reminders.quietFrom')}
-                <input
-                  type="time"
-                  value={prefs.reminderQuietStart}
-                  onChange={(e) => saveQuiet('reminderQuietStart', e.target.value)}
-                  style={timeInput}
-                />
-              </label>
-              <label style={{ display: 'flex', flexDirection: 'column', gap: 4, ...subText }}>
-                {t.t('reminders.quietTo')}
-                <input
-                  type="time"
-                  value={prefs.reminderQuietEnd}
-                  onChange={(e) => saveQuiet('reminderQuietEnd', e.target.value)}
-                  style={timeInput}
-                />
-              </label>
-            </div>
-          )}
         </div>
       )}
 

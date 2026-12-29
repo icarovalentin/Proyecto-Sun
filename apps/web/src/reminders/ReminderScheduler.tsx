@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { isHHMM, planReminders, type PlannedReminder, type QuietHours } from '@sun/core';
+import { planReminders, type PlannedReminder } from '@sun/core';
 import type { Translator } from '@sun/i18n';
 import { useSun } from '../data/SunContext';
-import type { DevicePrefs } from '../data/store';
+import { calendarTeamShifts } from '../equipos/calendarTeamShifts';
+import { useMyTeamShiftsState } from '../equipos/useMyTeamShifts';
 import { civilMinuteNow, epochMsOfCivilMinute } from './clock';
 import {
   getReminderPlatform,
@@ -10,15 +11,6 @@ import {
   type ReminderPlatform,
   type ScheduledReminder,
 } from './platform';
-
-export function quietHoursOf(enabled: boolean, start: string, end: string): QuietHours | null {
-  if (!enabled) return null;
-  return isHHMM(start) && isHHMM(end) ? { start, end } : null;
-}
-
-export function quietFromPrefs(prefs: DevicePrefs): QuietHours | null {
-  return quietHoursOf(prefs.reminderQuietEnabled, prefs.reminderQuietStart, prefs.reminderQuietEnd);
-}
 
 /** The device-local civil minute, refreshed every `intervalMs`. */
 export function useNowMinute(intervalMs = 60_000): number {
@@ -69,13 +61,33 @@ export function buildScheduledReminders(
   return planned.map((r) => ({
     id: r.id,
     at: epochMsOfCivilMinute(r.fireMinute),
-    title: t.t('reminders.notifTitle'),
+    title: t.t('reminders.notifTitle', { hours: r.leadMinutes / 60 }),
     body: t.t('reminders.notifBody', {
       inst: r.institutionName || t.t('reminders.unknownInst'),
       start: r.start,
       end: r.end,
     }),
   }));
+}
+
+/** Every guardia that gets reminders: the person's own and the ones from their teams. */
+export function useReminderAgenda() {
+  const { guardias, institutions } = useSun().state;
+  const { shifts, settled } = useMyTeamShiftsState();
+  const agenda = useMemo(() => {
+    const team = calendarTeamShifts(shifts).map((s) => ({
+      ...s,
+      institutionId: `team:${s.teamId}`,
+    }));
+    return {
+      guardias: [...guardias, ...team],
+      institutions: [
+        ...institutions,
+        ...team.map((s) => ({ id: s.institutionId, name: s.teamName })),
+      ],
+    };
+  }, [guardias, institutions, shifts]);
+  return { agenda, settled };
 }
 
 /** A failed sync keeps the last list and retries after this delay. */
@@ -184,42 +196,50 @@ export function ReminderScheduler({
   platform?: ReminderPlatform;
 }) {
   const { state, store } = useSun();
-  const { t, prefs, guardias, institutions } = state;
-  const [permission, , permissionLoaded] = useReminderPermission(platform);
+  const { t, prefs } = state;
+  const { agenda, settled } = useReminderAgenda();
+  const [permission, refreshPermission, permissionLoaded] = useReminderPermission(platform);
   const nowMinute = useNowMinute();
-  const { reminderQuietEnabled, reminderQuietStart, reminderQuietEnd } = prefs;
   const enabled = prefs.reminderBefore2h && permission === 'granted';
   const native = platform.native === true;
 
   const reminders = useMemo(() => {
     if (!enabled) return [];
     const plan = planReminders({
-      guardias,
-      institutions,
+      ...agenda,
       nowMinute,
-      quiet: quietHoursOf(reminderQuietEnabled, reminderQuietStart, reminderQuietEnd),
-      ...(native ? { horizonDays: NATIVE_REMINDER_HORIZON_DAYS, max: NATIVE_REMINDER_MAX } : {}),
+      ...(native
+        ? { horizonDays: NATIVE_REMINDER_HORIZON_DAYS, max: NATIVE_REMINDER_MAX, includeDue: true }
+        : {}),
     });
     return buildScheduledReminders(plan.scheduled, t);
-  }, [
-    enabled,
-    native,
-    guardias,
-    institutions,
-    nowMinute,
-    reminderQuietEnabled,
-    reminderQuietStart,
-    reminderQuietEnd,
-    t,
-  ]);
+  }, [enabled, native, agenda, nowMinute, t]);
 
   useReminderSync(
     platform,
     store,
     reminders,
-    permissionLoaded && state.ready,
+    permissionLoaded && state.ready && settled,
     store.db.accountId ?? 'local',
   );
+
+  // Reminders are on by default, so the Android app asks for the permission by itself, once,
+  // when there is a first guardia to announce. Browsers only accept the question from a tap.
+  const askOnce =
+    native &&
+    state.ready &&
+    permissionLoaded &&
+    permission === 'default' &&
+    prefs.reminderBefore2h &&
+    !prefs.reminderAsked &&
+    planReminders({ ...agenda, nowMinute }).next !== null;
+  useEffect(() => {
+    if (!askOnce) return;
+    void store
+      .savePrefs({ reminderAsked: true })
+      .then(() => platform.request())
+      .then(refreshPermission, refreshPermission);
+  }, [askOnce, store, platform, refreshPermission]);
 
   return null;
 }
