@@ -1,9 +1,11 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { Capacitor } from '@capacitor/core';
 import * as Sentry from '@sentry/react';
 import { App } from './App';
 import { webAuthCallback } from './data/authCallback';
 import { installBackHandler } from './navigation/sheetBack';
+import { retireServiceWorker } from './pwa/nativeShell';
 import { swUpdater } from './pwa/swUpdate';
 import { sentryOptions } from './sentryPrivacy';
 import { takeEquiposInviteFromUrl } from './routes';
@@ -33,7 +35,10 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 );
 
-// PWA (F1-12): offline app shell with user-controlled safe updates. Only in production builds.
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+// PWA (F1-12): offline app shell with user-controlled safe updates. Only in production builds, and
+// only on the web: the Android app already carries its screens.
+if (Capacitor.isNativePlatform()) {
+  void retireServiceWorker();
+} else if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   void swUpdater.start();
 }

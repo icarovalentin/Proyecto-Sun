@@ -4,6 +4,9 @@ const PREVIOUS_GENERATIONS = 2;
 const CACHE_PREFIX = 'sun-shell-';
 const CACHE = CACHE_PREFIX + '__SUN_CACHE_VERSION__';
 const SHELL = /*__SUN_SHELL__*/ [];
+// The Android app (Capacitor) serves its own files from this origin and needs no worker. Versions up
+// to 9 registered one there, and this file replaces it: it stores nothing and removes itself.
+const IN_ANDROID_APP = self.location.origin === 'https://localhost';
 
 function previousGenerations(keys) {
   const current = keys.indexOf(CACHE);
@@ -11,6 +14,10 @@ function previousGenerations(keys) {
 }
 
 self.addEventListener('install', (event) => {
+  if (IN_ANDROID_APP) {
+    event.waitUntil(self.skipWaiting());
+    return;
+  }
   event.waitUntil(
     caches
       .open(CACHE)
@@ -30,6 +37,11 @@ self.addEventListener('message', (event) => {
 
 // Keep two prior generations for deferred tabs; remove older Sun caches only.
 self.addEventListener('activate', (event) => {
+  if (IN_ANDROID_APP) {
+    // The new screens delete the old caches (src/pwa/nativeShell.ts): a page still open needs them.
+    event.waitUntil(self.registration.unregister());
+    return;
+  }
   event.waitUntil(
     caches
       .keys()
@@ -84,6 +96,13 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+
+  if (IN_ANDROID_APP) {
+    if (url.pathname.startsWith('/assets/')) {
+      event.respondWith(caches.match(request).then((cached) => cached || fetch(request)));
+    }
+    return;
+  }
 
   if (request.mode === 'navigate' && (url.pathname === '/' || url.pathname === '/index.html')) {
     // Auth callbacks contain one-time credentials and must reach the app unchanged.

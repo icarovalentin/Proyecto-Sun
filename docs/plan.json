@@ -811,6 +811,14 @@
       "status": "andamento"
     },
     {
+      "id": "EX-45",
+      "phase": "EX",
+      "title": "Telas novas ao atualizar o app Android",
+      "what": "No Android, depois de atualizar, o app continuava com as telas da versão anterior e pedia para aceitar a versão nova. O service worker da web também rodava dentro do app. Agora ele só existe na web: o Android remove o registro antigo antes de abrir a tela, sem tocar nas guardias, na sessão nem nas mudanças por enviar. O aviso \"Sin internet\" também subiu para não ficar embaixo do botão Calendario.",
+      "doneWhen": "no emulador ou em um celular, atualizar da versão 9 para a 10 mostra as telas novas na primeira abertura, com os dados no lugar.",
+      "status": "andamento"
+    },
+    {
       "id": "V11-1",
       "phase": "V11",
       "title": "Lembretes 24, 12 e 2 h antes",
@@ -1498,6 +1506,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-29",
+      "text": "EX-45: o app Android passa a mostrar as telas da versão instalada logo depois de atualizar, com ou sem internet. Vale a partir da versão 10; falta testar a atualização da versão 9 em um emulador ou celular."
+    },
     {
       "date": "2026-12-29",
       "text": "EX-44: criado o widget do calendário do mês, com as guardias nas cores do app; tocar nele abre o Sun. Falta compilar e testar em um celular."

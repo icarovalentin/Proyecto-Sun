@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        SunOldScreens.removeOnce(getDataDir());
         registerPlugin(SunSqlitePlugin.class);
         registerPlugin(SunAuthPlugin.class);
         registerPlugin(SunAppInfoPlugin.class);
