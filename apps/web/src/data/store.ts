@@ -246,12 +246,11 @@ export interface DevicePrefs {
   email: string;
   institutionInfo: Record<string, InstitutionReportInfo>;
   installTipDismissed: boolean;
+  /** Turns every guardia reminder on or off (24, 12 and 2 h); the name is from when it was one. */
   reminderBefore2h: boolean;
+  /** The Android app already asked by itself for the notification permission. */
+  reminderAsked?: boolean;
   reminderOverdue: boolean;
-  /** Horario silencioso de los recordatorios (V11-1). Apagado por defecto. */
-  reminderQuietEnabled: boolean;
-  reminderQuietStart: string;
-  reminderQuietEnd: string;
   equiposNotify: boolean;
   monthlyGoal: Amount | null;
   onboardingDone: boolean;
@@ -271,9 +270,6 @@ const DEFAULT_PREFS: DevicePrefs = {
   installTipDismissed: false,
   reminderBefore2h: true,
   reminderOverdue: true,
-  reminderQuietEnabled: false,
-  reminderQuietStart: '22:00',
-  reminderQuietEnd: '07:00',
   equiposNotify: false,
   monthlyGoal: null,
   onboardingDone: false,

@@ -6,7 +6,6 @@ import { createTranslator } from '@sun/i18n';
 import { act, renderHook } from '@testing-library/react';
 import {
   buildScheduledReminders,
-  quietHoursOf,
   REMINDER_SYNC_RETRY_MS,
   useReminderSync,
 } from '../src/reminders/ReminderScheduler';
@@ -27,7 +26,18 @@ const g = (date: string, start: string, end = '07:00') => ({
 const now = startMinute('2026-12-18', '10:00');
 
 describe('V11-1 scheduler', () => {
-  it('builds the notification for 2 h before, in es-PY', () => {
+  it('says how long is left, in es-PY', () => {
+    const far = planReminders({
+      guardias: [g('2026-12-20', '19:00')],
+      institutions: inst,
+      nowMinute: now,
+    });
+    expect(buildScheduledReminders(far.scheduled, t).map((r) => r.title)).toEqual([
+      'Guardia en 24 horas',
+      'Guardia en 12 horas',
+      'Guardia en 2 horas',
+    ]);
+
     const plan = planReminders({
       guardias: [g('2026-12-18', '19:00')],
       institutions: inst,
@@ -37,28 +47,6 @@ describe('V11-1 scheduler', () => {
     expect(r?.title).toBe('Guardia en 2 horas');
     expect(r?.body).toBe('IPS Ingavi · 19:00 → 07:00');
     expect(r?.at).toBe(new Date(2026, 11, 18, 17, 0).getTime());
-  });
-
-  it('moving a guardia changes what gets scheduled, with the same id', () => {
-    const before = buildScheduledReminders(
-      planReminders({ guardias: [g('2026-12-18', '19:00')], institutions: inst, nowMinute: now })
-        .scheduled,
-      t,
-    );
-    const after = buildScheduledReminders(
-      planReminders({ guardias: [g('2026-12-19', '13:00')], institutions: inst, nowMinute: now })
-        .scheduled,
-      t,
-    );
-    expect(after[0]?.id).toBe(before[0]?.id);
-    expect(after[0]?.at).toBe(new Date(2026, 11, 19, 11, 0).getTime());
-    expect(after[0]?.at).not.toBe(before[0]?.at);
-  });
-
-  it('quiet hours are off unless enabled with valid times', () => {
-    expect(quietHoursOf(false, '22:00', '07:00')).toBeNull();
-    expect(quietHoursOf(true, '22:00', '07:00')).toEqual({ start: '22:00', end: '07:00' });
-    expect(quietHoursOf(true, '25:00', '07:00')).toBeNull();
   });
 
   it('civil minutes round-trip through the device clock', () => {

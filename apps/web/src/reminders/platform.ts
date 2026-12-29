@@ -4,7 +4,7 @@ import { defaultNativeReminderPlatform } from './nativePlatform';
 export type ReminderPermission = 'granted' | 'denied' | 'default' | 'unsupported';
 
 export interface ScheduledReminder {
-  /** Stable positive int (one per guardia). */
+  /** Stable positive int (one per guardia and lead). */
   id: number;
   /** Epoch milliseconds when it should show. */
   at: number;
