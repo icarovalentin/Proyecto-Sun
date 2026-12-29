@@ -109,7 +109,7 @@ describe('mandatory guest last call', () => {
     );
 
     await waitFor(async () => expect(await guest.db.institutions.count()).toBe(0));
-    const start = await screen.findByRole('button', { name: 'Empezar' });
+    const start = await screen.findByRole('button', { name: 'Entrar' });
     expect(start).toBeInTheDocument();
     expect(start).toHaveAttribute('data-guest-migration-focus', 'onboarding');
     expect(start).toHaveFocus();
@@ -303,7 +303,7 @@ describe('mandatory guest last call', () => {
     expect(
       await screen.findByRole('dialog', { name: 'Respaldá tus guardias en una cuenta' }),
     ).toBeInTheDocument();
-    expect(screen.queryByText('Empezar')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Página 1 de 3' })).toBeNull();
     expect(await reloaded.db.institutions.count()).toBe(1);
   });
 

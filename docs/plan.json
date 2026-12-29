@@ -835,6 +835,14 @@
       "status": "andamento"
     },
     {
+      "id": "EX-49",
+      "phase": "EX",
+      "title": "Novas telas de entrada, com sol interativo e gestos",
+      "what": "Pedido do Icaro (29/12). A entrada vira três páginas passadas com o dedo sobre um céu só: girar o sol muda a hora e troca o dia pela noite, pintar guardias em uma semana de exemplo e marcar cobranças que enchem o sol. Botão Entrar e card Crear cuenta sempre à vista. Entrar e criar conta são dois cards que trocam com o dedo ou pela aba, os dois com Google. Recuperar senha, confirmar correo e contraseña nueva usam o mesmo céu, e os primeiros passos passam animados.",
+      "doneWhen": "as telas funcionam no celular e no computador, claro e escuro, sem animação quando o aparelho pede menos movimento.",
+      "status": "concluido"
+    },
+    {
       "id": "EX-50",
       "phase": "EX",
       "title": "Mudar ou apagar várias guardias de uma vez",
@@ -1546,6 +1554,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-29",
+      "text": "EX-49: novas telas de entrada, com o sol que gira com o dedo, três páginas com gestos e dois cards (entrar e criar conta), os dois com Google. Vai para o site com este PR e entra no Android v10."
+    },
     {
       "date": "2026-12-29",
       "text": "EX-50: no calendário, \"Elegir días\" escolhe vários dias e permite trocar o turno ou a instituição das guardias juntas, apagar as escolhidas ou adicionar guardias nesses dias, com o valor novo à vista e opção de desfazer."

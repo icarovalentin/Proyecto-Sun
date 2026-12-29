@@ -11,6 +11,7 @@ import {
 import { useSun } from '../data/SunContext';
 import { DISPLAY, Rich, SolBtn, SolField, SolIcon, SolLink, SolNote } from '../components/Overlays';
 import { GoogleSignIn } from '../components/GoogleSignIn';
+import { AccountCard, AccountDeck, AccountSun, type SunMood } from '../entrada/AccountScene';
 import { useDirtyForm } from '../pwa/swUpdate';
 import { SunAuth, isAndroidApp } from '../data/authCallback';
 import { authFailureText, isEmailNotConfirmed, webmailFor } from '../ui/authMessages';
@@ -23,7 +24,6 @@ const pageStyle: CSSProperties = {
   // The fullscreen shell already pads for both system bars.
   minHeight: 'calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))',
   boxSizing: 'border-box',
-  background: 'var(--bg)',
   color: 'var(--ink)',
   fontFamily: 'Manrope, system-ui, sans-serif',
   display: 'flex',
@@ -34,8 +34,8 @@ const pageStyle: CSSProperties = {
 
 const footerStyle: CSSProperties = {
   margin: 'auto 22px 0px',
-  paddingTop: 24,
-  paddingBottom: 30,
+  paddingTop: 22,
+  paddingBottom: 22,
   display: 'flex',
   flexDirection: 'column',
   gap: 12,
@@ -182,7 +182,15 @@ function keepFieldFocus(event: ReactMouseEvent) {
   }
 }
 
-function CuentaHeader({ backLabel, onBack }: { backLabel: string; onBack: () => void }) {
+function CuentaHeader({
+  backLabel,
+  onBack,
+  children,
+}: {
+  backLabel: string;
+  onBack: () => void;
+  children?: ReactNode;
+}) {
   useEffect(() => {
     if (Capacitor.getPlatform() !== 'android') return;
 
@@ -202,13 +210,14 @@ function CuentaHeader({ backLabel, onBack }: { backLabel: string; onBack: () => 
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
+        gap: 10,
         padding: '16px 16px 0px',
       }}
     >
       <button type="button" aria-label={backLabel} onClick={onBack} style={circleBtn}>
         <SolIcon name="back" size={20} sw={2.2} />
       </button>
-      <span style={{ width: 44 }} />
+      {children ?? <span style={{ width: 44 }} />}
     </header>
   );
 }
@@ -231,7 +240,7 @@ function CuentaSoonNote({ text }: { text: string }) {
 function TitleBlock({
   title,
   lead,
-  padding = '26px 22px 0px',
+  padding = '24px 22px 0px',
   center = false,
   headingRef,
   guestMigrationFocus = false,
@@ -260,7 +269,7 @@ function TitleBlock({
         style={{
           margin: 0,
           ...DISPLAY,
-          fontSize: 34,
+          fontSize: 30,
           fontWeight: 800,
           letterSpacing: -1.1,
           lineHeight: 1.05,
@@ -354,6 +363,8 @@ export function CuentaEntrarScreen({
   const [soon, setSoon] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [typing, setTyping] = useState<'email' | 'password' | null>(null);
+  const mood: SunMood = busy ? 'busy' : typing === 'password' && !showPwd ? 'hide' : 'idle';
 
   useDirtyForm(email !== initialEmailState || password.length > 0);
 
@@ -368,9 +379,13 @@ export function CuentaEntrarScreen({
     }
   }, [creatingAccount]);
 
-  const switchMode = () => {
-    focusAfterSwitch.current = true;
-    setCreatingAccount((current) => !current);
+  const switchMode = (next: 0 | 1) => {
+    // Someone already typing goes on typing; a swipe alone does not open the phone's keyboard.
+    focusAfterSwitch.current = Boolean(
+      document.activeElement?.matches('input') && pageRef.current?.contains(document.activeElement),
+    );
+    setTyping(null);
+    setCreatingAccount(next === 1);
     setPassword('');
     setShowPwd(false);
     setSoon(false);
@@ -419,6 +434,18 @@ export function CuentaEntrarScreen({
     <form
       ref={pageRef}
       noValidate
+      className="ent-acc"
+      onFocus={(event) => {
+        const field = event.target;
+        setTyping(
+          field instanceof HTMLInputElement
+            ? field.type === 'email'
+              ? 'email'
+              : 'password'
+            : null,
+        );
+      }}
+      onBlur={() => setTyping(null)}
       style={{ ...pageStyle, paddingBottom: keyboardInset || undefined }}
       onSubmit={(event) => {
         // Enter on the keyboard sends the form, like tapping Entrar.
@@ -426,87 +453,101 @@ export function CuentaEntrarScreen({
         void handleSubmit();
       }}
     >
-      <CuentaHeader backLabel={t.t('nav.back')} onBack={onBack} />
-      <TitleBlock
-        headingRef={headingRef}
-        guestMigrationFocus
-        title={t.t(creatingAccount ? 'onb.accountTitle' : 'cuenta.loginTitle')}
-        lead={t.t(creatingAccount ? 'onb.accountLead' : 'cuenta.loginLead')}
-      />
-
-      <section
-        ref={fieldsRef}
-        style={{ padding: '22px 22px 0px', display: 'flex', flexDirection: 'column', gap: 14 }}
+      <AccountDeck
+        current={creatingAccount ? 1 : 0}
+        labels={[t.t('ent.haveAccount'), t.t('ent.newAccount')]}
+        groupLabel={t.t('ent.switcher')}
+        disabled={busy}
+        onChange={switchMode}
+        header={(tabs) => (
+          <CuentaHeader backLabel={t.t('nav.back')} onBack={onBack}>
+            {tabs}
+          </CuentaHeader>
+        )}
+        sun={
+          <AccountSun
+            mood={mood}
+            side={creatingAccount ? 1 : 0}
+            gaze={typing === 'email' ? Math.min(1, email.length / 14 - 1) : 0}
+          />
+        }
       >
-        <GoogleSignIn disabled={busy} onStart={() => setAuthError(null)} onError={setAuthError} />
-        <SolField
-          label={t.t('onb.email')}
-          value={email}
-          onChange={setEmail}
-          type="email"
-          inputMode="email"
-          autoComplete="email"
-          placeholder={t.t('onb.emailPh')}
+        <TitleBlock
+          headingRef={headingRef}
+          guestMigrationFocus
+          title={t.t(creatingAccount ? 'onb.accountTitle' : 'cuenta.loginTitle')}
+          lead={t.t(creatingAccount ? 'onb.accountLead' : 'cuenta.loginLead')}
         />
 
-        <SolField
-          label={t.t('onb.password')}
-          value={password}
-          onChange={setPassword}
-          type={showPwd ? 'text' : 'password'}
-          autoComplete={creatingAccount ? 'new-password' : 'current-password'}
-          placeholder={t.t(creatingAccount ? 'onb.passwordPh' : 'cuenta.passwordPh')}
-          suffix={
-            <ShowPasswordButton
-              shown={showPwd}
-              onToggle={() => setShowPwd((v) => !v)}
-              labels={{ show: t.t('cuenta.showPassword'), hide: t.t('cuenta.hidePassword') }}
-            />
-          }
-        />
+        <section
+          ref={fieldsRef}
+          style={{ padding: '22px 22px 0px', display: 'flex', flexDirection: 'column', gap: 14 }}
+        >
+          <GoogleSignIn disabled={busy} onStart={() => setAuthError(null)} onError={setAuthError} />
+          <SolField
+            label={t.t('onb.email')}
+            value={email}
+            onChange={setEmail}
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            placeholder={t.t('onb.emailPh')}
+          />
 
-        {!creatingAccount && (
-          <button
-            type="button"
-            onClick={() => onForgot(email.trim())}
-            style={{
-              alignSelf: 'flex-end',
-              minHeight: 32,
-              display: 'flex',
-              alignItems: 'center',
-              fontSize: 13.5,
-              fontWeight: 800,
-              color: 'var(--sol-ink)',
-              background: 'none',
-              border: 'none',
-              padding: 0,
-              textDecoration: 'underline',
-            }}
-          >
-            {t.t('cuenta.forgotLink')}
-          </button>
+          <SolField
+            label={t.t('onb.password')}
+            value={password}
+            onChange={setPassword}
+            type={showPwd ? 'text' : 'password'}
+            autoComplete={creatingAccount ? 'new-password' : 'current-password'}
+            placeholder={t.t(creatingAccount ? 'onb.passwordPh' : 'cuenta.passwordPh')}
+            suffix={
+              <ShowPasswordButton
+                shown={showPwd}
+                onToggle={() => setShowPwd((v) => !v)}
+                labels={{ show: t.t('cuenta.showPassword'), hide: t.t('cuenta.hidePassword') }}
+              />
+            }
+          />
+
+          {!creatingAccount && (
+            <button
+              type="button"
+              onClick={() => onForgot(email.trim())}
+              style={{
+                alignSelf: 'flex-end',
+                minHeight: 32,
+                display: 'flex',
+                alignItems: 'center',
+                fontSize: 13.5,
+                fontWeight: 800,
+                color: 'var(--sol-ink)',
+                background: 'none',
+                border: 'none',
+                padding: 0,
+                textDecoration: 'underline',
+              }}
+            >
+              {t.t('cuenta.forgotLink')}
+            </button>
+          )}
+        </section>
+
+        {soon && <CuentaSoonNote text={t.t('onb.accountSoon')} />}
+        {authError && (
+          <div role="alert">
+            <SolNote icon="alert" bg="var(--bad-bg)" color="var(--bad-dark)" icol="var(--bad-ink)">
+              {authError}
+            </SolNote>
+          </div>
         )}
-      </section>
 
-      {soon && <CuentaSoonNote text={t.t('onb.accountSoon')} />}
-      {authError && (
-        <div role="alert">
-          <SolNote icon="alert" bg="var(--bad-bg)" color="var(--bad-dark)" icol="var(--bad-ink)">
-            {authError}
-          </SolNote>
+        <div ref={footerRef} style={footerStyle} onMouseDown={keepFieldFocus}>
+          <SolBtn kind="ink" type="submit" disabled={busy}>
+            {t.t(creatingAccount ? 'onb.createAccount' : 'cuenta.loginCta')}
+          </SolBtn>
         </div>
-      )}
-
-      <div ref={footerRef} style={footerStyle} onMouseDown={keepFieldFocus}>
-        <SolBtn kind="ink" type="submit" disabled={busy}>
-          {t.t(creatingAccount ? 'onb.createAccount' : 'cuenta.loginCta')}
-        </SolBtn>
-        {!busy && (
-          <SolLink onClick={switchMode}>
-            {t.t(creatingAccount ? 'cuenta.backToLogin' : 'cuenta.firstTime')}
-          </SolLink>
-        )}
-      </div>
+      </AccountDeck>
     </form>
   );
 }
@@ -563,6 +604,7 @@ export function CuentaRecuperarScreen({
     <form
       ref={pageRef}
       noValidate
+      className="ent-acc"
       style={{ ...pageStyle, paddingBottom: keyboardInset || undefined }}
       onSubmit={(event) => {
         event.preventDefault();
@@ -570,55 +612,57 @@ export function CuentaRecuperarScreen({
       }}
     >
       <CuentaHeader backLabel={t.t('nav.back')} onBack={onBack} />
+      <AccountSun />
+      <AccountCard>
+        <section style={{ padding: '26px 22px 0px' }}>
+          <span
+            style={{
+              width: 64,
+              height: 64,
+              borderRadius: 22,
+              background: 'var(--soft)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: 'var(--ink)',
+            }}
+          >
+            <SolIcon name="key" size={28} sw={2} />
+          </span>
+        </section>
 
-      <section style={{ padding: '26px 22px 0px' }}>
-        <span
-          style={{
-            width: 64,
-            height: 64,
-            borderRadius: 22,
-            background: 'var(--soft)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: 'var(--ink)',
-          }}
-        >
-          <SolIcon name="key" size={28} sw={2} />
-        </span>
-      </section>
-
-      <TitleBlock
-        title={t.t('cuenta.recoverTitle')}
-        lead={t.t('cuenta.recoverLead')}
-        padding="18px 22px 0px"
-      />
-
-      <section
-        style={{ padding: '22px 22px 0px', display: 'flex', flexDirection: 'column', gap: 14 }}
-      >
-        <SolField
-          label={t.t('cuenta.recoverEmailLabel')}
-          value={email}
-          onChange={(v) => {
-            setEmail(v);
-            if (error) setError(null);
-          }}
-          type="email"
-          inputMode="email"
-          autoComplete="email"
-          placeholder={t.t('onb.emailPh')}
-          focused
-          error={error ?? undefined}
+        <TitleBlock
+          title={t.t('cuenta.recoverTitle')}
+          lead={t.t('cuenta.recoverLead')}
+          padding="18px 22px 0px"
         />
-      </section>
 
-      <div ref={footerRef} style={footerStyle} onMouseDown={keepFieldFocus}>
-        <SolBtn kind="ink" type="submit" disabled={busy}>
-          {t.t('cuenta.sendLink')}
-        </SolBtn>
-        <SolLink onClick={onBack}>{t.t('cuenta.backToLogin')}</SolLink>
-      </div>
+        <section
+          style={{ padding: '22px 22px 0px', display: 'flex', flexDirection: 'column', gap: 14 }}
+        >
+          <SolField
+            label={t.t('cuenta.recoverEmailLabel')}
+            value={email}
+            onChange={(v) => {
+              setEmail(v);
+              if (error) setError(null);
+            }}
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            placeholder={t.t('onb.emailPh')}
+            focused
+            error={error ?? undefined}
+          />
+        </section>
+
+        <div ref={footerRef} style={footerStyle} onMouseDown={keepFieldFocus}>
+          <SolBtn kind="ink" type="submit" disabled={busy}>
+            {t.t('cuenta.sendLink')}
+          </SolBtn>
+          <SolLink onClick={onBack}>{t.t('cuenta.backToLogin')}</SolLink>
+        </div>
+      </AccountCard>
     </form>
   );
 }
@@ -712,86 +756,133 @@ export function CuentaConfirmarScreen({
   };
 
   return (
-    <div style={pageStyle}>
+    <div className="ent-acc" style={pageStyle}>
       <CuentaHeader backLabel={t.t('nav.back')} onBack={onBack} />
-
-      <section style={{ padding: '40px 22px 0px', display: 'flex', justifyContent: 'center' }}>
-        <span
-          style={{
-            position: 'relative',
-            width: 132,
-            height: 132,
-            borderRadius: '50%',
-            background: 'var(--cell)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: 'var(--ink)',
-          }}
-        >
-          <SolIcon name="mail" size={56} sw={1.8} />
+      <AccountSun />
+      <AccountCard>
+        <section style={{ padding: '26px 22px 0px', display: 'flex', justifyContent: 'center' }}>
           <span
             style={{
-              position: 'absolute',
-              right: 6,
-              top: 8,
-              width: 36,
-              height: 36,
+              position: 'relative',
+              width: 104,
+              height: 104,
               borderRadius: '50%',
-              background: 'var(--sol)',
-              color: 'var(--on-sol)',
+              background: 'var(--cell)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              boxShadow: '0 0 0 5px var(--bg)',
+              color: 'var(--ink)',
             }}
           >
-            <SolIcon name="check" size={18} sw={2.8} />
+            <SolIcon name="mail" size={44} sw={1.8} />
+            <span
+              style={{
+                position: 'absolute',
+                right: 0,
+                top: 2,
+                width: 36,
+                height: 36,
+                borderRadius: '50%',
+                background: 'var(--sol)',
+                color: 'var(--on-sol)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: '0 0 0 5px var(--bg)',
+              }}
+            >
+              <SolIcon name="check" size={18} sw={2.8} />
+            </span>
           </span>
-        </span>
-      </section>
+        </section>
 
-      <TitleBlock
-        title={t.t('cuenta.confirmTitle')}
-        lead={
-          <Rich
-            text={t.t(recovery ? 'cuenta.recoverySentLead' : 'cuenta.confirmLead', {
-              email: displayEmail,
-            })}
-          />
-        }
-        padding="28px 22px 0px"
-        center
-      />
+        <TitleBlock
+          title={t.t('cuenta.confirmTitle')}
+          lead={
+            <Rich
+              text={t.t(recovery ? 'cuenta.recoverySentLead' : 'cuenta.confirmLead', {
+                email: displayEmail,
+              })}
+            />
+          }
+          padding="18px 22px 0px"
+          center
+        />
 
-      <div
-        style={{
-          margin: '26px 16px 0px',
-          padding: 0,
-          borderRadius: 22,
-          background: 'var(--cell)',
-          overflow: 'hidden',
-        }}
-      >
-        {webmail && (
-          <a
-            href={webmail.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={openMailApp}
+        <div
+          style={{
+            margin: '18px 16px 0px',
+            padding: 0,
+            borderRadius: 22,
+            background: 'var(--cell)',
+            overflow: 'hidden',
+          }}
+        >
+          {webmail && (
+            <a
+              href={webmail.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={openMailApp}
+              style={{
+                minHeight: 56,
+                padding: '10px 16px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 14,
+                borderBottom: '1px solid var(--line-soft)',
+                boxSizing: 'border-box',
+                textDecoration: 'none',
+                color: 'var(--ink)',
+              }}
+            >
+              <SolIcon name="mail" size={20} sw={2} color="var(--ink)" style={{ flexShrink: 0 }} />
+              <div
+                style={{
+                  flex: '1 1 0%',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 2,
+                  minWidth: 0,
+                }}
+              >
+                <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink)' }}>
+                  {t.t('cuenta.openMail')}
+                </span>
+                <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
+                  {native ? 'Gmail' : webmail.name}
+                </span>
+              </div>
+              <SolIcon name="fwd" size={18} sw={2} color="var(--muted)" style={{ flexShrink: 0 }} />
+            </a>
+          )}
+
+          <button
+            type="button"
+            disabled={!canResend}
+            onClick={() => void handleResend()}
             style={{
+              width: '100%',
               minHeight: 56,
               padding: '10px 16px',
               display: 'flex',
               alignItems: 'center',
               gap: 14,
-              borderBottom: '1px solid var(--line-soft)',
               boxSizing: 'border-box',
-              textDecoration: 'none',
-              color: 'var(--ink)',
+              border: 'none',
+              background: 'transparent',
+              textAlign: 'left',
+              fontFamily: 'inherit',
+              cursor: canResend ? 'pointer' : 'default',
             }}
           >
-            <SolIcon name="mail" size={20} sw={2} color="var(--ink)" style={{ flexShrink: 0 }} />
+            <SolIcon
+              name="refresh"
+              size={20}
+              sw={2}
+              color={canResend ? 'var(--ink)' : 'var(--muted)'}
+              style={{ flexShrink: 0 }}
+            />
             <div
               style={{
                 flex: '1 1 0%',
@@ -801,103 +892,60 @@ export function CuentaConfirmarScreen({
                 minWidth: 0,
               }}
             >
-              <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink)' }}>
-                {t.t('cuenta.openMail')}
+              <span
+                style={{
+                  fontSize: 15,
+                  fontWeight: 700,
+                  color: canResend ? 'var(--ink)' : 'var(--muted)',
+                }}
+              >
+                {t.t('cuenta.resend')}
               </span>
               <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
-                {native ? 'Gmail' : webmail.name}
+                {canResend
+                  ? t.t('cuenta.resendReady')
+                  : t.t('cuenta.resendWait', { time: timeText })}
               </span>
             </div>
-            <SolIcon name="fwd" size={18} sw={2} color="var(--muted)" style={{ flexShrink: 0 }} />
-          </a>
-        )}
+          </button>
+        </div>
 
-        <button
-          type="button"
-          disabled={!canResend}
-          onClick={() => void handleResend()}
-          style={{
-            width: '100%',
-            minHeight: 56,
-            padding: '10px 16px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 14,
-            boxSizing: 'border-box',
-            border: 'none',
-            background: 'transparent',
-            textAlign: 'left',
-            fontFamily: 'inherit',
-            cursor: canResend ? 'pointer' : 'default',
-          }}
-        >
-          <SolIcon
-            name="refresh"
-            size={20}
-            sw={2}
-            color={canResend ? 'var(--ink)' : 'var(--muted)'}
-            style={{ flexShrink: 0 }}
-          />
-          <div
+        {soon && <CuentaSoonNote text={t.t('onb.accountSoon')} />}
+        {statusMsg && <CuentaSoonNote text={statusMsg} />}
+        {!recovery && (
+          <p
             style={{
-              flex: '1 1 0%',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 2,
-              minWidth: 0,
+              margin: '14px 22px 0px',
+              textAlign: 'center',
+              fontSize: 12.5,
+              fontWeight: 600,
+              lineHeight: 1.45,
+              color: 'var(--muted)',
             }}
           >
-            <span
-              style={{
-                fontSize: 15,
-                fontWeight: 700,
-                color: canResend ? 'var(--ink)' : 'var(--muted)',
-              }}
-            >
-              {t.t('cuenta.resend')}
-            </span>
-            <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
-              {canResend ? t.t('cuenta.resendReady') : t.t('cuenta.resendWait', { time: timeText })}
-            </span>
+            {t.t('cuenta.confirmHelp')}
+          </p>
+        )}
+
+        <div style={footerStyle}>
+          <SolBtn kind="ink" onClick={() => void handleConfirmCheck()}>
+            {t.t(recovery ? 'cuenta.recoveryOpenedCta' : 'cuenta.confirmedCta')}
+          </SolBtn>
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              justifyContent: 'center',
+              gap: '0 22px',
+            }}
+          >
+            <SolLink onClick={onChangeEmail}>{t.t('cuenta.changeEmail')}</SolLink>
+            {!recovery && onSignIn && (
+              <SolLink onClick={onSignIn}>{t.t('cuenta.signInInstead')}</SolLink>
+            )}
           </div>
-        </button>
-      </div>
-
-      {soon && <CuentaSoonNote text={t.t('onb.accountSoon')} />}
-      {statusMsg && <CuentaSoonNote text={statusMsg} />}
-      {!recovery && (
-        <p
-          style={{
-            margin: '14px 22px 0px',
-            textAlign: 'center',
-            fontSize: 12.5,
-            fontWeight: 600,
-            lineHeight: 1.45,
-            color: 'var(--muted)',
-          }}
-        >
-          {t.t('cuenta.confirmHelp')}
-        </p>
-      )}
-
-      <div style={footerStyle}>
-        <SolBtn kind="ink" onClick={() => void handleConfirmCheck()}>
-          {t.t(recovery ? 'cuenta.recoveryOpenedCta' : 'cuenta.confirmedCta')}
-        </SolBtn>
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            justifyContent: 'center',
-            gap: '0 22px',
-          }}
-        >
-          <SolLink onClick={onChangeEmail}>{t.t('cuenta.changeEmail')}</SolLink>
-          {!recovery && onSignIn && (
-            <SolLink onClick={onSignIn}>{t.t('cuenta.signInInstead')}</SolLink>
-          )}
         </div>
-      </div>
+      </AccountCard>
     </div>
   );
 }
@@ -957,6 +1005,7 @@ export function CuentaNuevaClaveScreen({
 
   return (
     <form
+      className="ent-acc"
       style={pageStyle}
       onSubmit={(e) => {
         e.preventDefault();
@@ -964,51 +1013,54 @@ export function CuentaNuevaClaveScreen({
       }}
     >
       <CuentaHeader backLabel={t.t('nav.back')} onBack={() => void cancel()} />
-      <TitleBlock title={t.t('cuenta.newPasswordTitle')} lead={t.t('cuenta.newPasswordLead')} />
-      <section
-        style={{ padding: '22px 22px 0px', display: 'flex', flexDirection: 'column', gap: 14 }}
-      >
-        <SolField
-          label={t.t('cuenta.newPasswordLabel')}
-          value={password}
-          onChange={setPassword}
-          type={showPwd ? 'text' : 'password'}
-          autoComplete="new-password"
-          hint={t.t('onb.passwordPh')}
-          suffix={
-            <ShowPasswordButton
-              shown={showPwd}
-              onToggle={() => setShowPwd((v) => !v)}
-              labels={{ show: t.t('cuenta.showPassword'), hide: t.t('cuenta.hidePassword') }}
-            />
-          }
-        />
-        <SolField
-          label={t.t('cuenta.repeatPassword')}
-          value={repeat}
-          onChange={setRepeat}
-          type={showPwd ? 'text' : 'password'}
-          autoComplete="new-password"
-        />
-        {error && (
-          <div role="alert">
-            <SolNote
-              icon="alert"
-              margin="0px"
-              bg="var(--bad-bg)"
-              color="var(--bad-dark)"
-              icol="var(--bad-ink)"
-            >
-              {error}
-            </SolNote>
-          </div>
-        )}
-      </section>
-      <div style={footerStyle}>
-        <SolBtn type="submit" disabled={busy}>
-          {t.t('cuenta.savePassword')}
-        </SolBtn>
-      </div>
+      <AccountSun />
+      <AccountCard>
+        <TitleBlock title={t.t('cuenta.newPasswordTitle')} lead={t.t('cuenta.newPasswordLead')} />
+        <section
+          style={{ padding: '22px 22px 0px', display: 'flex', flexDirection: 'column', gap: 14 }}
+        >
+          <SolField
+            label={t.t('cuenta.newPasswordLabel')}
+            value={password}
+            onChange={setPassword}
+            type={showPwd ? 'text' : 'password'}
+            autoComplete="new-password"
+            hint={t.t('onb.passwordPh')}
+            suffix={
+              <ShowPasswordButton
+                shown={showPwd}
+                onToggle={() => setShowPwd((v) => !v)}
+                labels={{ show: t.t('cuenta.showPassword'), hide: t.t('cuenta.hidePassword') }}
+              />
+            }
+          />
+          <SolField
+            label={t.t('cuenta.repeatPassword')}
+            value={repeat}
+            onChange={setRepeat}
+            type={showPwd ? 'text' : 'password'}
+            autoComplete="new-password"
+          />
+          {error && (
+            <div role="alert">
+              <SolNote
+                icon="alert"
+                margin="0px"
+                bg="var(--bad-bg)"
+                color="var(--bad-dark)"
+                icol="var(--bad-ink)"
+              >
+                {error}
+              </SolNote>
+            </div>
+          )}
+        </section>
+        <div style={footerStyle}>
+          <SolBtn type="submit" disabled={busy}>
+            {t.t('cuenta.savePassword')}
+          </SolBtn>
+        </div>
+      </AccountCard>
     </form>
   );
 }
@@ -1024,13 +1076,16 @@ export function CuentaErrorEnlaceScreen({
     state: { t },
   } = useSun();
   return (
-    <div style={pageStyle}>
+    <div className="ent-acc" style={pageStyle}>
       <CuentaHeader backLabel={t.t('nav.back')} onBack={onBack} />
-      <TitleBlock title={t.t('cuenta.invalidLinkTitle')} lead={t.t('cuenta.invalidLinkLead')} />
-      <div style={footerStyle}>
-        <SolBtn onClick={onRecover}>{t.t('cuenta.requestNewLink')}</SolBtn>
-        <SolLink onClick={onBack}>{t.t('nav.back')}</SolLink>
-      </div>
+      <AccountSun />
+      <AccountCard>
+        <TitleBlock title={t.t('cuenta.invalidLinkTitle')} lead={t.t('cuenta.invalidLinkLead')} />
+        <div style={footerStyle}>
+          <SolBtn onClick={onRecover}>{t.t('cuenta.requestNewLink')}</SolBtn>
+          <SolLink onClick={onBack}>{t.t('nav.back')}</SolLink>
+        </div>
+      </AccountCard>
     </div>
   );
 }

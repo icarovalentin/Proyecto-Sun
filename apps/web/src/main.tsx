@@ -12,6 +12,7 @@ import { takeEquiposInviteFromUrl } from './routes';
 import { readPendingInvite, rememberIncomingInvite } from './equipos/inviteSession';
 import './fonts/fonts.css';
 import './styles.css';
+import './entrada/entrada.css';
 
 const sentryDsn = (import.meta.env.VITE_SENTRY_DSN as string | undefined)?.trim();
 const callback = webAuthCallback(new URL(window.location.href));
