@@ -1556,6 +1556,10 @@
   "log": [
     {
       "date": "2026-12-29",
+      "text": "EX-47: o app Android compila e abre com o plano pessoal (emulador). O último botão da tela do plano não fica mais embaixo da barra de gestos."
+    },
+    {
+      "date": "2026-12-29",
       "text": "EX-49: novas telas de entrada, com o sol que gira com o dedo, três páginas com gestos e dois cards (entrar e criar conta), os dois com Google. Vai para o site com este PR e entra no Android v10."
     },
     {
