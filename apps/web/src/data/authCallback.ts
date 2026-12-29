@@ -2,10 +2,25 @@ import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor
 
 export const ANDROID_AUTH_REDIRECT = 'com.kodaapps.sun://auth/callback';
 
+/**
+ * The "Aplicativo da Web" OAuth client of the Sun project on Google Cloud, the same one set in
+ * Supabase. It is public (only its secret is not). While empty, the Android app signs in with
+ * Google through the browser.
+ */
+export const GOOGLE_WEB_CLIENT_ID = '';
+
+/** What the Android app answers when the person closes the account chooser. */
+export const GOOGLE_CANCELED = 'CANCELED';
+
 interface SunAuthPlugin {
   openBrowser(options: { url: string }): Promise<void>;
   /** Opens the Gmail app, or the phone's mail app without it; rejects when there is neither. */
   openMail(): Promise<void>;
+  /**
+   * Opens the phone's own account chooser. Rejects with the code CANCELED when the person closes
+   * it, and with another one when the phone cannot do it.
+   */
+  googleIdToken?(options: { clientId: string; nonce: string }): Promise<{ idToken: string }>;
   getCallback(): Promise<{ url?: string }>;
   ackCallback?(options: { url: string }): Promise<{ url?: string } | void>;
   addListener(
@@ -18,7 +33,9 @@ export const isAndroidApp = () =>
   Capacitor.getPlatform() === 'android' && Capacitor.isNativePlatform();
 export const SunAuth = registerPlugin<SunAuthPlugin>('SunAuth');
 
-export function androidCallback(url: string): { code: string } | { invalid: true } | null {
+export function androidCallback(
+  url: string,
+): { code: string } | { invalid: true } | { canceled: true } | null {
   let target: URL;
   try {
     target = new URL(url);
@@ -33,6 +50,12 @@ export function androidCallback(url: string): { code: string } | { invalid: true
     target.password
   )
     return null;
+  // The person said no on Google's page.
+  if (
+    target.searchParams.get('error') === 'access_denied' &&
+    !target.searchParams.has('error_code')
+  )
+    return { canceled: true };
   const codes = target.searchParams.getAll('code');
   if (
     target.hash ||

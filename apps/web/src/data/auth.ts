@@ -1,6 +1,8 @@
 import { createClient, type AuthChangeEvent, type SupabaseClient } from '@supabase/supabase-js';
 import {
   ANDROID_AUTH_REDIRECT,
+  GOOGLE_CANCELED,
+  GOOGLE_WEB_CLIENT_ID,
   SunAuth,
   androidCallback,
   clearWebAuthCallback,
@@ -172,6 +174,7 @@ export function createAuthController(
     debugGuard = createEnvironmentDebugAccountGuard(),
     serverSignOutWaitMs = 5000,
     signInWaitMs = 15000,
+    googleClientId = GOOGLE_WEB_CLIENT_ID,
     session = client ? (sessionControlsByClient.get(client) ?? null) : null,
   }: {
     native?: boolean;
@@ -184,6 +187,8 @@ export function createAuthController(
      * ends every session of the account, so a late answer could end a new session of the same one.
      */
     signInWaitMs?: number;
+    /** The web OAuth client the phone's account chooser signs in for (Android app). */
+    googleClientId?: string;
     /** This tab's session storage (sessionStore.ts); found from the client when left out. */
     session?: SessionControls | null;
   } = {},
@@ -289,6 +294,10 @@ export function createAuthController(
     if (activeWatcherToken === 0 || !url || ackedUrls.has(url)) return;
     const callback = androidCallback(url);
     if (!callback) return;
+    if ('canceled' in callback) {
+      exchangeQueue = exchangeQueue.then(() => runAck(url));
+      return;
+    }
     if ('invalid' in callback) {
       if (!rejectedCallback) currentOnError?.();
       rejectedCallback = true;
@@ -399,6 +408,34 @@ export function createAuthController(
     });
     if (!saved) for (const listener of [...notSavedListeners]) listener();
     return saved;
+  }
+
+  /**
+   * Android: signs in with the phone's own account chooser, without leaving the app. Returns null
+   * when the phone cannot do it (no Google Play, no account, app key not registered on Google), so
+   * the browser takes over.
+   */
+  async function signInWithPhoneAccount(): Promise<AuthResult | null> {
+    if (!client || !googleClientId || !bridge.googleIdToken) return null;
+    // Google signs the hash into the token and Supabase checks it against the original, so a token
+    // taken from somewhere else is refused.
+    const nonce = crypto.randomUUID();
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce));
+    const hashed = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    let token: string;
+    try {
+      token = (await bridge.googleIdToken({ clientId: googleClientId, nonce: hashed })).idToken;
+    } catch (err) {
+      return (err as { code?: unknown } | null)?.code === GOOGLE_CANCELED ? { ok: true } : null;
+    }
+    try {
+      const { error } = await whileSigningIn(() =>
+        client.auth.signInWithIdToken({ provider: 'google', token, nonce }),
+      );
+      return error ? { ok: false, message: error.message } : { ok: true };
+    } catch {
+      return { ok: false, message: SESSION_NOT_SAVED };
+    }
   }
 
   const checkedOnServer = new Set<string>();
@@ -570,6 +607,10 @@ export function createAuthController(
       if (!client) return { ok: false, message: 'not_configured' };
       if (debugGuard.enabled) return blocked();
       await waitForServerSignOut(signInWaitMs);
+      if (native) {
+        const signedIn = await signInWithPhoneAccount();
+        if (signedIn) return signedIn;
+      }
       let result;
       try {
         result = await whileSigningIn(() =>
