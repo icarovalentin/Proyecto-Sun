@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -16,11 +17,13 @@ import { useSun } from '../data/SunContext';
 import { weekStripFor } from '../guardias/registroModel';
 import { syncStatusBarWithTheme, type ThemeMode } from '../theme';
 import { vibrate } from '../ui/haptics';
+import { useDesktop } from '../ui/useDesktop';
 import {
   angleToHour,
   DAY_START,
   daylight,
   DIAL_SHIFT_HOURS,
+  fitDial,
   hourToAngle,
   NIGHT_START,
   pointAngle,
@@ -52,6 +55,8 @@ const EXAMPLE_DEBTS = [
 ] as const;
 
 const DIAL_R = 138;
+/** Space over and under the sun and under the text (see .ent-dial and .ent-page). */
+const DIAL_MARGINS = 38;
 const TICKS = Array.from({ length: 24 }, (_, i) => i);
 
 /** The dark theme starts at night. Read from the setting: the page gets its theme after this. */
@@ -78,6 +83,7 @@ export function Welcome({
   const { state } = useSun();
   const { t, country, today } = state;
   const cfg = COUNTRIES[country];
+  const desktop = useDesktop();
 
   const [page, setPage] = useState<Page>(0);
   const [hour, setHour] = useState(() =>
@@ -163,6 +169,44 @@ export function Welcome({
       frame.current = 0;
     };
   }, [paint, run]);
+
+  // The sun takes what the texts and the buttons leave free, so the page fits the screen whatever
+  // its height, the phone's bars and the size of the letters. Only below the smallest sun it scrolls.
+  useLayoutEffect(() => {
+    const page = root.current;
+    const stage = viewport.current;
+    if (!page || !stage || typeof ResizeObserver !== 'function') return;
+    const fit = () => {
+      if (desktop) {
+        stage.style.removeProperty('--dial');
+        stage.style.removeProperty('--small');
+        return;
+      }
+      const free = window.innerHeight - (page.offsetHeight - stage.offsetHeight);
+      const [first = 0, ...others] = Array.from(track.current?.children ?? [], (section) => {
+        const from = section.firstElementChild as HTMLElement;
+        const to = section.lastElementChild as HTMLElement;
+        return to.offsetTop + to.offsetHeight - from.offsetTop;
+      });
+      if (!first) return;
+      const { dial, small } = fitDial({
+        width: stage.clientWidth,
+        firstPage: free - first - DIAL_MARGINS,
+        otherPages: free - Math.max(...others) - DIAL_MARGINS,
+      });
+      stage.style.setProperty('--dial', `${dial}px`);
+      stage.style.setProperty('--small', String(small));
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(page);
+    page.querySelectorAll('.ent-page > *, .ent-actions').forEach((el) => observer.observe(el));
+    window.addEventListener('resize', fit);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', fit);
+    };
+  }, [desktop]);
 
   const paidTotal = EXAMPLE_DEBTS.reduce((sum, d, i) => sum + (paid.has(i) ? d.amount : 0), 0);
   const total = EXAMPLE_DEBTS.reduce((sum, d) => sum + d.amount, 0);

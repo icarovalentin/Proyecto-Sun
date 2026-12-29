@@ -3,7 +3,14 @@ import 'fake-indexeddb/auto';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SunProvider } from '../src/data/SunContext';
-import { angleToHour, daylight, hourToAngle, pointAngle, shortTurn } from '../src/entrada/sky';
+import {
+  angleToHour,
+  daylight,
+  fitDial,
+  hourToAngle,
+  pointAngle,
+  shortTurn,
+} from '../src/entrada/sky';
 import { CuentaEntrarScreen } from '../src/screens/CuentaScreens';
 
 afterEach(cleanup);
@@ -25,6 +32,20 @@ describe('o dial do sol', () => {
     expect(angleToHour(360 + 105)).toBe(7);
     expect(pointAngle(1, 0)).toBe(90);
     expect(pointAngle(-1, 0)).toBe(270);
+  });
+});
+
+describe('o tamanho do sol', () => {
+  it('cabe no que cada página deixa livre e para de encolher no mínimo', () => {
+    // Galaxy S21: 780 px with the phone's bars taken out.
+    const s21 = fitDial({ width: 360, firstPage: 330, otherPages: 135 });
+    expect(s21.dial).toBe(273);
+    expect(s21.dial * s21.small).toBeLessThanOrEqual(135);
+    expect(fitDial({ width: 412, firstPage: 600, otherPages: 400 }).small).toBe(0.62);
+    expect(fitDial({ width: 320, firstPage: 20, otherPages: -80 })).toEqual({
+      dial: 132,
+      small: 0,
+    });
   });
 });
 

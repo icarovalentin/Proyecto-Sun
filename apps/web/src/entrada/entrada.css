@@ -184,7 +184,8 @@
 
 .ent-stage {
   --dial: clamp(168px, min(74vw, 37dvh), 330px);
-  /* Size of the sun on the second and third pages, next to the first. */
+  /* Size of the sun on the second and third pages, next to the first. Welcome.tsx measures the
+     free height and sets both; these are only the start. */
   --small: 0.5;
   position: relative;
   flex: 1 1 auto;
@@ -201,7 +202,7 @@
 .ent-dial {
   position: absolute;
   z-index: 2;
-  top: clamp(10px, 3dvh, 34px);
+  top: 10px;
   left: 50%;
   width: var(--dial);
   aspect-ratio: 1;
@@ -265,7 +266,7 @@
   flex: 0 0 100%;
   min-width: 0;
   box-sizing: border-box;
-  padding: calc(var(--dial) * var(--small) + clamp(10px, 3dvh, 34px) + 14px) 22px 8px;
+  padding: calc(var(--dial) * var(--small) + 10px + 18px) 22px 10px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -278,7 +279,7 @@
   margin-inline: auto;
 }
 .ent-page--first {
-  padding-top: calc(var(--dial) + clamp(10px, 3dvh, 34px) + 14px);
+  padding-top: calc(var(--dial) + 10px + 18px);
 }
 .ent-page h1,
 .ent-page h2 {
@@ -523,19 +524,10 @@
   transform: scale(0.975);
 }
 
-@media (min-height: 780px) {
-  .ent-stage {
-    --small: 0.62;
-  }
-}
 /* Short phones: everything stays on one screen. */
 @media (max-height: 700px) and (max-width: 959px) {
-  .ent-stage {
-    --dial: clamp(140px, min(60vw, 31dvh), 220px);
-  }
   .ent-page {
     gap: 7px;
-    padding-bottom: 0;
   }
   .ent-page p {
     font-size: 13px;
@@ -618,13 +610,15 @@
 
 /* ---- account cards ---- */
 .ent-peek {
-  --size: clamp(120px, 24dvh, 220px);
   position: relative;
-  /* The sun takes the sky left above the card and always shows down to its smile. */
-  flex: 1 0 calc(var(--size) * 0.74);
+  container-type: size;
+  /* The sun grows with the sky left above the card and always shows down to its smile. */
+  flex: 1 0 0px;
+  min-height: 74px;
   pointer-events: none;
 }
 .ent-peek-roll {
+  --size: clamp(62px, 132cqh, 220px);
   position: absolute;
   left: 50%;
   bottom: calc(var(--size) * -0.29);
@@ -740,9 +734,11 @@
 .ent-tabs button {
   position: relative;
   border: 0;
-  padding: 0 4px;
+  padding: 0;
   background: none;
   font: 800 13px var(--font-body);
+  letter-spacing: -0.03em;
+  white-space: nowrap;
   color: var(--ink);
   transition: color 0.25s;
   cursor: pointer;
@@ -752,9 +748,6 @@
 }
 
 @media (max-height: 700px) {
-  .ent-peek {
-    --size: 98px;
-  }
   .ent-card > section {
     padding-top: 14px !important;
   }
@@ -766,9 +759,17 @@
     margin-bottom: 8px;
   }
 }
-@media (min-width: 960px) and (min-height: 701px) and (max-height: 860px) {
+@media (max-height: 700px) and (max-width: 959px) {
   .ent-peek {
-    --size: 150px;
+    min-height: 48px;
+  }
+}
+@media (min-width: 960px) {
+  .ent-peek {
+    min-height: clamp(48px, 13dvh, 124px);
+  }
+  .sol-main:has(.ent-acc) {
+    padding-block: 6px;
   }
 }
 
