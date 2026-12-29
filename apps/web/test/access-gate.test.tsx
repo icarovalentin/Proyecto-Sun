@@ -50,8 +50,8 @@ describe('account access requirement — mandatory account for all access (guest
 
     // Even when targeting main routes (#/calendario or #/finanzas), fresh visitor gets Onboarding (step 1) without guest skip
     const calHtml = renderToStaticMarkup(<SunApp initialRoute="calendario" store={store} />);
-    expect(calHtml).toContain('Paso 1 de 5');
-    expect(calHtml).toContain('Empezar');
+    expect(calHtml).toContain('Página 1 de 3');
+    expect(calHtml).toContain('¿Primera vez en Sun? Empezá acá');
 
     // Account login/recovery routes stay reachable for unauthenticated users
     const entrarHtml = renderToStaticMarkup(<SunApp initialRoute="entrar" store={store} />);
@@ -92,7 +92,7 @@ describe('account access requirement — mandatory account for all access (guest
     // No "Más tarde" dismiss option
     expect(html).not.toContain('Más tarde');
     // Does not show onboarding step 1
-    expect(html).not.toContain('Paso 1 de 5');
+    expect(html).not.toContain('Página 1 de 3');
     expect(store.getSnapshot().guardias).toHaveLength(1);
   });
 
@@ -145,6 +145,6 @@ describe('account access requirement — mandatory account for all access (guest
     const html = renderToStaticMarkup(<SunApp initialRoute="finanzas" store={store} />);
     expect(html).toContain('Respaldá tus guardias en una cuenta');
     expect(html).toContain('Crear cuenta y migrar');
-    expect(html).not.toContain('Paso 1 de 5');
+    expect(html).not.toContain('Página 1 de 3');
   });
 });

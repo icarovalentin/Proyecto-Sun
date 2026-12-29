@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { Capacitor, SystemBars, SystemBarsStyle, SystemBarType } from '@capacitor/core';
 import {
   addDays,
   COUNTRIES,
@@ -14,9 +13,10 @@ import {
 import { Rich, SolBtn, SolIcon, SolLink } from '../components/Overlays';
 import { useDirtyForm } from '../pwa/swUpdate';
 import { useSun } from '../data/SunContext';
+import { Welcome } from '../entrada/Welcome';
 import { ValidationException } from '../data/store';
 import { weekStripFor } from '../guardias/registroModel';
-import { INSTITUTION_COLORS, syncStatusBarWithTheme } from '../theme';
+import { INSTITUTION_COLORS } from '../theme';
 import { authFailureText } from '../ui/authMessages';
 import { DISPLAY, PATH, Svg, circleBtn, eyebrow } from '../ui/sol';
 
@@ -56,15 +56,10 @@ export function OnboardingScreen({
   useEffect(() => {
     if (auth.user) setStep((current) => (current === 2 ? 3 : current));
   }, [auth.user]);
-  useEffect(() => {
-    if (step !== 1 || Capacitor.getPlatform() !== 'android') return;
-
-    const bar = SystemBarType.StatusBar;
-    // The welcome background stays dark even when the device is in light mode.
-    void SystemBars.setStyle({ bar, style: SystemBarsStyle.Dark }).catch(() => {});
-    return syncStatusBarWithTheme;
-  }, [step]);
-  const [showCountries, setShowCountries] = useState(false);
+  // Each step comes in from the side it is on: forward from the right, back from the left.
+  const [stepBefore, setStepBefore] = useState({ step, back: false });
+  if (stepBefore.step !== step) setStepBefore({ step, back: step < stepBefore.step });
+  const stepClass = `ent-step${stepBefore.back ? ' ent-step--back' : ''}`;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [accountSoon, setAccountSoon] = useState(false);
@@ -154,7 +149,8 @@ export function OnboardingScreen({
             width: i === n ? 22 : 6,
             height: 6,
             borderRadius: 3,
-            background: i === n ? ORANGE : idle,
+            background: i <= n ? ORANGE : idle,
+            opacity: i < n ? 0.45 : 1,
           }}
         />
       ))}
@@ -233,240 +229,19 @@ export function OnboardingScreen({
   );
 
   if (step === 1) {
-    // Dark in both themes, like the reference (fixed ink and paper colours).
-    // Uses normal vertical flex flow so ring, Sun, tagline and CTA never overlap across viewports or zoom.
     return (
-      <div
-        className="sol-onb-welcome"
-        style={{
-          ...page,
-          background: '#1D1B2C',
-          color: '#F6F1E7',
-          maxWidth: 'none',
-          margin: 0,
-          overflowX: 'hidden',
-          overflowY: 'auto',
+      <Welcome
+        onSignIn={() => {
+          if (auth.user) setStep(3);
+          else if (onOpenAccount) onOpenAccount('entrar');
+          else setStep(2);
         }}
-      >
-        <div
-          style={{
-            width: '100%',
-            maxWidth: 430,
-            margin: '0 auto',
-            flex: '1 1 auto',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            gap: 'clamp(18px, 3dvh, 32px)',
-            paddingTop: 'max(20px, env(safe-area-inset-top, 0px))',
-            paddingRight: 22,
-            paddingBottom: 'max(24px, env(safe-area-inset-bottom, 0px))',
-            paddingLeft: 22,
-            boxSizing: 'border-box',
-          }}
-        >
-          <div
-            data-testid="onb-welcome-hero"
-            style={{
-              flex: '1 1 auto',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 'clamp(14px, 2.6dvh, 22px)',
-              paddingTop: 'clamp(8px, 4dvh, 52px)',
-              minHeight: 0,
-            }}
-          >
-            <div
-              data-testid="onb-welcome-ring"
-              style={{
-                position: 'relative',
-                width: 'clamp(156px, min(64vw, 33dvh), 288px)',
-                aspectRatio: '1 / 1',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-              }}
-            >
-              <div
-                aria-hidden="true"
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  borderRadius: '50%',
-                  background:
-                    'conic-gradient(rgb(42, 40, 64) 0deg, rgb(42, 40, 64) 105deg, rgb(255, 122, 26) 105deg, rgb(255, 122, 26) 285deg, rgb(42, 40, 64) 285deg, rgb(42, 40, 64) 360deg)',
-                }}
-              />
-              <div
-                aria-hidden="true"
-                style={{
-                  position: 'absolute',
-                  inset: '6%',
-                  borderRadius: '50%',
-                  background: '#1D1B2C',
-                }}
-              />
-              <svg
-                viewBox="0 0 30 30"
-                role="img"
-                aria-label={t.t('app.name')}
-                style={{ position: 'relative', width: '37%', height: '37%' }}
-              >
-                <circle cx="15" cy="15" r="14" fill="#F6F1E7" />
-                <path d="M7.5 13.5 Q15 25 22.5 13.5 Q15 20 7.5 13.5 Z" fill="#FF7A1A" />
-              </svg>
-            </div>
-            <div
-              data-testid="onb-welcome-brand"
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: 6,
-                textAlign: 'center',
-              }}
-            >
-              <span
-                style={{
-                  fontFamily: DISPLAY,
-                  fontSize: 'clamp(36px, min(12vw, 6.2dvh), 52px)',
-                  fontWeight: 800,
-                  letterSpacing: -2,
-                  lineHeight: '1.05',
-                }}
-              >
-                {t.t('app.name')}
-              </span>
-              <span
-                style={{
-                  fontSize: '0.875rem',
-                  fontWeight: 700,
-                  color: 'rgb(185, 178, 200)',
-                  letterSpacing: 0.3,
-                  lineHeight: '1.35',
-                  overflowWrap: 'anywhere',
-                }}
-              >
-                {t.t('onb.tagline')}
-              </span>
-            </div>
-          </div>
-          <section
-            data-testid="onb-welcome-actions"
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 16,
-              flexShrink: 0,
-            }}
-          >
-            <h1
-              style={{
-                margin: 0,
-                fontFamily: DISPLAY,
-                fontSize: 'clamp(1.5rem, min(7.2vw, 3.8dvh), 1.875rem)',
-                fontWeight: 800,
-                letterSpacing: -0.9,
-                lineHeight: '1.12',
-                overflowWrap: 'anywhere',
-              }}
-            >
-              {t.t('onb.heading')}
-            </h1>
-            <div
-              style={{
-                padding: '12px 12px 12px 14px',
-                borderRadius: 20,
-                background: 'rgb(42, 40, 64)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 12,
-                flexWrap: 'wrap',
-              }}
-            >
-              <span
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 12,
-                  background: '#F6F1E7',
-                  color: '#1D1B2C',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontFamily: DISPLAY,
-                  fontWeight: 800,
-                  fontSize: 14,
-                  flexShrink: 0,
-                }}
-              >
-                {cfg.code}
-              </span>
-              <span
-                style={{
-                  flex: '1 1 140px',
-                  minWidth: 0,
-                  display: 'flex',
-                  flexDirection: 'column',
-                }}
-              >
-                <b style={{ fontSize: '0.90625rem' }}>{t.t(cfg.nameKey)}</b>
-                <span
-                  style={{
-                    fontSize: '0.75rem',
-                    fontWeight: 600,
-                    color: 'rgb(185, 178, 200)',
-                    lineHeight: '1.35',
-                    overflowWrap: 'anywhere',
-                  }}
-                >
-                  {showCountries ? t.t('onb.moreSoon') : t.t('onb.countryMeta')}
-                </span>
-              </span>
-              <button
-                type="button"
-                aria-expanded={showCountries}
-                onClick={() => setShowCountries((v) => !v)}
-                style={{
-                  height: 36,
-                  padding: '0px 12px',
-                  borderRadius: 18,
-                  border: '1.5px solid rgb(74, 71, 102)',
-                  background: 'transparent',
-                  color: '#F6F1E7',
-                  font: '800 12px Manrope, sans-serif',
-                  flexShrink: 0,
-                }}
-              >
-                {t.t('onb.change')}
-              </button>
-            </div>
-            <button
-              type="button"
-              data-guest-migration-focus="onboarding"
-              onClick={() => {
-                if (auth.user) setStep(3);
-                else if (onOpenAccount) onOpenAccount('entrar', { createAccount: true });
-                else setStep(2);
-              }}
-              style={cta(false)}
-            >
-              {t.t('onb.start')}
-            </button>
-            {!auth.user && onOpenAccount && (
-              <SolLink color="#F6F1E7" onClick={() => onOpenAccount('entrar')}>
-                {t.t('onb.existingAccount')}
-              </SolLink>
-            )}
-            <div style={{ display: 'flex', justifyContent: 'center' }}>
-              {dots(1, 'rgb(74, 71, 102)')}
-            </div>
-          </section>
-        </div>
-      </div>
+        onCreateAccount={() => {
+          if (auth.user) setStep(3);
+          else if (onOpenAccount) onOpenAccount('entrar', { createAccount: true });
+          else setStep(2);
+        }}
+      />
     );
   }
 
@@ -505,7 +280,7 @@ export function OnboardingScreen({
     };
 
     return (
-      <div style={page}>
+      <div key="2" className={stepClass} style={page}>
         {header(2, () => setStep(1))}
         <section
           style={{ padding: '26px 22px 0px', display: 'flex', flexDirection: 'column', gap: 10 }}
@@ -712,7 +487,7 @@ export function OnboardingScreen({
     };
 
     return (
-      <div style={page}>
+      <div key="4" className={stepClass} style={page}>
         {header(
           4,
           () => {
@@ -986,7 +761,7 @@ export function OnboardingScreen({
     };
 
     return (
-      <div style={page}>
+      <div key="5" className={stepClass} style={page}>
         <header
           style={{
             display: 'flex',
@@ -1162,6 +937,8 @@ export function OnboardingScreen({
 
   return (
     <form
+      key="3"
+      className={stepClass}
       style={page}
       onSubmit={(e) => {
         e.preventDefault();

@@ -113,7 +113,7 @@ it('opens an Ajustes hash link on a fresh session without auth', async () => {
       <SunApp initialRoute={initialRoute} store={store} auth={unauth.controller} remote={null} />,
     );
     // Should show onboarding for unauthenticated users (no guest data)
-    expect(await screen.findByText('Empezar')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Página 1 de 3' })).toBeTruthy();
   } finally {
     cleanup();
     await db.delete();
