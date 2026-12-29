@@ -71,6 +71,8 @@ import {
   InstitucionInformeScreen,
 } from './screens/DatosScreens';
 import { EquiposScreen } from './screens/EquiposScreen';
+import { PersonalPlanScreen } from './plan/PersonalPlanScreen';
+import { PersonalPlanSync } from './plan/PersonalPlanSync';
 import { TeamPushOwner, useOpenedPush } from './push/teamPush';
 import { ReminderScheduler } from './reminders/ReminderScheduler';
 import { useWidgetPinStatus, WidgetOfferSheet } from './widget/WidgetOffer';
@@ -1022,6 +1024,7 @@ function SunShellRouter({
           />
         )}
         {route === 'ajustes' && <AjustesScreen onNavigate={(next) => navigate(next)} />}
+        {route === 'plan' && <PersonalPlanScreen onBack={() => navigate('ajustes')} />}
         {route === 'sobre' && <SobreScreen onBack={() => navigate('ajustes')} />}
         {!loadingData && route === 'feriados' && (
           <FeriadosScreen onBack={() => navigate('ajustes')} />
@@ -1322,6 +1325,7 @@ export function SunApp({
       <PostCommitRecoveryGate />
       <ReminderScheduler />
       <WidgetSync />
+      <PersonalPlanSync />
       <TeamPushOwner />
     </SunProvider>
   );

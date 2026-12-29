@@ -2,6 +2,37 @@ import type { Catalog } from './es-PY';
 
 /** Portuguese (Brazil). Country disabled in the MVP; used for the store title and future launch. */
 export const ptBR: Catalog = {
+  'plan.title': 'Plano pessoal',
+  'plan.heroTitle': 'Adicione outra instituição',
+  'plan.heroBody':
+    'Com uma instituição, o Sun é grátis. Para trabalhar com mais de uma, você precisa do plano pessoal.',
+  'plan.perMonth': 'por mês',
+  'plan.point1': 'Quantas instituições você quiser, em um só calendário',
+  'plan.point2': 'Vale no celular e na web, com a mesma conta',
+  'plan.point3': 'O que você já registrou fica sempre, com ou sem plano',
+  'plan.activeTitle': 'Seu plano está ativo',
+  'plan.renews': 'Você pode adicionar quantas instituições quiser. Renova em {date}.',
+  'plan.ends': 'Você pode adicionar instituições até {date}. Não renova.',
+  'plan.subscribe': 'Assinar por {price} ao mês',
+  'plan.checking': 'Confirmando…',
+  'plan.terms':
+    '{price} por mês, com renovação automática pelo Google Play até você cancelar. Você pode cancelar quando quiser no Google Play e o plano continua até o fim do mês pago.',
+  'plan.restore': 'Já tenho o plano',
+  'plan.manage': 'Ver ou cancelar no Google Play',
+  'plan.pending': 'Seu pagamento está pendente. Ativamos o plano quando o Google Play confirmar.',
+  'plan.notFound': 'Não encontramos uma assinatura ativa para esta conta.',
+  'plan.webBody':
+    'A assinatura é feita no app do Sun para Android, com esta mesma conta. Depois ela também vale aqui.',
+  'plan.webCta': 'Abrir o Sun no Google Play',
+  'plan.errOwned': 'Você já tem esta assinatura no Google Play. Toque em "Já tenho o plano".',
+  'plan.errOffline':
+    'Não conseguimos conectar. Confira sua conexão e toque em "Já tenho o plano" se já pagou.',
+  'plan.errNotFound': 'O Google Play ainda não oferece o plano para a sua conta.',
+  'plan.errOtherAccount':
+    'Esta assinatura do Google Play é de outra conta do Sun. Entre com aquela conta para usá-la.',
+  'plan.errUnavailable':
+    'Não conseguimos confirmar a compra. Se já pagou, toque em "Já tenho o plano" em alguns minutos.',
+  'plan.deleteWarn': 'Apagar a conta não cancela seu plano pessoal: cancele antes no Google Play.',
   'sobre.title': 'Sobre o Sun',
   'sobre.privacy': 'Política de privacidade',
   'sobre.version': 'Versão',
@@ -593,7 +624,7 @@ export const ptBR: Catalog = {
   'equipos.planTransferTitle': 'TRANSFIRA O TOTAL PARA',
   'equipos.planTransferCode': 'Coloque este código na descrição: <b>{code}</b>',
   'equipos.planTransferWait': 'Ativamos seu plano quando a transferência for confirmada.',
-  'equipos.planOnWeb': 'O plano é contratado pelo site do Sun, com esta mesma conta.',
+  'equipos.planNotHere': 'Neste app ainda não dá para contratar o plano de Equipes.',
   'equipos.sunGuardias': 'plantões',
   'equipos.memberMonthCount': 'Plantões do mês: {count}',
   'equipos.less': '{label}: um a menos',
