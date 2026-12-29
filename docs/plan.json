@@ -1,6 +1,6 @@
 {
   "project": "Sun Shift",
-  "updated": "2026-12-28",
+  "updated": "2026-12-29",
   "statuses": [
     {
       "id": "backlog",
@@ -771,6 +771,14 @@
       "status": "concluido"
     },
     {
+      "id": "EX-39",
+      "phase": "EX",
+      "title": "E-mail de confirmação que não chega",
+      "what": "Icaro avisou em 29/12 que um e-mail de confirmação não chegou. O registro do Supabase mostra o envio aceito sem erro. A tela de confirmação passa a pedir para olhar o spam e conferir o endereço, também depois de reenviar, e avisa que quem se cadastra de novo antes de confirmar continua com a primeira senha.",
+      "doneWhen": "aviso no ar na web e a causa da conta que não confirmou conhecida (spam ou endereço errado).",
+      "status": "andamento"
+    },
+    {
       "id": "V11-1",
       "phase": "V11",
       "title": "Lembretes push 2 h antes",
@@ -1451,6 +1459,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-29",
+      "text": "EX-39: a tela de confirmação do cadastro mantém o aviso de olhar o spam e conferir o endereço, também depois de reenviar, e explica que a senha do primeiro cadastro continua valendo. O envio pelo Gmail do Sun está sendo aceito; falta saber por que uma conta não recebeu."
+    },
     {
       "date": "2026-12-28",
       "text": "F2-1b: versão 9 (1.0) do Android enviada em 28/12 ao teste fechado (Alfa), a pedido do Icaro, com tudo o que estava só na web: Equipos completo, sino de avisos, calendário fixo, PDF e as correções de segurança. Mesma faixa e mesma lista de testadores. Aprovada pelo Google, sai sozinha. O pacote foi gerado do commit ff85ae4. EX-28, EX-29, EX-30, EX-32, EX-33, EX-34 e EX-37 concluídas; EX-27 espera a confirmação do e-mail de avisos e EX-31 o PR #299. Ficou fora da 9 a correção dos lembretes atrasados (V11-1, PR #298), que ainda pede teste em aparelho."

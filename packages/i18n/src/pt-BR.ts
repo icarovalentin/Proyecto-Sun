@@ -1184,7 +1184,7 @@ export const ptBR: Catalog = {
   'cuenta.resendReady': 'Toque para enviar novamente',
   'cuenta.resendDone': 'Pronto, enviamos outro link.',
   'cuenta.confirmHelp':
-    'Não chegou? Veja no spam. Se você já tinha uma conta com este e-mail, entre com sua senha.',
+    'Não chegou? Veja no spam e confira se o e-mail está certo. Se você já tinha se cadastrado com este e-mail, continua valendo a senha da primeira vez.',
   'cuenta.signInInstead': 'Entrar com senha',
   'cuenta.confirmedCta': 'Já confirmei',
   'cuenta.changeEmail': 'Trocar o e-mail',
