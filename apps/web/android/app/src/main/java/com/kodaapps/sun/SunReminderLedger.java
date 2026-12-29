@@ -35,6 +35,8 @@ final class SunReminderLedger {
     static final String KEY_BACKUP = "pending_backup";
     static final String KEY_CORRUPT = "pending_corrupt";
     static final String KEY_ACTIVE_OWNER = "active_owner";
+    /** Reminders shown a few minutes before their time, kept until that time passes. */
+    static final String KEY_SHOWN_EARLY = "shown_early";
 
     private static final int VERSION = 1;
 
@@ -161,7 +163,7 @@ final class SunReminderLedger {
      * Replaces the stored list and arms its window. Malformed input or a missing account is
      * rejected without touching the old state. A due reminder keeps its original alarm identity
      * only if it is still requested at the same time for the same owner. Newly requested past
-     * times are ignored. The sorted future reserve has its own limit ({@link #MAX_STORED}) and
+     * times are ignored, and so is one already shown a few minutes early. The sorted future reserve has its own limit ({@link #MAX_STORED}) and
      * the nearest
      * {@link #MAX_ARMED} inside 30 days are armed. The new list is committed before any alarm is
      * changed; if saving fails the old state and its alarms stay untouched.
@@ -178,6 +180,7 @@ final class SunReminderLedger {
                 if (entry.at <= now) due.put(entry.id, entry);
             }
         }
+        Set<String> shownEarly = shownEarly();
         List<SunReminderEntry> incomingFuture = new ArrayList<>();
         List<SunReminderEntry> incomingDue = new ArrayList<>();
         Set<Integer> seen = new HashSet<>();
@@ -191,7 +194,7 @@ final class SunReminderLedger {
                 if (pending != null && pending.at == parsed.at) {
                     incomingDue.add(parsed.stamp(cleanOwner, pending.generation));
                 }
-            } else {
+            } else if (!shownEarly.contains(earlyKey(cleanOwner, parsed))) {
                 incomingFuture.add(parsed);
             }
         }
@@ -291,6 +294,8 @@ final class SunReminderLedger {
             }
         }
         if (found == null) return Claim.none();
+        // The app still sees an early one as upcoming and will send it again: remember it first.
+        if (found.at > clock.now()) rememberShownEarly(found);
 
         String serialized = serialize(state.owner, state.generation, remaining);
         boolean saved = false;
@@ -314,6 +319,38 @@ final class SunReminderLedger {
             }
         }
         return new Claim(found, saved);
+    }
+
+    /** Account, id and time: a guardia moved to another time is a new reminder. */
+    private static String earlyKey(String owner, SunReminderEntry entry) {
+        return entry.at + ":" + entry.id + ":" + owner;
+    }
+
+    private Set<String> shownEarly() {
+        Set<String> out = new HashSet<>();
+        String raw = persistence.read(KEY_SHOWN_EARLY);
+        if (raw == null) return out;
+        try {
+            JSONArray list = new JSONArray(raw);
+            for (int i = 0; i < list.length(); i++) out.add(list.optString(i));
+        } catch (JSONException ex) {
+            // Unreadable: at worst one reminder shows twice.
+        }
+        return out;
+    }
+
+    private void rememberShownEarly(SunReminderEntry shown) {
+        long now = clock.now();
+        JSONArray keep = new JSONArray();
+        for (String key : shownEarly()) {
+            try {
+                if (Long.parseLong(key.substring(0, key.indexOf(':'))) > now) keep.put(key);
+            } catch (RuntimeException ex) {
+                // Not one of ours: drop it.
+            }
+        }
+        keep.put(earlyKey(shown.owner, shown));
+        persistence.write(KEY_SHOWN_EARLY, keep.toString());
     }
 
     private static void sortByTime(List<SunReminderEntry> entries) {
