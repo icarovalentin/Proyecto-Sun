@@ -1311,7 +1311,7 @@
       "title": "Criar a chave do Google para o login",
       "status": "aberto",
       "unblocks": ["EX-41"],
-      "step": "No Google Cloud, com a conta do Sun: preencher a tela de consentimento (Externo), publicar o app e criar um cliente do tipo Aplicativo da Web com o redirecionamento https://jmwykvyumdgeebaefmkx.supabase.co/auth/v1/callback. Colar o ID e a chave secreta em Supabase > Authentication > Providers > Google. A chave secreta nunca vai no chat nem no repositório. No mesmo projeto, criar um cliente do tipo Android (com.kodaapps.sun) para cada SHA-1: chave de upload, chave do Google Play atual e a anterior."
+      "step": "Feito em 29/12: projeto, tela de consentimento, cliente do site e os três clientes do Android. Falta só copiar a chave secreta da janela do Google Cloud para Supabase > Authentication > Providers > Google e salvar. A chave secreta nunca vai no chat nem no repositório."
     }
   ],
   "paused": [
@@ -1506,6 +1506,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-29",
+      "text": "EX-41: projeto do Google criado e publicado com a conta do Sun, com as chaves do site e do Android. O ID público já está no app Android. Falta ligar o Google no Supabase e testar com contas reais."
+    },
     {
       "date": "2026-12-29",
       "text": "EX-45: o app Android passa a mostrar as telas da versão instalada logo depois de atualizar, com ou sem internet. Vale a partir da versão 10; falta testar a atualização da versão 9 em um emulador ou celular."
