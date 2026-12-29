@@ -771,6 +771,14 @@
       "status": "concluido"
     },
     {
+      "id": "EX-39",
+      "phase": "EX",
+      "title": "E-mail de confirmação que não chega",
+      "what": "Icaro avisou em 29/12 que um e-mail de confirmação não chegou. O registro do Supabase mostra o envio aceito sem erro. A tela de confirmação passa a pedir para olhar o spam e conferir o endereço, também depois de reenviar, e avisa que quem se cadastra de novo antes de confirmar continua com a primeira senha.",
+      "doneWhen": "aviso no ar na web e a causa da conta que não confirmou conhecida (spam ou endereço errado).",
+      "status": "andamento"
+    },
+    {
       "id": "EX-40",
       "phase": "EX",
       "title": "Nunca duas guardias no mesmo horário",
@@ -1459,6 +1467,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-29",
+      "text": "EX-39: a tela de confirmação do cadastro mantém o aviso de olhar o spam e conferir o endereço, também depois de reenviar, e explica que a senha do primeiro cadastro continua valendo. O envio pelo Gmail do Sun está sendo aceito; falta saber por que uma conta não recebeu."
+    },
     {
       "date": "2026-12-29",
       "text": "EX-40: o app deixou de aceitar duas guardias no mesmo horário em todos os caminhos, inclusive ao restaurar da Papelera, que antes não conferia nada. As que já existiam aparecem no sino. No Android vale a partir da próxima versão."

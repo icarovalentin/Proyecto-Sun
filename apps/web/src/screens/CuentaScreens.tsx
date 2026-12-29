@@ -853,7 +853,7 @@ export function CuentaConfirmarScreen({
 
       {soon && <CuentaSoonNote text={t.t('onb.accountSoon')} />}
       {statusMsg && <CuentaSoonNote text={statusMsg} />}
-      {!recovery && !statusMsg && (
+      {!recovery && (
         <p
           style={{
             margin: '14px 22px 0px',

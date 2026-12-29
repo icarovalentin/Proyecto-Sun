@@ -1174,7 +1174,7 @@ export const en: Catalog = {
   'cuenta.resendReady': 'Tap to send it again',
   'cuenta.resendDone': 'Done, we sent you another link.',
   'cuenta.confirmHelp':
-    'Didn’t get it? Check spam. If you already had an account with this email, sign in with your password.',
+    'Didn’t get it? Check spam and make sure the email is spelled right. If you had already signed up with this email, your first password still applies.',
   'cuenta.signInInstead': 'Sign in with password',
   'cuenta.confirmedCta': 'I confirmed it',
   'cuenta.changeEmail': 'Change email',

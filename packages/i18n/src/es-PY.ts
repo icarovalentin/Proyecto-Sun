@@ -1194,7 +1194,7 @@ export const esPY = {
   'cuenta.resendReady': 'Tocá para enviarlo otra vez',
   'cuenta.resendDone': 'Listo, te mandamos otro enlace.',
   'cuenta.confirmHelp':
-    '¿No llega? Mirá en spam. Si ya tenías una cuenta con este correo, entrá con tu contraseña.',
+    '¿No llega? Mirá en spam y fijate que el correo esté bien escrito. Si ya te habías registrado con este correo, sigue valiendo la contraseña de la primera vez.',
   'cuenta.signInInstead': 'Entrar con contraseña',
   'cuenta.confirmedCta': 'Ya lo confirmé',
   'cuenta.changeEmail': 'Cambiar el correo',

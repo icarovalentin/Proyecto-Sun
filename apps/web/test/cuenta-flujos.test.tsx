@@ -484,6 +484,9 @@ describe('CuentaConfirmarScreen (ref 18)', () => {
     await waitFor(() =>
       expect(auth.controller.resendConfirmation).toHaveBeenCalledWith('ana@ejemplo.com'),
     );
+    // The advice about spam and the first password stays after asking for another link.
+    expect(await screen.findByText('Listo, te mandamos otro enlace.')).toBeTruthy();
+    expect(screen.getByText(/Mirá en spam/)).toBeTruthy();
     expect(auth.controller.resetPassword).not.toHaveBeenCalled();
     expect(resend).toBeDisabled();
   });
