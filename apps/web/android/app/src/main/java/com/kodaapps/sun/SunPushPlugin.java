@@ -1,6 +1,7 @@
 package com.kodaapps.sun;
 
 import android.content.Intent;
+import android.util.Log;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -43,10 +44,15 @@ public class SunPushPlugin extends Plugin {
                                 result.put("device", device);
                                 call.resolve(result);
                             })
-                    .addOnFailureListener(ex -> call.reject("Push unavailable", "UNAVAILABLE"));
+                    .addOnFailureListener(ex -> unavailable(call, ex));
         } catch (RuntimeException ex) {
-            call.reject("Push unavailable", "UNAVAILABLE");
+            unavailable(call, ex);
         }
+    }
+
+    private static void unavailable(PluginCall call, Exception cause) {
+        Log.w("SunPush", "Could not join Firebase", cause);
+        call.reject("Push unavailable", "UNAVAILABLE");
     }
 
     /** The notice that was tapped, once. */
