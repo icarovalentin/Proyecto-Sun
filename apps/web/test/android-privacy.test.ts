@@ -21,6 +21,12 @@ describe('Android keeps the account on the phone', () => {
     }
   });
 
+  it('does not ask for the fingerprint, which only the sign-in library wants', () => {
+    for (const name of ['USE_BIOMETRIC', 'USE_FINGERPRINT']) {
+      expect(manifest).toContain(`android.permission.${name}" tools:node="remove"`);
+    }
+  });
+
   it('asks for storage only on Android 8 and 9, where saving to Downloads needs it', () => {
     expect(manifest).toMatch(
       /android\.permission\.WRITE_EXTERNAL_STORAGE"\s+android:maxSdkVersion="28"/,

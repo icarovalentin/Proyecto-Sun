@@ -1287,7 +1287,7 @@
       "title": "Criar a chave do Google para o login",
       "status": "aberto",
       "unblocks": ["EX-41"],
-      "step": "No Google Cloud, com a conta do Sun: preencher a tela de consentimento (Externo), publicar o app e criar um cliente do tipo Aplicativo da Web com o redirecionamento https://jmwykvyumdgeebaefmkx.supabase.co/auth/v1/callback. Colar o ID e a chave secreta em Supabase > Authentication > Providers > Google. A chave secreta nunca vai no chat nem no repositório."
+      "step": "No Google Cloud, com a conta do Sun: preencher a tela de consentimento (Externo), publicar o app e criar um cliente do tipo Aplicativo da Web com o redirecionamento https://jmwykvyumdgeebaefmkx.supabase.co/auth/v1/callback. Colar o ID e a chave secreta em Supabase > Authentication > Providers > Google. A chave secreta nunca vai no chat nem no repositório. No mesmo projeto, criar um cliente do tipo Android (com.kodaapps.sun) para cada SHA-1: chave de upload, chave do Google Play atual e a anterior."
     }
   ],
   "paused": [
@@ -1482,6 +1482,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-29",
+      "text": "EX-41: no Android, \"Continuar con Google\" abre a escolha de contas do próprio celular, para a versão 10; se o celular não conseguir, abre o navegador. Falta o ID do cliente web do Google e o teste em aparelho real."
+    },
     {
       "date": "2026-12-29",
       "text": "EX-41: botão \"Continuar con Google\" pronto nas telas de entrar e criar conta. Fica escondido até o Google ser ligado no Supabase e então aparece sozinho, sem nova publicação."
