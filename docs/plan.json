@@ -1356,9 +1356,7 @@
       "id": "I-16",
       "title": "Preparar o Play Console para o plano pessoal",
       "status": "aberto",
-      "unblocks": [
-        "EX-47"
-      ],
+      "unblocks": ["EX-47"],
       "step": "Criar o perfil de pagamentos, a assinatura sun_personal (plano básico mensual, ₲ 10.000) e a conta de serviço que deixa o servidor confirmar as compras. Passo a passo em docs/plano-pessoal.md. A chave entra direto nos segredos do Supabase, nunca no chat."
     }
   ],
@@ -1554,6 +1552,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-29",
+      "text": "EX-49: no S21, com os três botões do Android, o card \"Crear cuenta\" ficava meio escondido. O sol agora mede o espaço livre e se ajusta à altura da tela, às barras do celular e ao tamanho da letra. Entra na versão 10."
+    },
     {
       "date": "2026-12-29",
       "text": "EX-49: no Android, com o teclado aberto, a barra de cima das telas de conta passava por cima do relógio e da bateria. Agora ela some atrás de uma faixa com a cor do céu. Entra na versão 10."
