@@ -89,18 +89,23 @@ function detail({ data }: MailNotice): string {
   return [when, turn, data.role, data.label, before].filter(Boolean).join(' · ');
 }
 
+/** What each notice says, for the mail and for the phone. */
+export function noticeItems(notices: MailNotice[]) {
+  const items = notices.map((n) => ({
+    title: TITLES[n.kind]?.(n.data) ?? 'Hay un cambio en tu equipo',
+    body: detail(n),
+    clash: n.clash ? CLASH : '',
+  }));
+  return { items, heading: items.length === 1 ? items[0]!.title : `Tenés ${items.length} avisos` };
+}
+
 /** One mail per person. Amounts stay in the app: a mail can be read by anybody near the phone. */
 export function buildMail({ team, notices }: MailBatch): {
   subject: string;
   text: string;
   html: string;
 } {
-  const items = notices.map((n) => ({
-    title: TITLES[n.kind]?.(n.data) ?? 'Hay un cambio en tu equipo',
-    body: detail(n),
-    clash: n.clash ? CLASH : '',
-  }));
-  const heading = items.length === 1 ? items[0]!.title : `Tenés ${items.length} avisos`;
+  const { items, heading } = noticeItems(notices);
   const footer =
     'Recibís este correo porque sos parte del equipo. Podés apagarlo en Equipos, tocando la campana.';
   const rows = items

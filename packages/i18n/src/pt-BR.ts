@@ -807,6 +807,7 @@ export const ptBR: Catalog = {
   'equipos.noticesToday': 'Hoje',
   'equipos.noticeNew': 'Novo',
   'equipos.noticeBefore': 'antes: {value}',
+  'equipos.pushToggle': 'Avisar neste celular',
   'equipos.emailToggle': 'Avisar também por e-mail',
   'equipos.notice.shift_assigned': 'Você recebeu um plantão',
   'equipos.notice.shift_changed': 'Seu plantão mudou',

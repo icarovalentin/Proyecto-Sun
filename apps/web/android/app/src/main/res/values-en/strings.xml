@@ -11,6 +11,8 @@
     <string name="widget_add_default">Log a shift</string>
     <string name="reminder_channel_name">Shift reminders</string>
     <string name="reminder_channel_desc">Alerts before each shift starts</string>
+    <string name="push_channel_name">Team notices</string>
+    <string name="push_channel_desc">Changes in your team\'s shifts</string>
     <string name="widget_calendar_label">Sun · calendar</string>
     <string name="widget_calendar_desc">The month with your shifts. Tap it to open Sun.</string>
 </resources>

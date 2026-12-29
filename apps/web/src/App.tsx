@@ -28,7 +28,7 @@ import {
   rememberIncomingInvite,
   type InviteIntent,
 } from './equipos/inviteSession';
-import { NoticesProvider, type NoticeTarget } from './equipos/Notices';
+import { NoticesProvider, noticeTarget, type NoticeTarget } from './equipos/Notices';
 import { isValidInviteToken } from './equipos/equiposClient';
 import { initialsFrom } from './ui/names';
 import { useLeaveGuard } from './ui/useLeaveGuard';
@@ -73,6 +73,7 @@ import {
 import { EquiposScreen } from './screens/EquiposScreen';
 import { PersonalPlanScreen } from './plan/PersonalPlanScreen';
 import { PersonalPlanSync } from './plan/PersonalPlanSync';
+import { TeamPushOwner, useOpenedPush } from './push/teamPush';
 import { ReminderScheduler } from './reminders/ReminderScheduler';
 import { useWidgetPinStatus, WidgetOfferSheet } from './widget/WidgetOffer';
 import { useWidgetLaunchRoute, WidgetSync } from './widget/WidgetSync';
@@ -613,6 +614,12 @@ function SunShellRouter({
 
   // V11-5: "Registrar guardia" on the home-screen widget opens the registro screen.
   useWidgetLaunchRoute(navigate, state.ready && !needsOnboarding && !onboardingFlow);
+  // EX-48: a tapped team notice opens its team.
+  useOpenedPush(
+    (notice) => guardLeave(() => navigate('equipos', { notice: noticeTarget(notice) })),
+    authUserId,
+    equiposV2Enabled && state.ready && !needsOnboarding && !onboardingFlow,
+  );
 
   const signupAccount = auth.user?.signupOnboarding ? auth.user.id : null;
   // EX-43: after the first steps and the tutorial, a new account is offered the widget, once.
@@ -1319,6 +1326,7 @@ export function SunApp({
       <ReminderScheduler />
       <WidgetSync />
       <PersonalPlanSync />
+      <TeamPushOwner />
     </SunProvider>
   );
 }

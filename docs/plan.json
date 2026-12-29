@@ -835,6 +835,14 @@
       "status": "andamento"
     },
     {
+      "id": "EX-48",
+      "phase": "EX",
+      "title": "Avisos do Equipos como notificação no celular",
+      "what": "Pedido do Icaro em 29/12: os mesmos avisos do sino chegam como notificação no Android, também com o app fechado, só para a pessoa de quem o aviso trata. Tocar abre a equipe no dia certo. Liga e desliga no sino, por celular. Sair da conta ou apagá-la para os avisos naquele aparelho. A entrega usa o Firebase, grátis, no projeto Google do Sun. O texto não leva valores.",
+      "doneWhen": "na versão 10, com o app fechado, atribuir uma guardia em um celular mostra o aviso em outro, e sair da conta para os avisos.",
+      "status": "andamento"
+    },
+    {
       "id": "EX-49",
       "phase": "EX",
       "title": "Novas telas de entrada, com sol interativo e gestos",
@@ -1552,6 +1560,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-29",
+      "text": "EX-48 (pedido do Icaro): os avisos do Equipos passam a chegar como notificação no celular Android, também com o app fechado, com um botão para ligar e desligar no sino. Chega com a versão 10. Antes de enviar a versão 10, a ficha \"Segurança dos dados\" da Play Console precisa declarar o identificador de instalação do Firebase."
+    },
     {
       "date": "2026-12-29",
       "text": "EX-49: no S21, com os três botões do Android, o card \"Crear cuenta\" ficava meio escondido. O sol agora mede o espaço livre e se ajusta à altura da tela, às barras do celular e ao tamanho da letra. Entra na versão 10."
