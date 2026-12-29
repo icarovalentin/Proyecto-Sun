@@ -1317,9 +1317,9 @@
     {
       "id": "I-15",
       "title": "Criar a chave do Google para o login",
-      "status": "aberto",
+      "status": "resolvido",
       "unblocks": ["EX-41"],
-      "step": "No Google Cloud, com a conta do Sun: preencher a tela de consentimento (Externo), publicar o app e criar um cliente do tipo Aplicativo da Web com o redirecionamento https://jmwykvyumdgeebaefmkx.supabase.co/auth/v1/callback. Colar o ID e a chave secreta em Supabase > Authentication > Providers > Google. A chave secreta nunca vai no chat nem no repositório. No mesmo projeto, criar um cliente do tipo Android (com.kodaapps.sun) para cada SHA-1: chave de upload, chave do Google Play atual e a anterior."
+      "step": "Feito em 29/12: projeto, tela de consentimento, cliente do site e os três clientes do Android. O Icaro colou a chave secreta no Supabase e salvou. A chave secreta nunca vai no chat nem no repositório."
     }
   ],
   "paused": [
@@ -1514,6 +1514,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-29",
+      "text": "EX-41: Google ligado no Supabase; o botão \"Continuar con Google\" já aparece no site e abre a escolha de contas. O ID público está no app Android, para a versão 10. Falta testar a entrada com contas reais."
+    },
     {
       "date": "2026-12-29",
       "text": "EX-46: guardias no mesmo horário em instituições diferentes pedem dois avisos antes de guardar e deixam um aviso fixo acima do calendário até o dia passar. Na mesma instituição continua bloqueado. Equipos e calendário pessoal nunca coincidem, também quando o administrador atribui (migration team_personal_clash)."

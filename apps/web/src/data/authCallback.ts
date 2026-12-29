@@ -7,7 +7,8 @@ export const ANDROID_AUTH_REDIRECT = 'com.kodaapps.sun://auth/callback';
  * Supabase. It is public (only its secret is not). While empty, the Android app signs in with
  * Google through the browser.
  */
-export const GOOGLE_WEB_CLIENT_ID = '';
+export const GOOGLE_WEB_CLIENT_ID =
+  '981674466445-ja26oqae7upt4kq7vk20ua3hnagkkdk0.apps.googleusercontent.com';
 
 /** What the Android app answers when the person closes the account chooser. */
 export const GOOGLE_CANCELED = 'CANCELED';
