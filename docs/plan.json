@@ -819,6 +819,14 @@
       "status": "andamento"
     },
     {
+      "id": "EX-46",
+      "phase": "EX",
+      "title": "Choque de horário: outra instituição avisa duas vezes, Equipos nunca",
+      "what": "Pedido do Icaro em 29/12: na mesma instituição, dois horários iguais continuam bloqueados; em outra instituição o app avisa duas vezes antes de guardar e deixa um aviso fixo acima do calendário até o dia passar; guardia de Equipos e pessoal nunca coincidem, também quando o administrador atribui.",
+      "doneWhen": "no ar na web e a versão nova do Android enviada ao teste.",
+      "status": "andamento"
+    },
+    {
       "id": "V11-1",
       "phase": "V11",
       "title": "Lembretes 24, 12 e 2 h antes",
@@ -975,7 +983,7 @@
     {
       "id": "R7",
       "title": "Conflitos",
-      "desc": "Horários sobrepostos não são salvos. Outra guardia no mesmo dia sem sobrepor gera só aviso.",
+      "desc": "Horários sobrepostos na mesma instituição não são salvos, nem entre Equipos e o calendário pessoal. Em outra instituição, dois avisos antes de guardar e um aviso fixo acima do calendário. Outra guardia no mesmo dia sem sobrepor gera só aviso.",
       "example": null,
       "ask": null,
       "status": "testada"
@@ -1506,6 +1514,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-29",
+      "text": "EX-46: guardias no mesmo horário em instituições diferentes pedem dois avisos antes de guardar e deixam um aviso fixo acima do calendário até o dia passar. Na mesma instituição continua bloqueado. Equipos e calendário pessoal nunca coincidem, também quando o administrador atribui (migration team_personal_clash)."
+    },
     {
       "date": "2026-12-29",
       "text": "EX-45: o app Android passa a mostrar as telas da versão instalada logo depois de atualizar, com ou sem internet. Vale a partir da versão 10; falta testar a atualização da versão 9 em um emulador ou celular."

@@ -498,7 +498,12 @@ function NoticesSheet({
                 {...noticeText(t, n)}
                 onClick={() => onOpenTarget(noticeTarget(n))}
               >
-                <ClashBanner t={t} slots={clashes} margin="6px 0px 0px" />
+                <ClashBanner
+                  t={t}
+                  slots={clashes}
+                  way={n.kind === 'swap_requested' ? 'clash.wayPersonal' : 'clash.wayTeamMine'}
+                  margin="6px 0px 0px"
+                />
               </NoticeCard>
             );
           })}

@@ -1889,7 +1889,14 @@ export function EquiposScreen({
         />
       )}
 
-      {clashSlots && <ClashDialog t={t} slots={clashSlots} onClose={() => setClashSlots(null)} />}
+      {clashSlots && (
+        <ClashDialog
+          t={t}
+          slots={clashSlots}
+          way="clash.wayPersonal"
+          onClose={() => setClashSlots(null)}
+        />
+      )}
 
       {teamsOpen && snapshot && activeTeam && (
         <TeamsSheet

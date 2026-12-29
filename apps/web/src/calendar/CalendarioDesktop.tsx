@@ -72,6 +72,8 @@ export interface CalendarioDesktopProps {
   onBatch: (b: Batch) => void;
   emptyNext: { title: string; sub: string; onClick: () => void };
   noDebts: string;
+  /** Guardias at the same time: always above the month. */
+  pinned?: ReactNode;
   children?: ReactNode;
 }
 
@@ -204,6 +206,7 @@ export function CalendarioDesktop(p: CalendarioDesktopProps) {
               </button>
             ))}
           </div>
+          {p.pinned}
         </div>
 
         <div

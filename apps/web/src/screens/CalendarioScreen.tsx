@@ -80,7 +80,16 @@ import type { CalendarCell } from '../calendar/calendarModel';
 import { calendarTeamShifts, withTeamShifts } from '../equipos/calendarTeamShifts';
 import { TeamShiftCards } from '../equipos/TeamShiftCards';
 import { NoticeBell } from '../equipos/Notices';
-import { clashesWith, personalSlots, rangeOfTimes, slotText, teamSlots } from '../equipos/clashes';
+import { ClashDialog, ClashPinned } from '../equipos/ClashNotice';
+import {
+  blockingClashes,
+  clashesWith,
+  ongoingClashes,
+  personalSlots,
+  rangeOfTimes,
+  teamSlots,
+  type BusySlot,
+} from '../equipos/clashes';
 import { useMyTeamShifts } from '../equipos/useMyTeamShifts';
 
 /** "07:00", "19:00" → "07–19"; minutes stay when they matter ("07:30–19:00"). */
@@ -221,7 +230,9 @@ export function CalendarioScreen({
   const [pendingMove, setPendingMove] = useState<{
     guardia: Guardia;
     targetDate: IsoDate;
+    acceptClash: boolean;
   } | null>(null);
+  const [clash, setClash] = useState<{ slots: BusySlot[]; accept?: () => void } | null>(null);
   const [moveBusy, setMoveBusy] = useState(false);
   const [paintMode, setPaintMode] = useState(false);
   const [paintedDates, setPaintedDates] = useState<IsoDate[]>([]);
@@ -273,6 +284,7 @@ export function CalendarioScreen({
   useEffect(() => {
     setMovingGuardiaId(null);
     setPendingMove(null);
+    setClash(null);
     setPaintMode(false);
     setPaintedDates([]);
     lastEmptyTapRef.current = null;
@@ -474,6 +486,24 @@ export function CalendarioScreen({
     };
   }, [batches, period, t]);
 
+  const busySlots = useMemo(
+    () => [...personalSlots(guardias, institutions), ...teamSlots(myTeamShifts)],
+    [guardias, institutions, myTeamShifts],
+  );
+  const clashesNow = useMemo(() => ongoingClashes(busySlots, today), [busySlots, today]);
+
+  /**
+   * Whether that time is taken. It opens the warnings, and `retry` runs once both are accepted; the
+   * same institution or a team offers no way on.
+   */
+  const asksAboutClash = (g: Guardia, date: IsoDate, retry: () => void): boolean => {
+    const slots = clashesWith([rangeOfTimes(date, g.start, g.end)], busySlots, g.id);
+    if (slots.length === 0) return false;
+    const blocks = blockingClashes(slots, g.institutionId);
+    setClash(blocks.length > 0 ? { slots: blocks } : { slots, accept: retry });
+    return true;
+  };
+
   const requestMove = (guardiaId: string, targetDate: IsoDate) => {
     setLockAlert(null);
     const g = guardias.find((item) => item.id === guardiaId);
@@ -484,17 +514,11 @@ export function CalendarioScreen({
       return;
     }
     setMovingGuardiaId(null);
-    const taken = clashesWith(
-      [rangeOfTimes(targetDate, g.start, g.end)],
-      [...personalSlots(guardias, institutions), ...teamSlots(myTeamShifts)],
-      g.id,
-    )[0];
-    if (taken) {
-      setLockAlert(`${t.t('error.guardia.overlap')} ${slotText(t, taken)}`);
-      return;
-    }
-    setSelectedDate(null);
-    setPendingMove({ guardia: g, targetDate });
+    const confirm = (acceptClash: boolean) => {
+      setSelectedDate(null);
+      setPendingMove({ guardia: g, targetDate, acceptClash });
+    };
+    if (!asksAboutClash(g, targetDate, () => confirm(true))) confirm(false);
   };
 
   /** Touch: hold a day, drag its guardia to another day and let go (then confirm as usual). */
@@ -533,7 +557,7 @@ export function CalendarioScreen({
     setMoveBusy(true);
     setLockAlert(null);
     try {
-      const result = await store.moveGuardia(move.guardia.id, move.targetDate);
+      const result = await store.moveGuardia(move.guardia.id, move.targetDate, move.acceptClash);
       if (isSessionCurrent && !isSessionCurrent()) return;
       setUndoState(result);
       setSelectedDate(null);
@@ -559,15 +583,17 @@ export function CalendarioScreen({
     }
   };
 
-  const handleUndo = async () => {
+  const handleUndo = async (acceptClash = false) => {
     if (!undoState || undoBusyRef.current) return;
+    const { before } = undoState;
+    if (!acceptClash && asksAboutClash(before, before.date, () => void handleUndo(true))) return;
     undoBusyRef.current = true;
     setUndoBusy(true);
     setLockAlert(null);
     const revisionAtStart = navigationRevision.current;
     const periodAtStart = period;
     try {
-      await store.restoreGuardia(undoState.before, undoState.after);
+      await store.restoreGuardia(undoState.before, undoState.after, undefined, acceptClash);
       if (isSessionCurrent && !isSessionCurrent()) return;
       if (
         calendarMounted.current &&
@@ -597,13 +623,21 @@ export function CalendarioScreen({
     }
   };
 
-  const handleUndoDelete = async () => {
+  const handleUndoDelete = async (acceptClash = false) => {
     if (!deletedUndo || undoBusyRef.current) return;
+    const { before } = deletedUndo;
+    if (!acceptClash && asksAboutClash(before, before.date, () => void handleUndoDelete(true)))
+      return;
     undoBusyRef.current = true;
     setUndoBusy(true);
     setLockAlert(null);
     try {
-      await store.restoreGuardia(deletedUndo.before, deletedUndo.deleted, deletedUndo.expiresAt);
+      await store.restoreGuardia(
+        deletedUndo.before,
+        deletedUndo.deleted,
+        deletedUndo.expiresAt,
+        acceptClash,
+      );
       if (isSessionCurrent && !isSessionCurrent()) return;
       clearDeleted(deletedUndo);
     } catch (err) {
@@ -1484,6 +1518,22 @@ export function CalendarioScreen({
         </div>
       )}
 
+      {clash && (
+        <ClashDialog
+          t={t}
+          slots={clash.slots}
+          way="clash.wayTeam"
+          onAccept={
+            clash.accept &&
+            (() => {
+              setClash(null);
+              clash.accept?.();
+            })
+          }
+          onClose={() => setClash(null)}
+        />
+      )}
+
       {pendingMove && (
         <SolDialog
           icon="cal"
@@ -1548,10 +1598,25 @@ export function CalendarioScreen({
     isDesktop ? CAL_DESKTOP_CELL_LIMITS : CAL_CELL_LIMITS,
   );
 
+  // The only notice above the month (Icaro, 2026-12-29): it stays until that day passes.
+  const pinnedClash = clashesNow.length > 0 && (
+    <ClashPinned
+      t={t}
+      clashes={clashesNow}
+      onOpen={({ date }) => {
+        setFilterInstitutionId(null);
+        setPeriod(periodOf(date));
+        setSelectedDate(date);
+        setLockAlert(null);
+      }}
+    />
+  );
+
   if (isDesktop) {
     return (
       <>
         <CalendarioDesktop
+          pinned={pinnedClash}
           t={t}
           monthName={monthName}
           period={period}
@@ -1642,6 +1707,7 @@ export function CalendarioScreen({
       <div className="sol-cal-layout">
         <section style={{ padding: '14px 20px 0px' }}>
           {titleRow}
+          {pinnedClash}
           <p
             style={{
               margin: '8px 0px 0px',
@@ -1875,6 +1941,7 @@ export function CalendarioScreen({
               </button>
             ))}
         </aside>
+        {pinnedClash}
       </div>
 
       {/* Calendar body: 7-col grid, legend and institution pills */}
