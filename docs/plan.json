@@ -795,6 +795,14 @@
       "status": "andamento"
     },
     {
+      "id": "EX-43",
+      "phase": "EX",
+      "title": "Oferecer o widget ao criar a conta",
+      "what": "Pedido do Icaro em 29/12: no Android, depois do tutorial da conta nova, o app mostra o widget e oferece colocá-lo na tela inicial; o celular abre a janela dele e a pessoa só confirma. Onde o celular não abre essa janela, aparecem os passos à mão. Quem disser \"Ahora no\" encontra a opção em Ajustes.",
+      "doneWhen": "testado em um celular e enviado na versão 10 do Android.",
+      "status": "andamento"
+    },
+    {
       "id": "V11-1",
       "phase": "V11",
       "title": "Lembretes 24, 12 e 2 h antes",
@@ -1482,6 +1490,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-29",
+      "text": "EX-43: conta nova no Android recebe, depois do tutorial, a oferta de colocar o widget na tela inicial com um toque; também fica em Ajustes. Vale a partir da versão 10; falta testar em um celular."
+    },
     {
       "date": "2026-12-29",
       "text": "EX-41: no Android, \"Continuar con Google\" abre a escolha de contas do próprio celular, para a versão 10; se o celular não conseguir, abre o navegador. Falta o ID do cliente web do Google e o teste em aparelho real."

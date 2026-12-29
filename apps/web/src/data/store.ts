@@ -255,6 +255,8 @@ export interface DevicePrefs {
   monthlyGoal: Amount | null;
   onboardingDone: boolean;
   gestureDemoDone: boolean;
+  /** EX-43: the home-screen widget was already offered on this phone. */
+  widgetOfferDone: boolean;
   gestureLongPressMs?: number;
 }
 
@@ -274,6 +276,7 @@ const DEFAULT_PREFS: DevicePrefs = {
   monthlyGoal: null,
   onboardingDone: false,
   gestureDemoDone: false,
+  widgetOfferDone: false,
 };
 
 /** Keeps persisted settings inside the three-value theme contract. */

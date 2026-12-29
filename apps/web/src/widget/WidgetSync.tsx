@@ -5,10 +5,20 @@ import type { AppRoute } from '../routes';
 import { useNowMinute } from '../reminders/ReminderScheduler';
 import { buildWidgetData, type WidgetData } from './widgetModel';
 
+export interface WidgetPinStatus {
+  /** The launcher can add the widget from inside the app. */
+  supported: boolean;
+  /** Sun widgets already on the home screen. */
+  count: number;
+}
+
 /** SunWidgetPlugin.java: keeps the widget's data and the route a widget tap asked for. */
 export interface SunWidgetPluginApi {
   update(options: { data: WidgetData }): Promise<void>;
   takeLaunchRoute(): Promise<{ route: string | null }>;
+  pinStatus?(): Promise<WidgetPinStatus>;
+  /** Opens Android's "add widget" window. `notShown`: the phone did not open it. */
+  requestPin?(): Promise<{ result: 'added' | 'dismissed' | 'notShown' }>;
 }
 
 let plugin: SunWidgetPluginApi | null | undefined;

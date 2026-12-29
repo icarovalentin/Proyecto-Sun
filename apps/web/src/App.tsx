@@ -72,6 +72,7 @@ import {
 } from './screens/DatosScreens';
 import { EquiposScreen } from './screens/EquiposScreen';
 import { ReminderScheduler } from './reminders/ReminderScheduler';
+import { useWidgetPinStatus, WidgetOfferSheet } from './widget/WidgetOffer';
 import { useWidgetLaunchRoute, WidgetSync } from './widget/WidgetSync';
 import type { PeriodFilter } from './finanzas/finanzasModel';
 import { FinanzasScreen } from './screens/FinanzasScreen';
@@ -612,6 +613,13 @@ function SunShellRouter({
   useWidgetLaunchRoute(navigate, state.ready && !needsOnboarding && !onboardingFlow);
 
   const signupAccount = auth.user?.signupOnboarding ? auth.user.id : null;
+  // EX-43: after the first steps and the tutorial, a new account is offered the widget, once.
+  const offerWidget =
+    signupAccount !== null &&
+    state.ready &&
+    state.prefs.gestureDemoDone &&
+    !state.prefs.widgetOfferDone;
+  const widgetPin = useWidgetPinStatus(offerWidget);
   const hasGuardiaHistory = state.guardias.length > 0 || state.deletedGuardias.length > 0;
   useEffect(() => {
     if (!signupAccount || !state.ready || !hasGuardiaHistory || state.signupProgress === 'done')
@@ -1178,6 +1186,11 @@ function SunShellRouter({
               onDismiss={() => void store.savePrefs({ installTipDismissed: true })}
             />
           )}
+        {offerWidget && widgetPin?.count === 0 && route === 'calendario' && !demoOpen && (
+          <WidgetOfferSheet
+            onClose={() => void store.savePrefs({ widgetOfferDone: true }).catch(() => {})}
+          />
+        )}
         <PdfReadySheet t={t} />
         {demoOpen && (
           <GestureDemoOverlay
