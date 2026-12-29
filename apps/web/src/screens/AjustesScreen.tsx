@@ -9,6 +9,7 @@ import { DISPLAY, PATH, Svg, circleBtn, eyebrow } from '../ui/sol';
 import { PRIVACY_POLICY_URL } from '../legal';
 import { useOnline } from '../ui/useOnline';
 import { ReminderSwitches } from '../reminders/RemindersSettings';
+import { WidgetSettingsRow } from '../widget/WidgetOffer';
 
 export interface AjustesScreenProps {
   onNavigate: (route: AppRoute) => void;
@@ -280,6 +281,7 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
         <div style={group}>
           <ReminderSwitches />
         </div>
+        <WidgetSettingsRow />
       </section>
 
       <section style={sec}>

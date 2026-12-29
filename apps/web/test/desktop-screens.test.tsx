@@ -73,6 +73,7 @@ const BASE_PREFS: DevicePrefs = {
   monthlyGoal: null,
   onboardingDone: true,
   gestureDemoDone: false,
+  widgetOfferDone: false,
   installTipDismissed: false,
 };
 
