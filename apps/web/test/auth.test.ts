@@ -128,6 +128,7 @@ function nativeBridge(url?: string) {
     bridge: {
       getCallback: vi.fn().mockResolvedValue({ url }),
       openBrowser: vi.fn().mockResolvedValue(undefined),
+      openMail: vi.fn().mockResolvedValue(undefined),
       addListener: vi.fn(async (_event: 'callback', handler: typeof callback) => {
         callback = handler;
         return { remove };
@@ -495,6 +496,7 @@ describe('Android and web authentication callbacks', () => {
         return { url: queue[0] };
       }),
       openBrowser: vi.fn().mockResolvedValue(undefined),
+      openMail: vi.fn().mockResolvedValue(undefined),
       addListener: vi.fn(async (_event: 'callback', fn: (event: { url?: string }) => void) => {
         listener = fn;
         return { remove: vi.fn().mockResolvedValue(undefined) };
@@ -580,6 +582,7 @@ describe('Android and web authentication callbacks', () => {
         return { url: queue[0] };
       }),
       openBrowser: vi.fn().mockResolvedValue(undefined),
+      openMail: vi.fn().mockResolvedValue(undefined),
       addListener: vi.fn(async () => ({ remove: vi.fn().mockResolvedValue(undefined) })),
     };
 
@@ -628,6 +631,7 @@ describe('Android and web authentication callbacks', () => {
         return { url: queue[0] };
       }),
       openBrowser: vi.fn().mockResolvedValue(undefined),
+      openMail: vi.fn().mockResolvedValue(undefined),
       addListener: vi.fn(async () => ({ remove: vi.fn().mockResolvedValue(undefined) })),
     };
 

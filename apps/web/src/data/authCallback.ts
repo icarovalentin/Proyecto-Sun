@@ -4,6 +4,8 @@ export const ANDROID_AUTH_REDIRECT = 'com.kodaapps.sun://auth/callback';
 
 interface SunAuthPlugin {
   openBrowser(options: { url: string }): Promise<void>;
+  /** Opens the Gmail app, or the phone's mail app without it; rejects when there is neither. */
+  openMail(): Promise<void>;
   getCallback(): Promise<{ url?: string }>;
   ackCallback?(options: { url: string }): Promise<{ url?: string } | void>;
   addListener(

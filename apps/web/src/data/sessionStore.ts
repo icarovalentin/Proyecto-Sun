@@ -24,6 +24,10 @@
  * - People already signed in keep their session: the first time a key is read, its value is copied
  *   from localStorage once, with a "copied" flag in the same transaction; localStorage is never
  *   read for that key again.
+ * - The one-time PKCE verifiers the SDK keeps next to the session (keys ending in `-code-verifier`)
+ *   are not a session: asking for a password or confirmation link always saves the new one. Under
+ *   the refresh rule a restarted app dropped it, kept the verifier of an older request, and a valid
+ *   link was refused as expired (Icaro, 29/12).
  * - If IndexedDB cannot be used, no session is read (never the old one from localStorage) and
  *   signing in fails with a message; the app still works without an account.
  */
@@ -46,6 +50,7 @@ const PENDING_DB = 'sun-auth-pending';
 const STORE = 'kv';
 const PENDING_CACHE = 'sun-auth-pending';
 const PENDING_URL = '/__sun/session-removal-pending';
+const isVerifier = (key: string) => key.endsWith('-code-verifier');
 const RETRY_WAITS_MS = [0, 60, 250];
 const valueKey = (key: string) => `session:${key}`;
 const copiedKey = (key: string) => `copied:${key}`;
@@ -377,7 +382,7 @@ export function durableSessionStorage(
 
     async setItem(key: string, value: string): Promise<void> {
       if (!filter(value)) return;
-      const signIn = signIns > 0;
+      const signIn = signIns > 0 || isVerifier(key);
       if (signIn) {
         // A sign-in waits for a sign-out in progress on this tab, then saves.
         await signOutDone;
@@ -415,7 +420,7 @@ export function durableSessionStorage(
       // During a sign-out the removal always happens; otherwise (the SDK dropping a session whose
       // refresh failed) only if nothing was saved since this tab read it.
       const signOut = signOuts > 0;
-      if (!signOut && !seen.has(key)) return;
+      if (!signOut && !isVerifier(key) && !seen.has(key)) return;
       const onlyAt = signOut ? undefined : seen.get(key);
       try {
         await removeNow(key, onlyAt);
