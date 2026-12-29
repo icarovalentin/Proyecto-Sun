@@ -7125,7 +7125,7 @@ html.sun-offline .sol-main,
 html.sun-offline .sol-main.sol-main--fullscreen,
 html.sun-offline .sol-main.sol-main--bare {
   padding-bottom: max(
-    var(--sun-offline-room, 180px),
+    calc(var(--sun-offline-room, 184px) + env(safe-area-inset-bottom, 0px)),
     calc(128px + env(safe-area-inset-bottom, 0px))
   );
   /* The "Sin conexión" label sits 22 px from the top and is 28 px tall: the page starts below it,

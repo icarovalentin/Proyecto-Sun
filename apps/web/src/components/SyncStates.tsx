@@ -7,8 +7,8 @@ import { eyebrow } from '../ui/sol';
 
 const SKELETON_CELLS = Array.from({ length: 35 }, (_, i) => i);
 
-/** Distance from the bottom of the screen to the offline toast's lower edge. */
-const OFFLINE_TOAST_BOTTOM = 102;
+/** From the bottom safe area to the offline toast's lower edge, above the round Calendario button. */
+const OFFLINE_TOAST_BOTTOM = 120;
 /** Gap kept between the last item of a page and the toast. */
 const OFFLINE_TOAST_GAP = 12;
 const OFFLINE_TOAST_MIN_HEIGHT = 52;
@@ -91,7 +91,7 @@ export function OfflineBanner({ pendingChanges, t }: { pendingChanges: number; t
           position: 'fixed',
           left: 14,
           right: 14,
-          bottom: OFFLINE_TOAST_BOTTOM,
+          bottom: `calc(${OFFLINE_TOAST_BOTTOM}px + env(safe-area-inset-bottom, 0px))`,
           maxWidth: 480,
           marginInline: 'auto',
           minHeight: OFFLINE_TOAST_MIN_HEIGHT,
