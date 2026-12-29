@@ -26,17 +26,15 @@ const g = (date: string, start: string, end = '07:00') => ({
 const now = startMinute('2026-12-18', '10:00');
 
 describe('V11-1 scheduler', () => {
-  it('says how long is left, in es-PY', () => {
+  it('says when the guardia starts, true even if delivered late', () => {
     const far = planReminders({
       guardias: [g('2026-12-20', '19:00')],
       institutions: inst,
       nowMinute: now,
     });
-    expect(buildScheduledReminders(far.scheduled, t).map((r) => r.title)).toEqual([
-      'Guardia en 24 horas',
-      'Guardia en 12 horas',
-      'Guardia en 2 horas',
-    ]);
+    expect(buildScheduledReminders(far.scheduled, t).map((r) => r.title)).toEqual(
+      Array(3).fill('Guardia: dom 20 dic, 19:00'),
+    );
 
     const plan = planReminders({
       guardias: [g('2026-12-18', '19:00')],
@@ -44,7 +42,7 @@ describe('V11-1 scheduler', () => {
       nowMinute: now,
     });
     const [r] = buildScheduledReminders(plan.scheduled, t);
-    expect(r?.title).toBe('Guardia en 2 horas');
+    expect(r?.title).toBe('Guardia: vie 18 dic, 19:00');
     expect(r?.body).toBe('IPS Ingavi · 19:00 → 07:00');
     expect(r?.at).toBe(new Date(2026, 11, 18, 17, 0).getTime());
   });

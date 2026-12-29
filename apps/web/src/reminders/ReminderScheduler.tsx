@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { planReminders, type PlannedReminder } from '@sun/core';
+import { planReminders, type IsoDate, type PlannedReminder } from '@sun/core';
 import type { Translator } from '@sun/i18n';
 import { useSun } from '../data/SunContext';
 import { calendarTeamShifts } from '../equipos/calendarTeamShifts';
@@ -53,6 +53,11 @@ export function useReminderPermission(
   return [permission, refresh, loaded];
 }
 
+/** "vie 18 dic" */
+export function shortDay(t: Translator, date: IsoDate): string {
+  return t.date(date, { weekday: 'short', day: 'numeric', month: 'short' }).replace(/[.,]/g, '');
+}
+
 /** Turns planned reminders into what the platform shows. */
 export function buildScheduledReminders(
   planned: readonly PlannedReminder[],
@@ -61,7 +66,8 @@ export function buildScheduledReminders(
   return planned.map((r) => ({
     id: r.id,
     at: epochMsOfCivilMinute(r.fireMinute),
-    title: t.t('reminders.notifTitle', { hours: r.leadMinutes / 60 }),
+    // Android may deliver late, so the title says when it starts, never how long is left.
+    title: t.t('reminders.notifTitle', { day: shortDay(t, r.date), start: r.start }),
     body: t.t('reminders.notifBody', {
       inst: r.institutionName || t.t('reminders.unknownInst'),
       start: r.start,

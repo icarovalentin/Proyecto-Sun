@@ -17,6 +17,11 @@ import org.json.JSONArray;
  * data URI, so an old alarm is a different identity and is cancelled selectively. Claiming a
  * fired reminder and posting its notification happen under the same lock as a sync or account
  * switch, so the old account cannot be shown after the new account replaced the list.
+ *
+ * <p>Sun asks for no exact-alarm permission (Google Play reviews who may use it), and Android
+ * may hold a plain inexact alarm for an hour. So each reminder arms two alarms for the same
+ * time: one with a 10-minute window, on time while the phone is in use but held back in Doze,
+ * and one allowed in Doze. The first to fire claims the reminder and cancels the other.
  */
 final class SunReminderStore {
     static final String EXTRA_ID = "sun.reminder.id";
@@ -28,6 +33,10 @@ final class SunReminderStore {
     private static final String PREFS = "sun_reminders";
     private static final String TAG = "SunReminderStore";
     private static final String ACTION_REMINDER = "com.kodaapps.sun.REMINDER";
+    /** The same reminder's alarm with a short window; another action is another identity. */
+    private static final String ACTION_REMINDER_WINDOW = "com.kodaapps.sun.REMINDER_WINDOW";
+    /** The shortest window Android 12 and later accept. */
+    private static final long WINDOW_MS = 10L * 60 * 1000;
     /** Serializes every read-modify-write even when the plugin and receiver run at once. */
     private static final Object LOCK = new Object();
 
@@ -65,6 +74,7 @@ final class SunReminderStore {
         synchronized (LOCK) {
             SunReminderLedger.Claim claim = ledger(context).claim(id, owner, generation);
             if (claim.entry == null) return;
+            cancelAlarms(context.getApplicationContext(), claim.entry);
             if (!claim.saved) {
                 Log.w(
                         TAG,
@@ -108,45 +118,26 @@ final class SunReminderStore {
                                 (AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
                         if (manager == null) return;
                         PendingIntent pending = pending(app, entry);
-                        try {
-                            if (exact) {
+                        if (exact) {
+                            try {
                                 manager.setExactAndAllowWhileIdle(
                                         AlarmManager.RTC_WAKEUP, entry.at, pending);
-                            } else {
-                                // Inexact needs no special permission and is Play-compatible.
-                                manager.setAndAllowWhileIdle(
-                                        AlarmManager.RTC_WAKEUP, entry.at, pending);
+                                return;
+                            } catch (SecurityException ex) {
+                                // Exact access can be revoked between the check and the call.
                             }
-                        } catch (SecurityException ex) {
-                            // Exact access can be revoked between the check and the call.
-                            manager.setAndAllowWhileIdle(
-                                    AlarmManager.RTC_WAKEUP, entry.at, pending);
                         }
+                        manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, entry.at, pending);
+                        manager.setWindow(
+                                AlarmManager.RTC_WAKEUP,
+                                entry.at,
+                                WINDOW_MS,
+                                windowPending(app, entry, PendingIntent.FLAG_UPDATE_CURRENT));
                     }
 
                     @Override
                     public void cancel(SunReminderEntry entry) {
-                        AlarmManager manager =
-                                (AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
-                        if (manager == null) return;
-                        PendingIntent pending = existingPending(app, entry);
-                        if (pending != null) {
-                            manager.cancel(pending);
-                            pending.cancel();
-                        }
-                        // Alarms armed by the previous app version had no data URI; cancel that
-                        // legacy identity too so upgrading does not leave old alarms behind.
-                        PendingIntent legacy =
-                                PendingIntent.getBroadcast(
-                                        app,
-                                        entry.id,
-                                        baseIntent(app),
-                                        PendingIntent.FLAG_NO_CREATE
-                                                | PendingIntent.FLAG_IMMUTABLE);
-                        if (legacy != null) {
-                            manager.cancel(legacy);
-                            legacy.cancel();
-                        }
+                        cancelAlarms(app, entry);
                     }
                 };
         return new SunReminderLedger(
@@ -158,6 +149,27 @@ final class SunReminderStore {
                         return System.currentTimeMillis();
                     }
                 });
+    }
+
+    private static void cancelAlarms(Context app, SunReminderEntry entry) {
+        AlarmManager manager = (AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
+        if (manager == null) return;
+        // Alarms armed by the first app versions had no data URI; cancel that legacy identity too
+        // so upgrading does not leave old alarms behind.
+        PendingIntent legacy =
+                PendingIntent.getBroadcast(
+                        app,
+                        entry.id,
+                        baseIntent(app),
+                        PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent[] armed = {
+            existingPending(app, entry), existingWindowPending(app, entry), legacy
+        };
+        for (PendingIntent pending : armed) {
+            if (pending == null) continue;
+            manager.cancel(pending);
+            pending.cancel();
+        }
     }
 
     private static Intent baseIntent(Context context) {
@@ -198,5 +210,17 @@ final class SunReminderStore {
                 requestCode(entry),
                 intentFor(context, entry),
                 PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    static PendingIntent existingWindowPending(Context context, SunReminderEntry entry) {
+        return windowPending(context, entry, PendingIntent.FLAG_NO_CREATE);
+    }
+
+    private static PendingIntent windowPending(Context context, SunReminderEntry entry, int flag) {
+        return PendingIntent.getBroadcast(
+                context,
+                requestCode(entry),
+                intentFor(context, entry).setAction(ACTION_REMINDER_WINDOW),
+                flag | PendingIntent.FLAG_IMMUTABLE);
     }
 }

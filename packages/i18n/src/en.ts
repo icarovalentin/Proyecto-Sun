@@ -313,7 +313,7 @@ export const en: Catalog = {
     'Notifications are blocked. Allow Sun reminders in the device settings.',
   'reminders.permUnsupportedAndroid':
     'This device does not support Sun reminders. Your preference is saved for a compatible device.',
-  'reminders.notifTitle': 'Shift in {hours} hours',
+  'reminders.notifTitle': 'Shift: {day}, {start}',
   'reminders.notifBody': '{inst} · {start} → {end}',
   'reminders.unknownInst': 'Shift',
   'widget.next': 'NEXT SHIFT',

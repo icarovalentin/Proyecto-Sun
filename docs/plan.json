@@ -806,7 +806,7 @@
       "id": "V11-1",
       "phase": "V11",
       "title": "Lembretes 24, 12 e 2 h antes",
-      "what": "Pedido do Icaro em 29/12: cada guardia avisa 24, 12 e 2 horas antes, já ligado de fábrica. No app só dá para ativar ou desativar; o horário silencioso saiu. Vale também para as guardias de Equipos, e o app Android pede a permissão sozinho uma vez, quando existe a primeira guardia. O aviso é reprogramado ao editar ou mover. Inclui a correção que preserva a entrega atrasada no Android (PR 298). Falta testar em aparelho real, com a versão 10 do Android.",
+      "what": "Pedido do Icaro em 29/12: cada guardia avisa 24, 12 e 2 horas antes, já ligado de fábrica. No app só dá para ativar ou desativar; o horário silencioso saiu. Vale também para as guardias de Equipos, e o app Android pede a permissão sozinho uma vez, quando existe a primeira guardia. O aviso é reprogramado ao editar ou mover. Inclui a correção que preserva a entrega atrasada no Android (PR 298). No emulador, em 29/12, os avisos chegaram com 1 hora de atraso; agora cada aviso usa dois alarmes, sem pedir a permissão de alarme exato, e o texto diz quando a guardia começa. Falta testar em aparelho real, com a versão 10 do Android.",
       "doneWhen": "na versão nova do Android, os três avisos tocam no celular e mover uma guardia muda os avisos.",
       "status": "andamento"
     },
@@ -2870,6 +2870,10 @@
     {
       "date": "2026-12-29",
       "text": "V11-1 (pedido do Icaro): cada guardia avisa 24, 12 e 2 horas antes, ligado por padrão e só com ativar ou desativar. Vale também para as guardias de Equipos. O horário silencioso saiu. No Android chega com a versão 10."
+    },
+    {
+      "date": "2026-12-29",
+      "text": "V11-1: no emulador os avisos chegavam até 1 hora depois. No Android 12 ou mais novo, com o celular em uso, passam a ter uma janela de 10 minutos; com ele parado, o sistema ainda pode atrasar. O texto agora diz o dia e a hora da guardia, para nunca ficar errado."
     }
   ]
 }

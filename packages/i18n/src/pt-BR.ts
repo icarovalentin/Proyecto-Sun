@@ -314,7 +314,7 @@ export const ptBR: Catalog = {
     'Notificações bloqueadas. Ative os avisos do Sun nas configurações do aparelho.',
   'reminders.permUnsupportedAndroid':
     'Este aparelho não aceita avisos do Sun. Sua preferência fica salva para quando usar um aparelho compatível.',
-  'reminders.notifTitle': 'Plantão em {hours} horas',
+  'reminders.notifTitle': 'Plantão: {day}, {start}',
   'reminders.notifBody': '{inst} · {start} → {end}',
   'reminders.unknownInst': 'Plantão',
   'widget.next': 'PRÓXIMO PLANTÃO',
