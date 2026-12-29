@@ -1428,6 +1428,9 @@ export const ptBR: Catalog = {
   'cuenta.passwordShort': 'A senha precisa ter pelo menos 8 caracteres.',
   'cuenta.sessionNotSaved':
     'Sua conta está certa, mas não conseguimos salvar a sessão neste aparelho. Tente de novo.',
+  'cuenta.google': 'Continuar com o Google',
+  'cuenta.orEmail': 'ou com seu e-mail',
+  'cuenta.errorGoogle': 'Não foi possível abrir o Google. Tente de novo ou entre com seu e-mail.',
   'cuenta.errorAuth': 'Não foi possível entrar. Confira seu e-mail e senha.',
   'cuenta.errorOffline': 'Sem conexão. Confira sua internet e tente de novo.',
   'cuenta.errorTooMany': 'Foram muitas tentativas seguidas. Espere um minuto e tente de novo.',

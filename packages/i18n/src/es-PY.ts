@@ -1438,6 +1438,9 @@ export const esPY = {
   'cuenta.passwordShort': 'La contraseña debe tener al menos 8 caracteres.',
   'cuenta.sessionNotSaved':
     'Tu cuenta está bien, pero no pudimos guardar la sesión en este dispositivo. Probá de nuevo.',
+  'cuenta.google': 'Continuar con Google',
+  'cuenta.orEmail': 'o con tu correo',
+  'cuenta.errorGoogle': 'No pudimos abrir Google. Probá de nuevo o entrá con tu correo.',
   'cuenta.errorAuth': 'No pudimos iniciar sesión. Revisá tu correo y contraseña.',
   'cuenta.errorOffline': 'No hay conexión. Revisá tu internet y probá de nuevo.',
   'cuenta.errorTooMany': 'Hubo muchos intentos seguidos. Esperá un minuto y probá de nuevo.',

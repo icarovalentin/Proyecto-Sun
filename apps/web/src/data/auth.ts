@@ -36,6 +36,8 @@ export interface AuthController {
   isRecovering(userId: string): boolean;
   updatePassword(password: string): Promise<AuthResult>;
   cancelRecovery(): Promise<AuthResult>;
+  /** Whether the server has the Google sign-in turned on; without an answer, false. */
+  googleAvailable?(): Promise<boolean>;
   signInWithGoogle(): Promise<AuthResult>;
   signUpWithEmail(email: string, password: string): Promise<AuthResult>;
   signInWithEmail(email: string, password: string): Promise<AuthResult>;
@@ -50,7 +52,12 @@ export interface AuthController {
 }
 
 function mapSupabaseUser(
-  raw: { id: string; email?: string | null; user_metadata?: Record<string, unknown> } | null,
+  raw: {
+    id: string;
+    email?: string | null;
+    user_metadata?: Record<string, unknown>;
+    app_metadata?: Record<string, unknown>;
+  } | null,
 ): AuthUser | null {
   if (!raw) return null;
   const meta = raw.user_metadata ?? {};
@@ -59,7 +66,11 @@ function mapSupabaseUser(
     id: raw.id,
     email: raw.email ?? null,
     name: typeof nameRaw === 'string' && nameRaw.trim() ? nameRaw.trim() : null,
-    ...(meta.sun_signup_onboarding === 1 ? { signupOnboarding: true } : {}),
+    // `provider` is how the account was first created: an e-mail account that later enters with
+    // Google keeps 'email', and one born with Google goes through the same first steps.
+    ...(meta.sun_signup_onboarding === 1 || raw.app_metadata?.provider === 'google'
+      ? { signupOnboarding: true }
+      : {}),
   };
 }
 
@@ -130,6 +141,24 @@ export function createBrowserSupabaseClient(
     void storage.signingIn(() => client.auth.initialize()).catch(() => undefined);
   }
   return client;
+}
+
+/** Asks the Auth server which sign-ins are on, so the Google button never leads to an error page. */
+async function fetchGoogleAvailable(
+  url = import.meta.env.VITE_SUPABASE_URL as string | undefined,
+  anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined,
+): Promise<boolean> {
+  const cleanUrl = url?.trim();
+  const cleanKey = anonKey?.trim();
+  if (!cleanUrl || !cleanKey) return false;
+  try {
+    const response = await fetch(`${cleanUrl}/auth/v1/settings`, { headers: { apikey: cleanKey } });
+    if (!response.ok) return false;
+    const settings = (await response.json()) as { external?: { google?: unknown } };
+    return settings.external?.google === true;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -295,7 +324,8 @@ export function createAuthController(
   async function finishWebCallback() {
     if (!client || !webCallback) return;
     const { error } = await client.auth.initialize();
-    webCallbackFailed = !!error || webCallback.hasError;
+    // Closing Google's page without choosing an account is not a broken link.
+    webCallbackFailed = !webCallback.canceled && (!!error || webCallback.hasError);
     const url = new URL(window.location.href);
     if (webAuthCallback(url))
       window.history.replaceState(window.history.state, '', clearWebAuthCallback(url));
@@ -532,6 +562,10 @@ export function createAuthController(
       return { ok: true };
     },
 
+    async googleAvailable() {
+      return client && !debugGuard.enabled ? fetchGoogleAvailable() : false;
+    },
+
     async signInWithGoogle() {
       if (!client) return { ok: false, message: 'not_configured' };
       if (debugGuard.enabled) return blocked();
@@ -541,9 +575,12 @@ export function createAuthController(
         result = await whileSigningIn(() =>
           client.auth.signInWithOAuth({
             provider: 'google',
-            options: native
-              ? { redirectTo: redirectTo(), skipBrowserRedirect: true }
-              : { redirectTo: redirectTo() },
+            options: {
+              redirectTo: redirectTo(),
+              // Always lets the person choose the account, also on a shared computer.
+              queryParams: { prompt: 'select_account' },
+              ...(native ? { skipBrowserRedirect: true } : {}),
+            },
           }),
         );
       } catch {

@@ -408,7 +408,11 @@ describe('Android and web authentication callbacks', () => {
     expect(await ctrl.signInWithGoogle()).toEqual({ ok: true });
     expect(auth.signInWithOAuth).toHaveBeenCalledWith({
       provider: 'google',
-      options: { redirectTo: ANDROID_AUTH_REDIRECT, skipBrowserRedirect: true },
+      options: {
+        redirectTo: ANDROID_AUTH_REDIRECT,
+        queryParams: { prompt: 'select_account' },
+        skipBrowserRedirect: true,
+      },
     });
     expect(bridge.openBrowser).toHaveBeenCalledWith({
       url: 'https://example.invalid/auth/v1/authorize',
@@ -695,13 +699,48 @@ describe('Android and web authentication callbacks', () => {
     expect(await ctrl.signInWithGoogle()).toEqual({ ok: true });
     expect(auth.signInWithOAuth).toHaveBeenCalledWith({
       provider: 'google',
-      options: { redirectTo: 'https://example.invalid' },
+      options: {
+        redirectTo: 'https://example.invalid',
+        queryParams: { prompt: 'select_account' },
+      },
     });
     await ctrl.resetPassword('test@example.invalid');
     expect(auth.resetPasswordForEmail).toHaveBeenCalledWith('test@example.invalid', {
       redirectTo: 'https://example.invalid',
     });
     expect(webAuthCallback(new URL('https://example.invalid/#/entrar'))).toBeNull();
+  });
+
+  it('goes back quietly when the person closes the Google page without choosing', async () => {
+    const { replaceState } = browserAt(
+      'https://example.invalid/?error=access_denied&error_description=denied#error=access_denied&error_description=denied',
+    );
+    const { auth, client } = fakeSessionClient();
+    auth.initialize.mockResolvedValue({ error: { message: 'denied' } } as never);
+    const ctrl = createAuthController(client, { native: false });
+    const onError = vi.fn();
+    ctrl.watchCallbacks(onError);
+    await ctrl.getUser();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(onError).not.toHaveBeenCalled();
+    expect(String(replaceState.mock.calls[0]?.[2])).toBe('https://example.invalid/');
+    expect(
+      webAuthCallback(
+        new URL('https://example.invalid/#error=access_denied&error_code=otp_expired'),
+      ),
+    ).toEqual({ hasError: true, canceled: false, recovery: false });
+  });
+
+  it('starts the first steps for an account born with Google, not for one that only linked it', async () => {
+    const { auth, client } = fakeSessionClient();
+    const ctrl = createAuthController(client);
+    const withProvider = (provider: string) => ({
+      data: { session: { user: { ...confirmedUser, app_metadata: { provider } } } },
+    });
+    auth.getSession.mockResolvedValueOnce(withProvider('google') as never);
+    expect(await ctrl.getUser()).toEqual(expect.objectContaining({ signupOnboarding: true }));
+    auth.getSession.mockResolvedValueOnce(withProvider('email') as never);
+    expect(await ctrl.getUser()).not.toHaveProperty('signupOnboarding');
   });
 
   it('shows an expired web link without treating the existing session as recovery', async () => {

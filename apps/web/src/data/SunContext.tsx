@@ -34,6 +34,8 @@ export interface SunAuthContext {
   updatePassword: (password: string) => Promise<AuthResult>;
   cancelRecovery: () => Promise<AuthResult>;
   client: AuthController['client'];
+  /** The server has the Google sign-in turned on, so its button can show. */
+  googleAvailable: boolean;
   signInWithGoogle: () => Promise<AuthResult>;
   signUpWithEmail: (email: string, password: string) => Promise<AuthResult>;
   signInWithEmail: (email: string, password: string) => Promise<AuthResult>;
@@ -383,6 +385,25 @@ export function SunProvider({
     syncNow,
   ]);
 
+  // Asked as soon as the app knows nobody is signed in, before the sign-in screen opens, and again
+  // when the connection comes back.
+  const [googleAvailable, setGoogleAvailable] = useState(false);
+  const signedOut = !authLoading && !user;
+  useEffect(() => {
+    if (!signedOut || googleAvailable) return;
+    let active = true;
+    const ask = () =>
+      void authCtrl.googleAvailable?.().then((available) => {
+        if (active && available) setGoogleAvailable(true);
+      });
+    ask();
+    window.addEventListener('online', ask);
+    return () => {
+      active = false;
+      window.removeEventListener('online', ask);
+    };
+  }, [authCtrl, signedOut, googleAvailable]);
+
   const auth = useMemo<SunAuthContext>(
     () => ({
       configured: authCtrl.configured,
@@ -407,6 +428,7 @@ export function SunProvider({
         return res;
       },
       client: authCtrl.client,
+      googleAvailable,
       signInWithGoogle: () => authCtrl.signInWithGoogle(),
       signUpWithEmail: (email, password) => authCtrl.signUpWithEmail(email, password),
       signInWithEmail: (email, password) => authCtrl.signInWithEmail(email, password),
@@ -438,6 +460,7 @@ export function SunProvider({
       accountId,
       applyUser,
       deleteAccount,
+      googleAvailable,
     ],
   );
 

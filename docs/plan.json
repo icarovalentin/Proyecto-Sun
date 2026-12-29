@@ -787,6 +787,14 @@
       "status": "andamento"
     },
     {
+      "id": "EX-41",
+      "phase": "EX",
+      "title": "Entrar com o Google",
+      "what": "Pedido do Icaro em 29/12: botão \"Continuar con Google\" nas telas de entrar e criar conta (refs 13 e 16). Quem entra com o Google não precisa de senha nem do e-mail de confirmação; o login por e-mail continua. O botão só aparece quando o Google está ligado no Supabase. No Android, a escolha de contas do próprio celular vai na próxima versão do app.",
+      "doneWhen": "entrada com o Google testada no site com conta nova e com conta que já existia pelo e-mail, e a versão Android com a escolha de contas enviada ao teste.",
+      "status": "andamento"
+    },
+    {
       "id": "V11-1",
       "phase": "V11",
       "title": "Lembretes push 2 h antes",
@@ -1273,6 +1281,13 @@
       "status": "aberto",
       "unblocks": ["V2-1"],
       "step": "Google Play: em Play Console, criar o perfil de pagamentos com a conta bancária. Pelo site: escolher o provedor (o Claude leva as opções no projeto; Pagopar está descartado) e abrir a conta de comércio. As chaves entram direto nos segredos do Supabase, nunca no chat."
+    },
+    {
+      "id": "I-15",
+      "title": "Criar a chave do Google para o login",
+      "status": "aberto",
+      "unblocks": ["EX-41"],
+      "step": "No Google Cloud, com a conta do Sun: preencher a tela de consentimento (Externo), publicar o app e criar um cliente do tipo Aplicativo da Web com o redirecionamento https://jmwykvyumdgeebaefmkx.supabase.co/auth/v1/callback. Colar o ID e a chave secreta em Supabase > Authentication > Providers > Google. A chave secreta nunca vai no chat nem no repositório."
     }
   ],
   "paused": [
@@ -1283,7 +1298,10 @@
       "since": "2026-12-17",
       "reason": "CI verde nos três, mas a regra pede a revisão do Robin antes de mesclar.",
       "unblock": "Robin aprovar cada PR. O 137 vem primeiro, porque ele faz a Vercel publicar só a main. Retomado em 17/12: os três entraram na main.",
-      "items": ["F3-6", "EX-13"]
+      "items": [
+        "F3-6",
+        "EX-13"
+      ]
     },
     {
       "id": "P-2",
@@ -1292,7 +1310,10 @@
       "since": "2026-12-17",
       "reason": "A auditoria no emulador achou 6 diferenças entre o app e os desenhos, mas a lista com tela, como está e como deveria ficar ainda não chegou do OpenBot.",
       "unblock": "Robin e Lanterna mandarem a lista. Aí cada correção vira um PR pequeno. Retomado em 17/12: a lista chegou e as 6 foram tratadas; 1 já estava na main, 2 no PR 147, 5 no PR 149, 6 no PR 148, e 3 e 4 viraram a decisão de manter o botão Pintar días (PR 150).",
-      "items": ["EX-9", "EX-11"]
+      "items": [
+        "EX-9",
+        "EX-11"
+      ]
     },
     {
       "id": "P-3",
@@ -1301,7 +1322,9 @@
       "since": "2026-12-17",
       "reason": "O PR 139 programava 17 testes da virada da meia-noite e faltava comparar e cobrir os 12 casos consolidados por Flash e Robin (EX10_12_CASOS_CONSOLIDADOS.md).",
       "unblock": "Retomado em 17/12: PR #168 corrigiu store.ts:479 (caso 08 em UTC) e o PR #167 incluiu os 16 novos testes do Flash (33 testes em day-rollover-cases.test.tsx) cobrindo todos os 12 casos.",
-      "items": ["EX-10"]
+      "items": [
+        "EX-10"
+      ]
     },
     {
       "id": "P-4",
@@ -1310,7 +1333,9 @@
       "since": "2026-12-17",
       "reason": "A tabela de 2026 e 2027 está conferida, mas o Paraguai costuma mudar feriados por decreto no fim do ano.",
       "unblock": "Repetir a consulta de decretos em 30/12/2026.",
-      "items": ["F3-6"]
+      "items": [
+        "F3-6"
+      ]
     },
     {
       "id": "P-5",
@@ -1319,7 +1344,9 @@
       "since": "2026-12-17",
       "reason": "O APK de homologação de 16/12 saiu sem a configuração do Supabase de homologação e parou na tela de entrar.",
       "unblock": "O Ciborgue gerar um APK novo com essa configuração; o OpenBot refaz o teste no emulador. Retomado em 17/12: o APK 8e59549 já tem a configuração e chegou à tela de entrar; o que falta agora está no P-9.",
-      "items": ["F4-1"]
+      "items": [
+        "F4-1"
+      ]
     },
     {
       "id": "P-6",
@@ -1328,7 +1355,10 @@
       "since": "2026-12-17",
       "reason": "A rodada de 16/12 (19h39 a 19h52) no emulador terminou sem conclusão.",
       "unblock": "Repetir a auditoria no próximo APK, junto com o teste do P-5.",
-      "items": ["EX-9", "EX-11"]
+      "items": [
+        "EX-9",
+        "EX-11"
+      ]
     },
     {
       "id": "P-7",
@@ -1337,7 +1367,11 @@
       "since": "2026-12-17",
       "reason": "Às 12:37 UTC a checagem de segurança do Claude barrou o merge do PR 137, já com CI verde e aprovado pelo Robin. Sem ele, os outros PRs aprovados (138 a 144 e 147 a 150) também esperam.",
       "unblock": "O Icaro confirmar de novo, numa mensagem dele, que o Claude pode mesclar esses PRs na main. Retomado às 12:38 UTC: o Icaro confirmou que pode mesclar agora e sempre, e os PRs entraram na main.",
-      "items": ["EX-13", "EX-10", "EX-9"]
+      "items": [
+        "EX-13",
+        "EX-10",
+        "EX-9"
+      ]
     },
     {
       "id": "P-9",
@@ -1346,7 +1380,14 @@
       "since": "2026-12-17",
       "reason": "App original na tela de recuperação de senha, sem sessão; QA offline sem login ou Supabase.",
       "unblock": "Retomado: os testes com conta no emulador foram feitos em 23 e 24/12 e F0-9, F3-1, F3-3, F3-4, F3-5 e F4-1 estão concluídos.",
-      "items": ["F0-9", "F3-1", "F3-3", "F3-4", "F3-5", "F4-1"]
+      "items": [
+        "F0-9",
+        "F3-1",
+        "F3-3",
+        "F3-4",
+        "F3-5",
+        "F4-1"
+      ]
     },
     {
       "id": "P-10",
@@ -1355,7 +1396,9 @@
       "since": "2026-12-17",
       "reason": "A instalação do site já passou no emulador Android (Flash). Falta instalar num Android e num iPhone de verdade, e não há aparelhos no OpenBot.",
       "unblock": "Retomado: F1-12 foi concluída em 24/12 com a web móvel e o emulador, sem iPhone, por decisão do Icaro.",
-      "items": ["F1-12"]
+      "items": [
+        "F1-12"
+      ]
     },
     {
       "id": "P-11",
@@ -1364,7 +1407,9 @@
       "since": "2026-12-17",
       "reason": "O Icaro assinou o teste grátis do Pro na Vercel e pediu que a publicação volte a ir junto com cada PR. O PR 152 fica aberto, guardado.",
       "unblock": "Fim do teste do Pro: se ele voltar ao plano grátis, o 152 entra com o token da Vercel (I-7).",
-      "items": ["EX-13"]
+      "items": [
+        "EX-13"
+      ]
     },
     {
       "id": "P-13",
@@ -1373,7 +1418,10 @@
       "since": "2026-12-18",
       "reason": "JSON, CSV e PDF foram gerados e auditados no QA offline, sem login ou Supabase. A prova real no Android continua pendente.",
       "unblock": "Retomado em 23/12: o Icaro liberou às 05:19 (Brasília) o build novo de teste, com login e sessão reais no emulador Android, para conferir as exportações de JSON, CSV e PDF.",
-      "items": ["F3-5", "F4-1"]
+      "items": [
+        "F3-5",
+        "F4-1"
+      ]
     },
     {
       "id": "P-14",
@@ -1382,7 +1430,9 @@
       "since": "2026-12-17",
       "reason": "A sessão ativa no emulator-5554 só oferece Cerrar sesión e Borrar cuenta; testar recuperação sem logout exigiria sair da sessão que precisa permanecer preservada (sem pedir senha ou usar conta real).",
       "unblock": "Retomado: F3-2 foi concluída em 24/12 com a recuperação de senha pedida na web móvel.",
-      "items": ["F3-2"]
+      "items": [
+        "F3-2"
+      ]
     },
     {
       "id": "P-15",
@@ -1391,7 +1441,9 @@
       "since": "2026-12-17",
       "reason": "Exige aparelho físico/autorizado para validar a vibração tátil ao pegar e soltar a guardia e o gesto real em tela sensível ao toque.",
       "unblock": "Liberação de aparelho/emulador autorizado para teste tátil com conta fictícia.",
-      "items": ["EX-17"]
+      "items": [
+        "EX-17"
+      ]
     },
     {
       "id": "P-16",
@@ -1400,7 +1452,9 @@
       "since": "2026-12-17",
       "reason": "Os testes web de contraste e tokens passaram em UTC, mas a conferência visual de todas as telas autenticadas no app Android/emulador exige aparelho/emulador autorizado.",
       "unblock": "Liberação de aparelho/emulador autorizado com sessão fictícia para capturar as telas no tema escuro.",
-      "items": ["V11-2"]
+      "items": [
+        "V11-2"
+      ]
     },
     {
       "id": "P-17",
@@ -1409,7 +1463,11 @@
       "since": "2026-12-17",
       "reason": "O app original está sem sessão e o QA offline não tem login ou Supabase; F3-1, F3-3 e F3-4 dependem de validação entre clientes ou contexto controlado.",
       "unblock": "Retomado: F3-1, F3-3 e F3-4 foram concluídas; o teste com dois clientes sem internet passou em 24/12.",
-      "items": ["F3-1", "F3-4", "F3-3"]
+      "items": [
+        "F3-1",
+        "F3-4",
+        "F3-3"
+      ]
     },
     {
       "id": "P-18",
@@ -1418,7 +1476,10 @@
       "since": "2026-12-17",
       "reason": "App original sem sessão, na recuperação de senha; QA offline sem login ou Supabase. Exportações JSON, CSV e PDF foram auditadas offline, sem substituir a prova real.",
       "unblock": "Retomado: F0-9 e F3-5 foram concluídas em 24/12.",
-      "items": ["F0-9", "F3-5"]
+      "items": [
+        "F0-9",
+        "F3-5"
+      ]
     },
     {
       "id": "P-19",
@@ -1427,7 +1488,9 @@
       "since": "2026-12-18",
       "reason": "Equipos é pago desde o início, mas ainda não há preço nem forma de cobrança; sem isso não dá para verificar quem pode criar equipe. Resolvido em 25/12/2026: o Icaro definiu preço e meios de pagamento.",
       "unblock": "Decisão do Icaro sobre preço e forma de cobrança de Equipos.",
-      "items": ["V2-1"]
+      "items": [
+        "V2-1"
+      ]
     },
     {
       "id": "P-20",
@@ -1436,7 +1499,9 @@
       "since": "2026-12-22",
       "reason": "Gravar na pasta do app no Drive precisa de um ID de cliente OAuth do Google, que só o Icaro pode criar na conta do Sun.",
       "unblock": "I-12: o Icaro cria o ID de cliente e manda aqui.",
-      "items": ["V2-2"]
+      "items": [
+        "V2-2"
+      ]
     },
     {
       "id": "P-21",
@@ -1445,7 +1510,14 @@
       "since": "2026-12-23",
       "reason": "O Icaro tinha dito \"Agora não\" ao build novo às 04:56 de 23/12 (horário de Brasília). Às 05:19 ele liberou o build de teste, que também aceita a conta sunshift.app@gmail.com.",
       "unblock": "Retomado: a equipe do OpenBot gera o APK com a main atual e testa no emulador F3-3, F3-4, F3-5, F4-1, F3-7 e o fim do F0-9.",
-      "items": ["F3-3", "F3-4", "F3-5", "F4-1", "F3-7", "F0-9"]
+      "items": [
+        "F3-3",
+        "F3-4",
+        "F3-5",
+        "F4-1",
+        "F3-7",
+        "F0-9"
+      ]
     },
     {
       "id": "P-22",
@@ -1467,6 +1539,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-29",
+      "text": "EX-41: botão \"Continuar con Google\" pronto nas telas de entrar e criar conta. Fica escondido até o Google ser ligado no Supabase e então aparece sozinho, sem nova publicação."
+    },
     {
       "date": "2026-12-29",
       "text": "EX-39: a tela de confirmação do cadastro mantém o aviso de olhar o spam e conferir o endereço, também depois de reenviar, e explica que a senha do primeiro cadastro continua valendo. O envio pelo Gmail do Sun está sendo aceito; falta saber por que uma conta não recebeu."
