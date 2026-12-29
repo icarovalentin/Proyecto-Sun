@@ -3,6 +3,9 @@ import { GuardiaConflictError, LockedError } from '@sun/data';
 import { COUNTRIES, todayIn, type Guardia, type IsoDate } from '@sun/core';
 import { DISPLAY, SolBanner, SolBtn, SolIcon } from '../components/Overlays';
 import { useSun } from '../data/SunContext';
+import { ValidationException } from '../data/store';
+import { clashesWith, rangeOfTimes, teamSlots } from '../equipos/clashes';
+import { useMyTeamShifts } from '../equipos/useMyTeamShifts';
 import { shortName } from '../ui/names';
 import { circleBtn, eyebrow } from '../ui/sol';
 import { conflictChanges, type ConflictField } from './conflictDiff';
@@ -116,6 +119,14 @@ export function PapeleraScreen({
     conflicts,
     cobroConflicts: cobroCards,
   } = state;
+  const myTeamShifts = useMyTeamShifts();
+  /** Back from the trash, unless a guardia of one of my teams took that time meanwhile. */
+  const restore = async (shown: Guardia, expected?: Guardia) => {
+    const range = rangeOfTimes(shown.date, shown.start, shown.end);
+    if (clashesWith([range], teamSlots(myTeamShifts)).length > 0)
+      throw new ValidationException(['error.guardia.overlap']);
+    await store.restoreGuardia(shown, expected);
+  };
   const restoreBusy = useRef(false);
   const deletedHeadingRef = useRef<HTMLHeadingElement>(null);
   const restoreAlertRef = useRef<HTMLDivElement>(null);
@@ -241,9 +252,13 @@ export function PapeleraScreen({
     setRestoreError('');
     setRefreshFailed(false);
     try {
-      await store.restoreGuardia(shown, shown);
+      await restore(shown, shown);
       deletedHeadingRef.current?.focus();
     } catch (error) {
+      if (error instanceof ValidationException) {
+        setRestoreError(error.errors.map((key) => t.t(key)).join(' '));
+        return;
+      }
       if (error instanceof GuardiaConflictError || error instanceof LockedError) {
         setRestoreError(
           error instanceof GuardiaConflictError
@@ -278,7 +293,7 @@ export function PapeleraScreen({
     let failed = 0;
     for (const shown of deletedGuardias) {
       try {
-        await store.restoreGuardia(shown, shown);
+        await restore(shown, shown);
       } catch {
         failed += 1;
       }
@@ -299,11 +314,13 @@ export function PapeleraScreen({
         await store.resolveConflict(storedConflict.seq, useLost);
         return;
       }
-      if (useLost) await store.restoreGuardia(conflict.lost);
+      if (useLost) await restore(conflict.lost);
       setManualConflict(null);
     } catch (error) {
       setRestoreError(
-        t.t(error instanceof LockedError ? 'trash.restoreLocked' : 'trash.restoreFailed'),
+        error instanceof ValidationException
+          ? error.errors.map((key) => t.t(key)).join(' ')
+          : t.t(error instanceof LockedError ? 'trash.restoreLocked' : 'trash.restoreFailed'),
       );
     } finally {
       restoreBusy.current = false;

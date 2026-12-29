@@ -12,7 +12,7 @@ export interface ShiftLike {
 export type ConflictLevel = 'overlap' | 'sameDay' | 'free';
 
 export interface ConflictReport<T extends ShiftLike> {
-  /** Strongest finding: overlap (red, "Guardar igual") > sameDay (amber) > free (positive). */
+  /** Strongest finding: overlap (red, never saved) > sameDay (amber) > free (positive). */
   level: ConflictLevel;
   overlaps: T[];
   sameDay: T[];
@@ -31,7 +31,7 @@ export function overlaps(a: ShiftLike, b: ShiftLike): boolean {
 }
 
 /**
- * R7: informs, never blocks. Real time overlap → overlap; another guardia starting the same
+ * R7: a real time overlap is refused when saving; the rest only informs. Overlap → overlap; another guardia starting the same
  * day without overlapping → sameDay. Ignores deleted records and the candidate itself.
  */
 export function conflictsFor<T extends ShiftLike>(

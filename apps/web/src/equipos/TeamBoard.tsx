@@ -353,8 +353,7 @@ export function DayCoverage({
       mine || mayAsk
         ? clashesWith([rangeOfTimes(date, TURN_HOURS[turn].start, TURN_HOURS[turn].end)], taken)
         : [];
-    // Nobody can be in two teams at once: the server refuses it, so it is not offered.
-    const inOtherTeam = clashes.some((c) => c.kind === 'team');
+    // Nobody works two guardias at the same time, so a taken time is not offered.
     return (
       <div
         style={{
@@ -404,7 +403,7 @@ export function DayCoverage({
           </button>
         ) : (
           mayAsk &&
-          !inOtherTeam && (
+          clashes.length === 0 && (
             <button
               type="button"
               disabled={busy}

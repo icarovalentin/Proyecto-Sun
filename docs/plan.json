@@ -1,6 +1,6 @@
 {
   "project": "Sun Shift",
-  "updated": "2026-12-28",
+  "updated": "2026-12-29",
   "statuses": [
     {
       "id": "backlog",
@@ -771,6 +771,14 @@
       "status": "concluido"
     },
     {
+      "id": "EX-38",
+      "phase": "EX",
+      "title": "Nunca duas guardias no mesmo horário",
+      "what": "Pedido do Icaro em 29/12: o app não salva mais duas guardias no mesmo horário, ao criar, repetir, editar, mover, restaurar da Papelera, pedir vaga ou aceitar troca em Equipos. As que já existiam aparecem no sino para corrigir.",
+      "doneWhen": "no ar na web e a versão nova do Android enviada ao teste.",
+      "status": "andamento"
+    },
+    {
       "id": "V11-1",
       "phase": "V11",
       "title": "Lembretes push 2 h antes",
@@ -927,7 +935,7 @@
     {
       "id": "R7",
       "title": "Conflitos",
-      "desc": "Horários sobrepostos geram alerta. Outra guardia no mesmo dia sem sobrepor gera só aviso. Nada é bloqueado.",
+      "desc": "Horários sobrepostos não são salvos. Outra guardia no mesmo dia sem sobrepor gera só aviso.",
       "example": null,
       "ask": null,
       "status": "testada"
@@ -1451,6 +1459,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-29",
+      "text": "EX-38: o app deixou de aceitar duas guardias no mesmo horário em todos os caminhos, inclusive ao restaurar da Papelera, que antes não conferia nada. As que já existiam aparecem no sino. No Android vale a partir da próxima versão."
+    },
     {
       "date": "2026-12-28",
       "text": "F2-1b: versão 9 (1.0) do Android enviada em 28/12 ao teste fechado (Alfa), a pedido do Icaro, com tudo o que estava só na web: Equipos completo, sino de avisos, calendário fixo, PDF e as correções de segurança. Mesma faixa e mesma lista de testadores. Aprovada pelo Google, sai sozinha. O pacote foi gerado do commit ff85ae4. EX-28, EX-29, EX-30, EX-32, EX-33, EX-34 e EX-37 concluídas; EX-27 espera a confirmação do e-mail de avisos e EX-31 o PR #299. Ficou fora da 9 a correção dos lembretes atrasados (V11-1, PR #298), que ainda pede teste em aparelho."

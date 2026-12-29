@@ -78,9 +78,9 @@ import { useDayHoldDrag, type DayHalf } from '../calendar/useDayHoldDrag';
 import { MonthPicker } from '../calendar/MonthPicker';
 import type { CalendarCell } from '../calendar/calendarModel';
 import { calendarTeamShifts, withTeamShifts } from '../equipos/calendarTeamShifts';
-import { personalSlots } from '../equipos/clashes';
 import { TeamShiftCards } from '../equipos/TeamShiftCards';
 import { NoticeBell } from '../equipos/Notices';
+import { clashesWith, personalSlots, rangeOfTimes, slotText, teamSlots } from '../equipos/clashes';
 import { useMyTeamShifts } from '../equipos/useMyTeamShifts';
 
 /** "07:00", "19:00" → "07–19"; minutes stay when they matter ("07:30–19:00"). */
@@ -484,6 +484,15 @@ export function CalendarioScreen({
       return;
     }
     setMovingGuardiaId(null);
+    const taken = clashesWith(
+      [rangeOfTimes(targetDate, g.start, g.end)],
+      [...personalSlots(guardias, institutions), ...teamSlots(myTeamShifts)],
+      g.id,
+    )[0];
+    if (taken) {
+      setLockAlert(`${t.t('error.guardia.overlap')} ${slotText(t, taken)}`);
+      return;
+    }
     setSelectedDate(null);
     setPendingMove({ guardia: g, targetDate });
   };
@@ -574,6 +583,8 @@ export function CalendarioScreen({
       if (isSessionCurrent && !isSessionCurrent()) return;
       if (err instanceof LockedError) {
         setLockAlert(t.t('cal.lockedHint'));
+      } else if (err instanceof ValidationException) {
+        setLockAlert(err.errors.map((key) => t.t(key)).join(' '));
       } else if (err instanceof GuardiaConflictError) {
         clearMoved(undoState);
         setLockAlert(t.t('cal.undoUnavailable'));
@@ -599,7 +610,11 @@ export function CalendarioScreen({
       if (isSessionCurrent && !isSessionCurrent()) return;
       if (err instanceof GuardiaConflictError || err instanceof UndoExpiredError)
         clearDeleted(deletedUndo);
-      setLockAlert(err instanceof LockedError ? t.t('cal.lockedHint') : t.t('cal.undoUnavailable'));
+      setLockAlert(
+        err instanceof ValidationException
+          ? err.errors.map((key) => t.t(key)).join(' ')
+          : t.t(err instanceof LockedError ? 'cal.lockedHint' : 'cal.undoUnavailable'),
+      );
     } finally {
       undoBusyRef.current = false;
       setUndoBusy(false);

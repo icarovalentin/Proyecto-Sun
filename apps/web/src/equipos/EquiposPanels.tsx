@@ -2031,7 +2031,17 @@ export function ShiftSheet({
   );
   // Somebody's request never goes over the limit: an extra is always the admin's own idea.
   const mayBeExtra = full !== null && !application;
-  const blocked = full !== null && !(mayBeExtra && draft.extra);
+  // My own time cannot be taken twice; a guardia that already clashed can still be corrected.
+  const sameTime =
+    shift !== null &&
+    shift !== undefined &&
+    shift.memberId === memberId &&
+    range !== null &&
+    Date.parse(shift.startsAt) === Date.parse(range.startsAt) &&
+    Date.parse(shift.endsAt) === Date.parse(range.endsAt);
+  const timeTaken = clashes.length > 0 && !sameTime;
+  const fullBlocked = full !== null && !(mayBeExtra && draft.extra);
+  const blocked = fullBlocked || timeTaken;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -2210,8 +2220,8 @@ export function ShiftSheet({
         <ClashBanner t={t} slots={clashes} />
         {full && (
           <SolBanner
-            kind={blocked ? 'bad' : 'info'}
-            icon={blocked ? 'alert' : 'info'}
+            kind={fullBlocked ? 'bad' : 'info'}
+            icon={fullBlocked ? 'alert' : 'info'}
             margin="0px"
             title={t.t('equipos.fullTitle')}
           >

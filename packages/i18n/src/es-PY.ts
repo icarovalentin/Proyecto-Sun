@@ -209,7 +209,6 @@ export const esPY = {
   'reg.notePlaceholder': 'Opcional: piso, reemplazo, detalle…',
   'reg.save': 'Guardar guardia',
   'reg.saveMany': 'Guardar {count, plural, one {# guardia} other {# guardias}}',
-  'reg.saveAnywayMany': 'Guardar igual ({count})',
   'reg.pickDateHint': 'Elegí al menos una fecha',
   'reg.selectedCount': '{count, plural, one {# fecha} other {# fechas}}',
   'reg.selectedDatesBadge': '{count, plural, one {# seleccionada} other {# seleccionadas}}',
@@ -383,8 +382,6 @@ export const esPY = {
   'batch.cobrado': 'Cobrado el {date}',
   'batch.teDeben': 'Te deben',
 
-  'conflict.overlap': 'Esta guardia se superpone con otra. ¿La guardás igual?',
-  'conflict.overlap.action': 'Guardar igual',
   'conflict.sameDay': 'Ya tenés otra guardia ese día: jornadas seguidas.',
   'conflict.free': 'Día libre. ¡Todo en orden!',
 
@@ -727,7 +724,6 @@ export const esPY = {
   'clash.team': 'Equipo {name}',
   'clash.more': '{count, plural, one {y # más} other {y # más}}',
   'clash.confirmTitle': 'Ya tenés guardia en ese horario',
-  'clash.confirm': 'Continuar igual',
   'clash.back': 'Volver y revisar',
   'clash.tag': 'Choca con {place}',
   'equipos.clashUpcoming':
@@ -748,6 +744,9 @@ export const esPY = {
   'equipos.noticesEmpty':
     'Acá quedan los avisos de tu calendario, como jornadas seguidas sin descanso, y lo que cambia en tus equipos.',
   'notice.mine': 'Tu calendario',
+  'notice.overlapTitle': 'Guardias en el mismo horario',
+  'notice.overlapBody':
+    'El {date} tenés {count} guardias que se superponen. Borrá o corregí la que sobra.',
   'notice.rateTitle': 'Revisá la tarifa de {inst}',
   'equipos.someone': 'Alguien del equipo',
   'equipos.noticesToday': 'Hoy',
@@ -869,6 +868,7 @@ export const esPY = {
   'error.institution.timesInvalid': 'Revisá los horarios (HH:MM).',
   'error.institution.diaPagoRange': 'El día de pago va del 1 al 28.',
   'error.guardia.institutionRequired': 'Elegí una institución.',
+  'error.guardia.overlap': 'Ya tenés una guardia en ese horario. Elegí otra fecha u otro horario.',
   'error.guardia.dateInvalid': 'La fecha no es válida.',
   'error.guardia.timesInvalid': 'Revisá los horarios (HH:MM).',
   'error.guardia.amountInvalid': 'El monto tiene que ser un número entero.',
@@ -1306,7 +1306,7 @@ export const esPY = {
   'trash.restore': 'Restaurar',
   'trash.restoreAll': 'Restaurar las {count}',
   'trash.restoreAllFailed':
-    'No pudimos restaurar {count, plural, one {# guardia} other {# guardias}}: cambió en otro dispositivo o su lote ya está cobrado.',
+    'No pudimos restaurar {count, plural, one {# guardia} other {# guardias}}: cambió en otro dispositivo, ya hay otra guardia en ese horario o su lote ya está cobrado.',
   'trash.empty':
     'La papelera está vacía. Las guardias eliminadas quedan acá por si querés recuperarlas.',
   'editPerfil.title': 'Tu perfil',
@@ -1560,8 +1560,7 @@ export const esPY = {
   'reg.repeatLimit': 'La vista previa incluye hasta 52 fechas en los próximos 365 días.',
   'reg.repeatPreviewLabel': 'VISTA PREVIA · {count, plural, one {# fecha} other {# fechas}}',
   'reg.repeatOverlapWarn':
-    '{count, plural, one {# fecha con superposición de horario} other {# fechas con superposición de horario}}',
-  'reg.repeatSkipOccupied': 'Omitir fechas ocupadas',
+    '{count, plural, one {# fecha se omite: ya tenés guardia en ese horario} other {# fechas se omiten: ya tenés guardia en ese horario}}',
   'reg.repeatLockedWarn':
     '{count, plural, one {# fecha en lote ya cobrado se omite} other {# fechas en lotes ya cobrados se omiten}}',
   'reg.repeatChipOccupied': 'Ocupada',

@@ -155,10 +155,10 @@ describe('calendarModel (F1-2)', () => {
     const a = await createInstitution('Clínica A', '#0F9D8A');
     const b = await createInstitution('Clínica B', '#D6336C');
     const c = await createInstitution('Clínica C', '#0F9D8A');
-    await store.saveGuardia(a.id, { date: '2026-12-03', start: '07:00', end: '19:00' });
-    await store.saveGuardia(a.id, { date: '2026-12-03', start: '08:00', end: '20:00' });
-    await store.saveGuardia(b.id, { date: '2026-12-03', start: '07:00', end: '19:00' });
-    await store.saveGuardia(c.id, { date: '2026-12-03', start: '07:00', end: '19:00' });
+    await store.saveGuardia(a.id, { date: '2026-12-03', start: '07:00', end: '09:00' });
+    await store.saveGuardia(a.id, { date: '2026-12-03', start: '09:00', end: '11:00' });
+    await store.saveGuardia(b.id, { date: '2026-12-03', start: '11:00', end: '13:00' });
+    await store.saveGuardia(c.id, { date: '2026-12-03', start: '13:00', end: '15:00' });
     await store.saveGuardia(b.id, { date: '2026-12-03', start: '19:00', end: '07:00' });
     const snap = store.getSnapshot();
     const makeGrid = (filterInstitutionId: string | null) =>

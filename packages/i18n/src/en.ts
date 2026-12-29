@@ -206,7 +206,6 @@ export const en: Catalog = {
   'reg.notePlaceholder': 'Optional: ward, coverage, details…',
   'reg.save': 'Save shift',
   'reg.saveMany': 'Save {count, plural, one {# shift} other {# shifts}}',
-  'reg.saveAnywayMany': 'Save anyway ({count})',
   'reg.pickDateHint': 'Pick at least one date',
   'reg.selectedCount': '{count, plural, one {# date} other {# dates}}',
   'reg.selectedDatesBadge': '{count, plural, one {# selected} other {# selected}}',
@@ -380,8 +379,6 @@ export const en: Catalog = {
   'batch.cobrado': 'Paid on {date}',
   'batch.teDeben': 'Owed to you',
 
-  'conflict.overlap': 'This shift overlaps another one. Save anyway?',
-  'conflict.overlap.action': 'Save anyway',
   'conflict.sameDay': 'You already have a shift that day: back-to-back shifts.',
   'conflict.free': 'Free day. All good!',
 
@@ -718,7 +715,6 @@ export const en: Catalog = {
   'clash.team': 'Team {name}',
   'clash.more': '{count, plural, one {and # more} other {and # more}}',
   'clash.confirmTitle': 'You already have a shift at that time',
-  'clash.confirm': 'Continue anyway',
   'clash.back': 'Go back and check',
   'clash.tag': 'Clashes with {place}',
   'equipos.clashUpcoming':
@@ -738,6 +734,9 @@ export const en: Catalog = {
   'equipos.noticesEmpty':
     'Notices about your calendar, such as back-to-back shifts without rest, and changes in your teams stay here.',
   'notice.mine': 'Your calendar',
+  'notice.overlapTitle': 'Shifts at the same time',
+  'notice.overlapBody':
+    'On {date} you have {count} overlapping shifts. Delete or correct the extra one.',
   'notice.rateTitle': 'Check the rate of {inst}',
   'equipos.someone': 'Somebody on the team',
   'equipos.noticesToday': 'Today',
@@ -858,6 +857,7 @@ export const en: Catalog = {
   'error.institution.timesInvalid': 'Check the times (HH:MM).',
   'error.institution.diaPagoRange': 'Pay day goes from 1 to 28.',
   'error.guardia.institutionRequired': 'Pick an institution.',
+  'error.guardia.overlap': 'You already have a shift at that time. Choose another date or time.',
   'error.guardia.dateInvalid': 'The date is not valid.',
   'error.guardia.timesInvalid': 'Check the times (HH:MM).',
   'error.guardia.amountInvalid': 'The amount must be a whole number.',
@@ -1279,7 +1279,7 @@ export const en: Catalog = {
   'trash.restore': 'Restore',
   'trash.restoreAll': 'Restore all {count}',
   'trash.restoreAllFailed':
-    'We could not restore {count, plural, one {# shift} other {# shifts}}: it changed on another device or its batch is already paid.',
+    'We could not restore {count, plural, one {# shift} other {# shifts}}: it changed on another device, there is another shift at that time or its batch is already paid.',
   'trash.empty': 'Trash is empty. Deleted shifts stay here in case you want to restore them.',
   'editPerfil.title': 'Your profile',
   'editPerfil.pdfHint':
@@ -1531,8 +1531,7 @@ export const en: Catalog = {
   'reg.repeatLimit': 'The preview includes up to 52 dates within the next 365 days.',
   'reg.repeatPreviewLabel': 'PREVIEW · {count, plural, one {# date} other {# dates}}',
   'reg.repeatOverlapWarn':
-    '{count, plural, one {# date with an overlapping shift} other {# dates with overlapping shifts}}',
-  'reg.repeatSkipOccupied': 'Skip occupied dates',
+    '{count, plural, one {# date is skipped: you already have a shift at that time} other {# dates are skipped: you already have a shift at that time}}',
   'reg.repeatLockedWarn':
     '{count, plural, one {# date in a paid batch will be skipped} other {# dates in paid batches will be skipped}}',
   'reg.repeatChipOccupied': 'Occupied',

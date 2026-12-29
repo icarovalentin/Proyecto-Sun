@@ -351,6 +351,7 @@ describe('Criação avulsa e em lote de feriados', () => {
         start: '07:00',
         end: '19:00',
       });
+      await store.removeGuardia(single.id);
       const [batched] = await store.saveGuardiasBatch({
         institutionId: institution.id,
         dates: ['2021-05-14'],
@@ -523,8 +524,8 @@ describe('Linha do estoque com exclusão lógica (contrato V5 — tombstones)', 
       // Criação nova em 2021-06-12 não é mais bloqueada (transferência confirmada)
       const created = await store.saveGuardia(institution.id, {
         date: '2021-06-12',
-        start: '07:00',
-        end: '19:00',
+        start: '19:00',
+        end: '07:00',
       });
       expect(created).toMatchObject({ tipoDia: 'finde', holidayName: null });
 

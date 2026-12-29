@@ -400,10 +400,7 @@ export function EquiposScreen({
   );
   const [daySheet, setDaySheet] = useState<IsoDate | null>(null);
   const myTeamShifts = useMyTeamShifts(!previewOnly);
-  const [clashAsk, setClashAsk] = useState<{
-    slots: readonly BusySlot[];
-    go: () => void;
-  } | null>(null);
+  const [clashSlots, setClashSlots] = useState<readonly BusySlot[] | null>(null);
   const [teamsOpen, setTeamsOpen] = useState(false);
   const [swapShift, setSwapShift] = useState<TeamShift | null>(null);
 
@@ -1036,16 +1033,11 @@ export function EquiposScreen({
     }
   };
 
-  const handleApply = async (
-    date: IsoDate,
-    turn: TeamTurn,
-    roleId: string,
-    clashAccepted = false,
-  ) => {
+  const handleApply = async (date: IsoDate, turn: TeamTurn, roleId: string) => {
     const hours = TURN_HOURS[turn];
     const slots = clashesWith([rangeOfTimes(date, hours.start, hours.end)], taken);
-    if (!clashAccepted && slots.length > 0) {
-      setClashAsk({ slots, go: () => void handleApply(date, turn, roleId, true) });
+    if (slots.length > 0) {
+      setClashSlots(slots);
       return;
     }
     if (await act('apply', { date, turn, roleId })) setStatusBanner(t.t('equipos.requestSent'));
@@ -1090,13 +1082,13 @@ export function EquiposScreen({
     await loadSnapshot(activeTeam.id);
   };
 
-  const handleResolveSwap = async (swapId: string, accept: boolean, clashAccepted = false) => {
+  const handleResolveSwap = async (swapId: string, accept: boolean) => {
     if (!activeTeam) return;
     const swap = snapshot?.swaps.find((s) => s.id === swapId);
     const shift = snapshot?.shifts.find((s) => s.id === swap?.shiftId);
     const slots = accept && shift ? clashesWith([rangeOfShift(shift)], taken) : [];
-    if (!clashAccepted && slots.length > 0) {
-      setClashAsk({ slots, go: () => void handleResolveSwap(swapId, accept, true) });
+    if (slots.length > 0) {
+      setClashSlots(slots);
       return;
     }
     const res = await runAction(
@@ -1575,7 +1567,7 @@ export function EquiposScreen({
                 <TeamCalendarPanel
                   t={t}
                   color={teamColor(activeTeam.color)}
-                  covered={Boolean(shiftSheet || swapShift || daySheet || clashAsk)}
+                  covered={Boolean(shiftSheet || swapShift || daySheet || clashSlots)}
                   notice={
                     errorCode ? (
                       <SolBanner kind="bad" icon="alert" margin="0px">
@@ -1896,17 +1888,7 @@ export function EquiposScreen({
         />
       )}
 
-      {clashAsk && (
-        <ClashDialog
-          t={t}
-          slots={clashAsk.slots}
-          onConfirm={() => {
-            setClashAsk(null);
-            clashAsk.go();
-          }}
-          onClose={() => setClashAsk(null)}
-        />
-      )}
+      {clashSlots && <ClashDialog t={t} slots={clashSlots} onClose={() => setClashSlots(null)} />}
 
       {teamsOpen && snapshot && activeTeam && (
         <TeamsSheet

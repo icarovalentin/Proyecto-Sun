@@ -1,5 +1,6 @@
 import {
   checkMonthRateWarning,
+  conflictsFor,
   detectRestStreaks,
   periodOf,
   type Amount,
@@ -44,8 +45,17 @@ export interface RateNotice extends Saved {
   ratio: number;
 }
 
+/**
+ * Guardias at the same time. Saving refuses them, but they can still arrive from an older version
+ * of the app, a backup or two devices that were offline.
+ */
+export interface OverlapNotice extends Saved {
+  kind: 'overlap';
+  count: number;
+}
+
 /** What the app tells one person about their own calendar. No team is needed. */
-export type PersonalNotice = RestNotice | RateNotice;
+export type PersonalNotice = RestNotice | RateNotice | OverlapNotice;
 
 function restNotices(guardias: readonly Guardia[], now: Timestamp): RestNotice[] {
   const byId = new Map(guardias.map((g) => [g.id, g]));
@@ -70,6 +80,32 @@ function restNotices(guardias: readonly Guardia[], now: Timestamp): RestNotice[]
       severity: streak.severity,
     };
   });
+}
+
+function overlapNotices(guardias: readonly Guardia[], now: Timestamp): OverlapNotice[] {
+  const live = guardias
+    .filter((g) => !g.deletedAt)
+    .sort((a, b) => `${a.date}${a.start}${a.id}`.localeCompare(`${b.date}${b.start}${b.id}`));
+  const told = new Set<string>();
+  const notices: OverlapNotice[] = [];
+  for (const g of live) {
+    if (told.has(g.id)) continue;
+    const group = [g, ...conflictsFor(g, live).overlaps];
+    if (group.length === 1) continue;
+    for (const item of group) told.add(item.id);
+    notices.push({
+      kind: 'overlap',
+      key: `overlap:${group
+        .map((x) => `${x.id}@${x.date}T${x.start}-${x.end}`)
+        .sort()
+        .join('|')}`,
+      createdAt: now,
+      read: false,
+      date: g.date,
+      count: group.length,
+    });
+  }
+  return notices;
 }
 
 function rateNotices(
@@ -138,6 +174,7 @@ export function reconcilePersonalNotices(
 ): PersonalNotice[] {
   const { guardias, institutions, today, now } = calendar;
   const current: PersonalNotice[] = [
+    ...overlapNotices(guardias, now),
     ...restNotices(guardias, now),
     ...rateNotices(guardias, institutions, now),
   ];
@@ -164,7 +201,9 @@ export function parsePersonalNotices(value: unknown): PersonalNotice[] {
         typeof n?.key === 'string' &&
         typeof n.createdAt === 'string' &&
         typeof n.date === 'string' &&
-        (n.kind === 'rate' || (n.kind === 'rest' && Array.isArray(n.slots))),
+        (n.kind === 'rate' ||
+          n.kind === 'overlap' ||
+          (n.kind === 'rest' && Array.isArray(n.slots))),
     );
   } catch {
     return [];

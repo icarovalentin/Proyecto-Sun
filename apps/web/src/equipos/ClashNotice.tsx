@@ -39,16 +39,14 @@ export function ClashBanner({
   );
 }
 
-/** Second warning: asks once more before saving. It informs and never blocks. */
+/** Shown instead of saving: nobody works two guardias at the same time. */
 export function ClashDialog({
   t,
   slots,
-  onConfirm,
   onClose,
 }: {
   t: Translator;
   slots: readonly BusySlot[];
-  onConfirm: () => void;
   onClose: () => void;
 }) {
   return (
@@ -59,14 +57,9 @@ export function ClashDialog({
       title={t.t('clash.confirmTitle')}
       text={<ClashList t={t} slots={slots} />}
       actions={
-        <>
-          <SolBtn kind="bad" h={54} onClick={onConfirm}>
-            {t.t('clash.confirm')}
-          </SolBtn>
-          <SolBtn kind="ghost" h={54} onClick={onClose}>
-            {t.t('clash.back')}
-          </SolBtn>
-        </>
+        <SolBtn kind="ink" h={54} onClick={onClose}>
+          {t.t('clash.back')}
+        </SolBtn>
       }
     />
   );
