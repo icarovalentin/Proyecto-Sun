@@ -1556,6 +1556,10 @@
   "log": [
     {
       "date": "2026-12-29",
+      "text": "EX-50: testado no emulador Android. O botão voltar, com \"Elegir días\" ou o modo de mover abertos, agora fecha só esse modo, em vez de sair do app."
+    },
+    {
+      "date": "2026-12-29",
       "text": "EX-47: o app Android compila e abre com o plano pessoal (emulador). O último botão da tela do plano não fica mais embaixo da barra de gestos."
     },
     {

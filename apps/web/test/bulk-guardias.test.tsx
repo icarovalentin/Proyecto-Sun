@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import 'fake-indexeddb/auto';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_TIMES } from '@sun/core';
 import { SunDatabase } from '@sun/data';
@@ -9,6 +9,7 @@ import { settleChange } from '../src/calendar/bulkChange';
 import { SunProvider } from '../src/data/SunContext';
 import { SunStore } from '../src/data/store';
 import { personalSlots, rangeOfTimes } from '../src/equipos/clashes';
+import { handleBack } from '../src/navigation/sheetBack';
 import { CalendarioScreen } from '../src/screens/CalendarioScreen';
 
 const DAY = { start: '07:00', end: '19:00' };
@@ -156,5 +157,31 @@ describe('several guardias at once', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Deshacer' }));
     await waitFor(() => expect(live(store)).toHaveLength(3));
+  });
+
+  it('ends the mode with the back button, after the sheet over it, and only then leaves', async () => {
+    const { store, ips } = await setup();
+    await store.saveGuardia(ips.id, { date: '2026-12-02', ...NIGHT });
+    render(
+      <SunProvider store={store} remote={null}>
+        <CalendarioScreen initialPeriod="2026-12" onNavigate={vi.fn()} />
+      </SunProvider>,
+    );
+    const back = () => {
+      let handled = false;
+      act(() => void (handled = handleBack()));
+      return handled;
+    };
+    const picking = () => screen.queryByRole('region', { name: 'Elegir días' });
+    expect(back()).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Elegir días' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Todo el mes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar' }));
+    expect(back()).toBe(true);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(picking()).toBeInTheDocument();
+    expect(back()).toBe(true);
+    expect(picking()).not.toBeInTheDocument();
+    expect(back()).toBe(false);
   });
 });
