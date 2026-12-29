@@ -835,7 +835,7 @@
       "status": "andamento"
     },
     {
-      "id": "EX-49",
+      "id": "EX-50",
       "phase": "EX",
       "title": "Mudar ou apagar várias guardias de uma vez",
       "what": "Pedido do Icaro em 29/12: em \"Elegir días\", no calendário, escolher vários dias (ou o mês inteiro) e trocar o turno ou a instituição das guardias juntas, apagar as escolhidas ou adicionar guardias nesses dias. A lista mostra o horário e o valor novos antes de guardar e deixa tirar guardias uma a uma. Cobradas, de Equipos e horários ocupados não mudam. Tudo pode ser desfeito, e as apagadas ficam na Papelera.",
@@ -1548,7 +1548,7 @@
   "log": [
     {
       "date": "2026-12-29",
-      "text": "EX-49: no calendário, \"Elegir días\" escolhe vários dias e permite trocar o turno ou a instituição das guardias juntas, apagar as escolhidas ou adicionar guardias nesses dias, com o valor novo à vista e opção de desfazer."
+      "text": "EX-50: no calendário, \"Elegir días\" escolhe vários dias e permite trocar o turno ou a instituição das guardias juntas, apagar as escolhidas ou adicionar guardias nesses dias, com o valor novo à vista e opção de desfazer."
     },
     {
       "date": "2026-12-29",
