@@ -22,7 +22,7 @@ import {
   type IsoDate,
   type Period,
 } from '@sun/core';
-import { GuardiaConflictError, LockedError, UndoExpiredError } from '@sun/data';
+import { GuardiaConflictError, LockedError, UNDO_WINDOW_MS, UndoExpiredError } from '@sun/data';
 import {
   buildMonthGrid,
   calendarBandBackground,
@@ -65,7 +65,7 @@ import {
   CAL_DESKTOP_CELL_LIMITS,
   useFitCalendarRows,
 } from '../calendar/useFitCalendarRows';
-import { ValidationException } from '../data/store';
+import { ValidationException, type GuardiaPair } from '../data/store';
 import { useSun } from '../data/SunContext';
 import type { AppRoute } from '../routes';
 import { abbrevName, shortName } from '../ui/names';
@@ -73,6 +73,7 @@ import { useDesktop } from '../ui/useDesktop';
 import { takeUndoDelete, type UndoDeleteOffer } from '../ui/undo';
 import { markConflictSeen, unseenGuardiaConflict, type ConflictNotice } from '../ui/conflictNotice';
 import { CalendarioDesktop } from '../calendar/CalendarioDesktop';
+import { BulkGuardiasSheet } from '../calendar/BulkGuardiasSheet';
 import { useMonthSwipe } from '../calendar/useMonthSwipe';
 import { useDayHoldDrag, type DayHalf } from '../calendar/useDayHoldDrag';
 import { MonthPicker } from '../calendar/MonthPicker';
@@ -236,6 +237,19 @@ export function CalendarioScreen({
   const [moveBusy, setMoveBusy] = useState(false);
   const [paintMode, setPaintMode] = useState(false);
   const [paintedDates, setPaintedDates] = useState<IsoDate[]>([]);
+  const [bulkSheet, setBulkSheet] = useState<'change' | 'delete' | null>(null);
+  const [bulkUndo, setBulkUndo] = useState<{
+    kind: 'change' | 'delete';
+    pairs: GuardiaPair[];
+  } | null>(null);
+  useEffect(() => {
+    if (!bulkUndo) return;
+    const id = setTimeout(
+      () => setBulkUndo((current) => (current === bulkUndo ? null : current)),
+      UNDO_WINDOW_MS,
+    );
+    return () => clearTimeout(id);
+  }, [bulkUndo]);
   const latestPaintedDatesRef = useRef(paintedDates);
   latestPaintedDatesRef.current = paintedDates;
   const lastEmptyTapRef = useRef<DoubleTapTracker | null>(null);
@@ -287,6 +301,8 @@ export function CalendarioScreen({
     setClash(null);
     setPaintMode(false);
     setPaintedDates([]);
+    setBulkSheet(null);
+    setBulkUndo(null);
     lastEmptyTapRef.current = null;
     emptyCellDownPosRef.current = null;
     suppressGuardiaClickRef.current = null;
@@ -313,7 +329,7 @@ export function CalendarioScreen({
     setConflictNotice((current) => (current?.seq === next.seq ? current : next));
   }, [conflicts, undoOwner]);
   // The undo toasts take the same spot; the notice waits for them and only then counts as seen.
-  const conflictVisible = Boolean(conflictNotice && !undoState && !deletedUndo);
+  const conflictVisible = Boolean(conflictNotice && !undoState && !deletedUndo && !bulkUndo);
   useEffect(() => {
     if (!conflictNotice || !conflictVisible) return;
     markConflictSeen(undoOwner, conflictNotice.seq);
@@ -671,6 +687,113 @@ export function CalendarioScreen({
     return `${prefix} · ${formatHeroDate(date, t.locale)}`;
   };
 
+  /** Own guardias of the chosen days (the institution filter counts); a team's are never here. */
+  const bulkGuardias = useMemo(
+    () =>
+      paintedDates.length === 0
+        ? []
+        : guardias
+            .filter(
+              (g) =>
+                !g.deletedAt &&
+                paintedDates.includes(g.date) &&
+                (!filterInstitutionId || g.institutionId === filterInstitutionId),
+            )
+            .sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start)),
+    [guardias, paintedDates, filterInstitutionId],
+  );
+  const bulkOpen = bulkGuardias.filter((g) => !isGuardiaLocked(g, cobros));
+  const monthShiftDates = useMemo(
+    () => [
+      ...new Set(
+        guardias
+          .filter(
+            (g) =>
+              !g.deletedAt &&
+              periodOf(g.date) === period &&
+              (!filterInstitutionId || g.institutionId === filterInstitutionId) &&
+              !isGuardiaLocked(g, cobros),
+          )
+          .map((g) => g.date),
+      ),
+    ],
+    [guardias, cobros, period, filterInstitutionId],
+  );
+
+  const runBulk = async (kind: 'change' | 'delete', save: () => Promise<GuardiaPair[]>) => {
+    if (undoBusyRef.current) return;
+    undoBusyRef.current = true;
+    setUndoBusy(true);
+    setLockAlert(null);
+    try {
+      const pairs = await save();
+      if (isSessionCurrent && !isSessionCurrent()) return;
+      setUndoState(null);
+      if (deletedUndo) clearDeleted(deletedUndo);
+      setBulkUndo({ kind, pairs });
+      // After deleting, the days stay chosen: "Agregar" fills them again.
+      if (kind === 'change') {
+        setPaintMode(false);
+        setPaintedDates([]);
+      }
+    } catch (err) {
+      if (isSessionCurrent && !isSessionCurrent()) return;
+      setLockAlert(
+        err instanceof ValidationException
+          ? err.errors.map((key) => t.t(key)).join(' ')
+          : t.t(err instanceof LockedError ? 'cal.lockedHint' : 'bulk.failed'),
+      );
+    } finally {
+      setBulkSheet(null);
+      undoBusyRef.current = false;
+      setUndoBusy(false);
+    }
+  };
+
+  const handleBulkUndo = async (acceptClash = false) => {
+    if (!bulkUndo || undoBusyRef.current) return;
+    const { pairs } = bulkUndo;
+    if (!acceptClash) {
+      const ids = new Set(pairs.map((p) => p.before.id));
+      const others = busySlots.filter((s) => !ids.has(s.id));
+      const found = pairs.map(({ before: g }) => ({
+        g,
+        slots: clashesWith([rangeOfTimes(g.date, g.start, g.end)], others),
+      }));
+      const blocks = found.flatMap(({ g, slots }) => blockingClashes(slots, g.institutionId));
+      const slots = blocks.length > 0 ? blocks : found.flatMap((f) => f.slots);
+      if (slots.length > 0) {
+        const once = [...new Map(slots.map((s) => [s.id, s])).values()];
+        setClash(
+          blocks.length > 0
+            ? { slots: once }
+            : { slots: once, accept: () => void handleBulkUndo(true) },
+        );
+        return;
+      }
+    }
+    undoBusyRef.current = true;
+    setUndoBusy(true);
+    setLockAlert(null);
+    try {
+      // Two of them may already have been at the same time, at different places, before the change.
+      await store.undoGuardias(pairs, true);
+      if (isSessionCurrent && !isSessionCurrent()) return;
+      setBulkUndo(null);
+    } catch (err) {
+      if (isSessionCurrent && !isSessionCurrent()) return;
+      setBulkUndo(null);
+      setLockAlert(
+        err instanceof ValidationException
+          ? err.errors.map((key) => t.t(key)).join(' ')
+          : t.t(err instanceof LockedError ? 'cal.lockedHint' : 'cal.undoUnavailable'),
+      );
+    } finally {
+      undoBusyRef.current = false;
+      setUndoBusy(false);
+    }
+  };
+
   const datePaint = useDatePaintStroke({
     enabled: paintMode,
     onStartStroke: (startDate, enteredDate) => {
@@ -883,14 +1006,65 @@ export function CalendarioScreen({
         </section>
       )}
       {paintMode && (
-        <section role="region" aria-live="polite" className="sol-cal-paint-bar">
+        <section
+          role="region"
+          aria-label={t.t('cal.paintModeToggle')}
+          aria-live="polite"
+          className="sol-cal-paint-bar"
+        >
+          {/* The bar keeps its height whatever is chosen: the days must not move under the finger. */}
           <div className="sol-cal-paint-bar-head">
-            <strong>{t.t('cal.paintSelectedCount', { count: paintedDates.length })}</strong>
-            <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--muted)' }}>
-              {t.t('cal.paintModeHint')}
-            </span>
+            <strong>
+              {paintedDates.length === 0 ? (
+                t.t('cal.paintModeHint')
+              ) : (
+                <>
+                  <span>{t.t('cal.paintSelectedCount', { count: paintedDates.length })}</span>
+                  <span>{` · ${t.t('bulk.shifts', { count: bulkGuardias.length })}`}</span>
+                </>
+              )}
+            </strong>
+            {monthShiftDates.some((date) => !paintedDates.includes(date)) ? (
+              <button
+                type="button"
+                className="sol-filter-chip"
+                onClick={() =>
+                  setPaintedDates([...new Set([...paintedDates, ...monthShiftDates])].sort())
+                }
+              >
+                {t.t('bulk.month')}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="sol-filter-chip"
+                disabled={paintedDates.length === 0}
+                onClick={() => setPaintedDates([])}
+              >
+                {t.t('reg.clearDates')}
+              </button>
+            )}
+            <button
+              type="button"
+              className="sol-cal-paint-close"
+              aria-label={t.t('cal.paintExit')}
+              onClick={togglePaintMode}
+            >
+              <SolIcon name="close" size={16} sw={2.4} />
+            </button>
           </div>
           <div className="sol-cal-paint-bar-actions">
+            {(['change', 'delete'] as const).map((kind) => (
+              <button
+                key={kind}
+                type="button"
+                className="sol-demo-chip-btn is-active"
+                disabled={bulkOpen.length === 0}
+                onClick={() => setBulkSheet(kind)}
+              >
+                {t.t(`bulk.${kind}`)}
+              </button>
+            ))}
             <button
               type="button"
               className="sol-demo-chip-btn is-active"
@@ -899,30 +1073,10 @@ export function CalendarioScreen({
                 const picked = [...paintedDates];
                 setPaintMode(false);
                 setPaintedDates([]);
-                if (picked.length > 0) {
-                  onNavigate('registro', { date: picked[0], dates: picked });
-                }
+                onNavigate('registro', { date: picked[0]!, dates: picked });
               }}
             >
               {t.t('cal.paintOpenRegistro')}
-            </button>
-            <button
-              type="button"
-              className="sol-demo-chip-btn"
-              disabled={paintedDates.length === 0}
-              onClick={() => setPaintedDates([])}
-            >
-              {t.t('reg.clearDates')}
-            </button>
-            <button
-              type="button"
-              className="sol-demo-chip-btn"
-              onClick={() => {
-                setPaintMode(false);
-                setPaintedDates([]);
-              }}
-            >
-              {t.t('cal.paintExit')}
             </button>
           </div>
         </section>
@@ -1447,6 +1601,47 @@ export function CalendarioScreen({
         </SolSheet>
       )}
 
+      {bulkSheet && (
+        <BulkGuardiasSheet
+          t={t}
+          mode={bulkSheet}
+          store={store}
+          guardias={bulkGuardias}
+          institutions={institutions}
+          cobros={cobros}
+          busySlots={busySlots}
+          hasTeamShifts={teamShifts.some((s) => paintedDates.includes(s.date))}
+          saving={undoBusy}
+          onClose={() => setBulkSheet(null)}
+          onChange={(pairs, change, clashes) => {
+            const save = (acceptClash: boolean) =>
+              void runBulk('change', () => store.saveGuardiasChange(pairs, change, acceptClash));
+            if (clashes.length === 0) save(false);
+            else setClash({ slots: clashes, accept: () => save(true) });
+          }}
+          onDelete={(chosen) => void runBulk('delete', () => store.removeGuardias(chosen))}
+        />
+      )}
+
+      {bulkUndo && !undoState && !deletedUndo && (
+        <div role="status" aria-live="polite" style={toastStyle}>
+          <SolIcon name="check" size={18} sw={2.4} color="#7FD8B4" style={{ flexShrink: 0 }} />
+          <span style={{ flex: '1 1 0%', fontSize: 13, fontWeight: 700, lineHeight: 1.35 }}>
+            {t.t(bulkUndo.kind === 'change' ? 'bulk.changed' : 'bulk.deleted', {
+              count: bulkUndo.pairs.length,
+            })}
+          </span>
+          <button
+            type="button"
+            style={toastBtnStyle}
+            disabled={undoBusy}
+            onClick={() => void handleBulkUndo()}
+          >
+            {t.t('cal.undo')}
+          </button>
+        </div>
+      )}
+
       {deletedUndo && !undoState && (
         <div role="status" aria-live="polite" style={toastStyle}>
           <SolIcon name="check" size={18} sw={2.4} color="#7FD8B4" style={{ flexShrink: 0 }} />
@@ -1589,8 +1784,9 @@ export function CalendarioScreen({
     });
 
   // The whole month fits on the screen with its legend, whatever the screen height.
+  // Choosing days needs the month itself, also with no guardias left.
   const showEmptyMonth =
-    guardias.length === 0 && teamShifts.length === 0 && period === periodOf(today);
+    !paintMode && guardias.length === 0 && teamShifts.length === 0 && period === periodOf(today);
   useFitCalendarRows(
     gridRef,
     isDesktop || !showEmptyMonth,
@@ -1616,7 +1812,12 @@ export function CalendarioScreen({
     return (
       <>
         <CalendarioDesktop
-          pinned={pinnedClash}
+          pinned={
+            <>
+              {pinnedClash}
+              {modeBar}
+            </>
+          }
           t={t}
           monthName={monthName}
           period={period}
@@ -1667,12 +1868,7 @@ export function CalendarioScreen({
           }}
           noDebts={t.t('cal.noDebts')}
         >
-          {(modeBar || alertBar) && (
-            <div className="sol-cal-dock">
-              {modeBar}
-              {alertBar}
-            </div>
-          )}
+          {alertBar && <div className="sol-cal-dock">{alertBar}</div>}
         </CalendarioDesktop>
         {extras}
       </>
