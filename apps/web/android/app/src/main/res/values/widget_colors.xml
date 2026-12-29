@@ -7,4 +7,7 @@
     <color name="widget_muted">#665F73</color>
     <color name="widget_add">#FF7A1A</color>
     <color name="widget_add_ink">#1D1B2C</color>
+    <!-- EX-44: calendar widget. -->
+    <color name="widget_line">#DDD4C2</color>
+    <color name="widget_holiday">#B54A00</color>
 </resources>

@@ -8,6 +8,7 @@ import {
 } from '@sun/core';
 import type { Translator } from '@sun/i18n';
 import { epochMsOfCivilMinute } from '../reminders/clock';
+import type { WidgetCalendar } from './widgetCalendar';
 
 /**
  * V11-5 (approved drawing "Widget Android"): what the home-screen widget shows. Everything is
@@ -32,6 +33,8 @@ export interface WidgetData {
   owed: string;
   openLots: string;
   upcoming: WidgetGuardia[];
+  /** The month calendar widget (EX-44). */
+  calendar?: WidgetCalendar;
 }
 
 /** Enough guardias for the widget to stay right for days without the app opening. */

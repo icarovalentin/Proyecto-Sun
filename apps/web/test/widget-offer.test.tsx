@@ -76,6 +76,17 @@ describe('widget offer after the tutorial', () => {
     expect(screen.queryByTestId('widget-preview')).not.toBeInTheDocument();
   });
 
+  it('lets the person choose the calendar widget', async () => {
+    const { api } = phone();
+    await openApp();
+    await addButton();
+    fireEvent.click(screen.getByRole('button', { name: 'Calendario del mes' }));
+    expect(screen.getByTestId('widget-calendar-preview')).toBeInTheDocument();
+    fireEvent.click(await addButton());
+    expect(await screen.findByText('¡Listo! Ya tenés el widget')).toBeInTheDocument();
+    expect(api.requestPin).toHaveBeenCalledWith({ kind: 'calendar' });
+  });
+
   it('remembers "Ahora no" without asking Android', async () => {
     const { api } = phone();
     const store = await openApp();

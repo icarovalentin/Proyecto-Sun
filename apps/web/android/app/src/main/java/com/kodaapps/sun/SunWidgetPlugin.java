@@ -60,6 +60,9 @@ public class SunWidgetPlugin extends Plugin {
     /** EX-43: opens Android's own "add widget" window and answers once the person is back. */
     @PluginMethod
     public void requestPin(PluginCall call) {
+        Class<?> widget = "calendar".equals(call.getString("kind"))
+                ? SunWidgetCalendarProvider.class
+                : SunWidgetLargeProvider.class;
         main.post(() -> {
             finishPin("dismissed");
             Activity activity = getActivity();
@@ -72,7 +75,7 @@ public class SunWidgetPlugin extends Plugin {
                 asked = activity != null
                         && manager.isRequestPinAppWidgetSupported()
                         && manager.requestPinAppWidget(
-                                new ComponentName(getContext(), SunWidgetLargeProvider.class), null, null);
+                                new ComponentName(getContext(), widget), null, null);
             } catch (RuntimeException ignored) {
                 // Sun left the foreground or the launcher failed: the app shows the steps by hand.
             }
@@ -119,6 +122,7 @@ public class SunWidgetPlugin extends Plugin {
         Context context = getContext();
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         return manager.getAppWidgetIds(new ComponentName(context, SunWidgetLargeProvider.class)).length
-                + manager.getAppWidgetIds(new ComponentName(context, SunWidgetSmallProvider.class)).length;
+                + manager.getAppWidgetIds(new ComponentName(context, SunWidgetSmallProvider.class)).length
+                + manager.getAppWidgetIds(new ComponentName(context, SunWidgetCalendarProvider.class)).length;
     }
 }
