@@ -44,6 +44,28 @@
   }
 }
 
+/* A page that scrolls (short phone, keyboard open) goes behind this strip of sky instead of
+   showing through the clock and the battery of the status bar. */
+.ent::before,
+.ent-acc::before {
+  content: '';
+  position: fixed;
+  z-index: 5;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: env(safe-area-inset-top, 0px);
+  background: #12111b;
+  pointer-events: none;
+}
+.ent[data-sky='day']::before,
+.ent-acc::before {
+  background: #ffe0c4;
+}
+[data-theme='dark'] .ent-acc::before {
+  background: #12111b;
+}
+
 /* ---- the sun ---- */
 .ent-day {
   opacity: var(--day);
