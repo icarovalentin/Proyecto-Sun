@@ -258,6 +258,9 @@ dependencies {
     implementation "androidx.credentials:credentials:$rootProject.ext.androidxCredentialsVersion"
     implementation "androidx.credentials:credentials-play-services-auth:$rootProject.ext.androidxCredentialsVersion"
     implementation "com.google.android.libraries.identity.googleid:googleid:$rootProject.ext.googleIdVersion"
+    implementation platform("com.google.firebase:firebase-bom:$rootProject.ext.firebaseBomVersion")
+    implementation "com.google.firebase:firebase-messaging"
+    implementation "com.google.firebase:firebase-installations"
     implementation project(':capacitor-android')
     testImplementation "junit:junit:$junitVersion"
     testImplementation "org.json:json:20250517"

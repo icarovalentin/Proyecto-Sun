@@ -50,6 +50,7 @@ export function nativeReminderPlatform(env: NativeReminderEnv): ReminderPlatform
     waiters: { resolve: () => void; reject: (e: unknown) => void }[];
   } | null = null;
   let draining = false;
+  let asking: Promise<ReminderPermission> | null = null;
   const drain = async () => {
     if (draining) return;
     draining = true;
@@ -73,10 +74,14 @@ export function nativeReminderPlatform(env: NativeReminderEnv): ReminderPlatform
   return {
     native: true,
     permission: () => read(() => env.plugin.permission()),
-    async request() {
-      const state = await read(() => env.plugin.request());
-      notify();
-      return state;
+    // The reminders and the team notices may ask at the same moment: Android gets one question.
+    request() {
+      asking ??= read(() => env.plugin.request()).then((state) => {
+        asking = null;
+        notify();
+        return state;
+      });
+      return asking;
     },
     sync(reminders: readonly ScheduledReminder[], options?: ReminderSyncOptions) {
       const task = () =>

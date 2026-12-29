@@ -781,6 +781,7 @@ export const esPY = {
   'equipos.noticesToday': 'Hoy',
   'equipos.noticeNew': 'Nuevo',
   'equipos.noticeBefore': 'antes: {value}',
+  'equipos.pushToggle': 'Avisarme en este celular',
   'equipos.emailToggle': 'Avisarme también por correo',
   'equipos.notice.shift_assigned': 'Te asignaron una guardia',
   'equipos.notice.shift_changed': 'Cambió tu guardia',

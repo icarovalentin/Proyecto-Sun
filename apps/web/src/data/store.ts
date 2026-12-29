@@ -256,6 +256,8 @@ export interface DevicePrefs {
   reminderBefore2h: boolean;
   /** The Android app already asked by itself for the notification permission. */
   reminderAsked?: boolean;
+  /** The person does not want the team notices on this phone (Android). */
+  teamPushOff?: boolean;
   reminderOverdue: boolean;
   equiposNotify: boolean;
   monthlyGoal: Amount | null;

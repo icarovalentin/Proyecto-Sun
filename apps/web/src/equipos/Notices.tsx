@@ -14,6 +14,7 @@ import { SolBanner, SolBtn, SolIcon } from '../components/Overlays';
 import { restAlertText } from '../components/RestAlertBanner';
 import { useSun } from '../data/SunContext';
 import type { PersonalNotice } from '../notices/personalNotices';
+import { useTeamPush, type TeamPush } from '../push/teamPush';
 import { usePersonalNotices } from '../notices/usePersonalNotices';
 import { circleBtn, eyebrow, Svg } from '../ui/sol';
 import { ClashBanner } from './ClashNotice';
@@ -51,6 +52,7 @@ export interface NoticeTarget {
 }
 
 const CACHE_KEY = 'equipos:myNotices';
+const BELL = 'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4';
 const POLL_MS = 120_000;
 
 export function parseMyNotices(value: unknown): MyNotices | null {
@@ -177,6 +179,10 @@ export function NoticesProvider({
   const [isOpen, setOpen] = useState(false);
   const mine = ready && loaded?.userId === userId ? loaded.data : null;
   const request = useRef(0);
+  const push = useTeamPush({
+    signedIn: Boolean(ready),
+    hasTeams: (mine?.teams.length ?? 0) > 0,
+  });
 
   const save = useCallback(
     (owner: string, data: MyNotices) => {
@@ -254,6 +260,7 @@ export function NoticesProvider({
           t={state.t}
           data={mine}
           personal={personal}
+          push={push}
           onReadPersonal={markRead}
           onRead={async (until) => {
             if (!client || navigator.onLine === false) return;
@@ -306,7 +313,7 @@ export function NoticeBell({ onDark = false }: { onDark?: boolean }) {
       }}
     >
       <Svg size={19} sw={2.2}>
-        <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4" />
+        <path d={BELL} />
       </Svg>
       {unread > 0 && (
         <span
@@ -396,10 +403,62 @@ function NoticeCard({
   );
 }
 
+function NoticeSwitch({
+  icon,
+  label,
+  hint: note,
+  checked,
+  disabled,
+  onChange,
+}: {
+  icon: ReactNode;
+  label: string;
+  hint?: string;
+  checked: boolean;
+  disabled: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <label
+      style={{
+        padding: '12px 14px',
+        borderRadius: 18,
+        background: 'var(--soft)',
+        display: 'flex',
+        alignItems: 'center',
+        gap: 12,
+        fontSize: 14,
+        fontWeight: 700,
+      }}
+    >
+      {icon}
+      <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
+        {label}
+        {note && (
+          <span
+            style={{ display: 'block', fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}
+          >
+            {note}
+          </span>
+        )}
+      </span>
+      <input
+        type="checkbox"
+        role="switch"
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.checked)}
+        style={{ width: 24, height: 24, accentColor: 'var(--sol)' }}
+      />
+    </label>
+  );
+}
+
 function NoticesSheet({
   t,
   data,
   personal,
+  push,
   onRead,
   onReadPersonal,
   onEmail,
@@ -410,6 +469,8 @@ function NoticesSheet({
   t: Translator;
   data: MyNotices | null;
   personal: readonly PersonalNotice[];
+  /** The team notices on this phone; null where there is nothing to offer. */
+  push: TeamPush | null;
   onRead: (until: string) => Promise<void>;
   onReadPersonal: () => Promise<void>;
   onEmail: (teamId: string, enabled: boolean) => Promise<void>;
@@ -509,40 +570,35 @@ function NoticesSheet({
           })}
         </section>
       ))}
+      {push && (
+        <NoticeSwitch
+          icon={
+            <Svg size={20} sw={2.2}>
+              <path d={BELL} />
+            </Svg>
+          }
+          label={t.t('equipos.pushToggle')}
+          hint={push.blocked ? t.t('reminders.permDeniedAndroid') : undefined}
+          checked={push.on}
+          disabled={push.blocked}
+          onChange={push.set}
+        />
+      )}
       {teams.map((team) => (
-        <label
+        <NoticeSwitch
           key={team.id}
-          style={{
-            padding: '12px 14px',
-            borderRadius: 18,
-            background: 'var(--soft)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 12,
-            fontSize: 14,
-            fontWeight: 700,
+          icon={<SolIcon name="mail" size={20} />}
+          label={`${t.t('equipos.emailToggle')}${teams.length > 1 ? ` · ${team.name}` : ''}`}
+          checked={team.email}
+          disabled={busy}
+          onChange={(checked) => {
+            setBusy(true);
+            setFailed(false);
+            onEmail(team.id, checked)
+              .catch(() => setFailed(true))
+              .finally(() => setBusy(false));
           }}
-        >
-          <SolIcon name="mail" size={20} />
-          <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
-            {t.t('equipos.emailToggle')}
-            {teams.length > 1 && ` · ${team.name}`}
-          </span>
-          <input
-            type="checkbox"
-            role="switch"
-            checked={team.email}
-            disabled={busy}
-            onChange={(e) => {
-              setBusy(true);
-              setFailed(false);
-              onEmail(team.id, e.target.checked)
-                .catch(() => setFailed(true))
-                .finally(() => setBusy(false));
-            }}
-            style={{ width: 24, height: 24, accentColor: 'var(--sol)' }}
-          />
-        </label>
+        />
       ))}
       {failed && (
         <SolBanner kind="bad" icon="alert" margin="0px">

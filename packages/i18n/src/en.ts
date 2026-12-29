@@ -771,6 +771,7 @@ export const en: Catalog = {
   'equipos.noticesToday': 'Today',
   'equipos.noticeNew': 'New',
   'equipos.noticeBefore': 'before: {value}',
+  'equipos.pushToggle': 'Notify me on this phone',
   'equipos.emailToggle': 'Tell me by email too',
   'equipos.notice.shift_assigned': 'You were given a shift',
   'equipos.notice.shift_changed': 'Your shift changed',
