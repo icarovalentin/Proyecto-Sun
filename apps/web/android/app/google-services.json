@@ -1,0 +1,28 @@
+{
+  "project_info": {
+    "project_number": "981674466445",
+    "project_id": "sun-shift"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:981674466445:android:df45e43dc440d13518d6c4",
+        "android_client_info": {
+          "package_name": "com.kodaapps.sun"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyARtpPddYF4wzrTeVU1iYgjNVO0xgPsXv4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
