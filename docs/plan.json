@@ -827,6 +827,14 @@
       "status": "andamento"
     },
     {
+      "id": "EX-47",
+      "phase": "EX",
+      "title": "Plano pessoal: mais de uma instituição pelo Google Play",
+      "what": "Pedido do Icaro em 29/12: uma instituição é grátis; para adicionar outra, a pessoa assina por ₲ 10.000 por mês no Google Play. Quem já tem mais de uma fica com todas. O servidor pergunta ao Google se a compra é válida e vê renovação, cancelamento e reembolso; nada do que foi registrado é apagado. O limite está desligado até a compra funcionar de verdade. Detalhes em docs/plano-pessoal.md.",
+      "doneWhen": "uma compra de teste na versão 10 libera a segunda instituição, o cancelamento encerra no fim do mês pago, e o limite é ligado.",
+      "status": "andamento"
+    },
+    {
       "id": "V11-1",
       "phase": "V11",
       "title": "Lembretes 24, 12 e 2 h antes",
@@ -1227,6 +1235,13 @@
       "status": "decidida",
       "answer": "Claude, 17/12/2026, por delegação do Icaro: o botão Pintar días fica na fileira de chips das instituições e no calendário vazio. Ele é o jeito de marcar vários dias sem gesto, o que ajuda quem não consegue arrastar, e o desenho original é de antes do modo de pintar. Diferenças 3 e 4 da auditoria de telas. O Icaro revê no item I-6.",
       "suggestion": ""
+    },
+    {
+      "id": "D-plano-pessoal",
+      "title": "Cobrar da pessoa por mais de uma instituição",
+      "status": "decidida",
+      "answer": "Icaro, 29/12/2026: ₲ 10.000 por mês pelo Google Play, separado do Equipos, que é pago pela empresa. Entra na versão 10 do Android.",
+      "suggestion": ""
     }
   ],
   "needsIcaro": [
@@ -1320,6 +1335,15 @@
       "status": "resolvido",
       "unblocks": ["EX-41"],
       "step": "Feito em 29/12: projeto, tela de consentimento, cliente do site e os três clientes do Android. O Icaro colou a chave secreta no Supabase e salvou. A chave secreta nunca vai no chat nem no repositório."
+    },
+    {
+      "id": "I-16",
+      "title": "Preparar o Play Console para o plano pessoal",
+      "status": "aberto",
+      "unblocks": [
+        "EX-47"
+      ],
+      "step": "Criar o perfil de pagamentos, a assinatura sun_personal (plano básico mensual, ₲ 10.000) e a conta de serviço que deixa o servidor confirmar as compras. Passo a passo em docs/plano-pessoal.md. A chave entra direto nos segredos do Supabase, nunca no chat."
     }
   ],
   "paused": [
@@ -1514,6 +1538,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-29",
+      "text": "EX-47: plano pessoal escrito no app, na web e no servidor, com o limite desligado: ninguém é impedido de adicionar instituições. Falta criar a assinatura no Play Console, compilar a versão 10 e testar uma compra."
+    },
     {
       "date": "2026-12-29",
       "text": "EX-45: testado no emulador. Atualizar da versão 9 para a versão de teste da 10, com e sem internet, abre as telas novas na primeira vez, com login e guardias no lugar."

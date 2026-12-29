@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { LegacyRecovery } from '../components/LegacyRecovery';
 import { EMPTY_REPORT_INFO } from '../data/store';
+import { usePersonalPlan } from '../plan/personalPlan';
 import { useSun } from '../data/SunContext';
 import {
   DISPLAY,
@@ -735,6 +736,9 @@ export function BorrarCuentaScreen({
 }) {
   const { store, state, auth } = useSun();
   const { t, today, guardias, cobros, institutions } = state;
+  const plan = usePersonalPlan(auth.user?.id);
+  // Google keeps charging a subscription whose Sun account is gone.
+  const planRenews = Boolean(plan?.active && plan.autoRenewing);
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -820,6 +824,11 @@ export function BorrarCuentaScreen({
         <span style={{ fontSize: 13.5, fontWeight: 600, lineHeight: 1.5 }}>
           {t.t('deleteAcc.warnBody')}
         </span>
+        {planRenews && (
+          <span style={{ fontSize: 13.5, fontWeight: 800, lineHeight: 1.5 }}>
+            {t.t('plan.deleteWarn')}
+          </span>
+        )}
       </section>
 
       <h2 style={{ ...eyebrow, margin: '16px 20px 8px' }}>{t.t('deleteAcc.willDelete')}</h2>
