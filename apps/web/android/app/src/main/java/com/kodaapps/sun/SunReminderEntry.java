@@ -5,8 +5,8 @@ import org.json.JSONObject;
 
 /**
  * V11-1: one guardia reminder as stored and armed by SunReminderLedger. The owner (account)
- * and generation are stamped by the store so an alarm armed for an old list can never show
- * a notification after the list was replaced or the account changed.
+ * and generation are stamped by the store so a cancelled alarm cannot show after its
+ * reminder is replaced or the account changes.
  */
 final class SunReminderEntry {
     final int id;

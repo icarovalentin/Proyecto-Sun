@@ -83,7 +83,7 @@ import {
   type BusySlot,
 } from '../equipos/clashes';
 import { NoticeBell, type NoticeTarget } from '../equipos/Notices';
-import { useMyTeamShifts } from '../equipos/useMyTeamShifts';
+import { announceTeamShiftsChanged, useMyTeamShifts } from '../equipos/useMyTeamShifts';
 import { eqControlBtn } from '../equipos/TeamControls';
 import {
   activeRoles,
@@ -542,6 +542,7 @@ export function EquiposScreen({
     try {
       const result = await api.action(action, buildPayload(requestId));
       intentRequests.current.delete(intentKey);
+      announceTeamShiftsChanged();
       return result;
     } catch (err) {
       const classified = classifyEquiposError(err);

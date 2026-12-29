@@ -12,7 +12,7 @@ import org.json.JSONArray;
 
 /**
  * V11-1 Android bridge between the web layer and SunReminderLedger: system alarms so a
- * reminder shows with Sun closed, with the same account and a new generation on every sync.
+ * reminder shows with Sun closed, using the account and each alarm's generation.
  * Every PendingIntent carries its account, id and generation in both the request code and the
  * data URI, so an old alarm is a different identity and is cancelled selectively. Claiming a
  * fired reminder and posting its notification happen under the same lock as a sync or account

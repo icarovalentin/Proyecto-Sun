@@ -321,7 +321,6 @@ const PREF_TYPES = {
   installTipDismissed: 'boolean',
   reminderBefore2h: 'boolean',
   reminderOverdue: 'boolean',
-  reminderQuietEnabled: 'boolean',
   equiposNotify: 'boolean',
   onboardingDone: 'boolean',
   gestureDemoDone: 'boolean',
@@ -332,10 +331,6 @@ function prefs(row: Raw, institutionId: (id: string) => string): Partial<DeviceP
   const out: Raw = {};
   for (const [key, type] of Object.entries(PREF_TYPES)) {
     if (typeof row[key] === type) out[key] = row[key];
-  }
-  for (const key of ['reminderQuietStart', 'reminderQuietEnd']) {
-    const time = row[key];
-    if (typeof time === 'string' && isHHMM(time)) out[key] = time;
   }
   // The store brings these two back inside their contracts.
   if ('theme' in row) out.theme = row.theme;
