@@ -816,7 +816,7 @@
       "title": "Telas novas ao atualizar o app Android",
       "what": "No Android, depois de atualizar, o app continuava com as telas da versão anterior e pedia para aceitar a versão nova. O service worker da web também rodava dentro do app. Agora ele só existe na web: o Android remove o registro antigo antes de abrir a tela, sem tocar nas guardias, na sessão nem nas mudanças por enviar. O aviso \"Sin internet\" também subiu para não ficar embaixo do botão Calendario.",
       "doneWhen": "no emulador ou em um celular, atualizar da versão 9 para a 10 mostra as telas novas na primeira abertura, com os dados no lugar.",
-      "status": "andamento"
+      "status": "concluido"
     },
     {
       "id": "EX-46",
@@ -1514,6 +1514,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-29",
+      "text": "EX-45: testado no emulador. Atualizar da versão 9 para a versão de teste da 10, com e sem internet, abre as telas novas na primeira vez, com login e guardias no lugar."
+    },
     {
       "date": "2026-12-29",
       "text": "EX-41: Google ligado no Supabase; o botão \"Continuar con Google\" já aparece no site e abre a escolha de contas. O ID público está no app Android, para a versão 10. Falta testar a entrada com contas reais."
