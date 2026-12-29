@@ -252,7 +252,7 @@ describe('Confirmed real gestures on CalendarioScreen & RegistroScreen', () => {
         <CalendarioScreen initialPeriod="2026-12" onNavigate={onNavigate} />
       </SunProvider>,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Pintar días' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Elegir días' }));
     const paintD03 = paintView.container.querySelector<HTMLButtonElement>(
       'button[data-date="2026-12-03"]',
     )!;
@@ -262,7 +262,7 @@ describe('Confirmed real gestures on CalendarioScreen & RegistroScreen', () => {
     fireEvent.pointerDown(paintD03, { pointerId: 41, pointerType: 'mouse', button: 0, buttons: 1 });
     fireEvent.pointerEnter(paintD04, { pointerId: 41, pointerType: 'mouse', buttons: 1 });
     fireEvent.pointerUp(window, { pointerId: 41, pointerType: 'mouse', buttons: 0 });
-    expect(screen.getByText('2 días seleccionados')).toBeInTheDocument();
+    expect(screen.getByText('2 días')).toBeInTheDocument();
     expect(paintD03).toHaveAttribute('aria-selected', 'true');
     expect(paintD04).toHaveAttribute('aria-selected', 'true');
     expect(store.getSnapshot().guardias).toHaveLength(0);
@@ -290,7 +290,7 @@ describe('Confirmed real gestures on CalendarioScreen & RegistroScreen', () => {
       </SunProvider>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Pintar días' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Elegir días' }));
     const d10 = calView.container.querySelector('button[data-date="2026-12-10"]')!;
     const d11 = calView.container.querySelector('button[data-date="2026-12-11"]')!;
     const d12 = calView.container.querySelector('button[data-date="2026-12-12"]')!;
@@ -302,10 +302,10 @@ describe('Confirmed real gestures on CalendarioScreen & RegistroScreen', () => {
     fireEvent.pointerEnter(d10);
     fireEvent.pointerUp(d12, { pointerId: 2 });
 
-    expect(screen.getByText('3 días seleccionados')).toBeInTheDocument();
+    expect(screen.getByText('3 días')).toBeInTheDocument();
     expect(store.getSnapshot().guardias).toHaveLength(1);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cargar en Nueva guardia' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar' }));
     expect(onNavigate).toHaveBeenCalledWith('registro', {
       date: '2026-12-10',
       dates: ['2026-12-10', '2026-12-11', '2026-12-12'],
@@ -474,7 +474,7 @@ describe('Confirmed real gestures on CalendarioScreen & RegistroScreen', () => {
       </SunProvider>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Pintar días' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Elegir días' }));
     const d10 = view.container.querySelector('button[data-date="2026-12-10"]')!;
     const d11 = view.container.querySelector('button[data-date="2026-12-11"]')!;
     const d12 = view.container.querySelector('button[data-date="2026-12-12"]')!;
@@ -486,7 +486,7 @@ describe('Confirmed real gestures on CalendarioScreen & RegistroScreen', () => {
     // Hovering d12 without holding mouse button must NOT paint it
     fireEvent.pointerEnter(d12, { pointerId: 11, pointerType: 'mouse', buttons: 0 });
 
-    expect(screen.getByText('2 días seleccionados')).toBeInTheDocument();
+    expect(screen.getByText('2 días')).toBeInTheDocument();
   });
 
   it('exposes aria-multiselectable, aria-selected, and aria-pressed on CalendarioDesktop paint mode', async () => {
@@ -508,7 +508,7 @@ describe('Confirmed real gestures on CalendarioScreen & RegistroScreen', () => {
       </SunProvider>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Pintar días' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Elegir días' }));
     const grid = screen.getByRole('grid');
     expect(grid).toHaveAttribute('aria-multiselectable', 'true');
 
