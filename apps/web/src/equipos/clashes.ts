@@ -15,6 +15,8 @@ import { asuncionDateOf, asuncionTimeOf } from './equiposModel';
 export interface BusySlot {
   id: string;
   kind: 'personal' | 'team';
+  /** Only of a personal guardia. */
+  institutionId?: string;
   place: string;
   date: IsoDate;
   start: string;
@@ -50,6 +52,7 @@ export function personalSlots(
     .map((g) => ({
       id: g.id,
       kind: 'personal',
+      institutionId: g.institutionId,
       place: names.get(g.institutionId) ?? '',
       date: g.date,
       start: g.start,
@@ -81,9 +84,55 @@ export function clashesWith(
     .sort((a, b) => a.from - b.from);
 }
 
+/**
+ * What stops a personal guardia at `institutionId`: the same institution, and always a team. Another
+ * institution at that time only warns, twice.
+ */
+export function blockingClashes(slots: readonly BusySlot[], institutionId: string): BusySlot[] {
+  return slots.filter((s) => s.kind === 'team' || s.institutionId === institutionId);
+}
+
+/** Two guardias at the same time, for the notice that stays above the calendar. */
+export interface OngoingClash {
+  slots: [BusySlot, BusySlot];
+  /** The stretch they share, as the person reads it. */
+  date: IsoDate;
+  start: string;
+  end: string;
+}
+
+function civil(minutes: number): { date: IsoDate; time: string } {
+  const iso = new Date(minutes * 60_000).toISOString();
+  return { date: iso.slice(0, 10) as IsoDate, time: iso.slice(11, 16) };
+}
+
+/** Every pair at the same time whose day has not passed yet, the nearest first. */
+export function ongoingClashes(slots: readonly BusySlot[], today: IsoDate): OngoingClash[] {
+  return slots
+    .flatMap((a, i) =>
+      slots
+        .slice(i + 1)
+        .filter((b) => a.from < b.to && b.from < a.to && (a.date >= today || b.date >= today))
+        .map((b) => (a.from <= b.from ? ([a, b] as const) : ([b, a] as const))),
+    )
+    .sort((x, y) => x[1].from - y[1].from)
+    .map(([first, second]) => {
+      const start = civil(second.from);
+      return {
+        slots: [first, second],
+        date: start.date,
+        start: start.time,
+        end: civil(Math.min(first.to, second.to)).time,
+      };
+    });
+}
+
+export function slotPlace(t: Translator, slot: BusySlot): string {
+  return slot.kind === 'team' ? t.t('clash.team', { name: slot.place }) : slot.place;
+}
+
 export function slotText(t: Translator, slot: BusySlot): string {
-  const place = slot.kind === 'team' ? t.t('clash.team', { name: slot.place }) : slot.place;
-  return [place, t.date(slot.date).replace(/[.,]/g, ''), `${slot.start} → ${slot.end}`]
+  return [slotPlace(t, slot), t.date(slot.date).replace(/[.,]/g, ''), `${slot.start} → ${slot.end}`]
     .filter(Boolean)
     .join(' · ');
 }

@@ -699,7 +699,13 @@ export function SwapsPanel({
             {`${t.date(shiftDate).replace(/[.,]/g, '')} · ${asuncionTimeOf(sh.startsAt)} → ${asuncionTimeOf(sh.endsAt)} · ${sh.role}`}
           </span>
         )}
-        {actionable && sh && <ClashBanner t={t} slots={clashesWith([rangeOfShift(sh)], taken)} />}
+        {actionable && sh && (
+          <ClashBanner
+            t={t}
+            slots={clashesWith([rangeOfShift(sh)], taken)}
+            way="clash.wayPersonal"
+          />
+        )}
         {actionable && !isClosed && (
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button
@@ -2217,7 +2223,7 @@ export function ShiftSheet({
             {t.t('equipos.totalToPay', { amount: t.money(base + bonus) })}
           </strong>
         )}
-        <ClashBanner t={t} slots={clashes} />
+        <ClashBanner t={t} slots={clashes} way="clash.wayPersonal" />
         {full && (
           <SolBanner
             kind={fullBlocked ? 'bad' : 'info'}

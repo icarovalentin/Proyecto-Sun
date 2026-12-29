@@ -4,7 +4,15 @@ import { COUNTRIES, todayIn, type Guardia, type IsoDate } from '@sun/core';
 import { DISPLAY, SolBanner, SolBtn, SolIcon } from '../components/Overlays';
 import { useSun } from '../data/SunContext';
 import { ValidationException } from '../data/store';
-import { clashesWith, rangeOfTimes, teamSlots } from '../equipos/clashes';
+import { ClashDialog } from '../equipos/ClashNotice';
+import {
+  blockingClashes,
+  clashesWith,
+  personalSlots,
+  rangeOfTimes,
+  teamSlots,
+  type BusySlot,
+} from '../equipos/clashes';
 import { useMyTeamShifts } from '../equipos/useMyTeamShifts';
 import { shortName } from '../ui/names';
 import { circleBtn, eyebrow } from '../ui/sol';
@@ -120,12 +128,21 @@ export function PapeleraScreen({
     cobroConflicts: cobroCards,
   } = state;
   const myTeamShifts = useMyTeamShifts();
-  /** Back from the trash, unless a guardia of one of my teams took that time meanwhile. */
-  const restore = async (shown: Guardia, expected?: Guardia) => {
-    const range = rangeOfTimes(shown.date, shown.start, shown.end);
-    if (clashesWith([range], teamSlots(myTeamShifts)).length > 0)
-      throw new ValidationException(['error.guardia.overlap']);
-    await store.restoreGuardia(shown, expected);
+  const [clash, setClash] = useState<{ slots: BusySlot[]; accept?: () => void } | null>(null);
+  /**
+   * Whether the time was taken meanwhile. It opens the warnings, and `retry` runs once both are
+   * accepted; the same institution or a team offers no way on.
+   */
+  const asksAboutClash = (shown: Guardia, retry: () => void): boolean => {
+    const slots = clashesWith(
+      [rangeOfTimes(shown.date, shown.start, shown.end)],
+      [...personalSlots(guardias, institutions), ...teamSlots(myTeamShifts)],
+      shown.id,
+    );
+    if (slots.length === 0) return false;
+    const blocks = blockingClashes(slots, shown.institutionId);
+    setClash(blocks.length > 0 ? { slots: blocks } : { slots, accept: retry });
+    return true;
   };
   const restoreBusy = useRef(false);
   const deletedHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -245,14 +262,15 @@ export function PapeleraScreen({
           ),
         });
 
-  const handleRestoreDeleted = async (shown: Guardia) => {
+  const handleRestoreDeleted = async (shown: Guardia, acceptClash = false) => {
     if (restoreBusy.current || refreshing) return;
+    if (!acceptClash && asksAboutClash(shown, () => void handleRestoreDeleted(shown, true))) return;
     restoreBusy.current = true;
     setRestoring(true);
     setRestoreError('');
     setRefreshFailed(false);
     try {
-      await restore(shown, shown);
+      await store.restoreGuardia(shown, shown, undefined, acceptClash);
       deletedHeadingRef.current?.focus();
     } catch (error) {
       if (error instanceof ValidationException) {
@@ -293,7 +311,10 @@ export function PapeleraScreen({
     let failed = 0;
     for (const shown of deletedGuardias) {
       try {
-        await restore(shown, shown);
+        // One that clashes stays here: restored one by one, it shows its warnings.
+        const range = rangeOfTimes(shown.date, shown.start, shown.end);
+        if (clashesWith([range], teamSlots(myTeamShifts)).length > 0) throw new Error('clash');
+        await store.restoreGuardia(shown, shown);
       } catch {
         failed += 1;
       }
@@ -304,17 +325,32 @@ export function PapeleraScreen({
     setRestoring(false);
   };
 
-  const resolveConflict = async (useLost: boolean) => {
+  const resolveConflict = async (useLost: boolean, acceptClash = false) => {
     if (!conflict || restoreBusy.current) return;
+    const { kept, lost } = conflict;
+    // Keeping the time it already has takes nothing new.
+    const sameTime =
+      !kept.deletedAt &&
+      kept.institutionId === lost.institutionId &&
+      kept.date === lost.date &&
+      kept.start === lost.start &&
+      kept.end === lost.end;
+    if (
+      useLost &&
+      !acceptClash &&
+      !sameTime &&
+      asksAboutClash(lost, () => void resolveConflict(true, true))
+    )
+      return;
     restoreBusy.current = true;
     setRestoring(true);
     setRestoreError('');
     try {
       if (storedConflict && !manualConflict) {
-        await store.resolveConflict(storedConflict.seq, useLost);
+        await store.resolveConflict(storedConflict.seq, useLost, acceptClash);
         return;
       }
-      if (useLost) await restore(conflict.lost);
+      if (useLost) await store.restoreGuardia(lost, undefined, undefined, acceptClash);
       setManualConflict(null);
     } catch (error) {
       setRestoreError(
@@ -346,6 +382,22 @@ export function PapeleraScreen({
         </h1>
         <span style={{ width: 44 }} />
       </header>
+
+      {clash && (
+        <ClashDialog
+          t={t}
+          slots={clash.slots}
+          way="clash.wayTeam"
+          onAccept={
+            clash.accept &&
+            (() => {
+              setClash(null);
+              clash.accept?.();
+            })
+          }
+          onClose={() => setClash(null)}
+        />
+      )}
 
       {cobroCards.map((item) => (
         <CobroConflictCard key={item.seq} conflict={item} />

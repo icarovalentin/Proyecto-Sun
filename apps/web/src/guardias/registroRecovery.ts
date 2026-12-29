@@ -26,6 +26,8 @@ export interface PendingRegistroSubmission {
   institucionOriginalId?: string | null;
   note: string;
   expectedPricing?: readonly string[];
+  /** Both warnings about a guardia at another institution at that time were accepted. */
+  acceptClash?: boolean;
   reviewErrors?: readonly string[];
 }
 

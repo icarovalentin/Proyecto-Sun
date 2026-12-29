@@ -525,7 +525,7 @@ export const en: Catalog = {
   'equipos.err.invalidInput': 'Check the entered fields and try again.',
   'equipos.err.invalidInvite': 'This invitation is invalid, expired, or already used.',
   'equipos.err.invalidState': 'This request was already resolved or changed state.',
-  'equipos.err.shiftConflict': 'That member already has an overlapping team shift.',
+  'equipos.err.shiftConflict': 'That person is not available at that time.',
   'equipos.err.monthClosed': 'This month is closed and cannot be modified.',
   'equipos.err.pendingSwaps': 'There are pending swaps in this month; resolve them before closing.',
   'equipos.err.idempotency': 'This request key was reused with different data. Please try again.',
@@ -732,6 +732,21 @@ export const en: Catalog = {
   'clash.confirmTitle': 'You already have a shift at that time',
   'clash.back': 'Go back and check',
   'clash.tag': 'Clashes with {place}',
+  'clash.goOn': 'Continue anyway',
+  'clash.secondTitle': 'Are you sure? You will have two shifts at the same time',
+  'clash.secondBody':
+    'They are at different institutions and you cannot be at both. The notice stays above the calendar until that day has passed.',
+  'clash.accept': 'Yes, keep both',
+  'clash.wayTeam':
+    'Not possible with a team shift. Ask the admin to take you off it or pass it to a colleague in Teams.',
+  'clash.wayPersonal':
+    'To take the team shift, first delete the one in your calendar or move it to another day.',
+  'clash.wayTeamMine':
+    'Delete the personal one, ask the admin to take you off the team one or pass it to a colleague.',
+  'clash.pinTitle': 'Shifts at the same time',
+  'clash.pinPlaces': '{a} and {b}',
+  'clash.pinWhen': 'Same time · {date} · {start} → {end}',
+  'clash.pinNext': 'Clash {at} of {count}. See the next one',
   'equipos.clashUpcoming':
     '{count, plural, one {One shift in this team clashes with another of yours} other {# shifts in this team clash with others of yours}}',
   'equipos.overTitle': 'More people than places',
@@ -750,8 +765,7 @@ export const en: Catalog = {
     'Notices about your calendar, such as back-to-back shifts without rest, and changes in your teams stay here.',
   'notice.mine': 'Your calendar',
   'notice.overlapTitle': 'Shifts at the same time',
-  'notice.overlapBody':
-    'On {date} you have {count} overlapping shifts. Delete or correct the extra one.',
+  'notice.overlapBody': 'On {date} you have {count} overlapping shifts. Check them.',
   'notice.rateTitle': 'Check the rate of {inst}',
   'equipos.someone': 'Somebody on the team',
   'equipos.noticesToday': 'Today',
@@ -873,6 +887,7 @@ export const en: Catalog = {
   'error.institution.diaPagoRange': 'Pay day goes from 1 to 28.',
   'error.guardia.institutionRequired': 'Pick an institution.',
   'error.guardia.overlap': 'You already have a shift at that time. Choose another date or time.',
+  'error.guardia.overlapOther': 'You already have a shift at another institution at that time.',
   'error.guardia.dateInvalid': 'The date is not valid.',
   'error.guardia.timesInvalid': 'Check the times (HH:MM).',
   'error.guardia.amountInvalid': 'The amount must be a whole number.',
@@ -1553,6 +1568,9 @@ export const en: Catalog = {
   'reg.repeatLockedWarn':
     '{count, plural, one {# date in a paid batch will be skipped} other {# dates in paid batches will be skipped}}',
   'reg.repeatChipOccupied': 'Occupied',
+  'reg.repeatClashWarn':
+    '{count, plural, one {# date clashes} other {# dates clash}} with another institution. We warn you before saving.',
+  'reg.repeatChipClash': 'Clash',
   'reg.repeatChipLocked': 'Paid',
   'reg.repeatChipHoliday': 'Holiday',
   'reg.repeatNoDates': 'No dates are available for this series.',

@@ -36,16 +36,15 @@ begin
   if not found then
     raise exception 'this test needs an institution from the earlier files';
   end if;
-  insert into public.guardias (id, user_id, institution_id, date, start_time, end_time, jornada, tipo_dia, hours, rate, suggested_amount, amount, created_at, updated_at)
-  values (gen_random_uuid(), 'ae000000-0000-4000-8000-000000000002', inst, d, '19:00', '07:00', 'nocturna', 'semana', 12, 1, 1, 1, now(), now());
-
   update sun_teams_private.notices set emailed_at = now() where emailed_at is null;
   for i in 0..1 loop
     r := pg_temp.call('1', format('public.sun_team_admin(''save_shift'',%L)', jsonb_build_object('requestId', gen_random_uuid(), 'teamId', tid, 'memberId', m2, 'role', 'Guardia',
       'startsAt', ((d + 1) + make_interval(hours => 1 + 6 * i)) at time zone 'America/Asuncion', 'endsAt', ((d + 1) + make_interval(hours => 7 + 6 * i)) at time zone 'America/Asuncion', 'amount', 1)));
-    assert r ? 'shiftId', 'a personal clash never stops the admin: ' || r;
-    assert r::text not like '%clash%', 'nor tells about it';
+    assert r ? 'shiftId', 'assigned: ' || r;
   end loop;
+  -- La guardia personal llega después (por ejemplo, creada sin conexión): se guarda igual y el correo avisa.
+  insert into public.guardias (id, user_id, institution_id, date, start_time, end_time, jornada, tipo_dia, hours, rate, suggested_amount, amount, created_at, updated_at)
+  values (gen_random_uuid(), 'ae000000-0000-4000-8000-000000000002', inst, d, '19:00', '07:00', 'nocturna', 'semana', 12, 1, 1, 1, now(), now());
   assert pg_temp.call('2', 'public.sun_my_team_shifts()')->0->>'teamColor' = '#D6336C', 'the calendar gets the color';
   mail := public.sun_team_mail_claim()->0;
   assert (select jsonb_agg(n->'clash' order by n->'data'->>'startsAt') from jsonb_array_elements(mail->'notices') n) = '[true,false]', 'the mail warns about 01-07 and not about 07-13: ' || mail;

@@ -335,7 +335,7 @@ export function DayCoverage({
         )}
         {clashes.length > 0 && (
           <span style={{ flexBasis: '100%' }}>
-            <ClashBanner t={t} slots={clashes} />
+            <ClashBanner t={t} slots={clashes} way="clash.wayTeamMine" />
           </span>
         )}
       </li>
@@ -414,7 +414,7 @@ export function DayCoverage({
             </button>
           )
         )}
-        <ClashBanner t={t} slots={clashes} />
+        <ClashBanner t={t} slots={clashes} way="clash.wayPersonal" />
       </div>
     );
   };
