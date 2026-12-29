@@ -1,6 +1,6 @@
 {
   "project": "Sun Shift",
-  "updated": "2026-12-26",
+  "updated": "2026-12-28",
   "statuses": [
     {
       "id": "backlog",
@@ -350,7 +350,7 @@
       "id": "F2-1b",
       "phase": "F2",
       "title": "Alfa no teste fechado (começa os 14 dias)",
-      "what": "Prioridade nº 1 (Icaro, 15/12/2026): ficha es-PY concluída (setup 12/12 + ID de publicidade = Não) e AAB assinado v3 (605c1c6, versionCode 3 / 1.0) na trilha Teste fechado - Alpha, com a lista \"Testadores internos Sun\" (12 e-mails) vinculada. Produção inativa e teste aberto bloqueado. Segundo a equipe do OpenBot, que leu o Play Console em 23/12 às 05:25 (Brasília), o Google aprovou a trilha: a versão 3 está ativa desde 16/12, com 0 testadores participando. O Icaro confirmou em 23/12 que a lista tem 9 pessoas diferentes mais 3 contas dele e do Sun. Falta enviar a versão nova ao Alpha, mandar os convites e os 12 aceitarem; os 14 dias só contam a partir daí. Em 24/12, a versão 5 já está disponível na faixa Alfa e 8 dos 12 testadores tinham entrado às 09:30 (Brasília); os 14 dias começam quando os 12 entrarem. Em 25/12 a versão 7 (com Equipos) está disponível aos testadores e a versão 8, com a revisão profunda (EX-25 e EX-26), foi enviada ao Google na faixa Alfa e aparece como alteração em análise. Em 26/12, às 12:16 (Brasília), o Play Console marcou como cumprido o requisito dos 12 testadores: o dia 1 dos 14 dias é 26/12/2026. A versão 8 está ativa na faixa Alfa.",
+      "what": "Prioridade nº 1 (Icaro, 15/12/2026): ficha es-PY concluída (setup 12/12 + ID de publicidade = Não) e AAB assinado v3 (605c1c6, versionCode 3 / 1.0) na trilha Teste fechado - Alpha, com a lista \"Testadores internos Sun\" (12 e-mails) vinculada. Produção inativa e teste aberto bloqueado. Segundo a equipe do OpenBot, que leu o Play Console em 23/12 às 05:25 (Brasília), o Google aprovou a trilha: a versão 3 está ativa desde 16/12, com 0 testadores participando. O Icaro confirmou em 23/12 que a lista tem 9 pessoas diferentes mais 3 contas dele e do Sun. Falta enviar a versão nova ao Alpha, mandar os convites e os 12 aceitarem; os 14 dias só contam a partir daí. Em 24/12, a versão 5 já está disponível na faixa Alfa e 8 dos 12 testadores tinham entrado às 09:30 (Brasília); os 14 dias começam quando os 12 entrarem. Em 25/12 a versão 7 (com Equipos) está disponível aos testadores e a versão 8, com a revisão profunda (EX-25 e EX-26), foi enviada ao Google na faixa Alfa e aparece como alteração em análise. Em 26/12, às 12:16 (Brasília), o Play Console marcou como cumprido o requisito dos 12 testadores: o dia 1 dos 14 dias é 26/12/2026. A versão 8 está ativa na faixa Alfa. Em 28/12, a pedido do Icaro, a versão 9 foi enviada ao Google na mesma faixa Alfa, sem mexer na lista de testadores.",
       "doneWhen": "12 testadores inscritos e o prazo de 14 dias correndo.",
       "status": "concluido"
     },
@@ -686,7 +686,7 @@
       "id": "EX-27",
       "phase": "EX",
       "title": "Painel do administrador do Equipos",
-      "what": "Pedido do Icaro em 25/12: quem mantém a equipe define as profissões, quantas pessoas vão em cada plantão (com exceção por dia da semana e por data), os valores por profissão, turno e tipo de dia, e os bônus. A pessoa da equipe pede um lugar livre e o administrador aceita. Toda mudança vira aviso no app e e-mail. A aba Mes mostra quem trabalhou, horas e valores, com planilha para baixar. A tela inicial do Equipos foi refeita. Aviso no celular (push) fica para depois.",
+      "what": "Pedido do Icaro em 25/12: quem mantém a equipe define as profissões, quantas pessoas vão em cada plantão (com exceção por dia da semana e por data), os valores por profissão, turno e tipo de dia, e os bônus. A pessoa da equipe pede um lugar livre e o administrador aceita. Toda mudança vira aviso no app e e-mail. A aba Mes mostra quem trabalhou, horas e valores, com planilha para baixar. A tela inicial do Equipos foi refeita. Aviso no celular (push) fica para depois. Em 28/12: migração aplicada, telas na web, função team-mail publicada e versão 9 do Android enviada ao teste; falta confirmar que a senha de app do Gmail está nos segredos do Supabase e que um e-mail de aviso chega.",
       "doneWhen": "migração team_admin aplicada, telas no ar na web, função team-mail publicada com a senha de app do Gmail configurada pelo Icaro e a versão nova do Android enviada ao teste.",
       "status": "andamento"
     },
@@ -696,7 +696,7 @@
       "title": "Cor da equipe e aviso de choque de horário",
       "what": "Pedido do Icaro em 25/12: o administrador escolhe a cor da equipe e as guardias dela aparecem com essa cor no calendário pessoal de cada um. Quem já tem guardia no mesmo horário, no calendário pessoal ou em outra equipe, é avisado mais de uma vez: ao escolher, ao confirmar, nos avisos, no calendário e no e-mail.",
       "doneWhen": "migração team_color aplicada, telas no ar na web, função team-mail atualizada e a versão nova do Android enviada ao teste.",
-      "status": "andamento"
+      "status": "concluido"
     },
     {
       "id": "EX-29",
@@ -704,7 +704,7 @@
       "title": "Limite de pessoas por plantão no Equipos",
       "what": "Pedido do Icaro em 25/12: com um lugar de médico por plantão, dava para colocar dois no mesmo horário. Agora a tela avisa e o banco recusa, ao atribuir, editar ou aceitar pedido. Quem já passava do limite fica sinalizado, sem apagar nada. No calendário da equipe, o dia de hoje fica só com a bolinha preta.",
       "doneWhen": "migração turn_limit aplicada, telas no ar na web e a versão nova do Android enviada ao teste.",
-      "status": "andamento"
+      "status": "concluido"
     },
     {
       "id": "EX-30",
@@ -712,13 +712,13 @@
       "title": "Botão de avisos no topo do app",
       "what": "Pedido do Icaro em 25/12: um sino no topo das telas principais, com o número de avisos novos e o histórico do que mudou nas equipes da pessoa, os mesmos avisos que saem por e-mail. Tocar em um aviso abre a equipe no dia certo.",
       "doneWhen": "migração my_notices aplicada, sino no ar na web e a versão nova do Android enviada ao teste.",
-      "status": "andamento"
+      "status": "concluido"
     },
     {
       "id": "EX-31",
       "phase": "EX",
       "title": "Calendário fixo que se adapta a cada tela",
-      "what": "Pedido do Icaro em 25/12: Sun, mês e próxima guardia ficam sempre fixos, e o mês inteiro com a legenda cabe na tela, sem rolagem, em qualquer tamanho. A legenda de dia e noite passa para baixo do calendário. Só quando há um aviso embaixo (guardias seguidas sem descanso ou valor fora do comum) calendário, legenda e aviso rolam juntos, por baixo do card.",
+      "what": "Pedido do Icaro em 25/12: Sun, mês e próxima guardia ficam sempre fixos, e o mês inteiro com a legenda cabe na tela, sem rolagem, em qualquer tamanho. A legenda de dia e noite passa para baixo do calendário. Só quando há um aviso embaixo (guardias seguidas sem descanso ou valor fora do comum) calendário, legenda e aviso rolam juntos, por baixo do card. Em 28/12 a versão 9 do Android, com o calendário fixo, foi enviada ao teste; o ajuste para tela ampliada segue no PR #299.",
       "doneWhen": "no ar na web e na próxima versão do Android.",
       "status": "andamento"
     },
@@ -728,7 +728,7 @@
       "title": "PDF ao lado da planilha no botão de baixar",
       "what": "Pedido do Icaro em 25/12: o botão de baixar de Guardias & Finanzas só oferecia CSV, e o PDF ficava escondido dentro de cada lote. Agora a mesma folha oferece PDF ou planilha, para guardias e cobros, por mês, ano ou tudo, e o informe por instituição para a tesouraria. A aba Mes do Equipos também baixa em PDF. No computador, todo PDF pronto oferece ver, baixar, imprimir e compartilhar, em vez de abrir direto a janela de compartilhar.",
       "doneWhen": "PDF no ar na web e na versão nova do Android.",
-      "status": "andamento"
+      "status": "concluido"
     },
     {
       "id": "EX-33",
@@ -736,7 +736,7 @@
       "title": "Avisos do calendário no sino",
       "what": "Pedido do Icaro em 25/12: o aviso de jornadas seguidas sem descanso sai de baixo do calendário e vai para o sino, para o calendário não ficar comprimido. Conta como novo até ser lido e depois fica só no histórico; o mesmo caso não volta, um caso novo avisa de novo. O aviso de valor muito acima do comum, que ficava no mesmo lugar, foi junto. Funciona sem Equipos.",
       "doneWhen": "no ar na web e na próxima versão do Android.",
-      "status": "andamento"
+      "status": "concluido"
     },
     {
       "id": "EX-34",
@@ -744,7 +744,7 @@
       "title": "Novo visual do Equipos: turno completo, extra, cards e gestos",
       "what": "Pedido do Icaro em 25/12: o calendário da equipe mostra se cada turno está completo e o que falta por profissão, dois toques no dia abrem as guardias dele, o administrador pode pôr uma pessoa extra em um turno completo, o menu do administrador vira cards e o dedo troca de mês, de dia e volta ao menu.",
       "doneWhen": "migração team_extra aplicada, telas no ar na web e a versão nova do Android enviada ao teste.",
-      "status": "andamento"
+      "status": "concluido"
     },
     {
       "id": "EX-35",
@@ -768,7 +768,7 @@
       "title": "Só quem é da profissão entra no plantão",
       "what": "Pedido do Icaro em 26/12: ao atribuir uma guardia, a lista mostra só as pessoas livres da profissão escolhida; em outra função aparece todo mundo que está livre. O banco também recusa profissão trocada.",
       "doneWhen": "tela no ar na web, migração shift_profession aplicada e a versão nova do Android enviada ao teste.",
-      "status": "andamento"
+      "status": "concluido"
     },
     {
       "id": "V11-1",
@@ -1451,6 +1451,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-28",
+      "text": "F2-1b: versão 9 (1.0) do Android enviada em 28/12 ao teste fechado (Alfa), a pedido do Icaro, com tudo o que estava só na web: Equipos completo, sino de avisos, calendário fixo, PDF e as correções de segurança. Mesma faixa e mesma lista de testadores. Aprovada pelo Google, sai sozinha. O pacote foi gerado do commit ff85ae4. EX-28, EX-29, EX-30, EX-32, EX-33, EX-34 e EX-37 concluídas; EX-27 espera a confirmação do e-mail de avisos e EX-31 o PR #299. Ficou fora da 9 a correção dos lembretes atrasados (V11-1, PR #298), que ainda pede teste em aparelho."
+    },
     {
       "date": "2026-12-26",
       "text": "V2-1 Equipos: novo preço do Icaro, ₲ 500.000 por ano + ₲ 15.000 por mês por pessoa (era ₲ 10.000). Já vale no Supabase para pedidos novos; não havia pedidos em aberto."
