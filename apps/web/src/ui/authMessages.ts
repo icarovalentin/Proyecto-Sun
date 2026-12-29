@@ -1,12 +1,13 @@
 import type { Translator } from '@sun/i18n';
 import { SESSION_NOT_SAVED } from '../data/auth';
 
-export type AuthAttempt = 'signIn' | 'signUp' | 'link';
+export type AuthAttempt = 'signIn' | 'signUp' | 'link' | 'google';
 
 const FALLBACK: Record<AuthAttempt, string> = {
   signIn: 'cuenta.errorAuth',
   signUp: 'cuenta.errorSignUp',
   link: 'cuenta.linkSendError',
+  google: 'cuenta.errorGoogle',
 };
 
 function isOffline(message: string): boolean {

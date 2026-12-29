@@ -1410,6 +1410,9 @@ export const en: Catalog = {
   'cuenta.passwordShort': 'Password must be at least 8 characters.',
   'cuenta.sessionNotSaved':
     "Your account is fine, but we couldn't save the session on this device. Try again.",
+  'cuenta.google': 'Continue with Google',
+  'cuenta.orEmail': 'or with your email',
+  'cuenta.errorGoogle': 'We couldn’t open Google. Try again or sign in with your email.',
   'cuenta.errorAuth': 'Could not sign in. Check your email and password.',
   'cuenta.errorOffline': 'You are offline. Check your connection and try again.',
   'cuenta.errorTooMany': 'Too many attempts in a row. Wait a minute and try again.',

@@ -55,8 +55,16 @@ export function webAuthCallback(url: URL) {
   const hasError = [url.searchParams, fragment].some(
     (params) => params.has('error') || params.has('error_code') || params.has('error_description'),
   );
+  // The person said no on Google's page. A link that expired also says access_denied, with a code.
+  const canceled = [url.searchParams, fragment].some(
+    (params) => params.get('error') === 'access_denied' && !params.has('error_code'),
+  );
   return hasTokens || hasError
-    ? { hasError, recovery: hasSession && !hasError && fragment.get('type') === 'recovery' }
+    ? {
+        hasError,
+        canceled,
+        recovery: hasSession && !hasError && fragment.get('type') === 'recovery',
+      }
     : null;
 }
 

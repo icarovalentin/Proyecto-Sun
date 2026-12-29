@@ -76,6 +76,28 @@ afterEach(async () => {
   await new SunDatabase('sun:guest').delete();
 });
 
+describe('Continuar con Google', () => {
+  const screenProps = { onBack: () => {}, onForgot: () => {}, onConfirmationRequired: () => {} };
+
+  it('só aparece com o Google ligado no servidor', async () => {
+    const googleAvailable = vi.fn(async () => false);
+    renderWith(createAuth({ googleAvailable }).controller, <CuentaEntrarScreen {...screenProps} />);
+    await waitFor(() => expect(googleAvailable).toHaveBeenCalled());
+    expect(screen.queryByRole('button', { name: 'Continuar con Google' })).toBeNull();
+  });
+
+  it('abre o Google e explica quando não consegue', async () => {
+    const signInWithGoogle = vi.fn(async () => fail);
+    renderWith(
+      createAuth({ googleAvailable: async () => true, signInWithGoogle }).controller,
+      <CuentaEntrarScreen {...screenProps} />,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Continuar con Google' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/No pudimos abrir Google/);
+    expect(signInWithGoogle).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('CuentaEntrarScreen no celular (web móvel)', () => {
   it('a tecla Enter envia, como tocar em Entrar', async () => {
     const auth = createAuth();

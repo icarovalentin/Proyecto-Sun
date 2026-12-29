@@ -787,6 +787,14 @@
       "status": "andamento"
     },
     {
+      "id": "EX-41",
+      "phase": "EX",
+      "title": "Entrar com o Google",
+      "what": "Pedido do Icaro em 29/12: botão \"Continuar con Google\" nas telas de entrar e criar conta (refs 13 e 16). Quem entra com o Google não precisa de senha nem do e-mail de confirmação; o login por e-mail continua. O botão só aparece quando o Google está ligado no Supabase. No Android, a escolha de contas do próprio celular vai na próxima versão do app.",
+      "doneWhen": "entrada com o Google testada no site com conta nova e com conta que já existia pelo e-mail, e a versão Android com a escolha de contas enviada ao teste.",
+      "status": "andamento"
+    },
+    {
       "id": "V11-1",
       "phase": "V11",
       "title": "Lembretes push 2 h antes",
@@ -1273,6 +1281,13 @@
       "status": "aberto",
       "unblocks": ["V2-1"],
       "step": "Google Play: em Play Console, criar o perfil de pagamentos com a conta bancária. Pelo site: escolher o provedor (o Claude leva as opções no projeto; Pagopar está descartado) e abrir a conta de comércio. As chaves entram direto nos segredos do Supabase, nunca no chat."
+    },
+    {
+      "id": "I-15",
+      "title": "Criar a chave do Google para o login",
+      "status": "aberto",
+      "unblocks": ["EX-41"],
+      "step": "No Google Cloud, com a conta do Sun: preencher a tela de consentimento (Externo), publicar o app e criar um cliente do tipo Aplicativo da Web com o redirecionamento https://jmwykvyumdgeebaefmkx.supabase.co/auth/v1/callback. Colar o ID e a chave secreta em Supabase > Authentication > Providers > Google. A chave secreta nunca vai no chat nem no repositório."
     }
   ],
   "paused": [
@@ -1467,6 +1482,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-29",
+      "text": "EX-41: botão \"Continuar con Google\" pronto nas telas de entrar e criar conta. Fica escondido até o Google ser ligado no Supabase e então aparece sozinho, sem nova publicação."
+    },
     {
       "date": "2026-12-29",
       "text": "EX-39: corrigido o link de senha ou de confirmação que o app do Android recusava como vencido, mesmo novo. Abrir mi correo abre o app do Gmail, ou o app de e-mail do celular. Os dois entram na próxima versão do Android; no site os links já funcionavam."

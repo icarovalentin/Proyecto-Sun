@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { useSun } from '../data/SunContext';
 import { DISPLAY, Rich, SolBtn, SolField, SolIcon, SolLink, SolNote } from '../components/Overlays';
+import { GoogleSignIn } from '../components/GoogleSignIn';
 import { useDirtyForm } from '../pwa/swUpdate';
 import { SunAuth, isAndroidApp } from '../data/authCallback';
 import { authFailureText, isEmailNotConfirmed, webmailFor } from '../ui/authMessages';
@@ -437,6 +438,7 @@ export function CuentaEntrarScreen({
         ref={fieldsRef}
         style={{ padding: '22px 22px 0px', display: 'flex', flexDirection: 'column', gap: 14 }}
       >
+        <GoogleSignIn disabled={busy} onStart={() => setAuthError(null)} onError={setAuthError} />
         <SolField
           label={t.t('onb.email')}
           value={email}
