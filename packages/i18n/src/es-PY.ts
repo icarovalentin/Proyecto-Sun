@@ -316,7 +316,7 @@ export const esPY = {
     'Notificaciones bloqueadas. Habilitá los avisos de Sun en los ajustes del dispositivo.',
   'reminders.permUnsupportedAndroid':
     'Este dispositivo no admite avisos de Sun. Tu preferencia queda guardada para cuando uses un dispositivo compatible.',
-  'reminders.notifTitle': 'Guardia en {hours} horas',
+  'reminders.notifTitle': 'Guardia: {day}, {start}',
   'reminders.notifBody': '{inst} · {start} → {end}',
   'reminders.unknownInst': 'Guardia',
   'widget.next': 'PRÓXIMA GUARDIA',

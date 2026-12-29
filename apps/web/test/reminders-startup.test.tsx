@@ -33,7 +33,7 @@ function makeState(ready: boolean) {
 
 /** The 2 h reminders of a list: Android also gets the 12 h ones that may still be waiting. */
 const twoHours = (list: readonly ScheduledReminder[] = []) =>
-  list.filter((r) => r.title === 'Guardia en 2 horas');
+  list.filter((r) => new Date(r.at).getHours() >= 9);
 
 it.each([true, false])('handles a clock tick before delivery (native=%s)', async (native) => {
   vi.useFakeTimers();
@@ -284,7 +284,7 @@ it('also announces the guardias of my teams, from the copy kept in the device', 
   await vi.waitFor(() => expect(sync).toHaveBeenCalled());
   // Nothing is written before the team guardias are known: that would drop their alarms.
   expect(sync.mock.calls[0]?.[0].map((r) => [r.title, r.body])).toEqual(
-    [24, 12, 2].map((h) => [`Guardia en ${h} horas`, 'Guardia UTI · 07:00 → 19:00']),
+    Array(3).fill(['Guardia: dom 20 dic, 07:00', 'Guardia UTI · 07:00 → 19:00']),
   );
 });
 

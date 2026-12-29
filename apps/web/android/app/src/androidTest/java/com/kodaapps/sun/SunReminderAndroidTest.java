@@ -52,6 +52,8 @@ public class SunReminderAndroidTest {
             for (SunReminderEntry entry : state.entries) {
                 PendingIntent pending = SunReminderStore.existingPending(context, entry);
                 if (pending != null) pending.cancel();
+                PendingIntent window = SunReminderStore.existingWindowPending(context, entry);
+                if (window != null) window.cancel();
             }
         }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().commit();
@@ -134,6 +136,8 @@ public class SunReminderAndroidTest {
         // Old identities were cancelled and the rearmed reminder has a new identity token.
         assertNull(SunReminderStore.existingPending(context, old1));
         assertNull(SunReminderStore.existingPending(context, old2));
+        assertNull(SunReminderStore.existingWindowPending(context, old1));
+        assertNull(SunReminderStore.existingWindowPending(context, old2));
         assertNotNull(SunReminderStore.existingPending(context, new1));
 
         // A broadcast carrying the old alarm (same id, old generation) must neither notify nor
@@ -148,6 +152,9 @@ public class SunReminderAndroidTest {
         Intent current = SunReminderStore.intentFor(context, new1);
         new SunReminderReceiver().onReceive(context, current);
         assertTrue(SunReminderStore.load(context).entries.isEmpty());
+        // The first of its two alarms to fire cancels the other one.
+        assertNull(SunReminderStore.existingPending(context, new1));
+        assertNull(SunReminderStore.existingWindowPending(context, new1));
     }
 
     @Test

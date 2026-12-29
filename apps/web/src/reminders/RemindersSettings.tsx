@@ -3,15 +3,19 @@ import { dateOfMinute, fromMinutes, planReminders } from '@sun/core';
 import type { Translator } from '@sun/i18n';
 import { useSun } from '../data/SunContext';
 import { getReminderPlatform, type ReminderPlatform } from './platform';
-import { useNowMinute, useReminderAgenda, useReminderPermission } from './ReminderScheduler';
+import {
+  shortDay,
+  useNowMinute,
+  useReminderAgenda,
+  useReminderPermission,
+} from './ReminderScheduler';
 
 const MINUTES_PER_DAY = 1440;
 
 function whenLabel(t: Translator, minute: number): string {
   const date = dateOfMinute(minute);
   const time = fromMinutes(((minute % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY);
-  const day = t.date(date, { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '');
-  return `${day}, ${time}`;
+  return `${shortDay(t, date)}, ${time}`;
 }
 
 const subText: CSSProperties = { fontSize: 12, fontWeight: 600, color: 'var(--muted)' };
