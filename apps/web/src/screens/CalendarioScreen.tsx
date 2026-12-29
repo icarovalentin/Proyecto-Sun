@@ -69,6 +69,7 @@ import { ValidationException, type GuardiaPair } from '../data/store';
 import { useSun } from '../data/SunContext';
 import type { AppRoute } from '../routes';
 import { abbrevName, shortName } from '../ui/names';
+import { useSheetBack } from '../navigation/sheetBack';
 import { useDesktop } from '../ui/useDesktop';
 import { takeUndoDelete, type UndoDeleteOffer } from '../ui/undo';
 import { markConflictSeen, unseenGuardiaConflict, type ConflictNotice } from '../ui/conflictNotice';
@@ -109,6 +110,15 @@ function is24hDay(day: readonly Guardia[]): boolean {
     a!.jornada !== b!.jornada &&
     a!.hours + b!.hours === 24
   );
+}
+
+/** While it is on screen, the back button ends the calendar's mode instead of leaving the page. */
+function BackEndsMode({ onBack }: { onBack: () => void }) {
+  useSheetBack(() => {
+    onBack();
+    return true;
+  });
+  return null;
 }
 
 const WEEKDAY_DATES = weekStripFor('2026-12-01');
@@ -1154,6 +1164,9 @@ export function CalendarioScreen({
 
   const extras = (
     <>
+      {(paintMode || movingGuardiaId) && (
+        <BackEndsMode onBack={paintMode ? togglePaintMode : () => setMovingGuardiaId(null)} />
+      )}
       <p id={gestureHintId} className="sol-visually-hidden">
         {t.t('cal.gestureA11yHint', {
           longPressMs: thresholds.longPressMs,

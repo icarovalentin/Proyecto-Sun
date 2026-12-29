@@ -1556,6 +1556,10 @@
   "log": [
     {
       "date": "2026-12-29",
+      "text": "EX-50: testado no emulador Android. O botão voltar, com \"Elegir días\" ou o modo de mover abertos, agora fecha só esse modo, em vez de sair do app."
+    },
+    {
+      "date": "2026-12-29",
       "text": "EX-49: no Android, com o teclado aberto, a barra de cima das telas de conta passava por cima do relógio e da bateria. Agora ela some atrás de uma faixa com a cor do céu. Entra na versão 10."
     },
     {
