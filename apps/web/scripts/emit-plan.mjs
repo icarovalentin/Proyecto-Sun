@@ -23,6 +23,8 @@ const sample = {
   '{{ .ConfirmationURL }}': 'https://sunguardias.vercel.app/',
   '{{ .Email }}': 'laura.gimenez@correo.com',
   '{{ .NewEmail }}': 'laura.nueva@correo.com',
+  '{{ .OldEmail }}': 'laura.anterior@correo.com',
+  '{{ .Token }}': '482913',
   'https://sunguardias.vercel.app/icon-192.png': '/icon-192.png',
 };
 const emails = readdirSync(templatesDir)

@@ -47,12 +47,24 @@ Senhas nunca passam pelos Claudes nem pelos agentes: a senha de app vai direto n
    sobe sozinho de 2 para 30 ao ligar o SMTP próprio).
 5. Em Authentication > Emails > Templates, colar os modelos:
 
-   | Modelo do Supabase   | Assunto                           | Arquivo                                 |
-   | -------------------- | --------------------------------- | --------------------------------------- |
-   | Confirm signup       | `Confirmá tu cuenta de Sun`       | `supabase/templates/confirmacion.html`  |
-   | Reset password       | `Cambiá tu contraseña de Sun`     | `supabase/templates/recuperacion.html`  |
-   | Change email address | `Confirmá tu nuevo correo en Sun` | `supabase/templates/cambio-correo.html` |
-   | Magic link           | `Tu enlace para entrar a Sun`     | `supabase/templates/enlace-acceso.html` |
+   | Modelo do Supabase   | Assunto                           | Arquivo                                       |
+   | -------------------- | --------------------------------- | --------------------------------------------- |
+   | Confirm signup       | `Confirmá tu cuenta de Sun`       | `supabase/templates/confirmacion.html`        |
+   | Reset password       | `Cambiá tu contraseña de Sun`     | `supabase/templates/recuperacion.html`        |
+   | Change email address | `Confirmá tu nuevo correo en Sun` | `supabase/templates/cambio-correo.html`       |
+   | Magic link           | `Tu enlace para entrar a Sun`     | `supabase/templates/enlace-acceso.html`       |
+   | Reauthentication     | `Tu código de Sun`                | `supabase/templates/codigo-verificacion.html` |
+
+   Avisos de segurança, mais abaixo na mesma página (o Supabase só manda os que estiverem ligados):
+
+   | Aviso do Supabase     | Assunto                                | Arquivo                                    |
+   | --------------------- | -------------------------------------- | ------------------------------------------ |
+   | Password changed      | `Cambiaste tu contraseña de Sun`       | `supabase/templates/aviso-contrasena.html` |
+   | Email address changed | `Cambió el correo de tu cuenta de Sun` | `supabase/templates/aviso-correo.html`     |
+
+   Os outros avisos (telefone, métodos de entrada e verificação em duas etapas) ficam desligados: o
+   Sun ainda não tem essas funções. O texto para colar está em
+   https://sunguardias.vercel.app/desenhos/emails, no link "código para pegar".
 
    Os modelos seguem o visual do app (Solsticio): logo, faixa escura com o título, botão laranja.
    Prévia com dados de exemplo em https://sunguardias.vercel.app/desenhos/emails. O logo vem de

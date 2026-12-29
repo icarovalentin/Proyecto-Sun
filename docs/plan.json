@@ -859,6 +859,14 @@
       "status": "andamento"
     },
     {
+      "id": "EX-51",
+      "phase": "EX",
+      "title": "Avisos de conta com o visual do Sun",
+      "what": "Icaro mostrou em 29/12 o aviso de senha trocada chegando em inglês e sem o visual do app. Os modelos de confirmar conta, trocar senha, trocar e-mail e link de acesso já existiam; faltavam os avisos. Criados em espanhol: senha trocada, e-mail trocado e código de verificação.",
+      "doneWhen": "modelos colados no Supabase e um aviso de senha trocada recebido com o visual do Sun.",
+      "status": "andamento"
+    },
+    {
       "id": "V11-1",
       "phase": "V11",
       "title": "Lembretes 24, 12 e 2 h antes",
@@ -1560,6 +1568,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-29",
+      "text": "EX-51: criados em espanhol e com o visual do Sun os avisos de senha trocada e de e-mail trocado, e o código de verificação. A prévia fica em /desenhos/emails. Falta colar no Supabase."
+    },
     {
       "date": "2026-12-29",
       "text": "EX-48 (pedido do Icaro): os avisos do Equipos passam a chegar como notificação no celular Android, também com o app fechado, com um botão para ligar e desligar no sino. Chega com a versão 10. Antes de enviar a versão 10, a ficha \"Segurança dos dados\" da Play Console precisa declarar o identificador de instalação do Firebase."
