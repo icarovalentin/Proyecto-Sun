@@ -44,3 +44,25 @@ export function prefersReducedMotion(): boolean {
     window.matchMedia('(prefers-reduced-motion: reduce)').matches
   );
 }
+
+const DIAL_MIN = 132;
+const DIAL_MAX = 330;
+/** Under this many px the small sun of the other pages says nothing: it leaves its place. */
+const SMALL_MIN = 48;
+
+/**
+ * Size of the sun, in px, for the height the first page leaves it, and how much it shrinks on
+ * the second and third pages, down to nothing where only their texts fit.
+ */
+export function fitDial({
+  width,
+  firstPage,
+  otherPages,
+}: {
+  width: number;
+  firstPage: number;
+  otherPages: number;
+}): { dial: number; small: number } {
+  const dial = Math.floor(Math.max(DIAL_MIN, Math.min(DIAL_MAX, width * 0.76, firstPage)));
+  return { dial, small: otherPages < SMALL_MIN ? 0 : Math.min(0.62, otherPages / dial) };
+}

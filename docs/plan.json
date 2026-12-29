@@ -1364,9 +1364,7 @@
       "id": "I-16",
       "title": "Preparar o Play Console para o plano pessoal",
       "status": "aberto",
-      "unblocks": [
-        "EX-47"
-      ],
+      "unblocks": ["EX-47"],
       "step": "Criar o perfil de pagamentos, a assinatura sun_personal (plano básico mensual, ₲ 10.000) e a conta de serviço que deixa o servidor confirmar as compras. Passo a passo em docs/plano-pessoal.md. A chave entra direto nos segredos do Supabase, nunca no chat."
     }
   ],
@@ -1565,6 +1563,14 @@
     {
       "date": "2026-12-29",
       "text": "EX-48 (pedido do Icaro): os avisos do Equipos passam a chegar como notificação no celular Android, também com o app fechado, com um botão para ligar e desligar no sino. Chega com a versão 10. Antes de enviar a versão 10, a ficha \"Segurança dos dados\" da Play Console precisa declarar o identificador de instalação do Firebase."
+    },
+    {
+      "date": "2026-12-29",
+      "text": "EX-49: no S21, com os três botões do Android, o card \"Crear cuenta\" ficava meio escondido. O sol agora mede o espaço livre e se ajusta à altura da tela, às barras do celular e ao tamanho da letra. Entra na versão 10."
+    },
+    {
+      "date": "2026-12-29",
+      "text": "EX-50: testado no emulador Android. O botão voltar, com \"Elegir días\" ou o modo de mover abertos, agora fecha só esse modo, em vez de sair do app."
     },
     {
       "date": "2026-12-29",
