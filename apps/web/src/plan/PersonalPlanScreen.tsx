@@ -102,7 +102,9 @@ export function PersonalPlanScreen({ onBack }: { onBack: () => void }) {
   return (
     <div
       style={{
-        minHeight: '100dvh',
+        // The shell already leaves room for the phone's bars: without this the last button falls under them.
+        minHeight:
+          'calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))',
         boxSizing: 'border-box',
         display: 'flex',
         flexDirection: 'column',
