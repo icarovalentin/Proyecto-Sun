@@ -188,6 +188,53 @@ public class SunReminderLedgerTest {
     }
 
     @Test
+    public void reminderShownEarlyIsNotArmedAgainUnlessItsGuardiaMoves() throws Exception {
+        MemoryStore store = new MemoryStore();
+        FakeAlarms alarms = new FakeAlarms(store.events);
+        FixedClock clock = new FixedClock(NOW);
+        SunReminderLedger ledger = new SunReminderLedger(store, alarms, clock);
+        JSONArray same = list(item(1, NOW + HOUR, "same"));
+        assertTrue(ledger.replace("a", same).ok);
+        SunReminderEntry original = alarms.armed.get(0);
+
+        clock.now = NOW + HOUR - 8 * MIN;
+        assertNotNull(ledger.claim(original.id, original.owner, original.generation).entry);
+        assertNull(ledger.claim(original.id, original.owner, original.generation).entry);
+
+        // The app opens before the reminder's time, also after a restart: it stays shown once.
+        SunReminderLedger reopened = new SunReminderLedger(store, alarms, clock);
+        assertEquals(0, reopened.replace("a", same).count);
+        assertEquals(1, alarms.armed.size());
+        clock.now = NOW + HOUR + MIN;
+        assertEquals(0, reopened.replace("a", same).count);
+        assertEquals(1, alarms.armed.size());
+
+        // Moved guardia: a new time is a new reminder, and the old alarm stays dead.
+        clock.now = NOW + HOUR - 5 * MIN;
+        assertEquals(1, reopened.replace("a", list(item(1, NOW + 2 * HOUR, "moved"))).count);
+        assertEquals(NOW + 2 * HOUR, alarms.armed.get(1).at);
+        assertNull(reopened.claim(original.id, original.owner, original.generation).entry);
+
+        // Another account never inherits what the first one was shown.
+        assertEquals(1, reopened.replace("b", same).count);
+    }
+
+    @Test
+    public void movedGuardiaCancelsItsAlarmInsideTheEarlyWindow() throws Exception {
+        MemoryStore store = new MemoryStore();
+        FakeAlarms alarms = new FakeAlarms(store.events);
+        FixedClock clock = new FixedClock(NOW);
+        SunReminderLedger ledger = new SunReminderLedger(store, alarms, clock);
+        assertTrue(ledger.replace("a", list(item(1, NOW + HOUR, "old"))).ok);
+        SunReminderEntry original = alarms.armed.get(0);
+        clock.now = NOW + HOUR - 8 * MIN;
+        assertTrue(ledger.replace("a", list(item(1, NOW + 3 * HOUR, "moved"))).ok);
+        assertTrue(alarms.cancelled.contains(original.id));
+        assertNull(ledger.claim(original.id, original.owner, original.generation).entry);
+        assertEquals("moved", ledger.load().entries.get(0).title);
+    }
+
+    @Test
     public void movedDueAlarmIsCancelledAndItsOldDeliveryRejected() throws Exception {
         assertDueAlarmInvalidated("a", list(item(1, NOW + HOUR, "moved")));
     }

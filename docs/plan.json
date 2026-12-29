@@ -2914,6 +2914,10 @@
     {
       "date": "2026-12-29",
       "text": "V11-1: no emulador os avisos chegavam até 1 hora depois. No Android 12 ou mais novo, com o celular em uso, passam a ter uma janela de 10 minutos; com ele parado, o sistema ainda pode atrasar. O texto agora diz o dia e a hora da guardia, para nunca ficar errado."
+    },
+    {
+      "date": "2026-12-29",
+      "text": "V11-1: no Android, o aviso agora pode chegar nos 10 minutos antes da hora marcada, em vez de até 10 minutos depois. Um aviso que já apareceu não se repete ao abrir o app, e mover a guardia cancela o aviso antigo."
     }
   ]
 }
