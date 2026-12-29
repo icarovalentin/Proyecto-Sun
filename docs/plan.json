@@ -816,7 +816,7 @@
       "title": "Telas novas ao atualizar o app Android",
       "what": "No Android, depois de atualizar, o app continuava com as telas da versão anterior e pedia para aceitar a versão nova. O service worker da web também rodava dentro do app. Agora ele só existe na web: o Android remove o registro antigo antes de abrir a tela, sem tocar nas guardias, na sessão nem nas mudanças por enviar. O aviso \"Sin internet\" também subiu para não ficar embaixo do botão Calendario.",
       "doneWhen": "no emulador ou em um celular, atualizar da versão 9 para a 10 mostra as telas novas na primeira abertura, com os dados no lugar.",
-      "status": "andamento"
+      "status": "concluido"
     },
     {
       "id": "EX-46",
@@ -1541,6 +1541,10 @@
     {
       "date": "2026-12-29",
       "text": "EX-47: plano pessoal escrito no app, na web e no servidor, com o limite desligado: ninguém é impedido de adicionar instituições. Falta criar a assinatura no Play Console, compilar a versão 10 e testar uma compra."
+    },
+    {
+      "date": "2026-12-29",
+      "text": "EX-45: testado no emulador. Atualizar da versão 9 para a versão de teste da 10, com e sem internet, abre as telas novas na primeira vez, com login e guardias no lugar."
     },
     {
       "date": "2026-12-29",
@@ -2942,6 +2946,10 @@
     {
       "date": "2026-12-29",
       "text": "V11-1: no emulador os avisos chegavam até 1 hora depois. No Android 12 ou mais novo, com o celular em uso, passam a ter uma janela de 10 minutos; com ele parado, o sistema ainda pode atrasar. O texto agora diz o dia e a hora da guardia, para nunca ficar errado."
+    },
+    {
+      "date": "2026-12-29",
+      "text": "V11-1: no Android, o aviso agora pode chegar nos 10 minutos antes da hora marcada, em vez de até 10 minutos depois. Um aviso que já apareceu não se repete ao abrir o app, e mover a guardia cancela o aviso antigo."
     }
   ]
 }
