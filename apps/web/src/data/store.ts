@@ -34,6 +34,7 @@ import {
   latestTimestamp,
   sameRecord,
   nextTimestamp,
+  TariffBlockedError,
   touch,
   validateCobro,
   validatePago,
@@ -47,6 +48,7 @@ import {
   normalizeCoberturaDe,
   type Amount,
   type Batch,
+  softDelete,
   type Clock,
   type Cobro,
   type Pago,
@@ -79,6 +81,7 @@ import {
   liveCobroConflicts,
   LocalRepository,
   pruneCobroConflicts,
+  GuardiaConflictError,
   LockedError,
   sameContent,
   sameStoredValue,
@@ -414,6 +417,27 @@ function buildInitialState(nowDate: () => Date): SunState {
  * Reactive offline-first application store backed by @sun/data (Dexie + outbox).
  * Every mutation writes to IndexedDB before updating React state.
  */
+/** What a bulk edit changes; whatever is left out stays as it is in each guardia. */
+export interface GuardiasChange {
+  jornada?: Jornada;
+  institutionId?: string;
+}
+
+export interface GuardiaPair {
+  before: Guardia;
+  after: Guardia;
+}
+
+export interface GuardiasChangePlan {
+  pairs: GuardiaPair[];
+  /** Already as asked. */
+  unchanged: Guardia[];
+  /** In a paid batch, or going to one. */
+  locked: Guardia[];
+  /** On a date whose tariff is still blocked. */
+  unpriced: Guardia[];
+}
+
 export class SunStore {
   readonly db: SunDatabase;
   readonly repo: LocalRepository;
@@ -799,7 +823,9 @@ export class SunStore {
    * (`acceptClash`). Call it inside the transaction that writes.
    */
   private async refuseOverlap(candidates: readonly Guardia[], acceptClash = false): Promise<void> {
-    const saved = await this.db.guardias.toArray();
+    const ids = new Set(candidates.map((g) => g.id));
+    // Changing several at once: each one counts where it is going, not where it was.
+    const saved = (await this.db.guardias.toArray()).filter((g) => !ids.has(g.id));
     const others = [...saved, ...candidates];
     let elsewhere = false;
     for (const g of candidates) {
@@ -1771,6 +1797,153 @@ export class SunStore {
     const offer = await this.repo.removeGuardiaForUndo(expected);
     await this.refreshAndPersist();
     return offer;
+  }
+
+  /** The guardia as the change leaves it, at the institution's block times and current rates. */
+  private async guardiaWithChange(g: Guardia, change: GuardiasChange): Promise<Guardia> {
+    const inst = await this.repo.get('institutions', change.institutionId ?? g.institutionId);
+    if (!inst || inst.deletedAt)
+      throw new ValidationException(['error.guardia.institutionRequired']);
+    const pricingInstitution = findPricingInstitution(
+      inst,
+      await this.repo.list('institutions'),
+      g.institucionOriginalId,
+    );
+    if (!pricingInstitution)
+      throw new ValidationException(['error.guardia.institucionOriginalInvalid']);
+    const { country } = this.state;
+    const shift =
+      change.jornada && change.jornada !== g.jornada
+        ? blockShift(g.date, inst.times, change.jornada)
+        : { date: g.date, start: g.start, end: g.end };
+    const target = { ...g, institutionId: inst.id };
+    if (sameSchedule({ ...target, start: shift.start, end: shift.end }, g)) return g;
+    return rescheduleGuardiaV5(
+      target,
+      inst,
+      shift,
+      (await this.repo.list('holidays', { includeDeleted: true })) as readonly HolidayRow[],
+      await this.repo.getValidatedCalendar(
+        this.db.accountId ?? 'local',
+        country,
+        Number(g.date.slice(0, 4)),
+      ),
+      country,
+      this.clock,
+      { pricingInstitution },
+    );
+  }
+
+  /** What a bulk edit would do, without saving. Clashes are up to the caller. */
+  async planGuardiasChange(
+    guardias: readonly Guardia[],
+    change: GuardiasChange,
+  ): Promise<GuardiasChangePlan> {
+    const plan: GuardiasChangePlan = { pairs: [], unchanged: [], locked: [], unpriced: [] };
+    const { cobros } = this.state;
+    for (const before of guardias) {
+      if (isGuardiaLocked(before, cobros)) {
+        plan.locked.push(before);
+        continue;
+      }
+      try {
+        const after = await this.guardiaWithChange(before, change);
+        if (after === before) plan.unchanged.push(before);
+        else if (isGuardiaLocked(after, cobros)) plan.locked.push(before);
+        else plan.pairs.push({ before, after });
+      } catch (err) {
+        if (!(err instanceof TariffBlockedError)) throw err;
+        plan.unpriced.push(before);
+      }
+    }
+    return plan;
+  }
+
+  /** Saves a plan the person confirmed: all of it, or nothing if anything moved meanwhile. */
+  async saveGuardiasChange(
+    pairs: readonly GuardiaPair[],
+    change: GuardiasChange,
+    acceptClash = false,
+  ): Promise<GuardiaPair[]> {
+    const saved = await this.db.transaction(
+      'rw',
+      [
+        this.db.institutions,
+        this.db.holidays,
+        this.db.validatedCalendars,
+        this.db.guardias,
+        this.db.cobros,
+        this.db.outbox,
+        this.db.meta,
+      ],
+      async () => {
+        const next: Guardia[] = [];
+        for (const { before, after } of pairs) {
+          const stored = await this.repo.get('guardias', before.id);
+          if (!stored || !sameStoredValue(stored, before))
+            throw new ValidationException(['reg.editDataChanged']);
+          const now = await this.guardiaWithChange(stored, change);
+          // The amounts saved are the ones on screen, also if a rate changed since.
+          if (!sameSchedule(now, after) || now.amount !== after.amount)
+            throw new ValidationException(['reg.editDataChanged']);
+          next.push(now);
+        }
+        await this.refuseOverlap(next, acceptClash);
+        return this.repo.saveGuardias(next);
+      },
+    );
+    await this.refreshAndPersist();
+    return saved.map((after, i) => ({ before: pairs[i]!.before, after }));
+  }
+
+  /** Deletes several at once, all or nothing. They stay in the Papelera, like any other. */
+  async removeGuardias(guardias: readonly Guardia[]): Promise<GuardiaPair[]> {
+    const saved = await this.db.transaction(
+      'rw',
+      [this.db.guardias, this.db.cobros, this.db.outbox, this.db.meta],
+      async () => {
+        for (const g of guardias) {
+          if (!sameStoredValue(await this.repo.get('guardias', g.id), g))
+            throw new ValidationException(['reg.editDataChanged']);
+        }
+        return this.repo.saveGuardias(guardias.map((g) => softDelete(g, this.clock)));
+      },
+    );
+    await this.refreshAndPersist();
+    return saved.map((after, i) => ({ before: guardias[i]!, after }));
+  }
+
+  /** Takes back a bulk edit or a bulk delete, all or nothing, if nothing changed since. */
+  async undoGuardias(pairs: readonly GuardiaPair[], acceptClash = false): Promise<void> {
+    await this.db.transaction(
+      'rw',
+      [this.db.guardias, this.db.cobros, this.db.institutions, this.db.outbox, this.db.meta],
+      async () => {
+        const restored: Guardia[] = [];
+        for (const { before, after } of pairs) {
+          if (!sameStoredValue(await this.repo.get('guardias', after.id), after))
+            throw new GuardiaConflictError('guardia_changed');
+          restored.push(
+            touch(
+              { ...before, updatedAt: latestTimestamp(before.updatedAt, after.updatedAt) },
+              {},
+              this.clock,
+            ),
+          );
+        }
+        await this.refuseOverlap(restored, acceptClash);
+        await this.repo.saveGuardias(restored);
+        for (const id of new Set(restored.map((g) => g.institutionId))) {
+          const inst = await this.repo.get('institutions', id);
+          if (inst?.deletedAt)
+            await this.repo.save(
+              'institutions',
+              touch({ ...inst, deletedAt: null }, {}, this.clock),
+            );
+        }
+      },
+    );
+    await this.refreshAndPersist();
   }
 
   async markBatchPaid(institutionId: string, period: Period, draft: CobroDraft): Promise<Cobro> {

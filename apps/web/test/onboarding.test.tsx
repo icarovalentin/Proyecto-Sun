@@ -4,13 +4,13 @@ import { SunProvider } from '../src/data/SunContext';
 import { OnboardingScreen } from '../src/screens/OnboardingScreen';
 
 describe('Onboarding', () => {
-  it('uses 5 progress dots starting at step 1', () => {
+  it('opens on the first of the 3 welcome pages', () => {
     const html = renderToStaticMarkup(
       <SunProvider>
         <OnboardingScreen initialStep={1} onDone={() => {}} />
       </SunProvider>,
     );
-    expect(html).toContain('Paso 1 de 5');
+    expect(html).toContain('Página 1 de 3');
   });
 
   it('requires email registration or sign-in in step 2 and removes guest skip option', () => {

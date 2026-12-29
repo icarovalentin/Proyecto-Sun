@@ -107,7 +107,7 @@ describe('EquiposScreen (F1-10)', () => {
       <SunApp store={store} auth={createFakeAuthController(null, false)} />,
     );
     expect(fresh).toContain('Tus guardias y lo que te deben, en un solo lugar.');
-    expect(fresh).toContain('Empezar');
+    expect(fresh).toContain('Página 1 de 3');
 
     await store.savePrefs({ onboardingDone: true });
     const after = renderToStaticMarkup(
@@ -117,7 +117,7 @@ describe('EquiposScreen (F1-10)', () => {
         auth={createFakeAuthController(authUser, true)}
       />,
     );
-    expect(after).not.toContain('Empezar');
+    expect(after).not.toContain('Página 1 de 3');
     expect(after).toContain('Avisame cuando esté');
   });
 });

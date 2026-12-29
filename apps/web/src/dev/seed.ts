@@ -42,7 +42,7 @@ export async function seedReference(store: SunStore): Promise<void> {
   const day = { start: '07:00', end: '19:00' };
   const night = { start: '19:00', end: '07:00' };
   const add = (id: string, date: string, t: typeof day, note?: string) =>
-    store.saveGuardia(id, { date, ...t, ...(note ? { note } : {}) });
+    store.saveGuardia(id, { date, ...t, acceptClash: true, ...(note ? { note } : {}) });
 
   // IPS Ingavi: Jun–Nov (Jun–Oct cobrados), plus December.
   for (const [m, days] of [
