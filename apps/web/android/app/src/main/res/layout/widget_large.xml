@@ -98,6 +98,19 @@
                     android:visibility="gone" />
             </LinearLayout>
 
+            <!-- Under a message: may use two lines, so the sentence is not cut. -->
+            <TextView
+                android:id="@+id/widget_next_hint"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textColor="@color/widget_ink"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
             <!-- Used instead of the one above when the widget is narrow and has the height. -->
             <TextView
                 android:id="@+id/widget_next_until_line"

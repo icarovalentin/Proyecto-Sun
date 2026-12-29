@@ -4,7 +4,7 @@
     android:initialLayout="@layout/widget_large"
     android:minHeight="110dp"
     android:minWidth="250dp"
-    android:previewLayout="@layout/widget_large"
+    android:previewLayout="@layout/widget_large_preview"
     android:resizeMode="horizontal|vertical"
     android:targetCellHeight="2"
     android:targetCellWidth="4"

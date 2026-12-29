@@ -10,4 +10,6 @@
     <!-- EX-44: calendar widget. -->
     <color name="widget_line">#DDD4C2</color>
     <color name="widget_holiday">#B54A00</color>
+    <!-- The institution dot in the sample shown in the widget list. -->
+    <color name="widget_preview_dot">#7CC9BE</color>
 </resources>

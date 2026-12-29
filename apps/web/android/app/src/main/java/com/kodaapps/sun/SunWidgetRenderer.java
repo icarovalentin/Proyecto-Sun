@@ -88,7 +88,7 @@ final class SunWidgetRenderer {
         if (data == null) {
             v.setTextViewText(R.id.widget_next_label, context.getString(R.string.widget_next_default));
             setNote(v, large, context.getString(R.string.widget_open_app));
-            v.setTextViewText(R.id.widget_next_inst, "");
+            setHint(v, "");
             v.setViewVisibility(R.id.widget_next_dot, View.GONE);
             if (large) {
                 setUntil(v, "", false);
@@ -114,11 +114,13 @@ final class SunWidgetRenderer {
         if (next == null) {
             setNote(v, large, labels.optString("empty"));
             if (large) setUntil(v, "", false);
-            v.setTextViewText(R.id.widget_next_inst, labels.optString("emptySub"));
+            setHint(v, labels.optString("emptySub"));
             v.setViewVisibility(R.id.widget_next_dot, View.GONE);
         } else {
             setWhen(v, large, next.optString("when"), next.optString("day"), next.optString("time"));
             v.setTextViewText(R.id.widget_next_inst, next.optString("inst"));
+            v.setViewVisibility(R.id.widget_next_inst, View.VISIBLE);
+            v.setViewVisibility(R.id.widget_next_hint, View.GONE);
             if (large) setUntil(v, next.optString("until"), untilOwnLine);
             v.setViewVisibility(R.id.widget_next_dot, View.VISIBLE);
             v.setInt(R.id.widget_next_dot, "setColorFilter", parseColor(next.optString("color")));
@@ -147,6 +149,13 @@ final class SunWidgetRenderer {
         v.setTextViewText(R.id.widget_next_note, text);
         v.setViewVisibility(R.id.widget_next_note, View.VISIBLE);
         v.setViewVisibility(R.id.widget_next_when, View.GONE);
+    }
+
+    /** A smaller sentence in place of the institution, on up to two lines. */
+    private static void setHint(RemoteViews v, String text) {
+        v.setTextViewText(R.id.widget_next_hint, text);
+        v.setViewVisibility(R.id.widget_next_hint, text.isEmpty() ? View.GONE : View.VISIBLE);
+        v.setViewVisibility(R.id.widget_next_inst, View.GONE);
     }
 
     /** Big widget only: the end time, beside the institution or below it. */
