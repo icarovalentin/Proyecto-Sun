@@ -78,7 +78,13 @@ import {
 import type { AppRoute } from '../routes';
 import { calendarTeamShifts } from '../equipos/calendarTeamShifts';
 import { ClashBanner, ClashDialog } from '../equipos/ClashNotice';
-import { clashesWith, personalSlots, rangeOfTimes, teamSlots } from '../equipos/clashes';
+import {
+  blockingClashes,
+  clashesWith,
+  personalSlots,
+  rangeOfTimes,
+  teamSlots,
+} from '../equipos/clashes';
 import { useMyTeamShifts } from '../equipos/useMyTeamShifts';
 import { shortName } from '../ui/names';
 import { circleBtn, DISPLAY, eyebrow, field, PATH, Svg } from '../ui/sol';
@@ -444,6 +450,8 @@ function RegistroForm({
   const myTeamShifts = useMyTeamShifts();
   // Tells why it was not saved: that time is already taken.
   const [clashOpen, setClashOpen] = useState(false);
+  // Both warnings about another institution were accepted, for the save under way.
+  const clashAccepted = useRef(false);
   const evaluation = useMemo(() => {
     if (!institution) return null;
     return evaluateRegistro({
@@ -493,10 +501,13 @@ function RegistroForm({
     allClashes.length > 0 &&
     !(
       editingGuardia &&
+      editingGuardia.institutionId === institution?.id &&
       editingGuardia.date === primaryDate &&
       editingGuardia.start === start &&
       editingGuardia.end === end
     );
+  // The same institution and a team stop it; another institution only warns, twice.
+  const clashBlocks = blockingClashes(allClashes, institution?.id ?? '');
   const tariffDates = [...new Set(evaluation?.shifts.map((shift) => shift.date) ?? [])].sort();
   const blockedTariffDates = tariffDates.filter((date) => {
     const year = Number(date.slice(0, 4));
@@ -806,6 +817,7 @@ function RegistroForm({
             note: note.trim(),
             amount: parsedManualAmount ?? undefined,
             resetAmount: manualAmountText === null,
+            acceptClash: clashAccepted.current,
             ...(tipo === undefined ? {} : { tipo }),
             ...(tipo === undefined
               ? {}
@@ -839,6 +851,7 @@ function RegistroForm({
             institucionOriginalId:
               tipo === 'cobertura' || tipo === undefined ? institucionOriginalId || null : null,
             note: note.trim(),
+            ...(clashAccepted.current ? { acceptClash: true } : {}),
             expectedPricing: evaluation.shifts.map((shift, index) =>
               shiftPricingKey(shift, evaluation.previews[index]!),
             ),
@@ -875,7 +888,7 @@ function RegistroForm({
     }
   };
 
-  const handleSave = async () => {
+  const handleSave = async (acceptClash = false) => {
     if (savingRef.current || (!pendingSubmission && !institution)) return;
     if (!pendingSubmission && !tariffReady) return;
     if (!pendingSubmission && editGuardiaId && !editingGuardia) {
@@ -909,7 +922,8 @@ function RegistroForm({
       return;
     }
 
-    if (!pendingSubmission && timeTaken) {
+    clashAccepted.current = acceptClash;
+    if (!pendingSubmission && timeTaken && !(acceptClash && clashBlocks.length === 0)) {
       setClashOpen(true);
       return;
     }
@@ -1244,7 +1258,7 @@ function RegistroForm({
       times: institution.times,
     });
     const conflicts = detectRecurringConflicts(ranges, [
-      ...guardias,
+      ...guardias.filter((g) => g.institutionId === institution.id),
       ...calendarTeamShifts(myTeamShifts).map((s) => ({
         id: s.id,
         date: s.date,
@@ -1256,8 +1270,17 @@ function RegistroForm({
     const occupied = new Set(
       conflicts.filter((item) => item.level === 'overlap').map((item) => item.occurrenceDate),
     );
+    const elsewhere = detectRecurringConflicts(
+      ranges,
+      guardias.filter((g) => g.institutionId !== institution.id),
+    );
+    const clashing = new Set(
+      elsewhere.filter((item) => item.level === 'overlap').map((item) => item.occurrenceDate),
+    );
     const sameDay = new Set(
-      conflicts.filter((item) => item.level === 'sameDay').map((item) => item.occurrenceDate),
+      [...conflicts, ...elsewhere]
+        .filter((item) => item.level === 'sameDay')
+        .map((item) => item.occurrenceDate),
     );
     const locked = new Set(
       ranges
@@ -1279,6 +1302,7 @@ function RegistroForm({
       locked: locked.has(date),
       holiday: holidays.has(date),
       sameDay: sameDay.has(date),
+      clash: clashing.has(date),
     }));
     const applicable = entries
       .filter((item) => !item.locked && !item.occupied)
@@ -1556,7 +1580,7 @@ function RegistroForm({
           'alert',
         )}
 
-      <ClashBanner t={t} slots={teamClashes} margin="14px 16px 0px" />
+      <ClashBanner t={t} slots={teamClashes} way="clash.wayTeam" margin="14px 16px 0px" />
 
       {isSameDay &&
         sameDayFirst &&
@@ -2578,7 +2602,20 @@ function RegistroForm({
         </div>
       )}
       {active && clashOpen && allClashes.length > 0 && (
-        <ClashDialog t={t} slots={allClashes} onClose={() => setClashOpen(false)} />
+        <ClashDialog
+          t={t}
+          slots={clashBlocks.length > 0 ? clashBlocks : allClashes}
+          way="clash.wayTeam"
+          onAccept={
+            clashBlocks.length > 0
+              ? undefined
+              : () => {
+                  setClashOpen(false);
+                  void handleSave(true);
+                }
+          }
+          onClose={() => setClashOpen(false)}
+        />
       )}
       {active && confirmDelete && editingGuardia && (
         <SolDialog

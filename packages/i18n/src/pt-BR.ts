@@ -527,7 +527,7 @@ export const ptBR: Catalog = {
   'equipos.err.invalidInput': 'Revise os dados informados e tente novamente.',
   'equipos.err.invalidInvite': 'O convite é inválido, expirou ou já foi usado.',
   'equipos.err.invalidState': 'Esta solicitação já foi resolvida ou mudou de estado.',
-  'equipos.err.shiftConflict': 'Esse profissional já tem outro plantão de equipe nesse horário.',
+  'equipos.err.shiftConflict': 'Essa pessoa não está disponível nesse horário.',
   'equipos.err.monthClosed': 'O mês já está fechado e não aceita alterações.',
   'equipos.err.pendingSwaps': 'Há trocas pendentes neste mês; resolva antes de fechar.',
   'equipos.err.idempotency': 'Esta solicitação já foi usada com outros dados. Tente novamente.',
@@ -736,6 +736,21 @@ export const ptBR: Catalog = {
   'clash.confirmTitle': 'Você já tem plantão nesse horário',
   'clash.back': 'Voltar e revisar',
   'clash.tag': 'Choca com {place}',
+  'clash.goOn': 'Continuar mesmo assim',
+  'clash.secondTitle': 'Tem certeza? Vão ficar dois plantões na mesma hora',
+  'clash.secondBody':
+    'São em instituições diferentes e você não pode estar nas duas. O aviso fica fixo acima do calendário até esse dia passar.',
+  'clash.accept': 'Sim, deixar os dois',
+  'clash.wayTeam':
+    'Com um plantão da equipe não dá. Peça ao administrador para tirar você ou repasse a um colega em Equipes.',
+  'clash.wayPersonal':
+    'Para pegar o da equipe, primeiro exclua ou mude de dia o do seu calendário.',
+  'clash.wayTeamMine':
+    'Exclua o pessoal, peça ao administrador para tirar você do da equipe ou repasse a um colega.',
+  'clash.pinTitle': 'Plantões no mesmo horário',
+  'clash.pinPlaces': '{a} e {b}',
+  'clash.pinWhen': 'Mesmo horário · {date} · {start} → {end}',
+  'clash.pinNext': 'Choque {at} de {count}. Ver o próximo',
   'equipos.clashUpcoming':
     '{count, plural, one {Um plantão desta equipe choca com outro seu} other {# plantões desta equipe chocam com outros seus}}',
   'equipos.overTitle': 'Há mais pessoas do que vagas',
@@ -755,8 +770,7 @@ export const ptBR: Catalog = {
     'Aqui ficam os avisos do seu calendário, como jornadas seguidas sem descanso, e o que muda nas suas equipes.',
   'notice.mine': 'Seu calendário',
   'notice.overlapTitle': 'Plantões no mesmo horário',
-  'notice.overlapBody':
-    'Em {date} você tem {count} plantões que se sobrepõem. Apague ou corrija o que sobra.',
+  'notice.overlapBody': 'Em {date} você tem {count} plantões que se sobrepõem. Confira.',
   'notice.rateTitle': 'Confira a tarifa de {inst}',
   'equipos.someone': 'Alguém da equipe',
   'equipos.noticesToday': 'Hoje',
@@ -881,6 +895,7 @@ export const ptBR: Catalog = {
   'error.guardia.institutionRequired': 'Escolha uma instituição.',
   'error.guardia.overlap':
     'Você já tem um plantão nesse horário. Escolha outra data ou outro horário.',
+  'error.guardia.overlapOther': 'Você já tem um plantão em outra instituição nesse horário.',
   'error.guardia.dateInvalid': 'A data não é válida.',
   'error.guardia.timesInvalid': 'Revise os horários (HH:MM).',
   'error.guardia.amountInvalid': 'O valor deve ser um número inteiro.',
@@ -1573,6 +1588,9 @@ export const ptBR: Catalog = {
   'reg.repeatLockedWarn':
     '{count, plural, one {# data em lote recebido será pulada} other {# datas em lotes recebidos serão puladas}}',
   'reg.repeatChipOccupied': 'Ocupada',
+  'reg.repeatClashWarn':
+    '{count, plural, one {# data choca} other {# datas chocam}} com outra instituição. Avisamos antes de salvar.',
+  'reg.repeatChipClash': 'Choca',
   'reg.repeatChipLocked': 'Recebido',
   'reg.repeatChipHoliday': 'Feriado',
   'reg.repeatNoDates': 'Não há datas disponíveis para criar a série.',

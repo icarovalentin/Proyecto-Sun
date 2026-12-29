@@ -531,7 +531,7 @@ export const esPY = {
   'equipos.err.invalidInput': 'Revisá los datos ingresados e intentá de nuevo.',
   'equipos.err.invalidInvite': 'La invitación es inválida, venció o ya fue usada.',
   'equipos.err.invalidState': 'Esta solicitud ya fue resuelta o cambió de estado.',
-  'equipos.err.shiftConflict': 'Ese profesional ya tiene otra guardia de equipo en ese horario.',
+  'equipos.err.shiftConflict': 'Esa persona no está disponible en ese horario.',
   'equipos.err.monthClosed': 'El mes ya está cerrado y no admite cambios.',
   'equipos.err.pendingSwaps': 'Hay cambios pendientes en este mes; resolvelos antes de cerrar.',
   'equipos.err.idempotency': 'Esta solicitud ya se usó con otros datos. Intentá de nuevo.',
@@ -741,6 +741,21 @@ export const esPY = {
   'clash.confirmTitle': 'Ya tenés guardia en ese horario',
   'clash.back': 'Volver y revisar',
   'clash.tag': 'Choca con {place}',
+  'clash.goOn': 'Continuar igual',
+  'clash.secondTitle': '¿Seguro? Van a quedar dos guardias a la misma hora',
+  'clash.secondBody':
+    'Son en instituciones distintas y no podés estar en las dos. El aviso queda fijo arriba del calendario hasta que pase ese día.',
+  'clash.accept': 'Sí, dejar las dos',
+  'clash.wayTeam':
+    'Con una guardia del equipo no se puede. Pedile al administrador que te saque o pasásela a un colega desde Equipos.',
+  'clash.wayPersonal':
+    'Para tomar la del equipo, primero eliminá o cambiá de día la de tu calendario.',
+  'clash.wayTeamMine':
+    'Eliminá la personal, pedile al administrador que te saque de la del equipo o pasásela a un colega.',
+  'clash.pinTitle': 'Guardias en el mismo horario',
+  'clash.pinPlaces': '{a} y {b}',
+  'clash.pinWhen': 'Mismo horario · {date} · {start} → {end}',
+  'clash.pinNext': 'Choque {at} de {count}. Ver el siguiente',
   'equipos.clashUpcoming':
     '{count, plural, one {Una guardia de este equipo choca con otra tuya} other {# guardias de este equipo chocan con otras tuyas}}',
   'equipos.overTitle': 'Hay más personas que lugares',
@@ -760,8 +775,7 @@ export const esPY = {
     'Acá quedan los avisos de tu calendario, como jornadas seguidas sin descanso, y lo que cambia en tus equipos.',
   'notice.mine': 'Tu calendario',
   'notice.overlapTitle': 'Guardias en el mismo horario',
-  'notice.overlapBody':
-    'El {date} tenés {count} guardias que se superponen. Borrá o corregí la que sobra.',
+  'notice.overlapBody': 'El {date} tenés {count} guardias que se superponen. Revisalas.',
   'notice.rateTitle': 'Revisá la tarifa de {inst}',
   'equipos.someone': 'Alguien del equipo',
   'equipos.noticesToday': 'Hoy',
@@ -884,6 +898,7 @@ export const esPY = {
   'error.institution.diaPagoRange': 'El día de pago va del 1 al 28.',
   'error.guardia.institutionRequired': 'Elegí una institución.',
   'error.guardia.overlap': 'Ya tenés una guardia en ese horario. Elegí otra fecha u otro horario.',
+  'error.guardia.overlapOther': 'Ya tenés una guardia en otra institución en ese horario.',
   'error.guardia.dateInvalid': 'La fecha no es válida.',
   'error.guardia.timesInvalid': 'Revisá los horarios (HH:MM).',
   'error.guardia.amountInvalid': 'El monto tiene que ser un número entero.',
@@ -1582,6 +1597,9 @@ export const esPY = {
   'reg.repeatLockedWarn':
     '{count, plural, one {# fecha en lote ya cobrado se omite} other {# fechas en lotes ya cobrados se omiten}}',
   'reg.repeatChipOccupied': 'Ocupada',
+  'reg.repeatClashWarn':
+    '{count, plural, one {# fecha choca} other {# fechas chocan}} con otra institución. Te avisamos antes de guardar.',
+  'reg.repeatChipClash': 'Choca',
   'reg.repeatChipLocked': 'Cobrado',
   'reg.repeatChipHoliday': 'Feriado',
   'reg.repeatNoDates': 'No quedan fechas disponibles para crear la serie.',

@@ -57,6 +57,8 @@ interface RecurrenceSheetProps {
       locked: boolean;
       holiday: boolean;
       sameDay?: boolean;
+      /** Taken at another institution: applied, and warned about before saving. */
+      clash?: boolean;
     }[];
     applicableCount: number;
     limitReached?: boolean;
@@ -76,6 +78,9 @@ export function RecurrenceSheet({
 }: RecurrenceSheetProps) {
   const id = useId();
   const occupied = preview.entries.filter((entry) => entry.occupied && !entry.locked).length;
+  const clashing = preview.entries.filter(
+    (entry) => entry.clash && !entry.occupied && !entry.locked,
+  ).length;
   const locked = preview.entries.filter((entry) => entry.locked).length;
   const title = t.t('reg.repeatTitle');
   const update = (change: Partial<RecurrenceDraft>) => onChange({ ...draft, ...change });
@@ -231,6 +236,11 @@ export function RecurrenceSheet({
             {t.t('reg.repeatOverlapWarn', { count: occupied })}
           </p>
         )}
+        {clashing > 0 && (
+          <p className="sol-recurrence-bad" role="status">
+            {t.t('reg.repeatClashWarn', { count: clashing })}
+          </p>
+        )}
         {locked > 0 && (
           <p className="sol-recurrence-locked" role="status">
             {t.t('reg.repeatLockedWarn', { count: locked })}
@@ -242,7 +252,7 @@ export function RecurrenceSheet({
         {preview.limitReached && <p role="status">{t.t('reg.repeatLimit')}</p>}
         {preview.entries.length > 0 && (
           <ul>
-            {preview.entries.map(({ date, occupied, locked, holiday }) => (
+            {preview.entries.map(({ date, occupied, locked, holiday, clash }) => (
               <li key={date}>
                 <time dateTime={date}>
                   {t.date(date, { weekday: 'short', day: 'numeric', month: 'short' })}
@@ -255,6 +265,9 @@ export function RecurrenceSheet({
                 )}
                 {occupied && !locked && (
                   <span className="sol-recurrence-bad">{t.t('reg.repeatChipOccupied')}</span>
+                )}
+                {clash && !occupied && !locked && (
+                  <span className="sol-recurrence-bad">{t.t('reg.repeatChipClash')}</span>
                 )}
               </li>
             ))}

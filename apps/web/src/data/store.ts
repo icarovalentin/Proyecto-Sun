@@ -164,8 +164,14 @@ export class ValidationException extends Error {
   }
 }
 
+/** Same place and same time: an edit that keeps both takes no new time. */
 function sameSchedule(a: Guardia, b: Guardia): boolean {
-  return a.date === b.date && a.start === b.start && a.end === b.end;
+  return (
+    a.institutionId === b.institutionId &&
+    a.date === b.date &&
+    a.start === b.start &&
+    a.end === b.end
+  );
 }
 
 /** Canonical storage value without silently accepting an invalid external input. */
@@ -671,7 +677,7 @@ export class SunStore {
   }
 
   /** Resolves a LWW conflict item stored in trash: keep the discarded version or discard it. */
-  async resolveConflict(seq: number, keepLost: boolean): Promise<void> {
+  async resolveConflict(seq: number, keepLost: boolean, acceptClash = false): Promise<void> {
     const item = await this.db.trash.get(seq);
     if (item && keepLost && item.entity === 'cobros') {
       // All or nothing: the batch is never left without a payment, nor with two.
@@ -691,7 +697,7 @@ export class SunStore {
       const lost = item.record as Guardia;
       const stored = await this.repo.get('guardias', lost.id);
       if (!stored || stored.deletedAt || !sameSchedule(lost, stored))
-        await this.refuseOverlap([{ ...lost, deletedAt: null }]);
+        await this.refuseOverlap([{ ...lost, deletedAt: null }], acceptClash);
       await this.repo.save('guardias', {
         ...lost,
         deletedAt: null,
@@ -786,14 +792,21 @@ export class SunStore {
   }
 
   /**
-   * Nobody works two guardias at the same time: refuses a time that is already taken, against
-   * the saved guardias and among the new ones. Call it inside the transaction that writes.
+   * Refuses a time that is already taken, against the saved guardias and among the new ones. At
+   * the same institution always; at another one, unless the person was warned twice and accepted
+   * (`acceptClash`). Call it inside the transaction that writes.
    */
-  private async refuseOverlap(candidates: readonly Guardia[]): Promise<void> {
+  private async refuseOverlap(candidates: readonly Guardia[], acceptClash = false): Promise<void> {
     const saved = await this.db.guardias.toArray();
     const others = [...saved, ...candidates];
-    if (candidates.some((g) => conflictsFor(g, others).level === 'overlap'))
-      throw new ValidationException(['error.guardia.overlap']);
+    let elsewhere = false;
+    for (const g of candidates) {
+      const { overlaps } = conflictsFor(g, others);
+      if (overlaps.some((o) => o.institutionId === g.institutionId))
+        throw new ValidationException(['error.guardia.overlap']);
+      elsewhere ||= overlaps.length > 0;
+    }
+    if (elsewhere && !acceptClash) throw new ValidationException(['error.guardia.overlapOther']);
   }
 
   /** Validates institution draft and returns rate warning if any (no persistence). */
@@ -849,6 +862,8 @@ export class SunStore {
       tipo?: GuardiaTipo | null;
       coberturaDe?: string | null;
       institucionOriginalId?: string | null;
+      /** The person saw both warnings about a guardia at another institution at that time. */
+      acceptClash?: boolean;
     },
     existingId?: string,
     expectedGuardia?: Guardia,
@@ -1059,7 +1074,8 @@ export class SunStore {
           return existing;
         }
         // A pair saved by an older version can still be corrected; only a new time is checked.
-        if (!existing || !sameSchedule(record, existing)) await this.refuseOverlap([record]);
+        if (!existing || !sameSchedule(record, existing))
+          await this.refuseOverlap([record], input.acceptClash);
         return this.repo.saveGuardia(record);
       },
     );
@@ -1313,6 +1329,8 @@ export class SunStore {
       institucionOriginalId?: string | null;
       /** Rejects overlap or same-day conflicts against persisted guardias. */
       rejectConflicts?: boolean;
+      /** The person saw both warnings about guardias at another institution at that time. */
+      acceptClash?: boolean;
     },
     stagedDraft?: MetaItem,
   ): Promise<Guardia[]> {
@@ -1516,7 +1534,7 @@ export class SunStore {
         );
         if (conflicts.length) throw new RecurringSeriesConflictError(conflicts);
       }
-      await this.refuseOverlap(records);
+      await this.refuseOverlap(records, draft.acceptClash);
 
       if (
         draft.expectedPricing !== undefined &&
@@ -1579,6 +1597,7 @@ export class SunStore {
   async moveGuardia(
     guardiaId: string,
     targetDate: IsoDate,
+    acceptClash = false,
   ): Promise<{ before: Guardia; after: Guardia }> {
     const guardia = this.state.guardias.find((g) => g.id === guardiaId);
     if (!guardia) throw new Error(`Guardia ${guardiaId} not found`);
@@ -1619,7 +1638,7 @@ export class SunStore {
       'rw',
       [this.db.guardias, this.db.cobros, this.db.outbox, this.db.meta],
       async () => {
-        await this.refuseOverlap([after]);
+        await this.refuseOverlap([after], acceptClash);
         return this.repo.saveGuardia(after);
       },
     );
@@ -1687,6 +1706,7 @@ export class SunStore {
     snapshot: Guardia,
     expected?: Guardia,
     expiresAt?: number,
+    acceptClash = false,
   ): Promise<Guardia> {
     // Stamp the restore after whatever is stored now (the move or the removal it undoes),
     // even when this device's clock runs behind.
@@ -1723,7 +1743,7 @@ export class SunStore {
       async () => {
         const live = await this.repo.get('guardias', restored.id);
         if (!live || live.deletedAt || !sameSchedule(restored, live))
-          await this.refuseOverlap([restored]);
+          await this.refuseOverlap([restored], acceptClash);
         const guardia = expected
           ? await this.repo.restoreGuardiaIfUnchanged(restored, expected, expiresAt)
           : await this.repo.saveGuardia(restored);

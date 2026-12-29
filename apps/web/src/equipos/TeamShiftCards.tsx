@@ -83,7 +83,7 @@ export function TeamShiftCards({
           </span>
           {clash && (
             <span style={{ fontSize: 12.5, fontWeight: 800, color: 'var(--bad-ink)' }}>
-              {t.t('clash.tag', { place: clash.place })}
+              {t.t('clash.tag', { place: clash.place })}. {t.t('clash.wayTeamMine')}
             </span>
           )}
         </span>
