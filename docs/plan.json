@@ -797,9 +797,9 @@
     {
       "id": "V11-1",
       "phase": "V11",
-      "title": "Lembretes push 2 h antes",
-      "what": "Notificação antes de cada guardia, reprogramada ao editar ou mover. Em 23/12, às 05:00 (Brasília), o teste C3 passou no emulador: o lembrete tocou depois de reiniciar o emulador. O teste automático de mover a guardia passa (25/12); falta repetir isso no app Android.",
-      "doneWhen": "mover uma guardia muda o aviso.",
+      "title": "Lembretes 24, 12 e 2 h antes",
+      "what": "Pedido do Icaro em 29/12: cada guardia avisa 24, 12 e 2 horas antes, já ligado de fábrica. No app só dá para ativar ou desativar; o horário silencioso saiu. Vale também para as guardias de Equipos, e o app Android pede a permissão sozinho uma vez, quando existe a primeira guardia. O aviso é reprogramado ao editar ou mover. Inclui a correção que preserva a entrega atrasada no Android (PR 298). Falta testar em aparelho real, com a versão 10 do Android.",
+      "doneWhen": "na versão nova do Android, os três avisos tocam no celular e mover uma guardia muda os avisos.",
       "status": "andamento"
     },
     {
@@ -1513,6 +1513,10 @@
     {
       "date": "2026-12-26",
       "text": "EX-37: ao atribuir uma guardia no Equipos, a lista mostra só quem é da profissão escolhida e está livre no horário. O banco também recusa profissão trocada."
+    },
+    {
+      "date": "2026-12-26",
+      "text": "V11-1: testes isolados reproduziram o cancelamento quando a renovação por minuto vencia a entrega do Android. A correção preserva o alarme pendente válido e mantém o cancelamento ao mover ou apagar a guardia, trocar de conta ou retirar a permissão. Avisos vencidos são conciliados sem ocupar o limite da reserva futura. A rodada física R6 registrou a falha de entrega sem determinar a causa. Validação física da correção pendente."
     },
     {
       "date": "2026-12-26",
@@ -2850,6 +2854,10 @@
     {
       "date": "2026-12-26",
       "text": "EX-35: o GitHub ganhou uma página inicial de apresentação, em espanhol e português, com capa e telas reais com dados de exemplo. Rodar, publicar e configurar o Supabase agora está em docs/desenvolvimento.md."
+    },
+    {
+      "date": "2026-12-29",
+      "text": "V11-1 (pedido do Icaro): cada guardia avisa 24, 12 e 2 horas antes, ligado por padrão e só com ativar ou desativar. Vale também para as guardias de Equipos. O horário silencioso saiu. No Android chega com a versão 10."
     }
   ]
 }

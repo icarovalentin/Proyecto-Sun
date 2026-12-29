@@ -22,7 +22,7 @@ import org.json.JSONException;
 /**
  * V11-1 on Android: the same contract as the web ReminderPlatform (permission, request, sync),
  * delivered by system alarms so a reminder shows even with Sun closed. The web layer sends
- * the account owner with each sync; the store stamps a new generation on every replacement.
+ * the account owner with each sync; the store keeps the identity of valid due deliveries.
  */
 @CapacitorPlugin(
         name = "SunReminders",

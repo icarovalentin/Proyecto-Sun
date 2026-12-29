@@ -167,6 +167,124 @@ public class SunReminderLedgerTest {
     }
 
     @Test
+    public void syncKeepsDueAlarmWithoutRearmingItAndAcceptsLateDeliveryOnce() throws Exception {
+        MemoryStore store = new MemoryStore();
+        FakeAlarms alarms = new FakeAlarms(store.events);
+        FixedClock clock = new FixedClock(NOW);
+        SunReminderLedger ledger = new SunReminderLedger(store, alarms, clock);
+        JSONObject due = item(1, NOW + MIN, "due");
+        assertTrue(ledger.replace("a", list(due)).ok);
+        SunReminderEntry original = alarms.armed.get(0);
+
+        clock.now += MIN + 33_000;
+        assertTrue(ledger.replace("a", list(due, item(2, NOW + HOUR, "future"))).ok);
+        assertFalse(alarms.cancelled.contains(original.id));
+        assertEquals(2, alarms.armed.size());
+        assertEquals(2, alarms.armed.get(1).id);
+        assertNotNull(ledger.claim(original.id, original.owner, original.generation).entry);
+        assertNull(ledger.claim(original.id, original.owner, original.generation).entry);
+        assertTrue(ledger.replace("a", list(due)).ok);
+        assertTrue(ledger.load().entries.isEmpty());
+    }
+
+    @Test
+    public void movedDueAlarmIsCancelledAndItsOldDeliveryRejected() throws Exception {
+        assertDueAlarmInvalidated("a", list(item(1, NOW + HOUR, "moved")));
+    }
+
+    @Test
+    public void deletedOrDisabledDueAlarmIsCancelledAndItsDeliveryRejected() throws Exception {
+        assertDueAlarmInvalidated("a", new JSONArray());
+    }
+
+    @Test
+    public void accountSwitchCannotRetainDueAlarmEvenWithSameIdAndTime() throws Exception {
+        assertDueAlarmInvalidated("b", list(item(1, NOW + MIN, "due")));
+    }
+
+    private void assertDueAlarmInvalidated(String nextOwner, JSONArray next) throws Exception {
+        MemoryStore store = new MemoryStore();
+        FakeAlarms alarms = new FakeAlarms(store.events);
+        FixedClock clock = new FixedClock(NOW);
+        SunReminderLedger ledger = new SunReminderLedger(store, alarms, clock);
+        assertTrue(ledger.replace("a", list(item(1, NOW + MIN, "due"))).ok);
+        SunReminderEntry original = alarms.armed.get(0);
+
+        clock.now += MIN;
+        assertTrue(ledger.replace(nextOwner, next).ok);
+        assertTrue(alarms.cancelled.contains(original.id));
+        assertNull(ledger.claim(original.id, original.owner, original.generation).entry);
+    }
+
+    @Test
+    public void coldStartSyncDoesNotArmPreviouslyUnknownPastReminders() throws Exception {
+        MemoryStore store = new MemoryStore();
+        FakeAlarms alarms = new FakeAlarms(store.events);
+        SunReminderLedger ledger = new SunReminderLedger(store, alarms, new FixedClock(NOW));
+
+        assertTrue(ledger.replace("a", list(item(1, NOW, "due"))).ok);
+        assertEquals(0, ledger.load().entries.size());
+        assertTrue(alarms.armed.isEmpty());
+    }
+
+    @Test
+    public void coldStartIgnoresFullBatchOfUnknownDueCandidatesAndArmsFuture() throws Exception {
+        MemoryStore store = new MemoryStore();
+        FakeAlarms alarms = new FakeAlarms(store.events);
+        SunReminderLedger ledger = new SunReminderLedger(store, alarms, new FixedClock(NOW));
+        JSONArray input = listOf(SunReminderLedger.MAX_STORED, NOW - MIN, 0);
+        input.put(item(501, NOW + MIN, "future"));
+
+        assertEquals(1, ledger.replace("a", input).count);
+        assertEquals(1, alarms.armed.size());
+        assertEquals(501, alarms.armed.get(0).id);
+    }
+
+    @Test
+    public void fullBatchOfKnownDueCandidatesKeepsFutureAndAcceptsLateDeliveryOnce()
+            throws Exception {
+        MemoryStore store = new MemoryStore();
+        FakeAlarms alarms = new FakeAlarms(store.events);
+        FixedClock clock = new FixedClock(NOW);
+        SunReminderLedger ledger = new SunReminderLedger(store, alarms, clock);
+        JSONArray input = listOf(SunReminderLedger.MAX_STORED - 1, NOW + MIN, 0);
+        input.put(item(501, NOW + 2 * MIN, "existing future"));
+        assertTrue(ledger.replace("a", input).ok);
+        SunReminderEntry original = alarms.armed.get(0);
+
+        clock.now += MIN + 33_000;
+        input.put(item(500, NOW + MIN, "unknown due"));
+        input.put(item(502, NOW + 3 * MIN, "new future"));
+        assertEquals(501, ledger.replace("a", input).count);
+        assertEquals(501, alarms.armed.get(alarms.armed.size() - 2).id);
+        assertEquals(502, alarms.armed.get(alarms.armed.size() - 1).id);
+        assertEquals(501, ledger.load().entries.size());
+        assertNotNull(ledger.claim(original.id, original.owner, original.generation).entry);
+        assertNull(ledger.claim(original.id, original.owner, original.generation).entry);
+    }
+
+    @Test
+    public void rearmPrunesRetainedDueDeliveryAndArmsOnlyFutureReminders() throws Exception {
+        MemoryStore store = new MemoryStore();
+        FakeAlarms alarms = new FakeAlarms(store.events);
+        FixedClock clock = new FixedClock(NOW);
+        SunReminderLedger ledger = new SunReminderLedger(store, alarms, clock);
+        JSONObject due = item(1, NOW + MIN, "due");
+        JSONObject future = item(2, NOW + HOUR, "future");
+        assertTrue(ledger.replace("a", list(due, future)).ok);
+        SunReminderEntry original = alarms.armed.get(0);
+        clock.now += MIN + 33_000;
+        assertTrue(ledger.replace("a", list(due, future)).ok);
+
+        FakeAlarms rebootedAlarms = new FakeAlarms(store.events);
+        SunReminderLedger rebooted = new SunReminderLedger(store, rebootedAlarms, clock);
+        assertEquals(1, rebooted.rearm().count);
+        assertEquals(2, rebootedAlarms.armed.get(0).id);
+        assertEquals(1, rebootedAlarms.armed.size());
+        assertNull(rebooted.claim(original.id, original.owner, original.generation).entry);
+    }
+
+    @Test
     public void exactAlarmIsUsedOnlyWhenAllowed() throws Exception {
         MemoryStore store = new MemoryStore();
         FakeAlarms alarms = new FakeAlarms(store.events);

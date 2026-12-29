@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { SunDatabase } from '@sun/data';
 import { SunProvider } from '../src/data/SunContext';
@@ -47,14 +47,18 @@ it.each([
   await db.delete();
 });
 
-it('quiet hours are off by default and show the times when turned on', async () => {
-  const { db } = await setup('granted');
-  const quiet = await screen.findByRole('switch', { name: 'Horario silencioso' });
-  expect(quiet).toHaveAttribute('aria-checked', 'false');
-  expect(screen.queryByLabelText('Desde')).toBeNull();
-  fireEvent.click(quiet);
-  expect(await screen.findByLabelText('Desde')).toHaveValue('22:00');
-  expect(screen.getByLabelText('Hasta')).toHaveValue('07:00');
+it('only turns the reminders on or off: there is no hour to choose', async () => {
+  const { db, store } = await setup('granted');
+  // A device that had quiet hours on keeps no hidden silence.
+  await store.savePrefs({ reminderQuietEnabled: true } as never);
+  expect(screen.getByText('24, 12 y 2 horas antes de empezar cada guardia')).toBeInTheDocument();
+  expect(screen.getAllByRole('switch').map((el) => el.getAttribute('aria-label'))).toEqual([
+    'Recordatorio de guardia',
+    'Lote vencido',
+  ]);
+  expect(document.querySelector('input, select')).toBeNull();
+  fireEvent.click(screen.getByRole('switch', { name: 'Recordatorio de guardia' }));
+  await waitFor(() => expect(store.getSnapshot().prefs.reminderBefore2h).toBe(false));
   cleanup();
   await db.delete();
 });
