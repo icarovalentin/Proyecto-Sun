@@ -13,6 +13,15 @@
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />
 
+    <!-- "Abrir mi correo" opens the mail app: Android 11 and later only show the apps named here. -->
+    <queries>
+        <package android:name="com.google.android.gm" />
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.APP_EMAIL" />
+        </intent>
+    </queries>
+
     <!-- The session and the shifts stay out of Google backups and phone-to-phone copies: the
          account brings them back on a new device. -->
     <application
