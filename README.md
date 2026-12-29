@@ -35,7 +35,7 @@ Esta primera versión está hecha para Paraguay: en español, en guaraníes y co
 
 - **Calcular tus honorarios.** Cada institución tiene sus tarifas de día, de noche, de fin de semana y de feriado.
 - **Controlar los cobros.** Las guardias se agrupan por institución y mes, con su fecha de pago y un aviso cuando algo vence.
-- **Evitar choques.** Sun te avisa si dos guardias se superponen o si venís de muchas seguidas sin descanso.
+- **Evitar choques.** Sun no deja guardar dos guardias en el mismo horario y te avisa si venís de muchas seguidas sin descanso.
 - **Descargar informes.** Guardias y cobros en PDF o en planilla, listos para imprimir o compartir.
 - **Trabajar sin internet.** Todo se guarda en tu dispositivo y se sincroniza con tu cuenta cuando vuelve la conexión.
 - **Organizar un equipo.** Calendario compartido, lugares por profesión y pedidos de cambio. Paga solo quien mantiene el equipo; las personas invitadas entran gratis.

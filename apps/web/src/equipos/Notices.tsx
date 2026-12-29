@@ -115,6 +115,15 @@ export function personalNoticeText(
       body: t.t('rest.calBody', { count: notice.count, ...restAlertText(t, notice) }),
     };
   }
+  if (notice.kind === 'overlap') {
+    return {
+      title: t.t('notice.overlapTitle'),
+      body: t.t('notice.overlapBody', {
+        count: notice.count,
+        date: t.date(notice.date).replace(/[.,]/g, ''),
+      }),
+    };
+  }
   return {
     title: t.t('notice.rateTitle', { inst: notice.institution }),
     body: t.t('cal.rateWarning', {

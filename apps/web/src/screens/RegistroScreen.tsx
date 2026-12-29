@@ -118,7 +118,7 @@ export interface RegistroScreenProps {
 
 /**
  * Full-screen Solsticio shift registration & editing (ARegistro.dc.html).
- * Institution -> Dates & week swipe -> 12h/24h block -> Auto times & preview -> Conflicts (informs, never blocks) -> Save.
+ * Institution -> Dates & week swipe -> 12h/24h block -> Auto times & preview -> Conflicts (a taken time is never saved) -> Save.
  */
 export function RegistroScreen(props: RegistroScreenProps) {
   return (
@@ -442,7 +442,7 @@ function RegistroForm({
         ? null
         : (holidayOverride ?? 'no_feriado');
   const myTeamShifts = useMyTeamShifts();
-  // The second warning, before saving over another guardia.
+  // Tells why it was not saved: that time is already taken.
   const [clashOpen, setClashOpen] = useState(false);
   const evaluation = useMemo(() => {
     if (!institution) return null;
@@ -488,6 +488,15 @@ function RegistroForm({
     ...clashesWith(shiftRanges, personalSlots(guardias, state.institutions), editingGuardia?.id),
     ...teamClashes,
   ];
+  // A pair saved by an older version can still be corrected while its time stays the same.
+  const timeTaken =
+    allClashes.length > 0 &&
+    !(
+      editingGuardia &&
+      editingGuardia.date === primaryDate &&
+      editingGuardia.start === start &&
+      editingGuardia.end === end
+    );
   const tariffDates = [...new Set(evaluation?.shifts.map((shift) => shift.date) ?? [])].sort();
   const blockedTariffDates = tariffDates.filter((date) => {
     const year = Number(date.slice(0, 4));
@@ -677,7 +686,6 @@ function RegistroForm({
         endMode: 'count',
         count: 4,
         until: addDays(startDate, 28),
-        skipOccupied: true,
       },
     );
     setRepeatOpen(true);
@@ -867,7 +875,7 @@ function RegistroForm({
     }
   };
 
-  const handleSave = async (clashAccepted = false) => {
+  const handleSave = async () => {
     if (savingRef.current || (!pendingSubmission && !institution)) return;
     if (!pendingSubmission && !tariffReady) return;
     if (!pendingSubmission && editGuardiaId && !editingGuardia) {
@@ -901,7 +909,7 @@ function RegistroForm({
       return;
     }
 
-    if (!pendingSubmission && !clashAccepted && allClashes.length > 0) {
+    if (!pendingSubmission && timeTaken) {
       setClashOpen(true);
       return;
     }
@@ -1273,7 +1281,7 @@ function RegistroForm({
       sameDay: sameDay.has(date),
     }));
     const applicable = entries
-      .filter((item) => !item.locked && (!repeatDraft.skipOccupied || !item.occupied))
+      .filter((item) => !item.locked && !item.occupied)
       .map((item) => item.date);
     const limitReached =
       generated.length > 52 ||
@@ -2208,13 +2216,7 @@ function RegistroForm({
             }}
           >
             <span>
-              {shiftCount > 1
-                ? isOverlap
-                  ? t.t('reg.saveAnywayMany', { count: shiftCount })
-                  : t.t('reg.saveMany', { count: shiftCount })
-                : isOverlap
-                  ? t.t('conflict.overlap.action')
-                  : t.t('reg.save')}
+              {shiftCount > 1 ? t.t('reg.saveMany', { count: shiftCount }) : t.t('reg.save')}
             </span>
             <span style={{ fontFamily: DISPLAY, color: 'var(--sol-on-ink)' }}>
               {formattedAmount}
@@ -2567,13 +2569,7 @@ function RegistroForm({
             }}
           >
             <span>
-              {shiftCount > 1
-                ? isOverlap
-                  ? t.t('reg.saveAnywayMany', { count: shiftCount })
-                  : t.t('reg.saveMany', { count: shiftCount })
-                : isOverlap
-                  ? t.t('conflict.overlap.action')
-                  : t.t('reg.save')}
+              {shiftCount > 1 ? t.t('reg.saveMany', { count: shiftCount }) : t.t('reg.save')}
             </span>
             <span style={{ fontFamily: DISPLAY, color: 'var(--sol-on-ink)' }}>
               {formattedAmount}
@@ -2582,15 +2578,7 @@ function RegistroForm({
         </div>
       )}
       {active && clashOpen && allClashes.length > 0 && (
-        <ClashDialog
-          t={t}
-          slots={allClashes}
-          onConfirm={() => {
-            setClashOpen(false);
-            void handleSave(true);
-          }}
-          onClose={() => setClashOpen(false)}
-        />
+        <ClashDialog t={t} slots={allClashes} onClose={() => setClashOpen(false)} />
       )}
       {active && confirmDelete && editingGuardia && (
         <SolDialog

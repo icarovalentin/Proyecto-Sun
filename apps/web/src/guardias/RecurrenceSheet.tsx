@@ -19,7 +19,6 @@ export interface RecurrenceDraft {
   endMode: 'count' | 'until';
   count: number;
   until: IsoDate;
-  skipOccupied: boolean;
 }
 
 const weekdayReference = (index: number) => `2026-12-${14 + index}`;
@@ -228,19 +227,9 @@ export function RecurrenceSheet({
           {t.t('reg.repeatPreviewLabel', { count: preview.entries.length })}
         </h3>
         {occupied > 0 && (
-          <>
-            <p className="sol-recurrence-bad" role="status">
-              {t.t('reg.repeatOverlapWarn', { count: occupied })}
-            </p>
-            <label className="sol-recurrence-input">
-              <input
-                type="checkbox"
-                checked={draft.skipOccupied}
-                onChange={(event) => update({ skipOccupied: event.currentTarget.checked })}
-              />
-              {t.t('reg.repeatSkipOccupied')}
-            </label>
-          </>
+          <p className="sol-recurrence-bad" role="status">
+            {t.t('reg.repeatOverlapWarn', { count: occupied })}
+          </p>
         )}
         {locked > 0 && (
           <p className="sol-recurrence-locked" role="status">

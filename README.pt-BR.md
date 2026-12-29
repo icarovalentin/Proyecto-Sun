@@ -35,7 +35,7 @@ Esta primeira versão é feita para o Paraguai: em espanhol, em guaranis e com o
 
 - **Calcular os honorários.** Cada instituição tem suas tarifas de dia, de noite, de fim de semana e de feriado.
 - **Controlar os recebimentos.** Os plantões se agrupam por instituição e mês, com data de pagamento e aviso quando algo vence.
-- **Evitar choques.** O Sun avisa se dois plantões se sobrepõem ou se você vem de muitos seguidos sem descanso.
+- **Evitar choques.** O Sun não deixa salvar dois plantões no mesmo horário e avisa se você vem de muitos seguidos sem descanso.
 - **Baixar relatórios.** Plantões e recebimentos em PDF ou planilha, prontos para imprimir ou compartilhar.
 - **Trabalhar sem internet.** Tudo fica salvo no aparelho e sincroniza com a sua conta quando a conexão volta.
 - **Organizar uma equipe.** Calendário compartilhado, lugares por profissão e pedidos de troca. Só paga quem mantém a equipe; as pessoas convidadas entram grátis.

@@ -14,7 +14,6 @@ const draft: RecurrenceDraft = {
   endMode: 'count',
   count: 4,
   until: '2027-01-31',
-  skipOccupied: true,
 };
 
 function showSheet(overrides: Partial<React.ComponentProps<typeof RecurrenceSheet>> = {}) {
@@ -77,7 +76,7 @@ describe('RecurrenceSheet preparation', () => {
   });
 
   it('renders supplied preview flags and only applies when dates are available', () => {
-    const { onApply, onChange } = showSheet({
+    const { onApply } = showSheet({
       preview: {
         entries: [
           { date: '2027-01-05', locked: true, occupied: false, holiday: false },
@@ -90,8 +89,8 @@ describe('RecurrenceSheet preparation', () => {
     expect(screen.getByText('Cobrado', { exact: true })).toBeInTheDocument();
     expect(screen.getByText('Ocupada', { exact: true })).toBeInTheDocument();
     expect(screen.getByText('Feriado', { exact: true })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Omitir fechas ocupadas' }));
-    expect(onChange).toHaveBeenLastCalledWith({ ...draft, skipOccupied: false });
+    expect(screen.getByText(/1 fecha se omite/)).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Aplicar serie (1)' }));
     expect(onApply).toHaveBeenCalledOnce();
   });

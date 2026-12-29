@@ -559,6 +559,7 @@ describe('registroModel (F1-3)', () => {
 
     const fullDay = evaluateRegistro({ ...base, date: '2026-12-01', blockMode: '24h' });
     expect(fullDay.totalSuggested).toBe(1_800_000);
+    await store.removeGuardia(savedSingle.id);
     const saved24 = await store.save24hGuardia(ips.id, '2026-12-01', 'diurna', {
       tipo: 'cobertura',
       coberturaDe: 'Dra. Vera',
@@ -629,8 +630,7 @@ describe('RegistroScreen rendering (F1-3)', () => {
     expect(html).toContain('VAS A GENERAR');
     expect(html).toContain('IPS Ingavi');
     expect(html).toContain('Choque de horario');
-    // R7: conflicts inform and never block — "Guardar igual" stays active
-    expect(html).toContain('Guardar igual');
+    expect(html).not.toContain('Guardar igual');
     expect(html).toContain('₲\u00a0600.000');
     expect(html).toContain('role="radiogroup"');
     expect(html).toContain('Automático');
@@ -1301,7 +1301,7 @@ describe('RegistroScreen coberturas', () => {
       <SunProvider store={store}>
         <RegistroScreen
           duplicateFromId={coverage.id}
-          initialDate="2026-12-01"
+          initialDate="2026-12-02"
           onNavigate={duplicateNavigate}
         />
       </SunProvider>,
@@ -1313,7 +1313,6 @@ describe('RegistroScreen coberturas', () => {
     expect(screen.getByLabelText('A QUIÉN CUBRÍS')).toHaveValue('Dra. Vera');
     expect(screen.getByLabelText('INSTITUCIÓN DE LA TARIFA')).toHaveValue(original.id);
     fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Continuar igual' }));
     await waitFor(() => expect(duplicateNavigate).toHaveBeenCalledWith('calendario'));
     expect(await store.db.guardias.count()).toBe(2);
     cleanup();
@@ -1329,7 +1328,6 @@ describe('RegistroScreen coberturas', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Regular' }));
     expect(screen.queryByLabelText('A QUIÉN CUBRÍS')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Continuar igual' }));
     await waitFor(() => expect(editNavigate).toHaveBeenCalledWith('calendario'));
 
     expect(await store.db.guardias.get(coverage.id)).toMatchObject({
@@ -1366,7 +1364,7 @@ describe('RegistroScreen coberturas', () => {
       <SunProvider store={store}>
         <RegistroScreen
           duplicateFromId={legacy.id}
-          initialDate="2026-12-01"
+          initialDate="2026-12-02"
           onNavigate={duplicateNavigate}
         />
       </SunProvider>,
@@ -1384,7 +1382,6 @@ describe('RegistroScreen coberturas', () => {
     const duplicateSave = screen.getByRole('button', { name: /^Guardar/ });
     expect(duplicateSave).toHaveTextContent('₲ 840.000');
     fireEvent.click(duplicateSave);
-    fireEvent.click(screen.getByRole('button', { name: 'Continuar igual' }));
     await waitFor(() => expect(duplicateNavigate).toHaveBeenCalledWith('calendario'));
     const duplicate = (await store.db.guardias.toArray()).find(
       (guardia) => guardia.id !== legacy.id,
@@ -1411,7 +1408,6 @@ describe('RegistroScreen coberturas', () => {
     const editSave = screen.getByRole('button', { name: /^Guardar/ });
     expect(editSave).toHaveTextContent('₲ 840.000');
     fireEvent.click(editSave);
-    fireEvent.click(screen.getByRole('button', { name: 'Continuar igual' }));
     await waitFor(() => expect(editNavigate).toHaveBeenCalledWith('calendario'));
     expect(await store.db.guardias.get(legacy.id)).toMatchObject({
       tipo: 'cobertura',
@@ -1441,7 +1437,7 @@ describe('RegistroScreen coberturas', () => {
           <RegistroScreen
             {...(mode === 'edit'
               ? { editGuardiaId: legacy.id }
-              : { duplicateFromId: legacy.id, initialDate: '2026-12-01' })}
+              : { duplicateFromId: legacy.id, initialDate: '2026-12-02' })}
             onNavigate={onNavigate}
           />
         </SunProvider>,
@@ -1457,8 +1453,6 @@ describe('RegistroScreen coberturas', () => {
       const save = screen.getByRole('button', { name: /^Guardar/ });
       expect(save).toHaveTextContent('₲ 840.000');
       fireEvent.click(save);
-      if (mode === 'duplicate')
-        fireEvent.click(screen.getByRole('button', { name: 'Continuar igual' }));
       await waitFor(() => expect(onNavigate).toHaveBeenCalledWith('calendario'));
       const saved =
         mode === 'edit'

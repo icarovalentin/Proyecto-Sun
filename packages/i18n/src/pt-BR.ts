@@ -207,7 +207,6 @@ export const ptBR: Catalog = {
   'reg.notePlaceholder': 'Opcional: ala, cobertura, detalhe…',
   'reg.save': 'Salvar plantão',
   'reg.saveMany': 'Salvar {count, plural, one {# plantão} other {# plantões}}',
-  'reg.saveAnywayMany': 'Salvar mesmo assim ({count})',
   'reg.pickDateHint': 'Escolha pelo menos uma data',
   'reg.selectedCount': '{count, plural, one {# data} other {# datas}}',
   'reg.selectedDatesBadge': '{count, plural, one {# selecionada} other {# selecionadas}}',
@@ -381,8 +380,6 @@ export const ptBR: Catalog = {
   'batch.cobrado': 'Recebido em {date}',
   'batch.teDeben': 'Te devem',
 
-  'conflict.overlap': 'Este plantão se sobrepõe a outro. Salvar mesmo assim?',
-  'conflict.overlap.action': 'Salvar mesmo assim',
   'conflict.sameDay': 'Você já tem outro plantão neste dia: jornadas seguidas.',
   'conflict.free': 'Dia livre. Tudo certo!',
 
@@ -722,7 +719,6 @@ export const ptBR: Catalog = {
   'clash.team': 'Equipe {name}',
   'clash.more': '{count, plural, one {e mais #} other {e mais #}}',
   'clash.confirmTitle': 'Você já tem plantão nesse horário',
-  'clash.confirm': 'Continuar mesmo assim',
   'clash.back': 'Voltar e revisar',
   'clash.tag': 'Choca com {place}',
   'equipos.clashUpcoming':
@@ -743,6 +739,9 @@ export const ptBR: Catalog = {
   'equipos.noticesEmpty':
     'Aqui ficam os avisos do seu calendário, como jornadas seguidas sem descanso, e o que muda nas suas equipes.',
   'notice.mine': 'Seu calendário',
+  'notice.overlapTitle': 'Plantões no mesmo horário',
+  'notice.overlapBody':
+    'Em {date} você tem {count} plantões que se sobrepõem. Apague ou corrija o que sobra.',
   'notice.rateTitle': 'Confira a tarifa de {inst}',
   'equipos.someone': 'Alguém da equipe',
   'equipos.noticesToday': 'Hoje',
@@ -865,6 +864,8 @@ export const ptBR: Catalog = {
   'error.institution.timesInvalid': 'Revise os horários (HH:MM).',
   'error.institution.diaPagoRange': 'O dia de pagamento vai de 1 a 28.',
   'error.guardia.institutionRequired': 'Escolha uma instituição.',
+  'error.guardia.overlap':
+    'Você já tem um plantão nesse horário. Escolha outra data ou outro horário.',
   'error.guardia.dateInvalid': 'A data não é válida.',
   'error.guardia.timesInvalid': 'Revise os horários (HH:MM).',
   'error.guardia.amountInvalid': 'O valor deve ser um número inteiro.',
@@ -1296,7 +1297,7 @@ export const ptBR: Catalog = {
   'trash.restore': 'Restaurar',
   'trash.restoreAll': 'Restaurar as {count}',
   'trash.restoreAllFailed':
-    'Não conseguimos restaurar {count, plural, one {# plantão} other {# plantões}}: mudou em outro aparelho ou o lote já foi recebido.',
+    'Não conseguimos restaurar {count, plural, one {# plantão} other {# plantões}}: mudou em outro aparelho, já há outro plantão nesse horário ou o lote já foi recebido.',
   'trash.empty': 'A lixeira está vazia. Os plantões excluídos ficam aqui caso queira recuperá-los.',
   'editPerfil.title': 'Seu perfil',
   'editPerfil.pdfHint':
@@ -1550,8 +1551,7 @@ export const ptBR: Catalog = {
   'reg.repeatLimit': 'A prévia inclui até 52 datas nos próximos 365 dias.',
   'reg.repeatPreviewLabel': 'PRÉVIA · {count, plural, one {# data} other {# datas}}',
   'reg.repeatOverlapWarn':
-    '{count, plural, one {# data com horário sobreposto} other {# datas com horários sobrepostos}}',
-  'reg.repeatSkipOccupied': 'Pular datas ocupadas',
+    '{count, plural, one {# data será pulada: você já tem plantão nesse horário} other {# datas serão puladas: você já tem plantão nesse horário}}',
   'reg.repeatLockedWarn':
     '{count, plural, one {# data em lote recebido será pulada} other {# datas em lotes recebidos serão puladas}}',
   'reg.repeatChipOccupied': 'Ocupada',

@@ -55,7 +55,7 @@ describe('translator', () => {
   const t = createTranslator('PY');
   it('uses es-PY with voseo and guaraníes', () => {
     expect(t.locale).toBe('es-PY');
-    expect(t.t('conflict.overlap.action')).toBe('Guardar igual');
+    expect(t.t('clash.back')).toBe('Volver y revisar');
     expect(t.t('batch.atrasado', { days: 3 })).toBe('Atrasado 3 días');
     expect(t.money(2_040_000)).toBe('₲\u00a02.040.000');
   });
