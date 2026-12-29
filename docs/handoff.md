@@ -62,7 +62,7 @@ O Icaro quer as telas **idênticas** às referências em `docs/visual-reference/
 
 ## Desvios aceitos (de propósito)
 
-- Registro: não salva quando há sobreposição de horário (regra R7, EX-38). Os campos extras (24 h, outra data, horários, valor, nota) ficam em "MÁS OPCIONES", abaixo do botão.
+- Registro: não salva quando há sobreposição de horário (regra R7, EX-40). Os campos extras (24 h, outra data, horários, valor, nota) ficam em "MÁS OPCIONES", abaixo do botão.
 - Calendário: o cartão do dia selecionado, mover e desfazer seguem o estilo da referência, mas não estão desenhados nela.
 - Perfil: tocar no nome abre o formulário do perfil. A pílula de sincronização diz "En este dispositivo" (ainda não há conta na nuvem).
 - Institución: "Eliminar" aparece abaixo do dia de pago, só ao editar. Os horários são campos de hora nativos invisíveis sobre o texto "07:00 → 19:00".

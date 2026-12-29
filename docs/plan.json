@@ -771,7 +771,7 @@
       "status": "concluido"
     },
     {
-      "id": "EX-38",
+      "id": "EX-40",
       "phase": "EX",
       "title": "Nunca duas guardias no mesmo horário",
       "what": "Pedido do Icaro em 29/12: o app não salva mais duas guardias no mesmo horário, ao criar, repetir, editar, mover, restaurar da Papelera, pedir vaga ou aceitar troca em Equipos. As que já existiam aparecem no sino para corrigir.",
@@ -1461,7 +1461,7 @@
   "log": [
     {
       "date": "2026-12-29",
-      "text": "EX-38: o app deixou de aceitar duas guardias no mesmo horário em todos os caminhos, inclusive ao restaurar da Papelera, que antes não conferia nada. As que já existiam aparecem no sino. No Android vale a partir da próxima versão."
+      "text": "EX-40: o app deixou de aceitar duas guardias no mesmo horário em todos os caminhos, inclusive ao restaurar da Papelera, que antes não conferia nada. As que já existiam aparecem no sino. No Android vale a partir da próxima versão."
     },
     {
       "date": "2026-12-28",
