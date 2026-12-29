@@ -11,4 +11,6 @@
     <string name="widget_add_default">Registrar plantão</string>
     <string name="reminder_channel_name">Lembretes de plantão</string>
     <string name="reminder_channel_desc">Avisos antes de começar cada plantão</string>
+    <string name="widget_calendar_label">Sun · calendário</string>
+    <string name="widget_calendar_desc">O mês com seus plantões. Toque para abrir o Sun.</string>
 </resources>

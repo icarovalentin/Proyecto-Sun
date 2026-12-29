@@ -1,9 +1,16 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { useEffect, useMemo, useRef } from 'react';
+import { COUNTRIES } from '@sun/core';
 import { useSun } from '../data/SunContext';
-import type { AppRoute } from '../routes';
+import { calendarTeamShifts } from '../equipos/calendarTeamShifts';
+import { useMyTeamShifts } from '../equipos/useMyTeamShifts';
+import { equiposV2Enabled, type AppRoute } from '../routes';
 import { useNowMinute } from '../reminders/ReminderScheduler';
+import { buildWidgetCalendar } from './widgetCalendar';
 import { buildWidgetData, type WidgetData } from './widgetModel';
+
+/** The widgets the app offers to add: the next guardia (big) or the month calendar. */
+export type WidgetKind = 'next' | 'calendar';
 
 export interface WidgetPinStatus {
   /** The launcher can add the widget from inside the app. */
@@ -18,8 +25,12 @@ export interface SunWidgetPluginApi {
   takeLaunchRoute(): Promise<{ route: string | null }>;
   pinStatus?(): Promise<WidgetPinStatus>;
   /** Opens Android's "add widget" window. `notShown`: the phone did not open it. */
-  requestPin?(): Promise<{ result: 'added' | 'dismissed' | 'notShown' }>;
+  requestPin?(options: {
+    kind: WidgetKind;
+  }): Promise<{ result: 'added' | 'dismissed' | 'notShown' }>;
 }
+
+const NOTHING: readonly never[] = [];
 
 let plugin: SunWidgetPluginApi | null | undefined;
 
@@ -86,33 +97,46 @@ export function useWidgetDataSync(api: SunWidgetPluginApi | null, data: WidgetDa
   }, [api, data]);
 }
 
+/** What the widgets show for the open account; `ready: false` gives the empty widgets. */
+export function useWidgetData(ready: boolean, enabled = true): WidgetData {
+  const { state } = useSun();
+  const { t, today, country } = state;
+  const holidays = state.ratingContext.holidays;
+  // The next guardia changes as time passes, so recompute every 10 minutes.
+  const minute = useNowMinute(10 * 60_000);
+  const myTeamShifts = useMyTeamShifts(equiposV2Enabled && enabled);
+  const guardias = ready ? state.guardias : NOTHING;
+  const institutions = ready ? state.institutions : NOTHING;
+  const batches = ready ? state.batches : NOTHING;
+  const teamShifts = ready ? myTeamShifts : NOTHING;
+  const calendar = useMemo(
+    () =>
+      buildWidgetCalendar({
+        guardias,
+        institutions,
+        teamShifts: calendarTeamShifts(teamShifts),
+        holidays,
+        t,
+        today,
+        timeZone: COUNTRIES[country].timeZone,
+      }),
+    [guardias, institutions, teamShifts, holidays, t, today, country],
+  );
+  return useMemo(
+    () => ({
+      ...buildWidgetData({ guardias, institutions, batches, t, nowMinute: minute }),
+      calendar,
+    }),
+    [guardias, institutions, batches, t, minute, calendar],
+  );
+}
+
 /** Sends the widget's data whenever what it shows changes (Android app only). */
 export function WidgetSync({ api = getWidgetPlugin() }: { api?: SunWidgetPluginApi | null }) {
   const { state } = useSun();
-  // The next guardia changes as time passes, so recompute every 10 minutes.
-  const minute = useNowMinute(10 * 60_000);
-  const data = useMemo(
-    () =>
-      state.ready
-        ? buildWidgetData({
-            guardias: state.guardias,
-            institutions: state.institutions,
-            batches: state.batches,
-            t: state.t,
-            nowMinute: minute,
-          })
-        : // Not ready yet (loading, sign-out or account switch): clear any data from a
-          // previous account before the app paints instead of keeping it on the home screen.
-          buildWidgetData({
-            guardias: [],
-            institutions: [],
-            batches: [],
-            t: state.t,
-            nowMinute: minute,
-          }),
-    [state.ready, state.guardias, state.institutions, state.batches, state.t, minute],
-  );
-  useWidgetDataSync(api, data);
+  // Not ready (loading, sign-out or account switch) sends the empty widgets, so nothing from a
+  // previous account stays on the home screen.
+  useWidgetDataSync(api, useWidgetData(state.ready, api !== null));
   return null;
 }
 

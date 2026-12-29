@@ -1,9 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { DISPLAY, Rich, SolBtn, SolIcon, SolSheet, sheetDragLabels } from '../components/Overlays';
 import { useSun } from '../data/SunContext';
-import { useNowMinute } from '../reminders/ReminderScheduler';
-import { buildWidgetData, type WidgetData } from './widgetModel';
-import { getWidgetPlugin, type SunWidgetPluginApi, type WidgetPinStatus } from './WidgetSync';
+import type { WidgetCalendar } from './widgetCalendar';
+import type { WidgetData } from './widgetModel';
+import {
+  getWidgetPlugin,
+  useWidgetData,
+  type SunWidgetPluginApi,
+  type WidgetKind,
+  type WidgetPinStatus,
+} from './WidgetSync';
 
 /** Whether this phone can add the widget from inside Sun, and how many it already has. */
 export function useWidgetPinStatus(
@@ -42,18 +48,8 @@ export function WidgetOfferSheet({
 }) {
   const { state } = useSun();
   const { t } = state;
-  const minute = useNowMinute(10 * 60_000);
-  const data = useMemo(
-    () =>
-      buildWidgetData({
-        guardias: state.guardias,
-        institutions: state.institutions,
-        batches: state.batches,
-        t,
-        nowMinute: minute,
-      }),
-    [state.guardias, state.institutions, state.batches, t, minute],
-  );
+  const data = useWidgetData(state.ready);
+  const [kind, setKind] = useState<WidgetKind>('next');
   const [phase, setPhase] = useState<Phase>('offer');
   const before = useRef<number | null>(null);
 
@@ -86,7 +82,7 @@ export function WidgetOfferSheet({
     setPhase('asking');
     let next: Phase = 'manual';
     try {
-      const { result } = await api.requestPin();
+      const { result } = await api.requestPin({ kind });
       if (result === 'added') next = 'added';
       else if (result === 'dismissed') next = 'retry';
     } catch {
@@ -129,7 +125,38 @@ export function WidgetOfferSheet({
         </span>
       </div>
 
-      {phase === 'manual' ? <ManualSteps /> : <WidgetPreview data={data} />}
+      {(phase === 'offer' || phase === 'retry') && (
+        <div role="group" aria-label={t.t('widgetOffer.which')} style={{ display: 'flex', gap: 8 }}>
+          {(['next', 'calendar'] as const).map((id) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={kind === id}
+              onClick={() => setKind(id)}
+              style={{
+                flex: '1 1 0%',
+                minHeight: 44,
+                padding: '0px 8px',
+                borderRadius: 16,
+                border: `2px solid ${kind === id ? 'var(--ink)' : 'var(--line)'}`,
+                background: kind === id ? 'var(--ink)' : 'transparent',
+                color: kind === id ? 'var(--bg)' : 'var(--ink)',
+                font: '800 13px Manrope, sans-serif',
+              }}
+            >
+              {t.t(id === 'next' ? 'widgetOffer.kindNext' : 'widgetOffer.kindCalendar')}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {phase === 'manual' ? (
+        <ManualSteps />
+      ) : kind === 'calendar' && data.calendar ? (
+        <CalendarPreview calendar={data.calendar} today={state.today} />
+      ) : (
+        <WidgetPreview data={data} />
+      )}
 
       {added || phase === 'manual' ? (
         <SolBtn h={50} icon={added ? 'check' : undefined} onClick={onClose}>
@@ -305,6 +332,101 @@ function WidgetPreview({ data }: { data: WidgetData }) {
         >
           {data.labels.add}
         </span>
+      </div>
+    </div>
+  );
+}
+
+/** The calendar widget (res/layout/widget_calendar.xml) with the person's own guardias. */
+export function CalendarPreview({ calendar, today }: { calendar: WidgetCalendar; today: string }) {
+  const month = calendar.months[0]!;
+  const cells = [
+    ...Array.from({ length: month.lead }, () => 0),
+    ...Array.from({ length: month.days }, (_, i) => i + 1),
+  ];
+  const current = today.slice(0, 7) === month.id ? Number(today.slice(8, 10)) : 0;
+  const half = (colors: readonly string[] = []) => (
+    <span style={{ flex: '1 1 0%', display: 'flex' }}>
+      {colors.map((color, i) => (
+        <span key={i} style={{ flex: '1 1 0%', background: color }} />
+      ))}
+    </span>
+  );
+  return (
+    <div
+      aria-hidden="true"
+      data-testid="widget-calendar-preview"
+      style={{ borderRadius: 26, background: 'var(--soft)', padding: 12 }}
+    >
+      <div
+        data-widget-calendar
+        style={{
+          borderRadius: 24,
+          background: 'var(--bg)',
+          padding: 12,
+          boxShadow: '0 6px 18px rgb(29 27 44 / 0.12)',
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0px 4px 6px' }}>
+          <b style={{ ...DISPLAY, fontSize: 17, fontWeight: 800 }}>{month.title}</b>
+          <span style={{ fontSize: 14, color: 'var(--muted)' }}>{month.year}</span>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 3 }}>
+          {calendar.weekdays.map((day) => (
+            <span key={day} style={{ ...small, letterSpacing: 0.5, textAlign: 'center' }}>
+              {day}
+            </span>
+          ))}
+          {cells.map((day, i) =>
+            day === 0 ? (
+              <span key={`lead-${i}`} />
+            ) : (
+              <span
+                key={day}
+                style={{
+                  position: 'relative',
+                  height: 34,
+                  borderRadius: 8,
+                  overflow: 'hidden',
+                  boxSizing: 'border-box',
+                  background: 'var(--cell)',
+                  border: `${day === current ? 2 : 1}px solid ${day === current ? 'var(--ink)' : 'var(--line)'}`,
+                  display: 'flex',
+                  flexDirection: 'column',
+                }}
+              >
+                {half(month.marks[day]?.top)}
+                <span style={{ height: 1, background: 'var(--line)' }} />
+                {half(month.marks[day]?.bottom)}
+                <span
+                  style={{
+                    position: 'absolute',
+                    top: 1,
+                    left: 1,
+                    minWidth: 15,
+                    height: 14,
+                    padding: '0px 1px',
+                    boxSizing: 'border-box',
+                    borderRadius: 7,
+                    fontSize: 9.5,
+                    fontWeight: 800,
+                    lineHeight: '14px',
+                    textAlign: 'center',
+                    background: day === current ? 'var(--ink)' : 'var(--cell)',
+                    color:
+                      day === current
+                        ? 'var(--bg)'
+                        : month.holidays.includes(day)
+                          ? 'var(--sol-ink)'
+                          : 'var(--ink)',
+                  }}
+                >
+                  {day}
+                </span>
+              </span>
+            ),
+          )}
+        </div>
       </div>
     </div>
   );

@@ -7,8 +7,11 @@ import { act, cleanup, render, renderHook } from '@testing-library/react';
 import { DEFAULT_TIMES, startMinute, type Batch, type Guardia, type Institution } from '@sun/core';
 import { createTranslator } from '@sun/i18n';
 import { SunDatabase } from '@sun/data';
+import { calendarShiftColor } from '../src/calendar/calendarModel';
+import type { CalendarTeamShift } from '../src/equipos/calendarTeamShifts';
 import { SunProvider } from '../src/data/SunContext';
 import { SunStore } from '../src/data/store';
+import { buildWidgetCalendar, WIDGET_MONTHS } from '../src/widget/widgetCalendar';
 import { buildWidgetData, WIDGET_UPCOMING_MAX } from '../src/widget/widgetModel';
 import {
   useWidgetDataSync,
@@ -317,17 +320,79 @@ describe('widget sync in the app', () => {
     expect(api.takeLaunchRoute).not.toHaveBeenCalled();
   });
 
-  it('registers both widgets and the plugin in the Android app', () => {
+  it('registers the three widgets and the plugin in the Android app', () => {
     const main = resolve(__dirname, '../android/app/src/main');
     const manifest = readFileSync(resolve(main, 'AndroidManifest.xml'), 'utf8');
     const activity = readFileSync(resolve(main, 'java/com/kodaapps/sun/MainActivity.java'), 'utf8');
     expect(activity).toContain('registerPlugin(SunWidgetPlugin.class)');
     expect(manifest).toContain('.SunWidgetLargeProvider');
     expect(manifest).toContain('.SunWidgetSmallProvider');
+    expect(manifest).toContain('.SunWidgetCalendarProvider');
+    expect(manifest).toContain('@xml/sun_widget_calendar_info');
     expect(manifest).toContain('@xml/sun_widget_large_info');
     for (const dir of ['values', 'values-es', 'values-en', 'values-pt', 'values-pt-rBR']) {
       const strings = readFileSync(resolve(main, `res/${dir}/strings.xml`), 'utf8');
       expect(strings).toContain('name="widget_open_app"');
+      expect(strings).toContain('name="widget_calendar_label"');
     }
+  });
+});
+
+describe('calendar widget data (EX-44)', () => {
+  const shift = (id: string, institutionId: string, date: string, jornada: Guardia['jornada']) =>
+    ({ id, institutionId, date, jornada }) as Guardia;
+  const calendar = buildWidgetCalendar({
+    guardias: [
+      shift('a', 'i1', '2026-12-08', 'diurna'),
+      shift('b', 'i1', '2026-12-08', 'nocturna'),
+      shift('c', 'i1', '2027-01-02', 'nocturna'),
+      { ...shift('d', 'i1', '2026-12-09', 'diurna'), deletedAt: '2026-12-01T00:00:00Z' },
+    ],
+    institutions: [inst],
+    teamShifts: [
+      {
+        id: 't',
+        teamId: 'team',
+        teamName: 'UTI',
+        teamColor: '#0000ff',
+        role: 'medico',
+        startsAt: '',
+        endsAt: '',
+        amount: 0,
+        date: '2026-12-08',
+        start: '07:00',
+        end: '19:00',
+        jornada: 'diurna',
+      } as CalendarTeamShift,
+    ],
+    holidays: (date) => (date === '2026-12-08' ? 'Virgen de Caacupé' : null),
+    t,
+    today: '2026-12-29',
+    timeZone: 'America/Asuncion',
+  });
+
+  it('paints day and night like the app, with the team guardias', () => {
+    const december = calendar.months[0]!;
+    expect(december).toMatchObject({
+      id: '2026-12',
+      title: 'Diciembre',
+      year: '2026',
+      lead: 2,
+      days: 31,
+      holidays: [8],
+    });
+    expect(december.marks).toEqual({
+      8: {
+        top: [calendarShiftColor('#0F9D8A', 'diurna'), calendarShiftColor('#0000ff', 'diurna')],
+        bottom: [calendarShiftColor('#0F9D8A', 'nocturna')],
+      },
+    });
+    expect(calendar.weekdays).toEqual(['DO', 'LU', 'MA', 'MI', 'JU', 'VI', 'SÁ']);
+  });
+
+  it('sends the months ahead, so the widget changes month with the app closed', () => {
+    expect(calendar.months).toHaveLength(WIDGET_MONTHS);
+    expect(calendar.months[1]).toMatchObject({ id: '2027-01', year: '2027', lead: 5, days: 31 });
+    expect(Object.keys(calendar.months[1]!.marks)).toEqual(['2']);
   });
 });

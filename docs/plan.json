@@ -803,6 +803,14 @@
       "status": "andamento"
     },
     {
+      "id": "EX-44",
+      "phase": "EX",
+      "title": "Widget do calendário do mês",
+      "what": "Pedido do Icaro em 29/12: mais um widget no Android, com o calendário do mês e as guardias da pessoa (também as de equipe), nas cores do app. Tocar em qualquer parte abre o Sun. O mês e o dia de hoje mudam sozinhos com o app fechado. A oferta do EX-43 deixa escolher entre os dois widgets.",
+      "doneWhen": "testado em um celular e enviado na versão 10 do Android.",
+      "status": "andamento"
+    },
+    {
       "id": "V11-1",
       "phase": "V11",
       "title": "Lembretes 24, 12 e 2 h antes",
@@ -1490,6 +1498,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-29",
+      "text": "EX-44: criado o widget do calendário do mês, com as guardias nas cores do app; tocar nele abre o Sun. Falta compilar e testar em um celular."
+    },
     {
       "date": "2026-12-29",
       "text": "EX-43: conta nova no Android recebe, depois do tutorial, a oferta de colocar o widget na tela inicial com um toque; também fica em Ajustes. Vale a partir da versão 10; falta testar em um celular."

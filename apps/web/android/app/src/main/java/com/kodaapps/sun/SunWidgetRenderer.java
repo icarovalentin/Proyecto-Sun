@@ -48,6 +48,8 @@ final class SunWidgetRenderer {
                 new ComponentName(context, SunWidgetLargeProvider.class)), true);
         update(context, manager, manager.getAppWidgetIds(
                 new ComponentName(context, SunWidgetSmallProvider.class)), false);
+        SunWidgetCalendar.update(context, manager, manager.getAppWidgetIds(
+                new ComponentName(context, SunWidgetCalendarProvider.class)));
     }
 
     static void update(Context context, AppWidgetManager manager, int[] ids, boolean large) {
@@ -122,7 +124,7 @@ final class SunWidgetRenderer {
         return null;
     }
 
-    private static int parseColor(String value) {
+    static int parseColor(String value) {
         try {
             return Color.parseColor(value);
         } catch (IllegalArgumentException ex) {
@@ -130,7 +132,7 @@ final class SunWidgetRenderer {
         }
     }
 
-    private static PendingIntent openApp(Context context, String route, int requestCode) {
+    static PendingIntent openApp(Context context, String route, int requestCode) {
         Intent intent = new Intent(context, MainActivity.class);
         intent.setAction(route == null ? Intent.ACTION_MAIN : "com.kodaapps.sun.WIDGET_" + route);
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -140,7 +142,7 @@ final class SunWidgetRenderer {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    private static JSONObject load(Context context) {
+    static JSONObject load(Context context) {
         String raw = prefs(context).getString(KEY_DATA, null);
         if (raw == null) return null;
         try {
