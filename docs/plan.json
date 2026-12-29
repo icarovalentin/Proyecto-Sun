@@ -1560,6 +1560,10 @@
     },
     {
       "date": "2026-12-29",
+      "text": "EX-49: no Android, com o teclado aberto, a barra de cima das telas de conta passava por cima do relógio e da bateria. Agora ela some atrás de uma faixa com a cor do céu. Entra na versão 10."
+    },
+    {
+      "date": "2026-12-29",
       "text": "EX-47: o app Android compila e abre com o plano pessoal (emulador). O último botão da tela do plano não fica mais embaixo da barra de gestos."
     },
     {
