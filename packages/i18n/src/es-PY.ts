@@ -3,6 +3,38 @@
  * Placeholders use {name}.
  */
 export const esPY = {
+  'plan.title': 'Plan personal',
+  'plan.heroTitle': 'Sumá otra institución',
+  'plan.heroBody':
+    'Con una institución, Sun es gratis. Para trabajar con más de una necesitás el plan personal.',
+  'plan.perMonth': 'por mes',
+  'plan.point1': 'Todas las instituciones que quieras, en un solo calendario',
+  'plan.point2': 'Vale en el teléfono y en la web, con la misma cuenta',
+  'plan.point3': 'Lo que ya cargaste queda siempre, con o sin plan',
+  'plan.activeTitle': 'Tu plan está activo',
+  'plan.renews': 'Podés sumar las instituciones que quieras. Se renueva el {date}.',
+  'plan.ends': 'Podés sumar instituciones hasta el {date}. No se renueva.',
+  'plan.subscribe': 'Suscribirme por {price} al mes',
+  'plan.checking': 'Confirmando…',
+  'plan.terms':
+    '{price} por mes, con renovación automática por Google Play hasta que la canceles. Podés cancelar cuando quieras en Google Play y el plan sigue hasta el final del mes pagado.',
+  'plan.restore': 'Ya tengo el plan',
+  'plan.manage': 'Ver o cancelar en Google Play',
+  'plan.pending': 'Tu pago está pendiente. Activamos el plan cuando Google Play lo confirme.',
+  'plan.notFound': 'No encontramos una suscripción activa para esta cuenta.',
+  'plan.webBody':
+    'La suscripción se hace en la app de Sun para Android, con esta misma cuenta. Después también vale acá.',
+  'plan.webCta': 'Abrir Sun en Google Play',
+  'plan.errOwned': 'Ya tenés esta suscripción en Google Play. Tocá "Ya tengo el plan".',
+  'plan.errOffline':
+    'No pudimos conectarnos. Revisá tu conexión y tocá "Ya tengo el plan" si ya pagaste.',
+  'plan.errNotFound': 'Google Play todavía no ofrece el plan para tu cuenta.',
+  'plan.errOtherAccount':
+    'Esta suscripción de Google Play es de otra cuenta de Sun. Entrá con esa cuenta para usarla.',
+  'plan.errUnavailable':
+    'No pudimos confirmar la compra. Si ya pagaste, tocá "Ya tengo el plan" en unos minutos.',
+  'plan.deleteWarn':
+    'Borrar la cuenta no cancela tu plan personal: primero cancelalo en Google Play.',
   'sobre.title': 'Acerca de Sun',
   'sobre.privacy': 'Política de privacidad',
   'sobre.version': 'Versión',
@@ -597,7 +629,7 @@ export const esPY = {
   'equipos.planTransferTitle': 'TRANSFERÍ EL TOTAL A',
   'equipos.planTransferCode': 'Poné este código en el concepto: <b>{code}</b>',
   'equipos.planTransferWait': 'Activamos tu plan cuando confirmamos la transferencia.',
-  'equipos.planOnWeb': 'El plan se contrata desde la web de Sun, con esta misma cuenta.',
+  'equipos.planNotHere': 'En esta app todavía no se puede contratar el plan de Equipos.',
   'equipos.sunGuardias': 'guardias',
   'equipos.memberMonthCount': 'Guardias del mes: {count}',
   'equipos.less': '{label}: uno menos',

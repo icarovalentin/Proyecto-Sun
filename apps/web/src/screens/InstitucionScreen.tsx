@@ -10,6 +10,8 @@ import {
   type Rates,
   type TipoDia,
 } from '@sun/core';
+import { PersonalPlanScreen } from '../plan/PersonalPlanScreen';
+import { needsPersonalPlan, usePersonalPlan } from '../plan/personalPlan';
 import { useSun } from '../data/SunContext';
 import { ValidationException } from '../data/store';
 import type { AppRoute } from '../routes';
@@ -59,11 +61,25 @@ function toRateText(
 }
 
 /**
+ * EX-47: one institution is free; a new one asks for the personal plan when the limit is on. Once
+ * the form showed it stays, so an answer that arrives late never throws away what was typed.
+ */
+export function InstitucionScreen(props: InstitucionScreenProps) {
+  const { state, auth } = useSun();
+  const plan = usePersonalPlan(auth.user?.id);
+  const blocked = !props.institutionId && needsPersonalPlan(plan, state.institutions.length);
+  const [open, setOpen] = useState(!blocked);
+  if (!blocked && !open) setOpen(true);
+  if (!open) return <PersonalPlanScreen onBack={() => props.onNavigate('perfil')} />;
+  return <InstitucionForm {...props} />;
+}
+
+/**
  * Solsticio institution editor, ported 1:1 from docs/visual-reference/html/09-editar-institucion.html:
  * name, 8 colours, 6 hourly rates with inheritance placeholders (R5/D16), default times
  * and pay day 1–28. "Eliminar" (existing institutions only) sits below the fold.
  */
-export function InstitucionScreen({ institutionId, onNavigate }: InstitucionScreenProps) {
+function InstitucionForm({ institutionId, onNavigate }: InstitucionScreenProps) {
   const { store, state } = useSun();
   const { t, country, institutions, guardias } = state;
   const [confirmDelete, setConfirmDelete] = useState(false);

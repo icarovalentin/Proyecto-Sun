@@ -20,7 +20,8 @@
     "20261227000000_team_extra": "20261226125744_team_extra",
     "20261227100000_plan_order_mail": "20261226170537_plan_order_mail",
     "20261228000000_shift_profession": "20261226200642_shift_profession",
-    "20261229000000_team_personal_clash": "20261229145659_team_personal_clash"
+    "20261229000000_team_personal_clash": "20261229145659_team_personal_clash",
+    "20261229100000_personal_plan": "20261229152339_personal_plan"
   },
   "allowMissingLive": ["20261202000000_init", "20261202010000_grants"]
 }

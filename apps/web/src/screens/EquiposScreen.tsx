@@ -1807,7 +1807,7 @@ export function EquiposScreen({
           offer={planOffer}
           busy={busy}
           error={sheetError}
-          note={t.t(isNative ? 'equipos.planOnWeb' : 'equipos.planSoon')}
+          note={t.t(isNative ? 'equipos.planNotHere' : 'equipos.planSoon')}
           order={snapshot?.planOrder}
           onTransfer={
             isNative || !api?.orderPlan ? undefined : (seats) => void handleTransfer(seats)

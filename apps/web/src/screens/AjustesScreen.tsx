@@ -9,6 +9,7 @@ import { DISPLAY, PATH, Svg, circleBtn, eyebrow } from '../ui/sol';
 import { PRIVACY_POLICY_URL } from '../legal';
 import { useOnline } from '../ui/useOnline';
 import { ReminderSwitches } from '../reminders/RemindersSettings';
+import { usePersonalPlan, getBilling } from '../plan/personalPlan';
 import { WidgetSettingsRow } from '../widget/WidgetOffer';
 
 export interface AjustesScreenProps {
@@ -24,6 +25,10 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
   const { store, state, auth, sync } = useSun();
   const { t, prefs, pendingChanges, rejectedChanges } = state;
   const online = useOnline();
+  const plan = usePersonalPlan(auth.user?.id);
+  // Hidden while the plan is not on sale and this account never had one.
+  const planOffered = getBilling() ? plan?.limitAndroid : plan?.limitWeb;
+  const showPlan = Boolean(planOffered || plan?.active);
   // The row says where the data is right now, and offers to send it when something waits.
   const cloud: 'syncing' | 'synced' | 'waiting' | 'local' = !auth.user
     ? 'local'
@@ -442,6 +447,7 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
           )}
         </div>
         <div style={{ borderRadius: 20, background: 'var(--cell)', overflow: 'hidden' }}>
+          {showPlan && actionRow(PATH.sun, t.t('plan.title'), () => onNavigate('plan'), false)}
           {actionRow(
             <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
             t.t('deleteAcc.title'),

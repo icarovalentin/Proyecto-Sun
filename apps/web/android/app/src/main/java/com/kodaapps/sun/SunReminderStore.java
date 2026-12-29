@@ -19,9 +19,9 @@ import org.json.JSONArray;
  * switch, so the old account cannot be shown after the new account replaced the list.
  *
  * <p>Sun asks for no exact-alarm permission (Google Play reviews who may use it), and Android
- * may hold a plain inexact alarm for an hour. So each reminder arms two alarms for the same
- * time: one with a 10-minute window, on time while the phone is in use but held back in Doze,
- * and one allowed in Doze. The first to fire claims the reminder and cancels the other.
+ * may hold a plain inexact alarm for an hour. So each reminder arms two alarms: one with a
+ * 10-minute window that ends at its time, on time while the phone is in use but held back in
+ * Doze, and one allowed in Doze. The first to fire claims the reminder and cancels the other.
  */
 final class SunReminderStore {
     static final String EXTRA_ID = "sun.reminder.id";
@@ -130,7 +130,7 @@ final class SunReminderStore {
                         manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, entry.at, pending);
                         manager.setWindow(
                                 AlarmManager.RTC_WAKEUP,
-                                entry.at,
+                                entry.at - WINDOW_MS,
                                 WINDOW_MS,
                                 windowPending(app, entry, PendingIntent.FLAG_UPDATE_CURRENT));
                     }
