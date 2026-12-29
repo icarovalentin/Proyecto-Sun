@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.os.Bundle;
 import android.view.View;
 import android.widget.RemoteViews;
 import org.json.JSONArray;
@@ -23,6 +24,11 @@ final class SunWidgetRenderer {
     private static final String PREFS = "sun_widget";
     private static final String KEY_DATA = "data";
     private static final String KEY_ROUTE = "route";
+
+    /** From this width (dp) the institution and "hasta 07:00" fit side by side. */
+    private static final int WIDE_DP = 400;
+    /** From this height (dp) a narrow big widget has room for "hasta 07:00" on its own line. */
+    private static final int TALL_DP = 178;
 
     private SunWidgetRenderer() {}
 
@@ -54,11 +60,25 @@ final class SunWidgetRenderer {
 
     static void update(Context context, AppWidgetManager manager, int[] ids, boolean large) {
         if (ids == null || ids.length == 0) return;
-        RemoteViews views = build(context, large);
-        for (int id : ids) manager.updateAppWidget(id, views);
+        for (int id : ids) {
+            boolean ownLine = large && untilOnOwnLine(manager.getAppWidgetOptions(id));
+            manager.updateAppWidget(id, build(context, large, ownLine));
+        }
     }
 
-    private static RemoteViews build(Context context, boolean large) {
+    /** Upright phones report their size as minimum width by maximum height. */
+    private static boolean untilOnOwnLine(Bundle options) {
+        if (options == null) return false;
+        int width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
+        int height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
+        return untilOnOwnLine(width, height);
+    }
+
+    static boolean untilOnOwnLine(int widthDp, int heightDp) {
+        return widthDp > 0 && widthDp < WIDE_DP && heightDp >= TALL_DP;
+    }
+
+    private static RemoteViews build(Context context, boolean large, boolean untilOwnLine) {
         RemoteViews v = new RemoteViews(
                 context.getPackageName(), large ? R.layout.widget_large : R.layout.widget_small);
         v.setOnClickPendingIntent(R.id.widget_root, openApp(context, null, 0));
@@ -67,10 +87,11 @@ final class SunWidgetRenderer {
         JSONObject data = load(context);
         if (data == null) {
             v.setTextViewText(R.id.widget_next_label, context.getString(R.string.widget_next_default));
-            setWhen(v, large, context.getString(R.string.widget_open_app), "", "");
+            setNote(v, large, context.getString(R.string.widget_open_app));
             v.setTextViewText(R.id.widget_next_inst, "");
             v.setViewVisibility(R.id.widget_next_dot, View.GONE);
             if (large) {
+                setUntil(v, "", false);
                 v.setTextViewText(R.id.widget_add, context.getString(R.string.widget_add_default));
                 v.setViewVisibility(R.id.widget_owed_box, View.GONE);
             }
@@ -91,14 +112,14 @@ final class SunWidgetRenderer {
 
         JSONObject next = nextGuardia(data.optJSONArray("upcoming"), System.currentTimeMillis());
         if (next == null) {
-            setWhen(v, large, labels.optString("empty"), labels.optString("empty"), "");
+            setNote(v, large, labels.optString("empty"));
+            if (large) setUntil(v, "", false);
             v.setTextViewText(R.id.widget_next_inst, labels.optString("emptySub"));
             v.setViewVisibility(R.id.widget_next_dot, View.GONE);
         } else {
             setWhen(v, large, next.optString("when"), next.optString("day"), next.optString("time"));
-            String inst = next.optString("inst");
-            v.setTextViewText(R.id.widget_next_inst,
-                    large ? inst + " · " + next.optString("until") : inst);
+            v.setTextViewText(R.id.widget_next_inst, next.optString("inst"));
+            if (large) setUntil(v, next.optString("until"), untilOwnLine);
             v.setViewVisibility(R.id.widget_next_dot, View.VISIBLE);
             v.setInt(R.id.widget_next_dot, "setColorFilter", parseColor(next.optString("color")));
         }
@@ -108,11 +129,33 @@ final class SunWidgetRenderer {
     private static void setWhen(RemoteViews v, boolean large, String when, String day, String time) {
         if (large) {
             v.setTextViewText(R.id.widget_next_when, when);
+            v.setViewVisibility(R.id.widget_next_when, View.VISIBLE);
+            v.setViewVisibility(R.id.widget_next_note, View.GONE);
         } else {
             v.setTextViewText(R.id.widget_next_when, day.isEmpty() ? when : day);
             v.setTextViewText(R.id.widget_next_time, time);
             v.setViewVisibility(R.id.widget_next_time, time.isEmpty() ? View.GONE : View.VISIBLE);
         }
+    }
+
+    /** A sentence in place of the day and time. */
+    private static void setNote(RemoteViews v, boolean large, String text) {
+        if (!large) {
+            setWhen(v, false, text, text, "");
+            return;
+        }
+        v.setTextViewText(R.id.widget_next_note, text);
+        v.setViewVisibility(R.id.widget_next_note, View.VISIBLE);
+        v.setViewVisibility(R.id.widget_next_when, View.GONE);
+    }
+
+    /** Big widget only: the end time, beside the institution or below it. */
+    private static void setUntil(RemoteViews v, String until, boolean ownLine) {
+        boolean some = !until.isEmpty();
+        v.setTextViewText(R.id.widget_next_until, " · " + until);
+        v.setViewVisibility(R.id.widget_next_until, some && !ownLine ? View.VISIBLE : View.GONE);
+        v.setTextViewText(R.id.widget_next_until_line, until);
+        v.setViewVisibility(R.id.widget_next_until_line, some && ownLine ? View.VISIBLE : View.GONE);
     }
 
     static JSONObject nextGuardia(JSONArray upcoming, long now) {

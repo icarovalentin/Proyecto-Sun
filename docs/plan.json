@@ -1578,6 +1578,10 @@
     },
     {
       "date": "2026-12-29",
+      "text": "EX-44: no widget grande, o valor que te devem aparecia cortado no celular do Icaro. Agora o texto diminui até caber inteiro, e a hora aparece sempre, mesmo quando o nome da instituição é encurtado. Entra na versão 10."
+    },
+    {
+      "date": "2026-12-29",
       "text": "EX-49: no S21, com os três botões do Android, o card \"Crear cuenta\" ficava meio escondido. O sol agora mede o espaço livre e se ajusta à altura da tela, às barras do celular e ao tamanho da letra. Entra na versão 10."
     },
     {

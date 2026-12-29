@@ -31,8 +31,25 @@
                 android:textSize="10sp"
                 android:textStyle="bold" />
 
+            <!-- Day and time: one line that shrinks instead of being cut. -->
             <TextView
                 android:id="@+id/widget_next_when"
+                android:layout_width="match_parent"
+                android:layout_height="26dp"
+                android:layout_marginTop="4dp"
+                android:autoSizeMaxTextSize="20sp"
+                android:autoSizeMinTextSize="9sp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:autoSizeTextType="uniform"
+                android:gravity="center_vertical|start"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="@color/widget_ink"
+                android:textStyle="bold" />
+
+            <!-- Messages (no guardias, open Sun) take this place, on up to two lines. -->
+            <TextView
+                android:id="@+id/widget_next_note"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
@@ -40,7 +57,8 @@
                 android:maxLines="2"
                 android:textColor="@color/widget_ink"
                 android:textSize="20sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:visibility="gone" />
 
             <LinearLayout
                 android:layout_width="wrap_content"
@@ -61,12 +79,35 @@
                     android:id="@+id/widget_next_inst"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_weight="1"
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:textColor="@color/widget_ink"
                     android:textSize="12.5sp"
                     android:textStyle="bold" />
+
+                <!-- No weight: when space runs out only the name is shortened. -->
+                <TextView
+                    android:id="@+id/widget_next_until"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:textColor="@color/widget_ink"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
             </LinearLayout>
+
+            <!-- Used instead of the one above when the widget is narrow and has the height. -->
+            <TextView
+                android:id="@+id/widget_next_until_line"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:maxLines="1"
+                android:textColor="@color/widget_muted"
+                android:textSize="12sp"
+                android:visibility="gone" />
         </LinearLayout>
 
         <LinearLayout
@@ -88,15 +129,20 @@
                 android:textSize="10sp"
                 android:textStyle="bold" />
 
+            <!-- Money is never cut: the text shrinks until the whole amount fits. -->
             <TextView
                 android:id="@+id/widget_owed_value"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="match_parent"
+                android:layout_height="26dp"
                 android:layout_marginTop="4dp"
-                android:ellipsize="end"
+                android:autoSizeMaxTextSize="19sp"
+                android:autoSizeMinTextSize="7sp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:autoSizeTextType="uniform"
+                android:gravity="center_vertical|start"
+                android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="@color/widget_ink"
-                android:textSize="19sp"
                 android:textStyle="bold" />
 
             <TextView
