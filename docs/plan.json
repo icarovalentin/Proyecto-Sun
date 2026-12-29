@@ -774,8 +774,8 @@
       "id": "EX-39",
       "phase": "EX",
       "title": "E-mail de confirmação que não chega",
-      "what": "Icaro avisou em 29/12 que um e-mail de confirmação não chegou. O registro do Supabase mostra o envio aceito sem erro. A tela de confirmação passa a pedir para olhar o spam e conferir o endereço, também depois de reenviar, e avisa que quem se cadastra de novo antes de confirmar continua com a primeira senha.",
-      "doneWhen": "aviso no ar na web e a causa da conta que não confirmou conhecida (spam ou endereço errado).",
+      "what": "Icaro avisou em 29/12 que um e-mail de confirmação não chegou e que o link de senha dizia estar vencido. O registro do Supabase mostra os envios aceitos. A tela de confirmação pede para olhar o spam e conferir o endereço. No Android, um link válido aparecia como vencido porque o app reaberto não guardava a chave do pedido novo; corrigido para os links de senha e de confirmação. Abrir mi correo passa a abrir o app do Gmail.",
+      "doneWhen": "correções na versão nova do Android, testadas no celular, e a causa do e-mail de confirmação que não chegou conhecida.",
       "status": "andamento"
     },
     {
@@ -1467,6 +1467,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-29",
+      "text": "EX-39: corrigido o link de senha ou de confirmação que o app do Android recusava como vencido, mesmo novo. Abrir mi correo abre o app do Gmail, ou o app de e-mail do celular. Os dois entram na próxima versão do Android; no site os links já funcionavam."
+    },
     {
       "date": "2026-12-29",
       "text": "EX-39: a tela de confirmação do cadastro mantém o aviso de olhar o spam e conferir o endereço, também depois de reenviar, e explica que a senha do primeiro cadastro continua valendo. O envio pelo Gmail do Sun está sendo aceito; falta saber por que uma conta não recebeu."

@@ -11,6 +11,7 @@ import {
 import { useSun } from '../data/SunContext';
 import { DISPLAY, Rich, SolBtn, SolField, SolIcon, SolLink, SolNote } from '../components/Overlays';
 import { useDirtyForm } from '../pwa/swUpdate';
+import { SunAuth, isAndroidApp } from '../data/authCallback';
 import { authFailureText, isEmailNotConfirmed, webmailFor } from '../ui/authMessages';
 import { circleBtn } from '../ui/sol';
 import { KEYBOARD_STEP, keyboardScrollDelta, VISIBLE_MARGIN } from '../ui/keyboardScroll';
@@ -660,7 +661,15 @@ export function CuentaConfirmarScreen({
   }, [auth.user, recovery, onBack]);
   const canResend = seconds === 0;
   const timeText = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-  const webmail = webmailFor(targetEmail);
+  const native = isAndroidApp();
+  // In the Android app the button opens the Gmail app; the web page is only for when it cannot.
+  const webmail =
+    webmailFor(targetEmail) ?? (native ? { name: 'Gmail', url: 'https://mail.google.com/' } : null);
+  const openMailApp = (event: ReactMouseEvent<HTMLAnchorElement>) => {
+    if (!native || !webmail) return;
+    event.preventDefault();
+    void SunAuth.openMail().catch(() => window.open(webmail.url, '_blank', 'noopener'));
+  };
 
   const handleResend = async () => {
     setSeconds(RESEND_WAIT_SECONDS);
@@ -767,6 +776,7 @@ export function CuentaConfirmarScreen({
             href={webmail.url}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={openMailApp}
             style={{
               minHeight: 56,
               padding: '10px 16px',
@@ -793,7 +803,7 @@ export function CuentaConfirmarScreen({
                 {t.t('cuenta.openMail')}
               </span>
               <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--muted)' }}>
-                {webmail.name}
+                {native ? 'Gmail' : webmail.name}
               </span>
             </div>
             <SolIcon name="fwd" size={18} sw={2} color="var(--muted)" style={{ flexShrink: 0 }} />

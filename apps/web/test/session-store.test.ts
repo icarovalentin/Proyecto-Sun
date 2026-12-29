@@ -250,6 +250,53 @@ function fakeClient(overrides: Record<string, unknown> = {}, admin = {}) {
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 20));
 
+describe('links de confirmação e de senha no Android (PKCE)', () => {
+  /** A client of the Android app: each call is the app opened again. `sent` keeps each request. */
+  function androidRun() {
+    const sent: { path: string; body: Record<string, string> }[] = [];
+    const client = createClient('https://sun.test', 'anon', {
+      auth: {
+        storage: durableSessionStorage(() => null),
+        storageKey: KEY,
+        flowType: 'pkce',
+        detectSessionInUrl: false,
+        autoRefreshToken: false,
+      },
+      global: {
+        fetch: async (input, init) => {
+          const url = new URL(String(input));
+          sent.push({ path: url.pathname, body: JSON.parse(String(init?.body ?? '{}')) });
+          return new Response('{}', { headers: { 'Content-Type': 'application/json' } });
+        },
+      },
+    }) as unknown as SupabaseClient;
+    return { client, sent, auth: createAuthController(client, { native: true }) };
+  }
+  const challengeOf = async (verifier: string) => {
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+    return Buffer.from(hash).toString('base64url');
+  };
+
+  it.each(['resetPassword', 'resendConfirmation'] as const)(
+    'cadastro, app reaberto e %s: o link novo é trocado com a chave do pedido novo',
+    async (request) => {
+      const first = androidRun();
+      await first.auth.signUpWithEmail('ana@ejemplo.com', 'contraseña-1');
+      await closeSessionStoreForTests();
+
+      const second = androidRun();
+      expect(await second.auth[request]('ana@ejemplo.com')).toEqual({ ok: true });
+      await closeSessionStoreForTests();
+
+      // The link can also open the app from scratch.
+      const third = androidRun();
+      await third.client.auth.exchangeCodeForSession('code');
+      const verifier = third.sent.at(-1)?.body.code_verifier ?? '';
+      expect(await challengeOf(verifier)).toBe(second.sent.at(-1)?.body.code_challenge);
+    },
+  );
+});
+
 describe('Cerrar sesión e abrir o app', () => {
   it('o servidor recebe o pedido com o token, e a sessão sai do aparelho sem esperar a resposta', async () => {
     const { auth, client } = fakeClient({}, { signOut: vi.fn(() => new Promise(() => {})) });

@@ -16,6 +16,13 @@ import {
 } from '../src/screens/CuentaScreens';
 import { keyboardScrollDelta } from '../src/ui/keyboardScroll';
 
+const android = vi.hoisted(() => ({ native: false, openMail: vi.fn() }));
+vi.mock('../src/data/authCallback', async (original) => ({
+  ...(await original<typeof import('../src/data/authCallback')>()),
+  isAndroidApp: () => android.native,
+  SunAuth: { openMail: android.openMail },
+}));
+
 /**
  * F3-2 / F3-5: fluxos das telas de conta (refs 16, 17, 18, nova senha e link inválido)
  * com um AuthController falso. Cobre o que os testes estáticos de cuenta.test.tsx
@@ -489,6 +496,33 @@ describe('CuentaConfirmarScreen (ref 18)', () => {
     expect(screen.getByText(/Mirá en spam/)).toBeTruthy();
     expect(auth.controller.resetPassword).not.toHaveBeenCalled();
     expect(resend).toBeDisabled();
+  });
+
+  it('no Android, "Abrir mi correo" abre o app do Gmail, e a página web só quando não há app', async () => {
+    android.native = true;
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    try {
+      android.openMail.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error());
+      renderWith(
+        createAuth().controller,
+        <CuentaConfirmarScreen
+          email="ana@hospital.gov.py"
+          onBack={vi.fn()}
+          onChangeEmail={vi.fn()}
+        />,
+      );
+      const link = screen.getByRole('link', { name: /Abrir mi correo/ });
+      expect(fireEvent.click(link)).toBe(false);
+      await waitFor(() => expect(android.openMail).toHaveBeenCalledTimes(1));
+      expect(open).not.toHaveBeenCalled();
+      fireEvent.click(link);
+      await waitFor(() =>
+        expect(open).toHaveBeenCalledWith('https://mail.google.com/', '_blank', 'noopener'),
+      );
+    } finally {
+      android.native = false;
+      open.mockRestore();
+    }
   });
 
   it('na recuperação, reenviar pede outro enlace de senha', async () => {

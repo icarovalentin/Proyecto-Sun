@@ -92,6 +92,29 @@ public class SunAuthPlugin extends Plugin {
         }
     }
 
+    /** Opens the Gmail app; without it, the phone's mail app. Rejects when there is neither. */
+    @PluginMethod
+    public void openMail(PluginCall call) {
+        Intent gmail = getContext().getPackageManager().getLaunchIntentForPackage("com.google.android.gm");
+        if (gmail != null && startMail(gmail)) {
+            call.resolve();
+            return;
+        }
+        Intent mail = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_EMAIL);
+        mail.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        if (startMail(mail)) call.resolve();
+        else call.reject("Mail app unavailable");
+    }
+
+    private boolean startMail(Intent intent) {
+        try {
+            getActivity().startActivity(intent);
+            return true;
+        } catch (ActivityNotFoundException | SecurityException ex) {
+            return false;
+        }
+    }
+
     private boolean markHandledUrlLocked(String url) {
         if (handledUrls.contains(url)) {
             return false;
