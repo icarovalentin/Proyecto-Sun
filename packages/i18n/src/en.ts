@@ -2,6 +2,39 @@ import type { Catalog } from './es-PY';
 
 /** English. Used for the store title and as a fallback. */
 export const en: Catalog = {
+  'plan.title': 'Personal plan',
+  'plan.heroTitle': 'Add another institution',
+  'plan.heroBody':
+    'With one institution, Sun is free. To work with more than one you need the personal plan.',
+  'plan.perMonth': 'per month',
+  'plan.point1': 'As many institutions as you want, in a single calendar',
+  'plan.point2': 'Works on the phone and on the web, with the same account',
+  'plan.point3': 'What you already entered always stays, with or without the plan',
+  'plan.activeTitle': 'Your plan is active',
+  'plan.renews': 'You can add as many institutions as you want. Renews on {date}.',
+  'plan.ends': 'You can add institutions until {date}. It does not renew.',
+  'plan.subscribe': 'Subscribe for {price} a month',
+  'plan.checking': 'Confirming…',
+  'plan.terms':
+    '{price} per month, renewed automatically by Google Play until you cancel. You can cancel at any time in Google Play and the plan lasts until the end of the paid month.',
+  'plan.restore': 'I already have the plan',
+  'plan.manage': 'View or cancel in Google Play',
+  'plan.pending': 'Your payment is pending. We activate the plan when Google Play confirms it.',
+  'plan.notFound': 'We found no active subscription for this account.',
+  'plan.webBody':
+    'You subscribe in the Sun app for Android, with this same account. After that it works here too.',
+  'plan.webCta': 'Open Sun on Google Play',
+  'plan.errOwned':
+    'You already have this subscription in Google Play. Tap "I already have the plan".',
+  'plan.errOffline':
+    'We could not connect. Check your connection and tap "I already have the plan" if you already paid.',
+  'plan.errNotFound': 'Google Play does not offer the plan to your account yet.',
+  'plan.errOtherAccount':
+    'This Google Play subscription belongs to another Sun account. Sign in with that account to use it.',
+  'plan.errUnavailable':
+    'We could not confirm the purchase. If you already paid, tap "I already have the plan" in a few minutes.',
+  'plan.deleteWarn':
+    'Deleting the account does not cancel your personal plan: cancel it in Google Play first.',
   'sobre.title': 'About Sun',
   'sobre.privacy': 'Privacy policy',
   'sobre.version': 'Version',
@@ -590,7 +623,7 @@ export const en: Catalog = {
   'equipos.planTransferTitle': 'TRANSFER THE TOTAL TO',
   'equipos.planTransferCode': 'Use this code as the reference: <b>{code}</b>',
   'equipos.planTransferWait': 'We activate your plan once the transfer is confirmed.',
-  'equipos.planOnWeb': 'The plan is bought on the Sun website, with this same account.',
+  'equipos.planNotHere': 'The Teams plan cannot be bought in this app yet.',
   'equipos.sunGuardias': 'shifts',
   'equipos.memberMonthCount': 'Shifts this month: {count}',
   'equipos.less': '{label}: one less',
