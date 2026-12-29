@@ -336,6 +336,22 @@ describe('widget sync in the app', () => {
       expect(strings).toContain('name="widget_calendar_label"');
     }
   });
+
+  it("fills in the previews of Android's widget list and never cuts the empty hint", () => {
+    const res = resolve(__dirname, '../android/app/src/main/res');
+    for (const kind of ['large', 'small']) {
+      const info = readFileSync(resolve(res, `xml/sun_widget_${kind}_info.xml`), 'utf8');
+      expect(info).toContain(`previewLayout="@layout/widget_${kind}_preview"`);
+      const preview = readFileSync(resolve(res, `layout/widget_${kind}_preview.xml`), 'utf8');
+      const texts = preview.match(/<TextView[^>]*>/g) ?? [];
+      expect(texts.length).toBeGreaterThan(3);
+      expect(preview).toContain('android:tint="@color/widget_preview_dot"');
+      for (const text of texts) expect(text).toContain('android:text=');
+      const layout = readFileSync(resolve(res, `layout/widget_${kind}.xml`), 'utf8');
+      const hint = layout.match(/<TextView[^>]*widget_next_hint[^>]*>/)?.[0];
+      expect(hint).toContain('android:maxLines="2"');
+    }
+  });
 });
 
 describe('calendar widget data (EX-44)', () => {
