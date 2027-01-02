@@ -1,13 +1,14 @@
 import type { Translator } from '@sun/i18n';
-import { SESSION_NOT_SAVED } from '../data/auth';
+import { CURRENT_PASSWORD_WRONG, SAME_PASSWORD, SESSION_NOT_SAVED } from '../data/auth';
 
-export type AuthAttempt = 'signIn' | 'signUp' | 'link' | 'google';
+export type AuthAttempt = 'signIn' | 'signUp' | 'link' | 'google' | 'password';
 
 const FALLBACK: Record<AuthAttempt, string> = {
   signIn: 'cuenta.errorAuth',
   signUp: 'cuenta.errorSignUp',
   link: 'cuenta.linkSendError',
   google: 'cuenta.errorGoogle',
+  password: 'cuenta.changePasswordError',
 };
 
 function isOffline(message: string): boolean {
@@ -27,9 +28,11 @@ export function authFailureText(t: Translator, attempt: AuthAttempt, message = '
   if (message === SESSION_NOT_SAVED) return t.t('cuenta.sessionNotSaved');
   if (isOffline(message)) return t.t('cuenta.errorOffline');
   if (/rate limit|too many|security purposes/i.test(message)) return t.t('cuenta.errorTooMany');
-  if (attempt === 'signUp') {
-    if (/already (been )?registered|already exists/i.test(message))
-      return t.t('cuenta.errorExists');
+  if (message === CURRENT_PASSWORD_WRONG) return t.t('cuenta.currentPasswordWrong');
+  if (message === SAME_PASSWORD) return t.t('cuenta.passwordSame');
+  if (attempt === 'signUp' && /already (been )?registered|already exists/i.test(message))
+    return t.t('cuenta.errorExists');
+  if (attempt === 'signUp' || attempt === 'password') {
     if (/weak|easy to guess|pwned/i.test(message)) return t.t('cuenta.passwordWeak');
   }
   return t.t(FALLBACK[attempt]);

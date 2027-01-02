@@ -17,6 +17,12 @@ const sessionControlsByClient = new WeakMap<object, SessionControls>();
 
 /** A sign-out that ended this run's session but could not be saved on the device. */
 export const SIGN_OUT_NOT_SAVED = 'signout_not_saved';
+/** The current password typed to change it is not the account's. */
+export const CURRENT_PASSWORD_WRONG = 'current_password_wrong';
+/** The server wants the current password, and none was given. */
+export const CURRENT_PASSWORD_REQUIRED = 'current_password_required';
+/** The new password is the one the account already has. */
+export const SAME_PASSWORD = 'same_password';
 /** A sign-in that the server accepted but that could not be saved on the device. */
 export const SESSION_NOT_SAVED = 'session_not_saved';
 
@@ -25,6 +31,8 @@ export interface AuthUser {
   email: string | null;
   name: string | null;
   signupOnboarding?: true;
+  /** The account only enters with Google: there is no current password to ask for. */
+  googleOnly?: true;
 }
 
 export type AuthResult = { ok: true; needsConfirmation?: boolean } | { ok: false; message: string };
@@ -37,6 +45,11 @@ export interface AuthController {
   watchCallbacks(onError: () => void): () => void;
   isRecovering(userId: string): boolean;
   updatePassword(password: string): Promise<AuthResult>;
+  /**
+   * Changes the password of the open account; the server signs out every other device.
+   * `current` is null for an account that only enters with Google.
+   */
+  changePassword?(current: string | null, password: string): Promise<AuthResult>;
   cancelRecovery(): Promise<AuthResult>;
   /** Whether the server has the Google sign-in turned on; without an answer, false. */
   googleAvailable?(): Promise<boolean>;
@@ -63,6 +76,7 @@ function mapSupabaseUser(
 ): AuthUser | null {
   if (!raw) return null;
   const meta = raw.user_metadata ?? {};
+  const providers = raw.app_metadata?.providers;
   const nameRaw = meta.full_name ?? meta.name;
   return {
     id: raw.id,
@@ -72,6 +86,9 @@ function mapSupabaseUser(
     // Google keeps 'email', and one born with Google goes through the same first steps.
     ...(meta.sun_signup_onboarding === 1 || raw.app_metadata?.provider === 'google'
       ? { signupOnboarding: true }
+      : {}),
+    ...(Array.isArray(providers) && providers.includes('google') && !providers.includes('email')
+      ? { googleOnly: true }
       : {}),
   };
 }
@@ -164,6 +181,42 @@ async function fetchGoogleAvailable(
 }
 
 /**
+ * Checks a password without touching the session of this device: a separate sign-in that is never
+ * saved and is closed right away. Returns what the server answered when it refused.
+ */
+async function checkPasswordOnServer(
+  email: string,
+  password: string,
+  url = import.meta.env.VITE_SUPABASE_URL as string | undefined,
+  anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined,
+): Promise<AuthResult> {
+  const cleanUrl = url?.trim();
+  const cleanKey = anonKey?.trim();
+  if (!cleanUrl || !cleanKey) return { ok: false, message: 'not_configured' };
+  const probe = createClient(cleanUrl, cleanKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      storageKey: 'sun-password-check',
+    },
+  });
+  const { error } = await probe.auth.signInWithPassword({ email, password });
+  if (error) {
+    return {
+      ok: false,
+      // The code is missing when the browser cannot read the server's version header.
+      message:
+        error.code === 'invalid_credentials' || /invalid login credentials/i.test(error.message)
+          ? CURRENT_PASSWORD_WRONG
+          : error.message,
+    };
+  }
+  await probe.auth.signOut({ scope: 'local' }).catch(() => undefined);
+  return { ok: true };
+}
+
+/**
  * Wraps Supabase Auth + self-service account deletion RPC behind a uniform interface.
  */
 export function createAuthController(
@@ -175,6 +228,7 @@ export function createAuthController(
     serverSignOutWaitMs = 5000,
     signInWaitMs = 15000,
     googleClientId = GOOGLE_WEB_CLIENT_ID,
+    verifyPassword = checkPasswordOnServer,
     session = client ? (sessionControlsByClient.get(client) ?? null) : null,
   }: {
     native?: boolean;
@@ -189,6 +243,8 @@ export function createAuthController(
     signInWaitMs?: number;
     /** The web OAuth client the phone's account chooser signs in for (Android app). */
     googleClientId?: string;
+    /** Checks the current password before changing it. */
+    verifyPassword?: (email: string, password: string) => Promise<AuthResult>;
     /** This tab's session storage (sessionStore.ts); found from the client when left out. */
     session?: SessionControls | null;
   } = {},
@@ -585,6 +641,30 @@ export function createAuthController(
       if (error) return { ok: false, message: error.message };
       setRecovery(null);
       return { ok: true };
+    },
+
+    async changePassword(current, password) {
+      if (!client) return { ok: false, message: 'not_configured' };
+      const { data } = await client.auth.getSession();
+      const raw = data.session?.user ?? null;
+      if (!(await checkSession(data.session))) return blocked();
+      if (!raw) return { ok: false, message: 'no_session' };
+      if (current !== null) {
+        const checked = await verifyPassword(raw.email ?? '', current);
+        if (!checked.ok) return checked;
+      }
+      const { error } = await client.auth.updateUser({
+        password,
+        ...(current !== null ? { current_password: current } : {}),
+      });
+      if (!error) return { ok: true };
+      if (error.code === 'current_password_mismatch')
+        return { ok: false, message: CURRENT_PASSWORD_WRONG };
+      if (/should be different from the old password/i.test(error.message))
+        return { ok: false, message: SAME_PASSWORD };
+      if (error.code === SAME_PASSWORD || error.code === CURRENT_PASSWORD_REQUIRED)
+        return { ok: false, message: error.code };
+      return { ok: false, message: error.message };
     },
 
     async cancelRecovery() {

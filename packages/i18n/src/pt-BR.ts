@@ -1241,6 +1241,21 @@ export const ptBR: Catalog = {
   'cuenta.passwordMismatch': 'As senhas precisam ser iguais.',
   'cuenta.savePassword': 'Salvar senha',
   'cuenta.passwordSaveError': 'Não conseguimos salvar a senha. Tente de novo ou peça outro link.',
+  'cuenta.changePassword': 'Trocar senha',
+  'cuenta.createPassword': 'Criar senha',
+  'cuenta.changePasswordLead':
+    'Ao salvar, sua conta sai dos outros aparelhos. Neste você continua dentro.',
+  'cuenta.createPasswordLead':
+    'Hoje você entra com o Google. Com uma senha, também pode entrar com {email}. Ao salvar, sua conta sai dos outros aparelhos.',
+  'cuenta.currentPasswordLabel': 'SENHA ATUAL',
+  'cuenta.currentPasswordEmpty': 'Digite sua senha atual.',
+  'cuenta.currentPasswordWrong': 'A senha atual não está correta.',
+  'cuenta.passwordSame': 'Essa já é a sua senha. Escolha outra.',
+  'cuenta.changePasswordError': 'Não conseguimos trocar a senha. Tente de novo.',
+  'cuenta.passwordChangedTitle': 'Senha salva',
+  'cuenta.passwordChangedLead':
+    'Nos outros aparelhos é preciso entrar de novo com a senha nova. Pode levar até uma hora para sair de todos.',
+  'cuenta.passwordChangedCta': 'Pronto',
   'cuenta.recoveryCancelError': 'Não conseguimos sair da recuperação. Tente de novo.',
   'cuenta.invalidLinkTitle': 'Verifique o link',
   'cuenta.invalidLinkLead': 'O link expirou ou não pôde ser aberto. Volte e tente novamente.',

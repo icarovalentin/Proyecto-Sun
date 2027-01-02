@@ -1232,6 +1232,21 @@ export const en: Catalog = {
   'cuenta.passwordMismatch': 'The passwords must match.',
   'cuenta.savePassword': 'Save password',
   'cuenta.passwordSaveError': 'We couldn’t save your password. Try again or request a new link.',
+  'cuenta.changePassword': 'Change password',
+  'cuenta.createPassword': 'Create password',
+  'cuenta.changePasswordLead':
+    'When you save it, we sign your account out on your other devices. You stay signed in on this one.',
+  'cuenta.createPasswordLead':
+    'You sign in with Google today. With a password you can also sign in with {email}. When you save it, we sign your account out on your other devices.',
+  'cuenta.currentPasswordLabel': 'CURRENT PASSWORD',
+  'cuenta.currentPasswordEmpty': 'Enter your current password.',
+  'cuenta.currentPasswordWrong': 'The current password is not correct.',
+  'cuenta.passwordSame': 'That is already your password. Choose another one.',
+  'cuenta.changePasswordError': 'We couldn’t change your password. Try again.',
+  'cuenta.passwordChangedTitle': 'Password saved',
+  'cuenta.passwordChangedLead':
+    'Your other devices need to sign in again with the new password. It can take up to an hour to sign out on all of them.',
+  'cuenta.passwordChangedCta': 'Done',
   'cuenta.recoveryCancelError': 'We couldn’t exit password recovery. Try again.',
   'cuenta.invalidLinkTitle': 'Check your link',
   'cuenta.invalidLinkLead': 'The link expired or couldn’t be opened. Go back and try again.',

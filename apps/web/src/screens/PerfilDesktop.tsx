@@ -16,6 +16,8 @@ export interface PerfilDesktopProps {
   displayName: string;
   prefs: DevicePrefs;
   authEmail?: string | null;
+  /** The account only enters with Google and has no password yet. */
+  googleOnly?: boolean;
   institutions: Institution[];
   pendingChanges: number;
   onNavigate: (route: AppRoute, opts?: { institutionId?: string }) => void;
@@ -33,6 +35,7 @@ export function PerfilDesktop({
   displayName,
   prefs,
   authEmail = null,
+  googleOnly = false,
   institutions,
   pendingChanges,
   onNavigate,
@@ -474,6 +477,33 @@ export function PerfilDesktop({
           <span style={{ fontSize: 14, fontWeight: 700 }}>
             {authEmail || prefs.email.trim() || t.t('sync.localOnly')}
           </span>
+          {authEmail && (
+            <button
+              type="button"
+              onClick={() => onNavigate('cambiar-clave')}
+              style={{
+                minHeight: 28,
+                display: 'flex',
+                alignItems: 'center',
+                gap: 12,
+                border: 'none',
+                background: 'transparent',
+                padding: 0,
+                color: 'var(--ink)',
+                fontSize: 14,
+                fontWeight: 700,
+                fontFamily: 'inherit',
+                textAlign: 'left',
+                cursor: 'pointer',
+              }}
+            >
+              <SolIcon name="key" size={19} sw={2} />
+              <span style={{ flex: 1 }}>
+                {t.t(googleOnly ? 'cuenta.createPassword' : 'cuenta.changePassword')}
+              </span>
+              {chevron}
+            </button>
+          )}
           <div style={{ display: 'flex', gap: 8 }}>
             <button
               type="button"
