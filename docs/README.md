@@ -14,7 +14,7 @@ Toda vez que uma tarefa, regra ou decisão mudar:
    - **Decisão:** quando a pessoa decidir, mude `status` para `decidida` e preencha `answer`. Use `aguardando` quando a decisão só depende da confirmação dela.
    - Adicione uma linha em `log` (`date` no formato AAAA-MM-DD e `text`) e atualize `updated`.
 2. Faça o commit da mudança junto com o código que ela descreve e mescle na `main`.
-3. O build de `@sun/web` copia `docs/plano.html` e `docs/plan.json` para a pasta publicada, e a Vercel atualiza https://sunguardias.vercel.app/plano.html automaticamente a cada push na `main`.
+3. O build de `@sun/web` copia `docs/plano.html` e `docs/plan.json` para a pasta publicada, e a Vercel atualiza https://sunguardias.vercel.app/plano.html quando o site é publicado (ver [`versoes.md`](versoes.md)).
 
 ## Como se calcula o percentual
 

@@ -574,8 +574,8 @@
       "id": "EX-13",
       "phase": "EX",
       "title": "Vercel publica uma vez por leva",
-      "what": "Nenhum push gera publicação sozinho na Vercel, nem em branch de PR nem na main (git.deploymentEnabled: false no vercel.json), porque o plano grátis aceita 100 publicações por dia. Os PRs seguem pequenos e separados no GitHub e são mesclados na main sem publicar; a produção é publicada de uma vez só por leva, no fim do dia ou quando o Icaro pedir, com aviso a ele antes. Pedido do Icaro em 17/12.",
-      "doneWhen": "um merge na main não cria publicação, a leva é publicada numa só publicação de produção (Redeploy da main no painel da Vercel ou criação pela API) e o AGENTS.md traz a regra.",
+      "what": "O site sai em grupos, de tempos em tempos, porque o plano grátis da Vercel aceita 100 publicações por dia (pedido do Icaro em 17/12 e de novo em 02/01/2027). Os PRs não geram mais prévia. Falta a main deixar de publicar a cada merge: um ramo publicado passa a ser o de produção, e cada grupo sai com um só PR da main para ele.",
+      "doneWhen": "um merge na main não cria publicação, um grupo sai numa só publicação e a regra está no AGENTS.md e em docs/versoes.md.",
       "status": "andamento"
     },
     {
@@ -864,6 +864,14 @@
       "title": "Avisos de conta com o visual do Sun",
       "what": "Icaro mostrou em 29/12 o aviso de senha trocada chegando em inglês e sem o visual do app. Os modelos de confirmar conta, trocar senha, trocar e-mail e link de acesso já existiam; faltavam os avisos. Criados em espanhol: senha trocada, e-mail trocado e código de verificação.",
       "doneWhen": "modelos colados no Supabase e um aviso de senha trocada recebido com o visual do Sun.",
+      "status": "andamento"
+    },
+    {
+      "id": "EX-52",
+      "phase": "EX",
+      "title": "Histórico de versões no GitHub",
+      "what": "Icaro pediu em 02/01/2027 que, depois da 1.0, as atualizações sejam graduais, relatadas, categorizadas e organizadas no GitHub. CHANGELOG.md traz cada versão por categoria, e docs/versoes.md diz como numerar e publicar.",
+      "doneWhen": "a 1.0.0 sai com a sua Release no GitHub, escrita a partir do CHANGELOG.md.",
       "status": "andamento"
     },
     {
@@ -1323,9 +1331,9 @@
     {
       "id": "I-8",
       "title": "Teste grátis do Pro na Vercel: decidir antes de virar cobrança",
-      "status": "aberto",
+      "status": "resolvido",
       "unblocks": [],
-      "step": "Você assinou o teste grátis do plano Pro da Vercel em 17/12. A data em que o teste acaba não aparece pelas ferramentas que eu tenho: ela fica em Settings > Billing na Vercel. Confira lá e decida antes dessa data se continua no Pro (pago) ou volta ao Hobby. A regra de publicar 3 vezes ao dia e quando você pedir segue igual nos dois planos. Um ponto novo: o Hobby é só para uso não comercial (seção Custos), então voltar a ele não combina com vender o plano Equipos."
+      "step": "Resolvido em 02/01/2027: o teste do Pro foi cancelado e o time Koda Inc está no Hobby (grátis). A única fatura é a de 17/12/2026, de US$ 0,00. Um ponto para quando o Equipos começar a vender: o Hobby é só para uso não comercial (seção Custos)."
     },
     {
       "id": "I-9",
@@ -1579,6 +1587,18 @@
     {
       "date": "2027-01-02",
       "text": "EX-53 (pedido do Icaro): política de privacidade reescrita com as funções novas e termos de uso criados em /terminos, com links em Ajustes, no Perfil e na tela de entrar ou criar conta. A exclusão de conta (/borrar) também avisa de cancelar antes a assinatura no Google Play."
+    },
+    {
+      "date": "2027-01-02",
+      "text": "I-8: conferido na conta da Vercel, não houve cobrança. O teste do Pro foi cancelado, o time está no plano grátis e a única fatura é de US$ 0,00."
+    },
+    {
+      "date": "2027-01-02",
+      "text": "EX-13: as branches de PR deixam de gerar prévia na Vercel (em 29/12 foram 46 das 72 publicações do dia). Falta trocar o ramo de produção para a main também parar de publicar a cada merge."
+    },
+    {
+      "date": "2027-01-02",
+      "text": "EX-52 (pedido do Icaro): histórico de versões no GitHub, com categorias, em CHANGELOG.md, e as regras de versão e publicação em docs/versoes.md. A versão 10 do Android será a 1.0.0; ainda não foi gerada."
     },
     {
       "date": "2026-12-29",
