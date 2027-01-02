@@ -11,6 +11,7 @@ import {
   type Jornada,
 } from '@sun/core';
 import { Rich, SolBtn, SolIcon, SolLink } from '../components/Overlays';
+import { LegalNote } from '../components/LegalNote';
 import { useDirtyForm } from '../pwa/swUpdate';
 import { useSun } from '../data/SunContext';
 import { Welcome } from '../entrada/Welcome';
@@ -390,6 +391,7 @@ export function OnboardingScreen({
             >
               {t.t('onb.createAccount')}
             </button>
+            <LegalNote t={t} />
             {onOpenAccount && (
               <SolLink onClick={() => onOpenAccount('entrar', { email: email.trim() })}>
                 {t.t('onb.existingAccount')}

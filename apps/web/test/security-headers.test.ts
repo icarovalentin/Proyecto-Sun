@@ -106,6 +106,7 @@ describe('F0-9 release security headers and CI audit', () => {
     const noInlinePages = [
       'apps/web/index.html',
       'apps/web/public/privacidad.html',
+      'apps/web/public/terminos.html',
       'apps/web/public/borrar.html',
     ];
     for (const relPath of noInlinePages) {
