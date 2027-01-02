@@ -1,6 +1,6 @@
 {
   "project": "Sun Shift",
-  "updated": "2026-12-29",
+  "updated": "2027-01-02",
   "statuses": [
     {
       "id": "backlog",
@@ -969,6 +969,14 @@
       "what": "Registrar parciais de um lote de verdade (no MVP, só nota). As duas migrações já estão no Supabase, mas a função segue desligada no app (PARTIAL_PAYMENTS_ENABLED) até o teste de sincronização com conta de teste.",
       "doneWhen": "um lote aceita mais de um pagamento.",
       "status": "andamento"
+    },
+    {
+      "id": "EX-52",
+      "phase": "EX",
+      "title": "Termos de uso e política de privacidade atualizados",
+      "what": "Pedido do Icaro em 02/01/2027. A política (/privacidad) foi reescrita com o que o app faz hoje e na v10: login com Google, Firebase, Equipos, planos, Sentry, o que fica só no aparelho, prazos, exclusão e direitos. Os termos de uso (/terminos) não existiam e foram criados. Links em Ajustes e no Perfil, e aviso de aceite ao entrar ou criar conta.",
+      "doneWhen": "as duas páginas estão no ar e a ficha Segurança dos dados da Play Console diz o mesmo.",
+      "status": "andamento"
     }
   ],
   "rules": [
@@ -1568,6 +1576,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2027-01-02",
+      "text": "EX-52 (pedido do Icaro): política de privacidade reescrita com as funções novas e termos de uso criados em /terminos, com links em Ajustes, no Perfil e na tela de entrar ou criar conta. A exclusão de conta (/borrar) também avisa de cancelar antes a assinatura no Google Play."
+    },
     {
       "date": "2026-12-29",
       "text": "EX-44: na lista de widgets do Android, os widgets da próxima guardia apareciam sem texto; agora mostram um exemplo preenchido. Sem guardias marcadas, a frase \"Registrá la próxima desde acá\" aparece inteira, em duas linhas. Entra na versão 10."

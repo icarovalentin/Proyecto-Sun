@@ -9,7 +9,7 @@ import type { ThemeMode } from '../theme';
 import { institutionMeta } from '../ui/institutionMeta';
 import { initialsFrom } from '../ui/names';
 import { DISPLAY, eyebrow, PATH, Svg } from '../ui/sol';
-import { PRIVACY_POLICY_URL } from '../legal';
+import { PRIVACY_POLICY_URL, TERMS_URL } from '../legal';
 
 export interface PerfilDesktopProps {
   t: Translator;
@@ -440,6 +440,24 @@ export function PerfilDesktop({
             <span style={{ flex: 1 }}>{t.t('perfil.gestureDemo')}</span>
             {chevron}
           </button>
+          <a
+            href={TERMS_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 12,
+              color: 'var(--ink)',
+              fontSize: 14,
+              fontWeight: 700,
+              textDecoration: 'none',
+            }}
+          >
+            <SolIcon name="doc" size={19} sw={2} />
+            <span style={{ flex: 1 }}>{t.t('sobre.terms')}</span>
+            {chevron}
+          </a>
           <a
             href={PRIVACY_POLICY_URL}
             target="_blank"

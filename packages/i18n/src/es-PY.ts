@@ -37,6 +37,8 @@ export const esPY = {
     'Borrar la cuenta no cancela tu plan personal: primero cancelalo en Google Play.',
   'sobre.title': 'Acerca de Sun',
   'sobre.privacy': 'Política de privacidad',
+  'sobre.terms': 'Términos de uso',
+  'sobre.accept': 'Al continuar, aceptás los {terms} y la {privacy}.',
   'sobre.version': 'Versión',
   'sobre.commit': 'Commit',
   'sobre.build': 'Compilación',

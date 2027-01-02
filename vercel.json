@@ -39,6 +39,7 @@
   ],
   "rewrites": [
     { "source": "/privacidad", "destination": "/privacidad.html" },
+    { "source": "/terminos", "destination": "/terminos.html" },
     { "source": "/borrar", "destination": "/borrar.html" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]

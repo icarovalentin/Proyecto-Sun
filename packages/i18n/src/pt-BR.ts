@@ -35,6 +35,8 @@ export const ptBR: Catalog = {
   'plan.deleteWarn': 'Apagar a conta não cancela seu plano pessoal: cancele antes no Google Play.',
   'sobre.title': 'Sobre o Sun',
   'sobre.privacy': 'Política de privacidade',
+  'sobre.terms': 'Termos de uso',
+  'sobre.accept': 'Ao continuar, você aceita os {terms} e a {privacy}.',
   'sobre.version': 'Versão',
   'sobre.commit': 'Commit',
   'sobre.build': 'Compilação',
