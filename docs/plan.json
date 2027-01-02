@@ -971,7 +971,7 @@
       "status": "andamento"
     },
     {
-      "id": "EX-52",
+      "id": "EX-53",
       "phase": "EX",
       "title": "Termos de uso e política de privacidade atualizados",
       "what": "Pedido do Icaro em 02/01/2027. A política (/privacidad) foi reescrita com o que o app faz hoje e na v10: login com Google, Firebase, Equipos, planos, Sentry, o que fica só no aparelho, prazos, exclusão e direitos. Os termos de uso (/terminos) não existiam e foram criados. Links em Ajustes e no Perfil, e aviso de aceite ao entrar ou criar conta.",
@@ -1578,7 +1578,7 @@
   "log": [
     {
       "date": "2027-01-02",
-      "text": "EX-52 (pedido do Icaro): política de privacidade reescrita com as funções novas e termos de uso criados em /terminos, com links em Ajustes, no Perfil e na tela de entrar ou criar conta. A exclusão de conta (/borrar) também avisa de cancelar antes a assinatura no Google Play."
+      "text": "EX-53 (pedido do Icaro): política de privacidade reescrita com as funções novas e termos de uso criados em /terminos, com links em Ajustes, no Perfil e na tela de entrar ou criar conta. A exclusão de conta (/borrar) também avisa de cancelar antes a assinatura no Google Play."
     },
     {
       "date": "2026-12-29",
