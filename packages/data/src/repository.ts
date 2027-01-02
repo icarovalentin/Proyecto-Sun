@@ -16,6 +16,7 @@ import {
   ACCOUNT_DELETION_KEY,
   type EntityMap,
   type MetaItem,
+  type OutboxItem,
   type SunDatabase,
   type UserEntity,
 } from './db';
@@ -66,6 +67,12 @@ export const guardiasBatchCommitKey = (key: string) => `commit:guardias:${key}`;
  */
 const MAX_CLOCK_LEAD_MS = 24 * 60 * 60 * 1000;
 let warnedFarAhead = false;
+
+type Deletable = { deletedAt: string | null };
+/** Marks a queued change that brings back a record this device knew was deleted. */
+function restoring(before: Deletable | undefined, after: Deletable): Pick<OutboxItem, 'restores'> {
+  return before?.deletedAt && !after.deletedAt ? { restores: true } : {};
+}
 
 export class LocalRepository {
   constructor(
@@ -150,9 +157,15 @@ export class LocalRepository {
       if (this.db.accountId && (await this.db.meta.get(ACCOUNT_DELETION_KEY))) {
         throw new Error('account_deleted');
       }
+      const before = await this.db.entityTable(entity).get(given.id);
       const saved = await this.stampAfterStored(entity, given);
       await this.db.entityTable(entity).put(saved);
-      await this.db.outbox.add({ entity, id: saved.id, queuedAt: this.clock.now() });
+      await this.db.outbox.add({
+        entity,
+        id: saved.id,
+        queuedAt: this.clock.now(),
+        ...restoring(before, saved),
+      });
       return saved;
     });
   }
@@ -277,6 +290,7 @@ export class LocalRepository {
           entity: 'guardias',
           id: saved.id,
           queuedAt: this.clock.now(),
+          ...restoring(current, saved),
         });
         if (expiresAt !== undefined && Date.now() >= expiresAt)
           throw new UndoExpiredError('undo_expired');
@@ -362,9 +376,15 @@ export class LocalRepository {
         const queuedAt = this.clock.now();
         const saved: Guardia[] = [];
         for (const guardia of guardias) {
+          const before = await this.db.guardias.get(guardia.id);
           const stamped = await this.stampAfterStored('guardias', guardia);
           await this.db.guardias.put(stamped);
-          await this.db.outbox.add({ entity: 'guardias', id: stamped.id, queuedAt });
+          await this.db.outbox.add({
+            entity: 'guardias',
+            id: stamped.id,
+            queuedAt,
+            ...restoring(before, stamped),
+          });
           saved.push(stamped);
         }
         if (idempotencyKey) {

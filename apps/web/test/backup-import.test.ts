@@ -65,6 +65,22 @@ describe('importing a backup', () => {
     expect((await a.db.trash.toArray()).map((item) => item.entity)).toEqual(['guardias']);
   });
 
+  it('does not bring back a guardia deleted after the copy, unless it replaces everything', async () => {
+    const a = await openStore(ACCOUNT_A);
+    const { guardia } = await filled(a);
+    const copy = JSON.parse(await a.exportBackupJson());
+    copy.cobros = [];
+    for (const cobro of await a.db.cobros.toArray()) await a.unmarkBatchPaid(cobro);
+    await a.removeGuardia(guardia.id);
+    const report = await a.importBackupJson(JSON.stringify(copy));
+    expect(report.guardias).toBe(0);
+    expect(a.getSnapshot().guardias).toHaveLength(0);
+    expect(a.getSnapshot().deletedGuardias.map((g) => g.id)).toEqual([guardia.id]);
+
+    await a.importBackupJson(JSON.stringify(copy), { replace: true });
+    expect(a.getSnapshot().guardias.map((g) => g.id)).toEqual([guardia.id]);
+  });
+
   it('gives the records of another account ids of their own, always the same ones', async () => {
     const a = await openStore(ACCOUNT_A);
     const { home, other, guardia, cobro } = await filled(a);

@@ -23,6 +23,7 @@ A versão final do lançamento. Ainda não foi gerada. O que é da web já está
 
 ### Correções
 
+- Uma guardia apagada não volta sozinha: nem por um aparelho desatualizado, nem ao somar um backup antigo; restaurar todas as da Papelera pede confirmação (EX-54).
 - O Android mostra as telas da versão instalada logo depois de atualizar (EX-45).
 - O link de senha ou de confirmação abre no app do Android sem aparecer como vencido (EX-39).
 - A tela de cadastro explica o que fazer quando o e-mail de confirmação não chega (EX-39).

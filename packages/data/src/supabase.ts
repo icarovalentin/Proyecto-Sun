@@ -211,6 +211,23 @@ export class SupabaseRemote implements RemoteStore {
     return canonical;
   }
 
+  async current<E extends UserEntity>(entity: E, ids: readonly string[]): Promise<EntityMap[E][]> {
+    const found: EntityMap[E][] = [];
+    for (let i = 0; i < ids.length; i += PUSH_BATCH) {
+      const { header } = await accountAuthorization(this.client, this.accountId);
+      const { data, error } = await this.client
+        .from(tableFor(entity))
+        .select('*')
+        .eq(ownerColumn(entity), this.accountId)
+        .in('id', ids.slice(i, i + PUSH_BATCH))
+        .setHeader('Authorization', header);
+      if (error) throw new Error(`push ${entity}: ${error.message}`);
+      const rows = (data ?? []) as Record<string, unknown>[];
+      found.push(...rows.map((row) => fromRowFor(entity, row)));
+    }
+    return found;
+  }
+
   async pull<E extends Entity>(
     entity: E,
     since: string | null,

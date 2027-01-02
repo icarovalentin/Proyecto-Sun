@@ -875,6 +875,14 @@
       "status": "andamento"
     },
     {
+      "id": "EX-54",
+      "phase": "EX",
+      "title": "Guardia apagada não volta sozinha",
+      "what": "Pedido do Icaro em 02/01: guardias apagadas voltaram ao calendário. Uma guardia apagada em um aparelho continua apagada mesmo que outro aparelho, sem saber, a edite depois; a edição fica na Papelera. Somar um backup antigo não traz de volta o que foi apagado depois dele. \"Restaurar las N\" pede confirmação.",
+      "doneWhen": "no ar na web e na versão 10 do Android.",
+      "status": "andamento"
+    },
+    {
       "id": "V11-1",
       "phase": "V11",
       "title": "Lembretes 24, 12 e 2 h antes",
@@ -1579,6 +1587,10 @@
     {
       "date": "2027-01-02",
       "text": "EX-13: com o ok do Icaro, o site passou a sair do ramo publicado. Mesclar na main não publica mais; cada grupo de mudanças sai com um só PR da main para publicado."
+    },
+    {
+      "date": "2027-01-02",
+      "text": "EX-54: uma guardia apagada não volta mais por causa de um aparelho desatualizado nem ao somar um backup antigo, e restaurar todas as da Papelera de uma vez agora pede confirmação."
     },
     {
       "date": "2027-01-02",
