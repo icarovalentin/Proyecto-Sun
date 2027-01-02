@@ -67,6 +67,7 @@ export function PerfilScreen({ onNavigate, onOpenGestureDemo }: PerfilScreenProp
         displayName={displayName}
         prefs={prefs}
         authEmail={auth.user?.email ?? null}
+        googleOnly={auth.user?.googleOnly}
         institutions={institutions}
         pendingChanges={pendingChanges}
         onNavigate={onNavigate}

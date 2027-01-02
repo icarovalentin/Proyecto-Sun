@@ -454,6 +454,19 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
           )}
         </div>
         <div style={{ borderRadius: 20, background: 'var(--cell)', overflow: 'hidden' }}>
+          {auth.user && (
+            <button
+              type="button"
+              onClick={() => onNavigate('cambiar-clave')}
+              style={rowStyle(false)}
+            >
+              <SolIcon name="key" size={20} sw={2} />
+              <span style={{ flex: '1 1 0%' }}>
+                {t.t(auth.user.googleOnly ? 'cuenta.createPassword' : 'cuenta.changePassword')}
+              </span>
+              {rowChevron}
+            </button>
+          )}
           {showPlan && actionRow(PATH.sun, t.t('plan.title'), () => onNavigate('plan'), false)}
           {actionRow(
             <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,

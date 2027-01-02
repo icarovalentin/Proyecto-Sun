@@ -883,6 +883,14 @@
       "status": "andamento"
     },
     {
+      "id": "EX-55",
+      "phase": "EX",
+      "title": "Trocar a senha dentro do app",
+      "what": "Icaro não achou em 02/01/2027 onde trocar a senha: só existia o link de senha esquecida, antes de entrar. Ajustes e o Perfil do computador ganham Cambiar contraseña, que pede a senha atual. Quem só entra com o Google pode criar uma senha. A troca encerra a conta nos outros aparelhos.",
+      "doneWhen": "publicado no site e uma troca real feita, com o outro aparelho saindo da conta.",
+      "status": "andamento"
+    },
+    {
       "id": "V11-1",
       "phase": "V11",
       "title": "Lembretes 24, 12 e 2 h antes",
@@ -1594,6 +1602,10 @@
   "log": [
     {
       "date": "2027-01-02",
+      "text": "EX-55: nova opção para trocar a senha dentro do app, com a senha atual, e para criar uma senha em contas do Google."
+      },
+      {
+        "date": "2027-01-02",
       "text": "EX-13: com o ok do Icaro, o site passou a sair do ramo publicado. Mesclar na main não publica mais; cada grupo de mudanças sai com um só PR da main para publicado."
     },
     {

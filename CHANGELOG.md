@@ -14,6 +14,7 @@ A versão final do lançamento. Ainda não foi gerada. O que é da web já está
 - Escolher vários dias no calendário para mudar, apagar ou adicionar guardias de uma vez (EX-50).
 - Widget do mês no Android e oferta de colocar o widget ao criar a conta (EX-43, EX-44).
 - Avisos do Equipos como notificação no Android, também com o app fechado (EX-48).
+- Trocar a senha dentro do app, em Ajustes; quem entra com o Google pode criar uma (EX-55).
 - Plano pessoal para mais de uma instituição, ainda com o limite desligado (EX-47).
 - Termos de uso, com links em Ajustes, no Perfil e na tela de entrar ou criar conta (EX-53).
 

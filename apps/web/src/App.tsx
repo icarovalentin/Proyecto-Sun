@@ -61,6 +61,7 @@ import {
   CuentaConfirmarScreen,
   CuentaEntrarScreen,
   CuentaErrorEnlaceScreen,
+  CuentaCambiarClaveScreen,
   CuentaNuevaClaveScreen,
   CuentaRecuperarScreen,
 } from './screens/CuentaScreens';
@@ -1021,6 +1022,12 @@ function SunShellRouter({
           <BorrarCuentaScreen
             onBack={() => navigate('ajustes')}
             onWiped={() => navigate('calendario')}
+          />
+        )}
+        {route === 'cambiar-clave' && auth.user && (
+          <CuentaCambiarClaveScreen
+            onBack={() => navigate('ajustes')}
+            onForgot={(email) => navigate('recuperar', { email })}
           />
         )}
         {route === 'ajustes' && <AjustesScreen onNavigate={(next) => navigate(next)} />}
