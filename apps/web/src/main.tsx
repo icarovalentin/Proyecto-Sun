@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Capacitor } from '@capacitor/core';
 import * as Sentry from '@sentry/react';
+import { Analytics } from '@vercel/analytics/react';
 import { App } from './App';
 import { webAuthCallback } from './data/authCallback';
 import { installBackHandler } from './navigation/sheetBack';
@@ -33,6 +34,7 @@ createRoot(document.getElementById('root')!).render(
       initialRoute={callback && pendingEquiposInvite?.returnFromAuth ? 'equipos' : undefined}
       initialEquiposInvite={initialEquiposInvite}
     />
+    <Analytics />
   </StrictMode>,
 );
 
