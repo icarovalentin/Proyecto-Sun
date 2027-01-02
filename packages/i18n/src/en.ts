@@ -37,6 +37,8 @@ export const en: Catalog = {
     'Deleting the account does not cancel your personal plan: cancel it in Google Play first.',
   'sobre.title': 'About Sun',
   'sobre.privacy': 'Privacy policy',
+  'sobre.terms': 'Terms of use',
+  'sobre.accept': 'By continuing, you accept the {terms} and the {privacy}.',
   'sobre.version': 'Version',
   'sobre.commit': 'Commit',
   'sobre.build': 'Build',
