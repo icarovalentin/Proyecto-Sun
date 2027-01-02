@@ -1602,6 +1602,10 @@
   "log": [
     {
       "date": "2027-01-02",
+      "text": "EX-54: o app passa a restaurar uma guardia em dois passos, para o servidor saber que foi de propósito. Prepara a regra do banco que impede as versões antigas do Android de trazer de volta uma guardia apagada."
+    },
+    {
+      "date": "2027-01-02",
       "text": "EX-55: nova opção para trocar a senha dentro do app, com a senha atual, e para criar uma senha em contas do Google."
       },
       {
