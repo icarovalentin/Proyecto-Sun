@@ -1,11 +1,23 @@
 import type { Entity, EntityMap, UserEntity } from '../src/db';
+import { sameContent } from '../src/sync';
 import type { PullPage, RemoteStore } from '../src/remote';
+
+/** Server stamps keep microseconds, which Date drops. */
+const micros = (iso: string) =>
+  Date.parse(iso) * 1000 + Number((/\.\d{3}(\d{1,3})/.exec(iso)?.[1] ?? '').padEnd(3, '0'));
+
+/** Mirrors keep_deletion: a deleted guardia only comes back as it was deleted. */
+function editsDeleted(cur: EntityMap['guardias'], next: EntityMap['guardias']) {
+  return !!cur.deletedAt && !next.deletedAt && !sameContent({ ...cur, deletedAt: null }, next);
+}
 
 /** Mimics the Supabase tables: LWW guard on update and a server-clock cursor. */
 export class MemoryRemote implements RemoteStore {
   private rows = new Map<Entity, Map<string, { row: unknown; seq: number }>>();
   private seq = 0;
   online = true;
+  /** False: the database before the keep_deletion migration. */
+  keepsDeletions = true;
 
   private table(e: Entity) {
     let t = this.rows.get(e);
@@ -23,7 +35,18 @@ export class MemoryRemote implements RemoteStore {
         : rows;
     return ordered.map((r) => {
       const cur = t.get(r.id)?.row as EntityMap[E] | undefined;
-      if (cur && Date.parse(r.updatedAt) <= Date.parse(cur.updatedAt)) return structuredClone(cur);
+      const server = (row: EntityMap[E]) => ({
+        ...structuredClone(row),
+        updatedAt: new Date(row.updatedAt).toISOString(),
+      });
+      if (cur && micros(r.updatedAt) <= micros(cur.updatedAt)) return server(cur);
+      if (
+        this.keepsDeletions &&
+        entity === 'guardias' &&
+        cur &&
+        editsDeleted(cur as EntityMap['guardias'], r as EntityMap['guardias'])
+      )
+        return server(cur);
       const row = structuredClone(r);
       if (entity === 'cobros') this.onePaymentPerBatch(row as EntityMap['cobros']);
       t.set(r.id, { row, seq: ++this.seq });
