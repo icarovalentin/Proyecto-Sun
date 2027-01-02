@@ -1602,6 +1602,10 @@
   "log": [
     {
       "date": "2027-01-02",
+      "text": "EX-54: com o ok do Icaro, a regra que mantém apagada uma guardia apagada entrou no banco real (20270102203611), depois do site. Vale também para as versões antigas do Android. Restaurar e Desfazer continuam."
+    },
+    {
+      "date": "2027-01-02",
       "text": "EX-54: o app passa a restaurar uma guardia em dois passos, para o servidor saber que foi de propósito. Prepara a regra do banco que impede as versões antigas do Android de trazer de volta uma guardia apagada."
     },
     {
