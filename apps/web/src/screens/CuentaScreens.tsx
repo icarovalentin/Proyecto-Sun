@@ -14,6 +14,7 @@ import { LegalNote } from '../components/LegalNote';
 import { GoogleSignIn } from '../components/GoogleSignIn';
 import { AccountCard, AccountDeck, AccountSun, type SunMood } from '../entrada/AccountScene';
 import { useDirtyForm } from '../pwa/swUpdate';
+import { CURRENT_PASSWORD_REQUIRED } from '../data/auth';
 import { SunAuth, isAndroidApp } from '../data/authCallback';
 import { authFailureText, isEmailNotConfirmed, webmailFor } from '../ui/authMessages';
 import { circleBtn } from '../ui/sol';
@@ -1059,6 +1060,180 @@ export function CuentaNuevaClaveScreen({
         </section>
         <div style={footerStyle}>
           <SolBtn type="submit" disabled={busy}>
+            {t.t('cuenta.savePassword')}
+          </SolBtn>
+        </div>
+      </AccountCard>
+    </form>
+  );
+}
+
+/**
+ * Change the password with the account open (EX-55). The server closes the account on every other
+ * device. An account that only enters with Google has no current password, so it is not asked.
+ */
+export function CuentaCambiarClaveScreen({
+  onBack,
+  onForgot,
+}: {
+  onBack: () => void;
+  onForgot: (email: string) => void;
+}) {
+  const {
+    state: { t },
+    auth,
+  } = useSun();
+  // Kept as it was on opening: saving gives a Google account its first password.
+  const [googleOnly] = useState(() => auth.user?.googleOnly === true);
+  const [askCurrent, setAskCurrent] = useState(!googleOnly);
+  const [current, setCurrent] = useState('');
+  const [password, setPassword] = useState('');
+  const [repeat, setRepeat] = useState('');
+  const [showPwd, setShowPwd] = useState(false);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+
+  const pageRef = useRef<HTMLFormElement>(null);
+  const footerRef = useRef<HTMLDivElement>(null);
+  const keyboardInset = useFieldAboveKeyboard(pageRef, footerRef);
+
+  useDirtyForm(!done && (current.length > 0 || password.length > 0 || repeat.length > 0));
+
+  async function save() {
+    if (busy) return;
+    const invalid =
+      askCurrent && !current
+        ? 'cuenta.currentPasswordEmpty'
+        : password.length < 8
+          ? 'cuenta.passwordShort'
+          : password !== repeat
+            ? 'cuenta.passwordMismatch'
+            : null;
+    if (invalid) {
+      setError(t.t(invalid));
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      const result = await auth.changePassword(askCurrent ? current : null, password);
+      if (result.ok) {
+        setDone(true);
+      } else if (result.message === CURRENT_PASSWORD_REQUIRED) {
+        setAskCurrent(true);
+        setError(t.t('cuenta.currentPasswordEmpty'));
+      } else {
+        setError(authFailureText(t, 'password', result.message));
+      }
+    } catch (err) {
+      setError(authFailureText(t, 'password', err instanceof Error ? err.message : ''));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (done) {
+    return (
+      <div className="ent-acc" style={pageStyle}>
+        <CuentaHeader backLabel={t.t('nav.back')} onBack={onBack} />
+        <AccountSun />
+        <AccountCard>
+          <div role="status">
+            <TitleBlock
+              title={t.t('cuenta.passwordChangedTitle')}
+              lead={t.t('cuenta.passwordChangedLead')}
+            />
+          </div>
+          <div style={footerStyle}>
+            <SolBtn kind="ink" onClick={onBack}>
+              {t.t('cuenta.passwordChangedCta')}
+            </SolBtn>
+          </div>
+        </AccountCard>
+      </div>
+    );
+  }
+
+  const eye = (
+    <ShowPasswordButton
+      shown={showPwd}
+      onToggle={() => setShowPwd((v) => !v)}
+      labels={{ show: t.t('cuenta.showPassword'), hide: t.t('cuenta.hidePassword') }}
+    />
+  );
+  const email = auth.user?.email ?? '';
+
+  return (
+    <form
+      ref={pageRef}
+      noValidate
+      className="ent-acc"
+      style={{ ...pageStyle, paddingBottom: keyboardInset || undefined }}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void save();
+      }}
+    >
+      <CuentaHeader backLabel={t.t('nav.back')} onBack={onBack} />
+      <AccountSun />
+      <AccountCard>
+        <TitleBlock
+          title={t.t(googleOnly ? 'cuenta.createPassword' : 'cuenta.changePassword')}
+          lead={t.t(googleOnly ? 'cuenta.createPasswordLead' : 'cuenta.changePasswordLead', {
+            email,
+          })}
+        />
+        <section
+          style={{ padding: '22px 22px 0px', display: 'flex', flexDirection: 'column', gap: 14 }}
+        >
+          {/* Lets the password manager know which account this is. */}
+          <input type="email" autoComplete="username" value={email} readOnly hidden />
+          {askCurrent && (
+            <>
+              <SolField
+                label={t.t('cuenta.currentPasswordLabel')}
+                value={current}
+                onChange={setCurrent}
+                type={showPwd ? 'text' : 'password'}
+                autoComplete="current-password"
+                suffix={eye}
+              />
+              <SolLink onClick={() => onForgot(email)}>{t.t('cuenta.forgotLink')}</SolLink>
+            </>
+          )}
+          <SolField
+            label={t.t('cuenta.newPasswordLabel')}
+            value={password}
+            onChange={setPassword}
+            type={showPwd ? 'text' : 'password'}
+            autoComplete="new-password"
+            hint={t.t('onb.passwordPh')}
+            suffix={askCurrent ? undefined : eye}
+          />
+          <SolField
+            label={t.t('cuenta.repeatPassword')}
+            value={repeat}
+            onChange={setRepeat}
+            type={showPwd ? 'text' : 'password'}
+            autoComplete="new-password"
+          />
+          {error && (
+            <div role="alert">
+              <SolNote
+                icon="alert"
+                margin="0px"
+                bg="var(--bad-bg)"
+                color="var(--bad-dark)"
+                icol="var(--bad-ink)"
+              >
+                {error}
+              </SolNote>
+            </div>
+          )}
+        </section>
+        <div ref={footerRef} style={footerStyle} onMouseDown={keepFieldFocus}>
+          <SolBtn kind="ink" type="submit" disabled={busy}>
             {t.t('cuenta.savePassword')}
           </SolBtn>
         </div>

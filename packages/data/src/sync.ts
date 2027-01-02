@@ -151,7 +151,8 @@ async function runSync(
    * A guardia deleted on another device stays deleted: an edit made here without knowing (no
    * signal, app not opened since) is newer and would bring it back. The edit goes to the Papelera,
    * where the person can choose it. Bringing back one this device knew was deleted is queued with
-   * `restores` and goes through.
+   * `restores` and goes through: first the guardia as it was deleted, which is how the server tells
+   * a restore from an edit made without knowing, and then this device's version in the usual push.
    */
   async function keepDeletions() {
     if (skip.has('guardias') || !remote.current) return;
@@ -162,11 +163,29 @@ async function runSync(
     const restored = new Set(queued.filter((item) => item.restores).map((item) => item.id));
     const waiting = waitingRejected(queued, clock.now());
     const ids = [...new Set(queued.map((item) => item.id))].filter(
-      (id) => !restored.has(id) && !waiting.has(`guardias:${id}`),
+      (id) => !waiting.has(`guardias:${id}`),
     );
-    const live = (await db.guardias.bulkGet(ids)).flatMap((g) => (g && !g.deletedAt ? [g.id] : []));
-    if (!live.length) return;
-    const deleted = (await remote.current('guardias', live)).filter((row) => row.deletedAt);
+    const live = new Map(
+      (await db.guardias.bulkGet(ids)).flatMap((g) => (g && !g.deletedAt ? [[g.id, g]] : [])),
+    );
+    if (!live.size) return;
+    const removed = (await remote.current('guardias', [...live.keys()])).filter((r) => r.deletedAt);
+    const back = removed.filter(
+      (row) => restored.has(row.id) && live.get(row.id)!.updatedAt > row.updatedAt,
+    );
+    if (back.length) {
+      await pushAccepted(
+        remote,
+        'guardias',
+        // After the deletion and before this device's version, which can be 1 ms later.
+        back.map((row) => ({
+          ...row,
+          deletedAt: null,
+          updatedAt: row.updatedAt.replace('Z', '999Z'),
+        })),
+      );
+    }
+    const deleted = removed.filter((row) => !restored.has(row.id));
     if (!deleted.length) return;
     await db.transaction('rw', [db.guardias, db.outbox, db.trash], async () => {
       for (const row of deleted) {

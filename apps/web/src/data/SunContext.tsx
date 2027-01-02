@@ -32,6 +32,7 @@ export interface SunAuthContext {
   signOutNotSaved?: boolean;
   dismissSignOutNotSaved?: () => void;
   updatePassword: (password: string) => Promise<AuthResult>;
+  changePassword: (current: string | null, password: string) => Promise<AuthResult>;
   cancelRecovery: () => Promise<AuthResult>;
   client: AuthController['client'];
   /** The server has the Google sign-in turned on, so its button can show. */
@@ -422,6 +423,11 @@ export function SunProvider({
         }
         return res;
       },
+      changePassword: async (current, value) =>
+        (await authCtrl.changePassword?.(current, value)) ?? {
+          ok: false,
+          message: 'not_configured',
+        },
       cancelRecovery: async () => {
         const res = await authCtrl.cancelRecovery();
         if (res.ok) applyUser(null);

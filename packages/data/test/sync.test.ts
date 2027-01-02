@@ -253,8 +253,21 @@ describe('sync with last write wins', () => {
       ]);
     });
 
-    it('comes back when the person restores it, also if it is edited before syncing', async () => {
+    it('stays deleted when an older app, which does not check, uploads its edit', async () => {
+      const { c, remote, a, g } = await twoDevices();
+      const edit = { ...g, note: 'editada en la versión 9', updatedAt: c.now() };
+      expect((await remote.push('guardias', [edit]))[0]!.deletedAt).not.toBeNull();
+      // Restoring from an older app sends it back as it was, and still works.
+      await syncOnce(a.db, remote, c);
+      expect(await a.repo.list('guardias')).toHaveLength(0);
+      await remote.push('guardias', [{ ...g, updatedAt: c.now() }]);
+      await syncOnce(a.db, remote, c);
+      expect(await a.repo.list('guardias')).toHaveLength(1);
+    });
+
+    it.each([true, false])('comes back with its edit when restored (rule: %s)', async (rule) => {
       const { c, remote, a, b, g } = await twoDevices();
+      remote.keepsDeletions = rule;
       await syncOnce(b.db, remote, c);
       const deleted = (await b.repo.get('guardias', g.id))!;
       await b.repo.restoreGuardiaIfUnchanged(

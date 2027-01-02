@@ -1252,6 +1252,21 @@ export const esPY = {
   'cuenta.savePassword': 'Guardar contraseña',
   'cuenta.passwordSaveError':
     'No pudimos guardar la contraseña. Probá de nuevo o pedí otro enlace.',
+  'cuenta.changePassword': 'Cambiar contraseña',
+  'cuenta.createPassword': 'Crear contraseña',
+  'cuenta.changePasswordLead':
+    'Al guardarla, cerramos tu cuenta en los otros dispositivos. En este seguís adentro.',
+  'cuenta.createPasswordLead':
+    'Hoy entrás con Google. Con una contraseña también podés entrar con {email}. Al guardarla, cerramos tu cuenta en los otros dispositivos.',
+  'cuenta.currentPasswordLabel': 'CONTRASEÑA ACTUAL',
+  'cuenta.currentPasswordEmpty': 'Escribí tu contraseña actual.',
+  'cuenta.currentPasswordWrong': 'La contraseña actual no es correcta.',
+  'cuenta.passwordSame': 'Esa ya es tu contraseña. Elegí otra.',
+  'cuenta.changePasswordError': 'No pudimos cambiar la contraseña. Probá de nuevo.',
+  'cuenta.passwordChangedTitle': 'Contraseña guardada',
+  'cuenta.passwordChangedLead':
+    'En los otros dispositivos hay que entrar de nuevo con la contraseña nueva. Puede tardar hasta una hora en cerrarse en todos.',
+  'cuenta.passwordChangedCta': 'Listo',
   'cuenta.recoveryCancelError': 'No pudimos salir de la recuperación. Probá de nuevo.',
   'cuenta.invalidLinkTitle': 'Revisá el enlace',
   'cuenta.invalidLinkLead': 'El enlace venció o no se pudo abrir. Volvé e intentá de nuevo.',

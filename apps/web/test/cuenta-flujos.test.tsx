@@ -5,9 +5,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { SunDatabase, type SupabaseClient } from '@sun/data';
-import { SunProvider } from '../src/data/SunContext';
+import { SunProvider, useSun } from '../src/data/SunContext';
 import type { AuthController, AuthResult, AuthUser } from '../src/data/auth';
 import {
+  CuentaCambiarClaveScreen,
   CuentaConfirmarScreen,
   CuentaEntrarScreen,
   CuentaErrorEnlaceScreen,
@@ -733,5 +734,60 @@ describe('CuentaErrorEnlaceScreen (enlace inválido)', () => {
     const back = screen.getAllByRole('button', { name: 'Volver' });
     fireEvent.click(back[back.length - 1]!);
     expect(onBack).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('CuentaCambiarClaveScreen (EX-55)', () => {
+  const user: AuthUser = { id: 'u-clave', email: 'ana@ejemplo.com', name: null };
+  const save = () => fireEvent.click(screen.getByRole('button', { name: 'Guardar contraseña' }));
+  const fields = (container: HTMLElement) => container.querySelectorAll('input[type=password]');
+
+  function open(account: AuthUser, changePassword: AuthController['changePassword']) {
+    const onBack = vi.fn();
+    const { controller } = createAuth({ getUser: async () => account, changePassword });
+    const Gate = () =>
+      useSun().auth.user ? <CuentaCambiarClaveScreen onBack={onBack} onForgot={vi.fn()} /> : null;
+    return { onBack, ...renderWith(controller, <Gate />) };
+  }
+
+  it('pede a senha atual, explica o erro e confirma a troca', async () => {
+    const changePassword = vi
+      .fn<NonNullable<AuthController['changePassword']>>()
+      .mockResolvedValueOnce({ ok: false, message: 'current_password_wrong' })
+      .mockResolvedValue(ok);
+    const { container, onBack } = open(user, changePassword);
+    await screen.findByText('Cambiar contraseña');
+    save();
+    expect(screen.getByRole('alert').textContent).toBe('Escribí tu contraseña actual.');
+    const [current, next, repeat] = fields(container);
+    typeInto(current!, 'clave-vieja');
+    typeInto(next!, 'clave-nueva');
+    typeInto(repeat!, 'clave-otra');
+    save();
+    expect(screen.getByRole('alert').textContent).toMatch(/deben ser iguales/);
+    expect(changePassword).not.toHaveBeenCalled();
+    typeInto(repeat!, 'clave-nueva');
+    save();
+    await waitFor(() =>
+      expect(screen.getByRole('alert').textContent).toBe('La contraseña actual no es correcta.'),
+    );
+    save();
+    await screen.findByText('Contraseña guardada');
+    expect(changePassword).toHaveBeenLastCalledWith('clave-vieja', 'clave-nueva');
+    fireEvent.click(screen.getByRole('button', { name: 'Listo' }));
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('com conta só do Google cria a senha sem pedir a atual', async () => {
+    const changePassword = vi.fn(async () => ok);
+    const { container } = open({ ...user, googleOnly: true }, changePassword);
+    await screen.findByText('Crear contraseña');
+    const [next, repeat] = fields(container);
+    expect(fields(container)).toHaveLength(2);
+    typeInto(next!, 'clave-nueva');
+    typeInto(repeat!, 'clave-nueva');
+    save();
+    await screen.findByText('Contraseña guardada');
+    expect(changePassword).toHaveBeenCalledWith(null, 'clave-nueva');
   });
 });

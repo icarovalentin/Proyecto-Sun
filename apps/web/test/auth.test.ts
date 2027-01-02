@@ -687,6 +687,35 @@ describe('Android and web authentication callbacks', () => {
     expect(ctrl.isRecovering(confirmedUser.id)).toBe(false);
   });
 
+  it('changes the password of the open account only with the right current one', async () => {
+    const { auth, client } = fakeSessionClient();
+    const verifyPassword = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, message: 'current_password_wrong' })
+      .mockResolvedValue({ ok: true });
+    const ctrl = createAuthController(client, { native: false, verifyPassword });
+    expect(await ctrl.changePassword!('wrong', 'example-new')).toEqual({
+      ok: false,
+      message: 'current_password_wrong',
+    });
+    expect(auth.updateUser).not.toHaveBeenCalled();
+    expect(await ctrl.changePassword!('example-old', 'example-new')).toEqual({ ok: true });
+    expect(verifyPassword).toHaveBeenLastCalledWith(confirmedUser.email, 'example-old');
+    expect(auth.updateUser).toHaveBeenLastCalledWith({
+      password: 'example-new',
+      current_password: 'example-old',
+    });
+    // A Google account has no current password to check.
+    expect(await ctrl.changePassword!(null, 'example-new')).toEqual({ ok: true });
+    expect(verifyPassword).toHaveBeenCalledTimes(2);
+    expect(auth.updateUser).toHaveBeenLastCalledWith({ password: 'example-new' });
+    auth.updateUser.mockResolvedValueOnce({ error: { code: 'same_password', message: 'x' } });
+    expect(await ctrl.changePassword!('example-old', 'example-old')).toEqual({
+      ok: false,
+      message: 'same_password',
+    });
+  });
+
   it('keeps normal web redirects on the web origin and recovers with the original implicit callback', async () => {
     const { replaceState } = browserAt(
       'https://example.invalid/#access_token=example&refresh_token=example&expires_in=3600&token_type=bearer&type=recovery',
