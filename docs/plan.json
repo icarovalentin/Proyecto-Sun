@@ -646,9 +646,9 @@
       "id": "EX-22",
       "phase": "EX",
       "title": "App Android sem os desenhos do site",
-      "what": "A pasta de desenhos (telas de referência, cerca de 11 MB) ia junto no pacote Android e aumentou o download da versão 5. A preparação do release tira a pasta só do pacote Android; o site continua publicando /desenhos e o painel. O release é recusado se a pasta voltar. Vale a partir da versão 6. Pedido do Icaro em 23/12. A versão 6 já saiu, e a preparação do release recusa a pasta; o registro da versão 7 diz que o pacote saiu sem ela. Falta conferir que /desenhos continua abrindo no site.",
+      "what": "A pasta de desenhos (telas de referência, cerca de 11 MB) ia junto no pacote Android e aumentou o download da versão 5. A preparação do release tira a pasta só do pacote Android; o site continua publicando /desenhos e o painel. O release é recusado se a pasta voltar. Vale a partir da versão 6. Pedido do Icaro em 23/12. A versão 6 já saiu, e a preparação do release recusa a pasta; o registro da versão 7 diz que o pacote saiu sem ela. Em 26/12, a inspeção do AAB arquivado da v6 encontrou 493 entradas, zero caminhos desenhos e SHA-256 igual ao manifesto. /desenhos/ abriu o índice Solsticio no site.",
       "doneWhen": "o AAB da versão 6 sai sem a pasta desenhos e /desenhos continua abrindo no site.",
-      "status": "andamento"
+      "status": "concluido"
     },
     {
       "id": "EX-21",
@@ -1679,6 +1679,10 @@
     {
       "date": "2026-12-26",
       "text": "V2-1 Equipos: venda por transferência liberada na web. O Icaro confirmou os dados bancários e eles foram gravados no Supabase (não ficam no repositório). A pessoa pede o plano, recebe um código e transfere; o plano é ativado à mão com sun_teams_private.confirm_order depois de conferir o comprovante. Faltam Google Play e cartão pelo site (I-14)."
+    },
+    {
+      "date": "2026-12-26",
+      "text": "EX-22 concluído: o AAB arquivado da v6 tem 493 entradas, zero caminhos desenhos e SHA-256 igual ao manifesto. No site, /desenhos/ abriu o índice Solsticio."
     },
     {
       "date": "2026-12-26",
