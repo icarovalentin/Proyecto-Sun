@@ -15,14 +15,17 @@ A versão final do lançamento. Ainda não foi gerada. O que é da web já está
 - Widget do mês no Android e oferta de colocar o widget ao criar a conta (EX-43, EX-44).
 - Avisos do Equipos como notificação no Android, também com o app fechado (EX-48).
 - Plano pessoal para mais de uma instituição, ainda com o limite desligado (EX-47).
+- Termos de uso, com links em Ajustes, no Perfil e na tela de entrar ou criar conta (EX-53).
 
 ### Mudanças
 
+- Política de privacidade reescrita com as funções novas, com o que fica só no aparelho e como apagar a conta (EX-53).
 - Duas guardias no mesmo horário: nunca na mesma instituição nem entre Equipos e o calendário pessoal; entre instituições diferentes, só depois de dois avisos (EX-40, EX-46).
 - E-mails de senha trocada, e-mail trocado e código de verificação escritos em espanhol, com o visual do Sun; falta colocá-los no Supabase (EX-51).
 
 ### Correções
 
+- Uma guardia apagada não volta sozinha: nem por um aparelho desatualizado, nem ao somar um backup antigo; restaurar todas as da Papelera pede confirmação (EX-54).
 - O Android mostra as telas da versão instalada logo depois de atualizar (EX-45).
 - O link de senha ou de confirmação abre no app do Android sem aparecer como vencido (EX-39).
 - A tela de cadastro explica o que fazer quando o e-mail de confirmação não chega (EX-39).

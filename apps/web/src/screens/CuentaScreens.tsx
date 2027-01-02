@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { useSun } from '../data/SunContext';
 import { DISPLAY, Rich, SolBtn, SolField, SolIcon, SolLink, SolNote } from '../components/Overlays';
+import { LegalNote } from '../components/LegalNote';
 import { GoogleSignIn } from '../components/GoogleSignIn';
 import { AccountCard, AccountDeck, AccountSun, type SunMood } from '../entrada/AccountScene';
 import { useDirtyForm } from '../pwa/swUpdate';
@@ -546,6 +547,7 @@ export function CuentaEntrarScreen({
           <SolBtn kind="ink" type="submit" disabled={busy}>
             {t.t(creatingAccount ? 'onb.createAccount' : 'cuenta.loginCta')}
           </SolBtn>
+          <LegalNote t={t} />
         </div>
       </AccountDeck>
     </form>

@@ -37,6 +37,8 @@ export const esPY = {
     'Borrar la cuenta no cancela tu plan personal: primero cancelalo en Google Play.',
   'sobre.title': 'Acerca de Sun',
   'sobre.privacy': 'Política de privacidad',
+  'sobre.terms': 'Términos de uso',
+  'sobre.accept': 'Al continuar, aceptás los {terms} y la {privacy}.',
   'sobre.version': 'Versión',
   'sobre.commit': 'Commit',
   'sobre.build': 'Compilación',
@@ -1352,6 +1354,9 @@ export const esPY = {
   'trash.conflictTitle': 'Editaste esta guardia en dos dispositivos',
   'trash.conflictBody':
     'Quedó la versión más nueva. La otra está guardada abajo por si la necesitás.',
+  'trash.conflictDeletedTitle': 'Eliminaste esta guardia en otro dispositivo',
+  'trash.conflictDeletedBody':
+    'Sigue eliminada. Lo que editaste en este está guardado abajo por si lo necesitás.',
   'trash.keptHeading': 'QUEDÓ ESTA',
   'trash.lostHeading': 'VERSIÓN GUARDADA EN LA PAPELERA',
   'trash.useVersion': 'Usar esta versión',
@@ -1386,6 +1391,9 @@ export const esPY = {
   'localRefresh.retrying': 'Actualizando…',
   'trash.restore': 'Restaurar',
   'trash.restoreAll': 'Restaurar las {count}',
+  'trash.restoreAllTitle': '¿Restaurar las {count} guardias?',
+  'trash.restoreAllText':
+    'Todas las guardias de la Papelera vuelven al calendario y a tus cuentas. También podés restaurarlas de a una.',
   'trash.restoreAllFailed':
     'No pudimos restaurar {count, plural, one {# guardia} other {# guardias}}: cambió en otro dispositivo, ya hay otra guardia en ese horario o su lote ya está cobrado.',
   'trash.empty':
@@ -1424,7 +1432,8 @@ export const esPY = {
   'backup.pickFile': 'Elegí un archivo .json de Sun',
   'backup.modeMerge': 'Sumar a lo que tengo',
   'backup.modeReplace': 'Reemplazar todo',
-  'backup.mergeHint': 'Se agregan los registros del archivo a los que ya tenés. No se borra nada.',
+  'backup.mergeHint':
+    'Se agregan los registros del archivo a los que ya tenés. No se borra nada. Las guardias que eliminaste después de esa copia siguen en la Papelera.',
   'backup.replaceHint':
     'Queda solo lo que está en el archivo. Lo demás se borra de este dispositivo y de la nube.',
   'backup.preview':

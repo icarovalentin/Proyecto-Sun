@@ -37,6 +37,8 @@ export const en: Catalog = {
     'Deleting the account does not cancel your personal plan: cancel it in Google Play first.',
   'sobre.title': 'About Sun',
   'sobre.privacy': 'Privacy policy',
+  'sobre.terms': 'Terms of use',
+  'sobre.accept': 'By continuing, you accept the {terms} and the {privacy}.',
   'sobre.version': 'Version',
   'sobre.commit': 'Commit',
   'sobre.build': 'Build',
@@ -1328,6 +1330,9 @@ export const en: Catalog = {
   'trash.conflictTitle': 'You edited this shift on two devices',
   'trash.conflictBody':
     'The newest version was kept. The other one is saved below in case you need it.',
+  'trash.conflictDeletedTitle': 'You deleted this shift on another device',
+  'trash.conflictDeletedBody':
+    'It stays deleted. What you edited on this one is saved below in case you need it.',
   'trash.keptHeading': 'KEPT VERSION',
   'trash.lostHeading': 'SAVED IN TRASH',
   'trash.useVersion': 'Use this version',
@@ -1360,6 +1365,9 @@ export const en: Catalog = {
   'localRefresh.retrying': 'Refreshing…',
   'trash.restore': 'Restore',
   'trash.restoreAll': 'Restore all {count}',
+  'trash.restoreAllTitle': 'Restore all {count} shifts?',
+  'trash.restoreAllText':
+    'Every shift in the trash goes back to your calendar and totals. You can also restore them one by one.',
   'trash.restoreAllFailed':
     'We could not restore {count, plural, one {# shift} other {# shifts}}: it changed on another device, there is another shift at that time or its batch is already paid.',
   'trash.empty': 'Trash is empty. Deleted shifts stay here in case you want to restore them.',
@@ -1397,7 +1405,8 @@ export const en: Catalog = {
   'backup.pickFile': 'Choose a Sun .json file',
   'backup.modeMerge': 'Merge with mine',
   'backup.modeReplace': 'Replace all',
-  'backup.mergeHint': 'The records in the file are added to the ones you have. Nothing is deleted.',
+  'backup.mergeHint':
+    'The records in the file are added to the ones you have. Nothing is deleted. Shifts you deleted after that copy stay in the trash.',
   'backup.replaceHint':
     'Only what is in the file stays. Everything else is deleted from this device and the cloud.',
   'backup.preview':

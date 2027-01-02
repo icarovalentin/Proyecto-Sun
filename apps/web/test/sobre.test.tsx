@@ -115,6 +115,10 @@ it('links to the public privacy policy from settings, opening outside the app', 
   expect(link).toHaveAttribute('href', 'https://sunguardias.vercel.app/privacidad');
   expect(link).toHaveAttribute('target', '_blank');
   expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  expect(screen.getByRole('link', { name: /Términos de uso/ })).toHaveAttribute(
+    'href',
+    'https://sunguardias.vercel.app/terminos',
+  );
   cleanup();
   await db.delete();
 });

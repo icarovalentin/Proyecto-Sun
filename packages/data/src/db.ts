@@ -45,6 +45,11 @@ export interface OutboxItem {
   id: string;
   queuedAt: string;
   /**
+   * The person brought back a record this device knew was deleted. Without it, a live version of a
+   * guardia deleted on another device is an edit made without knowing, and the deletion stays.
+   */
+  restores?: true;
+  /**
    * When the server last refused this row. It stays queued and counted, but it no longer holds back
    * the other changes: it is sent again after an edit or after REJECTED_RETRY_MS.
    */

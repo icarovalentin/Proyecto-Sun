@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_TIMES } from '@sun/core';
 import { SunDatabase } from '@sun/data';
@@ -149,6 +149,17 @@ describe('trash', () => {
     const all = screen.getByRole('button', { name: t.t('trash.restoreAll', { count: 3 }) });
     await waitFor(() => expect((all as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(all);
+    // One tap never brings everything back: it asks first, and cancelling changes nothing.
+    const dialog = await screen.findByRole('alertdialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: t.t('common.cancel') }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(store.getSnapshot().guardias).toHaveLength(0);
+    fireEvent.click(all);
+    fireEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', {
+        name: t.t('trash.restoreAll', { count: 3 }),
+      }),
+    );
     expect(await screen.findByText(t.t('trash.empty'))).toBeTruthy();
     const { guardias, institutions } = store.getSnapshot();
     expect(guardias.length).toBe(3);
