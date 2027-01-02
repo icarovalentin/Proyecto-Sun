@@ -574,9 +574,9 @@
       "id": "EX-13",
       "phase": "EX",
       "title": "Vercel publica uma vez por leva",
-      "what": "O site sai em grupos, de tempos em tempos, porque o plano grátis da Vercel aceita 100 publicações por dia (pedido do Icaro em 17/12 e de novo em 02/01/2027). Os PRs não geram mais prévia. Falta a main deixar de publicar a cada merge: um ramo publicado passa a ser o de produção, e cada grupo sai com um só PR da main para ele.",
+      "what": "O site sai em grupos, de tempos em tempos, porque o plano grátis da Vercel aceita 100 publicações por dia (pedido do Icaro em 17/12 e de novo em 02/01/2027). Os PRs não geram mais prévia. Mesclar na main também não publica: o ramo de produção na Vercel é o publicado, e cada grupo sai com um só PR da main para ele.",
       "doneWhen": "um merge na main não cria publicação, um grupo sai numa só publicação e a regra está no AGENTS.md e em docs/versoes.md.",
-      "status": "andamento"
+      "status": "concluido"
     },
     {
       "id": "EX-14",
@@ -992,6 +992,14 @@
       "title": "Pagamentos parciais",
       "what": "Registrar parciais de um lote de verdade (no MVP, só nota). As duas migrações já estão no Supabase, mas a função segue desligada no app (PARTIAL_PAYMENTS_ENABLED) até o teste de sincronização com conta de teste.",
       "doneWhen": "um lote aceita mais de um pagamento.",
+      "status": "andamento"
+    },
+    {
+      "id": "EX-53",
+      "phase": "EX",
+      "title": "Termos de uso e política de privacidade atualizados",
+      "what": "Pedido do Icaro em 02/01/2027. A política (/privacidad) foi reescrita com o que o app faz hoje e na v10: login com Google, Firebase, Equipos, planos, Sentry, o que fica só no aparelho, prazos, exclusão e direitos. Os termos de uso (/terminos) não existiam e foram criados. Links em Ajustes e no Perfil, e aviso de aceite ao entrar ou criar conta.",
+      "doneWhen": "as duas páginas estão no ar e a ficha Segurança dos dados da Play Console diz o mesmo.",
       "status": "andamento"
     }
   ],
@@ -1595,6 +1603,14 @@
     {
       "date": "2027-01-02",
       "text": "EX-55: nova opção para trocar a senha dentro do app, com a senha atual, e para criar uma senha em contas do Google."
+      },
+      {
+        "date": "2027-01-02",
+      "text": "EX-13: com o ok do Icaro, o site passou a sair do ramo publicado. Mesclar na main não publica mais; cada grupo de mudanças sai com um só PR da main para publicado."
+    },
+    {
+      "date": "2027-01-02",
+      "text": "EX-53 (pedido do Icaro): política de privacidade reescrita com as funções novas e termos de uso criados em /terminos, com links em Ajustes, no Perfil e na tela de entrar ou criar conta. A exclusão de conta (/borrar) também avisa de cancelar antes a assinatura no Google Play."
     },
     {
       "date": "2027-01-02",

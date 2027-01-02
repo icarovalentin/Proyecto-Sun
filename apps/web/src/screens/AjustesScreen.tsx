@@ -6,7 +6,7 @@ import { useSun } from '../data/SunContext';
 import type { AppRoute } from '../routes';
 import type { ThemeMode } from '../theme';
 import { DISPLAY, PATH, Svg, circleBtn, eyebrow } from '../ui/sol';
-import { PRIVACY_POLICY_URL } from '../legal';
+import { PRIVACY_POLICY_URL, TERMS_URL } from '../legal';
 import { useOnline } from '../ui/useOnline';
 import { ReminderSwitches } from '../reminders/RemindersSettings';
 import { usePersonalPlan, getBilling } from '../plan/personalPlan';
@@ -367,6 +367,13 @@ export function AjustesScreen({ onNavigate }: AjustesScreenProps) {
             () => onNavigate('sobre'),
             false,
           )}
+          <a href={TERMS_URL} target="_blank" rel="noopener noreferrer" style={rowStyle(false)}>
+            <Svg size={20}>
+              <path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5" />
+            </Svg>
+            <span style={{ flex: '1 1 0%' }}>{t.t('sobre.terms')}</span>
+            {rowChevron}
+          </a>
           <a
             href={PRIVACY_POLICY_URL}
             target="_blank"

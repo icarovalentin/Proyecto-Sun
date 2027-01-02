@@ -24,8 +24,10 @@ Se a mudança aparece para quem usa o app, o mesmo PR acrescenta uma linha na se
 O limite do plano grátis é de [100 publicações por dia](https://vercel.com/docs/limits). Em 29/12/2026 foram 72, e 46 delas eram prévias de PR.
 
 - PR não gera mais prévia (`git.deploymentEnabled` no `vercel.json`). Para ver uma mudança antes, rode o app no computador.
-- **Hoje cada merge na `main` ainda publica o site.** Junte mudanças pequenas no mesmo PR e mescle PRs prontos em sequência, não um a um ao longo do dia.
-- **Próximo passo (EX-13):** um ramo `publicado` passa a ser o de produção na Vercel. Mesclar na `main` deixa de publicar, e o site sai com um só PR da `main` para `publicado`, com o texto do `CHANGELOG.md`. Falta trocar o ramo em Settings > Environments > Production na Vercel, com o ok do Icaro. Até lá, não crie nem use esse ramo.
+- Mesclar na `main` não publica. O site sai do ramo `publicado`, que é o de produção na Vercel desde 02/01/2027, com o ok do Icaro (EX-13).
+- Para publicar um grupo: com a CI da `main` verde, abra um PR da `main` para `publicado` com o título "Publicar o site: …" e o texto novo do `CHANGELOG.md`, e mescle com **merge commit** (nunca squash, que separaria os dois ramos). Cada um desses PRs é uma publicação.
+- Quem publica: qualquer conversa do Claude, quando o Icaro pedir ou quando houver um grupo que valha a pena, no máximo cerca de uma vez por dia. Nada entra direto em `publicado`.
+- O painel em sunguardias.vercel.app/plano.html também só muda quando o site sai.
 - Correção urgente (dados perdidos, login parado, falha de segurança) pode sair na hora, sozinha.
 
 ## Fechar uma versão

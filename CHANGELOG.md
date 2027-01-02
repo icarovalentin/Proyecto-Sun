@@ -16,9 +16,11 @@ A versão final do lançamento. Ainda não foi gerada. O que é da web já está
 - Avisos do Equipos como notificação no Android, também com o app fechado (EX-48).
 - Trocar a senha dentro do app, em Ajustes; quem entra com o Google pode criar uma (EX-55).
 - Plano pessoal para mais de uma instituição, ainda com o limite desligado (EX-47).
+- Termos de uso, com links em Ajustes, no Perfil e na tela de entrar ou criar conta (EX-53).
 
 ### Mudanças
 
+- Política de privacidade reescrita com as funções novas, com o que fica só no aparelho e como apagar a conta (EX-53).
 - Duas guardias no mesmo horário: nunca na mesma instituição nem entre Equipos e o calendário pessoal; entre instituições diferentes, só depois de dois avisos (EX-40, EX-46).
 - E-mails de senha trocada, e-mail trocado e código de verificação escritos em espanhol, com o visual do Sun; falta colocá-los no Supabase (EX-51).
 
