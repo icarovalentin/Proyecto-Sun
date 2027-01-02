@@ -11,6 +11,8 @@ Atualizado em 16/12/2026. Leia junto com [AGENTS.md](../AGENTS.md).
 
 ## Atualização 15/12/2026
 
+Em 26/12, os testes de regressão do P-22 confirmaram o endereço `#/entrar` ao sair de Ajustes no celular e de Perfil no desktop.
+
 Decisões do Icaro nesta data, que valem sobre qualquer texto antigo abaixo:
 
 1. **Conta obrigatória.** Não existe mais "usar sem conta". O visitante só vê, exporta e migra os dados locais e precisa criar conta (PR #56, "última chamada"). As menções abaixo a "sem conta", "sem login" e "seguir sem conta" descrevem a fase F1 e estão **superadas**.
