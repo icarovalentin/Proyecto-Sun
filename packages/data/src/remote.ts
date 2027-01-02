@@ -28,6 +28,8 @@ export interface RemoteStore {
    * the data is the problem; pushing rows that already arrived must be harmless.
    */
   push<E extends UserEntity>(entity: E, rows: EntityMap[E][]): Promise<EntityMap[E][] | void>;
+  /** The server's versions of these records, without changing them; unknown ids are left out. */
+  current?<E extends UserEntity>(entity: E, ids: readonly string[]): Promise<EntityMap[E][]>;
   /** Rows changed on the server after `since`, oldest first, at most `limit`. */
   pull<E extends Entity>(entity: E, since: string | null, limit: number): Promise<PullPage<E>>;
 }

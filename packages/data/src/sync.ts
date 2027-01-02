@@ -147,6 +147,41 @@ async function runSync(
     report.lost++;
   }
 
+  /**
+   * A guardia deleted on another device stays deleted: an edit made here without knowing (no
+   * signal, app not opened since) is newer and would bring it back. The edit goes to the Papelera,
+   * where the person can choose it. Bringing back one this device knew was deleted is queued with
+   * `restores` and goes through.
+   */
+  async function keepDeletions() {
+    if (skip.has('guardias') || !remote.current) return;
+    const queued = await db.outbox
+      .where('[entity+id]')
+      .between(['guardias', ''], ['guardias', '\uffff'])
+      .toArray();
+    const restored = new Set(queued.filter((item) => item.restores).map((item) => item.id));
+    const waiting = waitingRejected(queued, clock.now());
+    const ids = [...new Set(queued.map((item) => item.id))].filter(
+      (id) => !restored.has(id) && !waiting.has(`guardias:${id}`),
+    );
+    const live = (await db.guardias.bulkGet(ids)).flatMap((g) => (g && !g.deletedAt ? [g.id] : []));
+    if (!live.length) return;
+    const deleted = (await remote.current('guardias', live)).filter((row) => row.deletedAt);
+    if (!deleted.length) return;
+    await db.transaction('rw', [db.guardias, db.outbox, db.trash], async () => {
+      for (const row of deleted) {
+        const local = await db.guardias.get(row.id);
+        // Changed while the server answered: what this device holds now decides.
+        const pending = await pendingRecord(db, 'guardias', row.id).toArray();
+        if (!local || local.deletedAt || pending.some((item) => item.restores)) continue;
+        await archive('guardias', local, row);
+        await db.guardias.put(row);
+        await db.outbox.bulkDelete(pending.map((item) => item.seq!));
+      }
+    });
+  }
+  await keepDeletions();
+
   for (const entity of USER_ENTITIES) {
     if (skip.has(entity)) continue;
     const table = db.entityTable(entity);
