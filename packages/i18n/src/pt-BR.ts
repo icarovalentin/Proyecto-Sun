@@ -1341,6 +1341,9 @@ export const ptBR: Catalog = {
   'trash.rowAjustes': 'Lixeira e versões',
   'trash.conflictTitle': 'Você editou este plantão em dois dispositivos',
   'trash.conflictBody': 'Ficou a versão mais nova. A outra está salva abaixo caso você precise.',
+  'trash.conflictDeletedTitle': 'Você apagou este plantão em outro dispositivo',
+  'trash.conflictDeletedBody':
+    'Ele continua apagado. O que você editou neste está salvo abaixo caso precise.',
   'trash.keptHeading': 'FICOU ESTA',
   'trash.lostHeading': 'VERSÃO SALVA NA LIXEIRA',
   'trash.useVersion': 'Usar esta versão',
@@ -1376,6 +1379,9 @@ export const ptBR: Catalog = {
   'localRefresh.retrying': 'Atualizando…',
   'trash.restore': 'Restaurar',
   'trash.restoreAll': 'Restaurar as {count}',
+  'trash.restoreAllTitle': 'Restaurar os {count} plantões?',
+  'trash.restoreAllText':
+    'Todos os plantões da Lixeira voltam para o calendário e para as suas contas. Você também pode restaurar um por um.',
   'trash.restoreAllFailed':
     'Não conseguimos restaurar {count, plural, one {# plantão} other {# plantões}}: mudou em outro aparelho, já há outro plantão nesse horário ou o lote já foi recebido.',
   'trash.empty': 'A lixeira está vazia. Os plantões excluídos ficam aqui caso queira recuperá-los.',
@@ -1413,7 +1419,8 @@ export const ptBR: Catalog = {
   'backup.pickFile': 'Escolha um arquivo .json do Sun',
   'backup.modeMerge': 'Somar ao que já tenho',
   'backup.modeReplace': 'Substituir tudo',
-  'backup.mergeHint': 'Os registros do arquivo são somados aos que você já tem. Nada é apagado.',
+  'backup.mergeHint':
+    'Os registros do arquivo são somados aos que você já tem. Nada é apagado. Os plantões que você apagou depois dessa cópia continuam na Lixeira.',
   'backup.replaceHint':
     'Fica só o que está no arquivo. O resto é apagado deste aparelho e da nuvem.',
   'backup.preview':

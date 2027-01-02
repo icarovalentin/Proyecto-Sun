@@ -73,6 +73,20 @@ describe('SupabaseRemote', () => {
     }
   });
 
+  it('reads the current versions of some records without writing', async () => {
+    const calls: { method: string; url: URL }[] = [];
+    const { client } = clientWithFetch(async (input, init) => {
+      calls.push({ method: init?.method ?? 'GET', url: new URL(String(input)) });
+      return Response.json([{ id: first, user_id: accountA, deleted_at: timestamp }]);
+    });
+    const rows = await new SupabaseRemote(client, accountA).current('guardias', [first, second]);
+    expect(rows).toEqual([{ id: first, deletedAt: new Date(timestamp).toISOString() }]);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.method).toBe('GET');
+    expect(calls[0]!.url.searchParams.get('user_id')).toBe(`eq.${accountA}`);
+    expect(calls[0]!.url.searchParams.get('id')).toBe(`in.(${first},${second})`);
+  });
+
   it('replays a timestamp-only cursor and reads all IDs at the same microsecond across pages', async () => {
     const received: URL[] = [];
     const dataset = [
