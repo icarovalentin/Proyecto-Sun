@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { GuardiaConflictError, LockedError } from '@sun/data';
 import { COUNTRIES, todayIn, type Guardia, type IsoDate } from '@sun/core';
-import { DISPLAY, SolBanner, SolBtn, SolIcon } from '../components/Overlays';
+import { DISPLAY, SolBanner, SolBtn, SolDialog, SolIcon } from '../components/Overlays';
 import { useSun } from '../data/SunContext';
 import { ValidationException } from '../data/store';
 import { ClashDialog } from '../equipos/ClashNotice';
@@ -149,6 +149,7 @@ export function PapeleraScreen({
   const restoreAlertRef = useRef<HTMLDivElement>(null);
   const [restoring, setRestoring] = useState(false);
   const [refreshing, setRefreshing] = useState(true);
+  const [confirmAll, setConfirmAll] = useState(false);
   const [restoreError, setRestoreError] = useState('');
   const [refreshFailed, setRefreshFailed] = useState(false);
   const [manualConflict, setManualConflict] = useState<ConflictVersionPair | null>(initialConflict);
@@ -239,7 +240,8 @@ export function PapeleraScreen({
     const first = conflicts.find((c) => c.entity === 'guardias');
     if (!first || first.seq === undefined) return null;
     const lost = first.record as Guardia;
-    const kept = guardias.find((g) => g.id === lost.id) ?? lost;
+    // Deleted on another device while it was edited here: the deletion is what stayed.
+    const kept = [...guardias, ...deletedGuardias].find((g) => g.id === lost.id) ?? lost;
     return {
       seq: first.seq,
       pair: {
@@ -249,7 +251,7 @@ export function PapeleraScreen({
         lostSource: t.t('sync.deviceSource'),
       },
     };
-  }, [conflicts, guardias, t]);
+  }, [conflicts, guardias, deletedGuardias, t]);
 
   const conflict = manualConflict ?? storedConflict?.pair ?? null;
   const changed = conflict ? conflictChanges(conflict.kept, conflict.lost) : [];
@@ -303,6 +305,7 @@ export function PapeleraScreen({
 
   /** Deleting an institution sends all its guardias here; one by one they would take forever. */
   const handleRestoreAll = async () => {
+    setConfirmAll(false);
     if (restoreBusy.current || refreshing) return;
     restoreBusy.current = true;
     setRestoring(true);
@@ -405,9 +408,15 @@ export function PapeleraScreen({
 
       {conflict && (
         <>
-          <SolBanner kind="amb" icon="refresh" title={t.t('trash.conflictTitle')}>
+          <SolBanner
+            kind="amb"
+            icon="refresh"
+            title={t.t(
+              conflict.kept.deletedAt ? 'trash.conflictDeletedTitle' : 'trash.conflictTitle',
+            )}
+          >
             {changedSummary ? `${changedSummary} ` : ''}
-            {t.t('trash.conflictBody')}
+            {t.t(conflict.kept.deletedAt ? 'trash.conflictDeletedBody' : 'trash.conflictBody')}
           </SolBanner>
 
           <h2 style={{ ...eyebrow, margin: '16px 20px 8px' }}>{t.t('trash.keptHeading')}</h2>
@@ -623,11 +632,30 @@ export function PapeleraScreen({
             kind="ghost"
             h={48}
             disabled={restoring || refreshing}
-            onClick={() => void handleRestoreAll()}
+            onClick={() => setConfirmAll(true)}
           >
             {t.t('trash.restoreAll', { count: deletedGuardias.length })}
           </SolBtn>
         </div>
+      )}
+      {confirmAll && deletedGuardias.length > 0 && (
+        <SolDialog
+          icon="alert"
+          kind="amb"
+          title={t.t('trash.restoreAllTitle', { count: deletedGuardias.length })}
+          text={t.t('trash.restoreAllText')}
+          onClose={() => setConfirmAll(false)}
+          actions={
+            <>
+              <SolBtn kind="ink" onClick={() => void handleRestoreAll()}>
+                {t.t('trash.restoreAll', { count: deletedGuardias.length })}
+              </SolBtn>
+              <SolBtn kind="ghost" onClick={() => setConfirmAll(false)}>
+                {t.t('common.cancel')}
+              </SolBtn>
+            </>
+          }
+        />
       )}
     </div>
   );

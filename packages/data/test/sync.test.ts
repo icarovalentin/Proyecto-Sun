@@ -218,6 +218,58 @@ describe('sync with last write wins', () => {
     expect(await b.repo.list('institutions')).toHaveLength(0);
   });
 
+  describe('a guardia deleted on another device', () => {
+    async function twoDevices() {
+      const c = clock('2026-12-02T12:00:00Z');
+      const remote = new MemoryRemote();
+      const a = device(c);
+      const b = device(c);
+      const inst = await a.repo.save('institutions', ips(c));
+      const g = await a.repo.saveGuardia(
+        createGuardia(inst, { date: '2026-12-01', start: '07:00', end: '19:00' }, PY, c),
+      );
+      await syncOnce(a.db, remote, c);
+      await syncOnce(b.db, remote, c);
+      c.advance(1000);
+      await a.repo.removeGuardia(g.id);
+      await syncOnce(a.db, remote, c);
+      c.advance(1000);
+      return { c, remote, a, b, g };
+    }
+
+    it('stays deleted when a device that did not know edits it later', async () => {
+      const { c, remote, a, b, g } = await twoDevices();
+      await b.repo.update('guardias', g.id, { note: 'editada sin señal' });
+      const report = await syncOnce(b.db, remote, c);
+      await syncOnce(a.db, remote, c);
+      expect(report.lost).toBe(1);
+      expect(remote.all('guardias')[0]!.deletedAt).not.toBeNull();
+      for (const { db, repo } of [a, b]) {
+        expect(await repo.list('guardias')).toHaveLength(0);
+        expect(await db.outbox.count()).toBe(0);
+      }
+      expect((await b.db.trash.toArray()).map((t) => (t.record as { note: string }).note)).toEqual([
+        'editada sin señal',
+      ]);
+    });
+
+    it('comes back when the person restores it, also if it is edited before syncing', async () => {
+      const { c, remote, a, b, g } = await twoDevices();
+      await syncOnce(b.db, remote, c);
+      const deleted = (await b.repo.get('guardias', g.id))!;
+      await b.repo.restoreGuardiaIfUnchanged(
+        { ...deleted, deletedAt: null, updatedAt: c.now() },
+        deleted,
+      );
+      c.advance(1000);
+      await b.repo.update('guardias', g.id, { note: 'de vuelta' });
+      await syncOnce(b.db, remote, c);
+      await syncOnce(a.db, remote, c);
+      expect(await a.repo.list('guardias')).toMatchObject([{ id: g.id, note: 'de vuelta' }]);
+      expect(await b.db.trash.count()).toBe(0);
+    });
+  });
+
   it('pulls holidays edited on the server, incrementally', async () => {
     const c = clock('2026-12-02T12:00:00Z');
     const remote = new MemoryRemote();

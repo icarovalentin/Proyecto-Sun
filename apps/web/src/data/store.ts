@@ -2342,6 +2342,7 @@ export class SunStore {
       ['pagos', backup.pagos ?? []],
     ] as const;
 
+    let stillDeleted = 0;
     await withSyncLock(this.db, () =>
       this.db.transaction('rw', this.db.tables, async () => {
         const institutionIds = new Set([
@@ -2357,6 +2358,13 @@ export class SunStore {
         ) {
           throw new ValidationException(['ajustes.importError']);
         }
+        // Adding an old backup never brings back a guardia deleted after that copy was edited: it
+        // stays in the Papelera, where the person can restore it.
+        const keepsDeletion = (previous: Guardia | undefined, record: Guardia) =>
+          !opts?.replace &&
+          !!previous?.deletedAt &&
+          !record.deletedAt &&
+          Date.parse(previous.deletedAt) >= Date.parse(record.updatedAt);
         for (const [entity, records] of groups) {
           const table = this.db.entityTable(entity);
           const incomingIds = new Set(
@@ -2384,6 +2392,13 @@ export class SunStore {
             const previous = await table.get(id);
             // Importing one's own backup must not fill the trash with versions to choose between.
             if (previous && sameContent(previous, record)) continue;
+            if (
+              entity === 'guardias' &&
+              keepsDeletion(previous as Guardia | undefined, record as Guardia)
+            ) {
+              stillDeleted++;
+              continue;
+            }
             let next = record;
             if (previous && JSON.stringify(previous) !== JSON.stringify(record)) {
               const now = this.clock.now();
@@ -2432,7 +2447,7 @@ export class SunStore {
     await this.refreshAndPersist();
     return {
       institutions: backup.institutions.filter((i) => !i.deletedAt).length,
-      guardias: backup.guardias.filter((g) => !g.deletedAt).length,
+      guardias: backup.guardias.filter((g) => !g.deletedAt).length - stillDeleted,
       cobros: backup.cobros.filter((c) => !c.deletedAt).length,
     };
   }

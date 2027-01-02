@@ -67,6 +67,13 @@ export class MemoryRemote implements RemoteStore {
     }
   }
 
+  async current<E extends UserEntity>(entity: E, ids: readonly string[]): Promise<EntityMap[E][]> {
+    if (!this.online) throw new Error('offline');
+    return this.all(entity)
+      .filter((row) => ids.includes(row.id))
+      .map((row) => structuredClone(row));
+  }
+
   async pull<E extends Entity>(
     entity: E,
     since: string | null,
